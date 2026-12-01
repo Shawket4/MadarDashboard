@@ -12,6 +12,7 @@ import { useAuthStore } from "@/data/stores/auth.store";
 import { rules } from "@/lib/rules";
 import { comboHandlers } from "./combos";
 import { metricsHandlers } from "./metrics";
+import { tapHandlers } from "./taps";
 
 import { ALL_BRANCHES_ID } from "@/data/scope/use-scope";
 import {
@@ -483,6 +484,8 @@ export const handlers = [
   // ── Combos, deals, Bundles report (stateful; before the generic menu/orders reads) ──
   ...comboHandlers,
   ...metricsHandlers,
+  // Tap to identify: the Programme card, the till picker's devices, the customer's pages.
+  ...tapHandlers,
 
   // ── Auth ──────────────────────────────────────────────────────────────────
   http.post("*/auth/login", () =>

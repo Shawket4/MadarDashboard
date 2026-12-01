@@ -2615,7 +2615,8 @@
       "LOYALTY_DESIGN_INVALID": "The card design has problems to fix before it can be saved or published.",
       "LOYALTY_DESIGN_NO_DRAFT": "There is no draft to publish. Save the design first.",
       "LOYALTY_TRACKS_INVALID": "The stamp tracks have problems to fix before they can be saved.",
-      "LOYALTY_TRACK_UNKNOWN": "That stamp track doesn't exist any more. Reload and try again."
+      "LOYALTY_TRACK_UNKNOWN": "That stamp track doesn't exist any more. Reload and try again.",
+      "LOYALTY_TAP_TILL_INVALID": "That till is not a till of this branch. Pick another."
     },
     "tooManyRequests": "Too many requests just now. Try again in a moment.",
     "contact": "Contact Madar",
@@ -8689,6 +8690,29 @@
       "shape_cup": "Cup",
       "shape_gift": "Gift",
       "shape_check": "Tick"
+    },
+    "tap": {
+      "title": "Tap to identify",
+      "hint": "Customers tap an NFC tag at the counter and the till shows their card. A tap never adds points.",
+      "pickBranch": "Pick a branch in the header to set up its tap stands.",
+      "advice": "Write the address to a plain NFC tag with any tag-writer app, then lock the tag so nobody can rewrite it. Print the code beside it for phones without NFC.",
+      "standName": "Stand name",
+      "nameRequired": "Give the stand a name.",
+      "till": "Till it rings",
+      "everyTill": "Every till",
+      "tillGone": "A till that was retired",
+      "tillGoneHint": "This stand's till was retired, so it rings nothing. Pick another till.",
+      "address": "Address",
+      "code": "Printable code",
+      "codeTitle": "Tap stand: {{name}}",
+      "renew": "New address",
+      "renewTitle": "Give “{{name}}” a new address?",
+      "renewBody": "The printed tag and code for this stand stop working at once. You will need to write the tag again and print the new code.",
+      "removeTitle": "Remove “{{name}}”?",
+      "removeBody": "The printed tag and code for this stand stop working at once.",
+      "newStandName": "New stand's name",
+      "newStandPlaceholder": "Second counter",
+      "add": "Add a stand"
     }
   },
   "loyaltyCard": {

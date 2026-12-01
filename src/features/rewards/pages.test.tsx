@@ -30,6 +30,7 @@ globalThis.IntersectionObserver ??= class {
 
 let held: string[] = [];
 let standalone = false;
+let scopeBranch: string | null = null;
 const enabledSeen: Record<string, boolean[]> = {};
 const hook = (name: string, data: () => unknown) => (...args: unknown[]) => {
   const opts = args.find((a) => typeof a === "object" && a !== null && "query" in (a as object)) as { query?: { enabled?: boolean } } | undefined;
@@ -66,7 +67,7 @@ vi.mock("@/data/authz/use-authz", async () => {
 vi.mock("@/hooks/use-org-id", () => ({ useOrgId: () => "org-1" }));
 vi.mock("@/hooks/use-plan", () => ({ useIsStandaloneLoyalty: () => standalone }));
 vi.mock("@/data/scope/use-scope", () => ({
-  useScope: () => ({ branchId: null, from: "2026-09-01T00:00:00Z", to: "2026-09-30T00:00:00Z", preset: "30d" }),
+  useScope: () => ({ branchId: scopeBranch, from: "2026-09-01T00:00:00Z", to: "2026-09-30T00:00:00Z", preset: "30d" }),
 }));
 vi.mock("@/data/api/generated/api", () => ({
   useGetLoyaltyStats: hook("stats", () => stats),
@@ -93,6 +94,9 @@ vi.mock("@/features/loyalty/admin/program/program-pane", () => ({
 }));
 vi.mock("@/features/loyalty/admin/rewards/rewards-pane", () => ({ RewardsPane: () => <div data-testid="rewards-pane" /> }));
 vi.mock("@/features/loyalty/admin/sign-up-code", () => ({ SignUpCode: () => <div data-testid="sign-up-code" /> }));
+vi.mock("./tap/tap-card", () => ({
+  TapCard: ({ branchId }: { branchId: string | null }) => <div data-testid="tap-card" data-branch={branchId ?? "all"} />,
+}));
 vi.mock("./programme/tracks-editor", () => ({ TracksEditor: () => <div data-testid="tracks-editor" /> }));
 
 const i18n = (await import("@/i18n")).default;
@@ -107,6 +111,7 @@ afterEach(async () => {
   await i18n.changeLanguage("en");
   urlSearch.reset();
   standalone = false;
+  scopeBranch = null;
   for (const k of Object.keys(enabledSeen)) delete enabledSeen[k];
 });
 
@@ -156,6 +161,17 @@ describe("Rewards › Programme", () => {
     mount(<RewardsProgrammePage />);
     expect(screen.queryByRole("tab", { name: "Rewards" })).not.toBeInTheDocument();
     expect(screen.getByTestId("program-pane")).toBeInTheDocument();
+  });
+
+  it("puts tap to identify under the sign-up code on Join codes, for the header's branch", () => {
+    held = ["loyalty.read"];
+    scopeBranch = "b-7";
+    urlSearch.reset({ tab: "codes" });
+    mount(<RewardsProgrammePage />);
+    const code = screen.getByTestId("sign-up-code");
+    const tap = screen.getByTestId("tap-card");
+    expect(tap).toHaveAttribute("data-branch", "b-7");
+    expect(code.compareDocumentPosition(tap) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("reads in Arabic", async () => {

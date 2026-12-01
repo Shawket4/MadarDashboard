@@ -13,6 +13,7 @@ import {
   getGetLoyaltyRewardItemsQueryOptions,
   getGetLoyaltySettingsQueryOptions,
   getGetLoyaltyStatsQueryOptions,
+  getGetLoyaltyTapSettingsQueryOptions,
   getGetLoyaltyTracksQueryOptions,
   getGetMyAuthzQueryKey,
   getListBranchesQueryOptions,
@@ -28,6 +29,7 @@ import { Cap, type Capability } from "@/generated/capabilities";
 import type { PrefetchCtx, RoutePrefetchMap } from "@/lib/route-prefetch";
 
 import { rewardsMembersSearch, rewardsProgrammeSearch } from "./search";
+import { tapSettingsParams } from "./tap/util";
 
 export { programParams };
 
@@ -124,6 +126,10 @@ function warmProgramme(qc: QueryClient, ctx: PrefetchCtx): void {
     void qc.prefetchQuery(getGetLoyaltyRewardItemsQueryOptions(params));
     void qc.prefetchQuery(getListMenuItemsQueryOptions({ org_id: ctx.orgId }));
   }
+  // Tap to identify: the branch's switch and stands, for who may manage them.
+  // Never a stand's code: those are made when asked for.
+  if (tab === "codes" && ctx.branchId && can(qc, Cap.loyaltyTapManage))
+    void qc.prefetchQuery(getGetLoyaltyTapSettingsQueryOptions(tapSettingsParams(ctx.branchId)));
   if (tab === "tracks") {
     void qc.prefetchQuery(getGetLoyaltyTracksQueryOptions());
     void qc.prefetchQuery(getListMenuItemsQueryOptions({ org_id: ctx.orgId }));

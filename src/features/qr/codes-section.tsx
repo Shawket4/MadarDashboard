@@ -80,7 +80,7 @@ import { TableCodes } from "./table-codes";
 
 // ── One generated code ───────────────────────────────────────────────────────
 
-function CopyLinkButton({ url }: { url: string }) {
+export function CopyLinkButton({ url }: { url: string }) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
   const ref = useRef<HTMLButtonElement>(null);
@@ -109,7 +109,7 @@ function CopyLinkButton({ url }: { url: string }) {
 /// `min-width: auto`, so they refuse to shrink below that. `break-anywhere`
 /// lets the string break at any character, so its min-content width is one
 /// character, whatever any ancestor does.
-function UrlText({ url, className }: { url: string; className?: string }) {
+export function UrlText({ url, className }: { url: string; className?: string }) {
   return <span className={cn("block font-mono [overflow-wrap:anywhere]", className)}>{url}</span>;
 }
 

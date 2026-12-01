@@ -1,7 +1,7 @@
 /**
  * Rewards › Programme: the rules (the existing programme form), the stamp
- * tracks, the reward catalogue and the join codes, one tab each, the tab in
- * the URL. This is what Settings › Loyalty was (it redirects here); the panes
+ * tracks, the reward catalogue and the join codes (with tap to identify, the
+ * branch's NFC stands, beside them), one tab each, the tab in the URL. This is what Settings › Loyalty was (it redirects here); the panes
  * are the same components.
  *
  * The scope is the header's: "All branches" is the organisation's own row,
@@ -27,6 +27,7 @@ import { useOrgId } from "@/hooks/use-org-id";
 
 import { rewardsAccess } from "../access";
 import { rewardsProgrammeSearch } from "../search";
+import { TapCard } from "../tap/tap-card";
 
 export function RewardsProgrammePage() {
   const { t } = useTranslation();
@@ -84,8 +85,10 @@ export function RewardsProgrammePage() {
             <RewardsPane key={branchId ?? "org"} scope={scope} />
           </TabsContent>
         )}
-        <TabsContent value="codes">
+        <TabsContent value="codes" className="flex flex-col gap-4">
           <SignUpCode scope={scope} branchName={branchName} />
+          {/* Renders nothing without `loyalty.tap.manage`. */}
+          <TapCard branchId={branchId} />
         </TabsContent>
       </Tabs>
     </Page>
