@@ -12,7 +12,8 @@
  *
  * The order of the page is the order of need at a counter: the card (code and
  * balance) first, with the wallet right under it, then "Order now" where the
- * shop takes online orders, what the balance buys, the one thing a member can
+ * shop takes online orders, what the balance buys, "use this phone at the tap
+ * stand" where the shop has tap to identify, the one thing a member can
  * change, the receipts (the least urgent block and the longest) and where else
  * to find the shop. The card heads the page itself: it already says whose it
  * is, so a headline over it would only say it again.
@@ -34,6 +35,7 @@ import { fmtDate } from "@/lib/format";
 import { PressedCard, PressRest, PressStage } from "./card-press";
 import { CardOrders } from "./card-orders";
 import { CardPreferences } from "./card-preferences";
+import { CardTapLink } from "./card-tap-link";
 import { LoyaltyPage, PageNotice, PageSkeleton, usePageAccent } from "./page-shell";
 import { RewardsList } from "./rewards-list";
 import { safeHttpUrl } from "./safe-url";
@@ -158,6 +160,9 @@ function Card({
           ) : null}
 
           <RewardsList rewards={data.rewards} accent={accent} unit={unit} />
+
+          {/* Only where the shop has tap to identify on; otherwise nothing. */}
+          <CardTapLink token={token} linked={data.tap_linked} />
 
           <CardPreferences token={token} optedOut={data.marketing_opt_out} />
 
