@@ -311,6 +311,7 @@ import type {
   GoodsReceipt,
   GoogleObjectDump,
   GoogleRefreshReport,
+  GroupAmount,
   GroupOptionOut,
   GroupOut,
   GroupUsageItem,
@@ -323,6 +324,8 @@ import type {
   IngredientCategory,
   IngredientUsage,
   InventoryValuationReport,
+  ItemDose,
+  ItemDoseInput,
   ItemOptionOut,
   ItemRouteInput,
   ItemSize,
@@ -21167,6 +21170,168 @@ export function useGetItemCost<TData = Awaited<ReturnType<typeof getItemCost>>, 
 
 
 
+/**
+ * @summary The item's doses: each dose group attached to it, with its option, its
+rule and where the dial starts for each size.
+ */
+export const getMenuItemDoses = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<ItemDose[]>(
+      {url: `/menu-items/${id}/doses`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getGetMenuItemDosesQueryKey = (id: string,) => {
+    return [
+    `/menu-items/${id}/doses`
+    ] as const;
+    }
+
+
+export const getGetMenuItemDosesQueryOptions = <TData = Awaited<ReturnType<typeof getMenuItemDoses>>, TError = ErrorBody>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMenuItemDoses>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMenuItemDosesQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMenuItemDoses>>> = ({ signal }) => getMenuItemDoses(id, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMenuItemDoses>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMenuItemDosesQueryResult = NonNullable<Awaited<ReturnType<typeof getMenuItemDoses>>>
+export type GetMenuItemDosesQueryError = ErrorBody
+
+
+export function useGetMenuItemDoses<TData = Awaited<ReturnType<typeof getMenuItemDoses>>, TError = ErrorBody>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMenuItemDoses>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMenuItemDoses>>,
+          TError,
+          Awaited<ReturnType<typeof getMenuItemDoses>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMenuItemDoses<TData = Awaited<ReturnType<typeof getMenuItemDoses>>, TError = ErrorBody>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMenuItemDoses>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMenuItemDoses>>,
+          TError,
+          Awaited<ReturnType<typeof getMenuItemDoses>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMenuItemDoses<TData = Awaited<ReturnType<typeof getMenuItemDoses>>, TError = ErrorBody>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMenuItemDoses>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary The item's doses: each dose group attached to it, with its option, its
+rule and where the dial starts for each size.
+ */
+
+export function useGetMenuItemDoses<TData = Awaited<ReturnType<typeof getMenuItemDoses>>, TError = ErrorBody>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMenuItemDoses>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMenuItemDosesQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+/**
+ * @summary Where the dose starts for each size of this item.
+ */
+export const putMenuItemDose = (
+    id: string,
+    gid: string,
+    itemDoseInput: ItemDoseInput,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<ItemDose[]>(
+      {url: `/menu-items/${id}/doses/${gid}`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: itemDoseInput, signal
+    },
+      options);
+    }
+
+
+
+
+export const getPutMenuItemDoseMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putMenuItemDose>>, TError,{id: string;gid: string;data: ItemDoseInput}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof putMenuItemDose>>, TError,{id: string;gid: string;data: ItemDoseInput}, TContext> => {
+
+const mutationKey = ['putMenuItemDose'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putMenuItemDose>>, {id: string;gid: string;data: ItemDoseInput}> = (props) => {
+          const {id,gid,data} = props ?? {};
+
+          return  putMenuItemDose(id,gid,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PutMenuItemDoseMutationResult = NonNullable<Awaited<ReturnType<typeof putMenuItemDose>>>
+    export type PutMenuItemDoseMutationBody = ItemDoseInput
+    export type PutMenuItemDoseMutationError = ErrorBody
+
+    /**
+ * @summary Where the dose starts for each size of this item.
+ */
+export const usePutMenuItemDose = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putMenuItemDose>>, TError,{id: string;gid: string;data: ItemDoseInput}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof putMenuItemDose>>,
+        TError,
+        {id: string;gid: string;data: ItemDoseInput},
+        TContext
+      > => {
+      return useMutation(getPutMenuItemDoseMutationOptions(options), queryClient);
+    }
+
 export const duplicateItem = (
     id: string,
  options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
@@ -23019,6 +23184,141 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getPatchGroupMutationOptions(options), queryClient);
+    }
+
+/**
+ * The group becomes additive (a dose deducts its option's recipe times the
+ * amount). 409 `DOSE_GROUP_SWAPS` for a swap group.
+ * @summary Make a choice group a dose: its option is sold in an amount the teller
+dials, inside this range.
+ */
+export const putModifierGroupAmount = (
+    gid: string,
+    groupAmount: GroupAmount,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<GroupAmount>(
+      {url: `/modifier-groups/${gid}/amount`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: groupAmount, signal
+    },
+      options);
+    }
+
+
+
+
+export const getPutModifierGroupAmountMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putModifierGroupAmount>>, TError,{gid: string;data: GroupAmount}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof putModifierGroupAmount>>, TError,{gid: string;data: GroupAmount}, TContext> => {
+
+const mutationKey = ['putModifierGroupAmount'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putModifierGroupAmount>>, {gid: string;data: GroupAmount}> = (props) => {
+          const {gid,data} = props ?? {};
+
+          return  putModifierGroupAmount(gid,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PutModifierGroupAmountMutationResult = NonNullable<Awaited<ReturnType<typeof putModifierGroupAmount>>>
+    export type PutModifierGroupAmountMutationBody = GroupAmount
+    export type PutModifierGroupAmountMutationError = ErrorBody
+
+    /**
+ * @summary Make a choice group a dose: its option is sold in an amount the teller
+dials, inside this range.
+ */
+export const usePutModifierGroupAmount = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putModifierGroupAmount>>, TError,{gid: string;data: GroupAmount}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof putModifierGroupAmount>>,
+        TError,
+        {gid: string;data: GroupAmount},
+        TContext
+      > => {
+      return useMutation(getPutModifierGroupAmountMutationOptions(options), queryClient);
+    }
+
+/**
+ * @summary Make a dose group an ordinary choice group again. Its starting amounts per
+size go with it.
+ */
+export const deleteModifierGroupAmount = (
+    gid: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<void>(
+      {url: `/modifier-groups/${gid}/amount`, method: 'DELETE', signal
+    },
+      options);
+    }
+
+
+
+
+export const getDeleteModifierGroupAmountMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteModifierGroupAmount>>, TError,{gid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteModifierGroupAmount>>, TError,{gid: string}, TContext> => {
+
+const mutationKey = ['deleteModifierGroupAmount'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteModifierGroupAmount>>, {gid: string}> = (props) => {
+          const {gid} = props ?? {};
+
+          return  deleteModifierGroupAmount(gid,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteModifierGroupAmountMutationResult = NonNullable<Awaited<ReturnType<typeof deleteModifierGroupAmount>>>
+
+    export type DeleteModifierGroupAmountMutationError = ErrorBody
+
+    /**
+ * @summary Make a dose group an ordinary choice group again. Its starting amounts per
+size go with it.
+ */
+export const useDeleteModifierGroupAmount = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteModifierGroupAmount>>, TError,{gid: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteModifierGroupAmount>>,
+        TError,
+        {gid: string},
+        TContext
+      > => {
+      return useMutation(getDeleteModifierGroupAmountMutationOptions(options), queryClient);
     }
 
 export const createOption = (

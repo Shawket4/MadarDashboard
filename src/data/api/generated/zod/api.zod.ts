@@ -13313,6 +13313,62 @@ export const GetItemCostResponseItem = zod.object({
 export const GetItemCostResponse = zod.array(GetItemCostResponseItem)
 
 
+/**
+ * @summary The item's doses: each dose group attached to it, with its option, its
+rule and where the dial starts for each size.
+ */
+export const GetMenuItemDosesParams = zod.object({
+  "id": zod.uuid().describe('Menu item id')
+})
+
+export const GetMenuItemDosesResponseItem = zod.object({
+  "by_size": zod.record(zod.string(), zod.number()).describe('The starting amount for a size, by the size\'s label. A size not named\nstarts at the rule\'s default.'),
+  "doubles_up": zod.boolean().describe('The drink\'s own recipe already holds an ingredient of the kind the\ndose deducts (its coffee): selling a dose would deduct it twice. Take\nit out of the recipe.'),
+  "group_id": zod.uuid(),
+  "group_name": zod.string(),
+  "option_id": zod.uuid().nullish().describe('The option the dose sells: one unit of it is what one unit of the dose\ndeducts. Absent when the group has no live option yet (nothing can be\nsold or deducted until it has one with a recipe).'),
+  "option_name": zod.string().nullish(),
+  "rule": zod.object({
+  "default": zod.number().describe('Where the dial starts when a size names no amount of its own.'),
+  "max": zod.number(),
+  "min": zod.number().optional().describe('The least a dose may be. 0 lets the drink be made without.'),
+  "step": zod.number().optional().describe('The dial moves in multiples of this, counted from `min`.'),
+  "unit": zod.string().nullish().describe('What one unit is called on the till and the chit (\"g\"). Display only.')
+}).describe('A dose group\'s rule.')
+}).describe('One dose of an item.')
+export const GetMenuItemDosesResponse = zod.array(GetMenuItemDosesResponseItem)
+
+
+/**
+ * @summary Where the dose starts for each size of this item.
+ */
+export const PutMenuItemDoseParams = zod.object({
+  "id": zod.uuid().describe('Menu item id'),
+  "gid": zod.uuid().describe('Dose group id')
+})
+
+export const PutMenuItemDoseBody = zod.object({
+  "by_size": zod.record(zod.string(), zod.number()).describe('The starting amount for each size, by the size\'s label. A size left\nout starts at the group\'s default. Replaces what was stored.')
+})
+
+export const PutMenuItemDoseResponseItem = zod.object({
+  "by_size": zod.record(zod.string(), zod.number()).describe('The starting amount for a size, by the size\'s label. A size not named\nstarts at the rule\'s default.'),
+  "doubles_up": zod.boolean().describe('The drink\'s own recipe already holds an ingredient of the kind the\ndose deducts (its coffee): selling a dose would deduct it twice. Take\nit out of the recipe.'),
+  "group_id": zod.uuid(),
+  "group_name": zod.string(),
+  "option_id": zod.uuid().nullish().describe('The option the dose sells: one unit of it is what one unit of the dose\ndeducts. Absent when the group has no live option yet (nothing can be\nsold or deducted until it has one with a recipe).'),
+  "option_name": zod.string().nullish(),
+  "rule": zod.object({
+  "default": zod.number().describe('Where the dial starts when a size names no amount of its own.'),
+  "max": zod.number(),
+  "min": zod.number().optional().describe('The least a dose may be. 0 lets the drink be made without.'),
+  "step": zod.number().optional().describe('The dial moves in multiples of this, counted from `min`.'),
+  "unit": zod.string().nullish().describe('What one unit is called on the till and the chit (\"g\"). Display only.')
+}).describe('A dose group\'s rule.')
+}).describe('One dose of an item.')
+export const PutMenuItemDoseResponse = zod.array(PutMenuItemDoseResponseItem)
+
+
 export const DuplicateItemParams = zod.object({
   "id": zod.uuid().describe('Menu item ID to duplicate')
 })
@@ -14588,6 +14644,13 @@ export const ListGroupsQueryParams = zod.object({
 })
 
 export const ListGroupsResponseItem = zod.object({
+  "amount": zod.union([zod.null(),zod.object({
+  "default": zod.number().describe('Where the dial starts when a size names no amount of its own.'),
+  "max": zod.number(),
+  "min": zod.number().optional().describe('The least a dose may be. 0 lets the drink be made without.'),
+  "step": zod.number().optional().describe('The dial moves in multiples of this, counted from `min`.'),
+  "unit": zod.string().nullish().describe('What one unit is called on the till and the chit (\"g\"). Display only.')
+}).describe('Set when the group is a DOSE: its option is sold in an amount the\nteller dials inside this range (`PUT \/modifier-groups\/{gid}\/amount`).\nAbsent for an ordinary group.')]).optional(),
   "effect": zod.string().describe('What choosing does: `none` | `adds` | `swaps`.'),
   "id": zod.uuid(),
   "is_active": zod.boolean(),
@@ -14639,6 +14702,13 @@ export const CreateGroupBody = zod.object({
 })
 
 export const CreateGroupResponse = zod.object({
+  "amount": zod.union([zod.null(),zod.object({
+  "default": zod.number().describe('Where the dial starts when a size names no amount of its own.'),
+  "max": zod.number(),
+  "min": zod.number().optional().describe('The least a dose may be. 0 lets the drink be made without.'),
+  "step": zod.number().optional().describe('The dial moves in multiples of this, counted from `min`.'),
+  "unit": zod.string().nullish().describe('What one unit is called on the till and the chit (\"g\"). Display only.')
+}).describe('Set when the group is a DOSE: its option is sold in an amount the\nteller dials inside this range (`PUT \/modifier-groups\/{gid}\/amount`).\nAbsent for an ordinary group.')]).optional(),
   "effect": zod.string().describe('What choosing does: `none` | `adds` | `swaps`.'),
   "id": zod.uuid(),
   "is_active": zod.boolean(),
@@ -14701,6 +14771,13 @@ export const PatchGroupBody = zod.object({
 }).describe('Every field optional — only present keys are updated. Nullable columns that must\nbe clearable (`max_selections`, `swap_category_id`, `legacy_addon_type`) use\npresence: key absent = keep, `null` = clear, value = set.')
 
 export const PatchGroupResponse = zod.object({
+  "amount": zod.union([zod.null(),zod.object({
+  "default": zod.number().describe('Where the dial starts when a size names no amount of its own.'),
+  "max": zod.number(),
+  "min": zod.number().optional().describe('The least a dose may be. 0 lets the drink be made without.'),
+  "step": zod.number().optional().describe('The dial moves in multiples of this, counted from `min`.'),
+  "unit": zod.string().nullish().describe('What one unit is called on the till and the chit (\"g\"). Display only.')
+}).describe('Set when the group is a DOSE: its option is sold in an amount the\nteller dials inside this range (`PUT \/modifier-groups\/{gid}\/amount`).\nAbsent for an ordinary group.')]).optional(),
   "effect": zod.string().describe('What choosing does: `none` | `adds` | `swaps`.'),
   "id": zod.uuid(),
   "is_active": zod.boolean(),
@@ -14735,6 +14812,44 @@ export const PatchGroupResponse = zod.object({
   "swap_category_id": zod.uuid().nullish().describe('For `swaps`: the ingredient category whose recipe line each option replaces.'),
   "swap_category_slug": zod.string().nullish()
 }).describe('A reusable modifier group with its options (org-scoped catalog view).')
+
+
+/**
+ * The group becomes additive (a dose deducts its option's recipe times the
+ * amount). 409 `DOSE_GROUP_SWAPS` for a swap group.
+ * @summary Make a choice group a dose: its option is sold in an amount the teller
+dials, inside this range.
+ */
+export const PutModifierGroupAmountParams = zod.object({
+  "gid": zod.uuid().describe('Modifier group id')
+})
+
+export const PutModifierGroupAmountBody = zod.object({
+  "default": zod.number().describe('Where the dial starts when a size names no amount of its own.'),
+  "max": zod.number(),
+  "min": zod.number().optional().describe('The least a dose may be. 0 lets the drink be made without.'),
+  "step": zod.number().optional().describe('The dial moves in multiples of this, counted from `min`.'),
+  "unit": zod.string().nullish().describe('What one unit is called on the till and the chit (\"g\"). Display only.')
+}).describe('A dose group\'s rule.')
+
+export const PutModifierGroupAmountResponse = zod.object({
+  "default": zod.number().describe('Where the dial starts when a size names no amount of its own.'),
+  "max": zod.number(),
+  "min": zod.number().optional().describe('The least a dose may be. 0 lets the drink be made without.'),
+  "step": zod.number().optional().describe('The dial moves in multiples of this, counted from `min`.'),
+  "unit": zod.string().nullish().describe('What one unit is called on the till and the chit (\"g\"). Display only.')
+}).describe('A dose group\'s rule.')
+
+
+/**
+ * @summary Make a dose group an ordinary choice group again. Its starting amounts per
+size go with it.
+ */
+export const DeleteModifierGroupAmountParams = zod.object({
+  "gid": zod.uuid().describe('Modifier group id')
+})
+
+export const DeleteModifierGroupAmountResponse = zod.void()
 
 
 export const CreateOptionParams = zod.object({

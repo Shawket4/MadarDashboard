@@ -1,11 +1,13 @@
 /* eslint-disable */
 // @ts-nocheck
+import type { GroupAmount } from './groupAmount';
 import type { GroupOptionOut } from './groupOptionOut';
 
 /**
  * A reusable modifier group with its options (org-scoped catalog view).
  */
 export interface GroupOut {
+  amount?: null | GroupAmount;
   /** What choosing does: `none` | `adds` | `swaps`. */
   effect: string;
   id: string;
