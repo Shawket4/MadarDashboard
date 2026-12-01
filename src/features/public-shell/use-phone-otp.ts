@@ -55,6 +55,26 @@ export function useOtpTransport(): PhoneOtpTransport {
 }
 
 /**
+ * A transport that takes "a code was just sent" (409) as sent: that code is
+ * live for five minutes and still works, so the customer goes on to type it
+ * instead of being held at the number for the server's minute. `onSent` hears
+ * of every code that is out (the sign-up times its resend from it).
+ */
+export function acceptingSentCode(transport: PhoneOtpTransport, onSent?: () => void): PhoneOtpTransport {
+  return {
+    ...transport,
+    requestCode: async (phone: string) => {
+      try {
+        await transport.requestCode(phone);
+      } catch (e) {
+        if (!(e instanceof AxiosError && e.response?.status === 409)) throw e;
+      }
+      onSent?.();
+    },
+  };
+}
+
+/**
  * What the server said when it refused to send a code — a number WhatsApp
  * cannot reach, or "a code was just sent" — belongs under the field in its own
  * words. Anything else (offline, a 5xx) gets the flow's generic line.

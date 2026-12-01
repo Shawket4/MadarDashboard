@@ -5421,7 +5421,37 @@
     "birthdayGiftKindAmount": "Stamps or points",
     "birthdayGiftKindItem": "A free item",
     "birthdayGiftDays": "Valid for (days)",
-    "birthdayGiftItemHint": "One whole free item from your rewards, whatever it costs. It is claimed once, does not touch their balance, and expires this many days after the birthday (7 to 60)."
+    "birthdayGiftItemHint": "One whole free item from your rewards, whatever it costs. It is claimed once, does not touch their balance, and expires this many days after the birthday (7 to 60).",
+    "tap": {
+      "sentTitle": "Your card is on the till.",
+      "sentBodyName": "{{name}}, the cashier can see it now.",
+      "onTillBody": "The cashier can see it now.",
+      "waitingTitle": "Your card is already on the till.",
+      "cooldownTitle": "You just tapped.",
+      "cooldownBody": "Give it a moment and tap again.",
+      "busyTitle": "The till is busy.",
+      "busyBody": "Tap again in a moment.",
+      "offlineTitle": "The till isn't connected right now.",
+      "offlineBody": "Show your card's code to the cashier instead.",
+      "offTitle": "This stand isn't active.",
+      "offBody": "Show your card's code to the cashier.",
+      "linkTitle": "This phone isn't linked to a card yet.",
+      "linkBody": "Confirm your WhatsApp number once and the stand will know this phone from then on.",
+      "phoneTitle": "Your WhatsApp number",
+      "phoneHint": "The number your card is under. We'll send a code there to confirm it's yours.",
+      "proveAgain": "We couldn't confirm that number. Enter it again and we'll send you a code.",
+      "doneTitle": "Done, {{name}}.",
+      "doneTitleNoName": "Done.",
+      "doneBody": "Tap the stand again.",
+      "noCardTitle": "This number has no card here yet.",
+      "noCardBody": "Get your card first, then tap the stand.",
+      "otherNumber": "Use another number",
+      "notName": "Not {{name}}?",
+      "notYou": "Not you?",
+      "unlink": "Unlink this phone",
+      "useThisPhone": "Use this phone at the tap stand",
+      "phoneReady": "This phone is set up for the tap stand."
+    }
   },
   "publicShell": {
     "signature": {

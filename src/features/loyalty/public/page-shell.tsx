@@ -172,13 +172,19 @@ export function PageNotice({
   title,
   body,
   onRetry,
+  eyebrow,
+  children,
 }: {
   brand?: ResolvedBrand | null;
   icon?: LucideIcon;
+  /** A quiet line over the title: whose page this is, where no card says so. */
+  eyebrow?: string;
   title: string;
   body: string;
   /** Given, the notice is an ERROR and offers to try again. */
   onRetry?: () => void;
+  /** What the reader does next, under the sentence (the tap page's steps). */
+  children?: ReactNode;
 }) {
   const { t } = useTranslation();
   return (
@@ -188,6 +194,11 @@ export function PageNotice({
           <Icon className="size-7 text-muted-foreground" aria-hidden />
         </span>
         <div className="flex flex-col gap-2">
+          {eyebrow ? (
+            <p className="text-[13px] font-medium text-muted-foreground">
+              <bdi>{eyebrow}</bdi>
+            </p>
+          ) : null}
           <h1 className="font-serif text-[26px] leading-tight text-balance">{title}</h1>
           <p className="mx-auto max-w-[32ch] text-[15px] leading-relaxed text-muted-foreground">
             {body}
@@ -199,6 +210,7 @@ export function PageNotice({
             {t("common.retry", "Retry")}
           </Button>
         ) : null}
+        {children}
       </div>
     </StorefrontShell>
   );

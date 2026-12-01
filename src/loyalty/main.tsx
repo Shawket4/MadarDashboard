@@ -8,6 +8,9 @@
 //   /join/<branchId>    — the counter QR's target: sign up at this branch
 //   /join/org/<orgId>   — the shop's own code: a poster, a receipt, a bio link
 //   /card/<token>       — the member's own card (what their pass links back to)
+//   /tapped/<code>      — after a tap on an NFC stand: the API redirects the
+//                         phone here with the outcome in `?r=`. The page only
+//                         reports; it never calls the tap address itself
 //   /                   — on a shop's hostname, that shop's LINKS PAGE (order,
 //                         menu, rewards, a table, its socials); on ours,
 //                         "scan the code on the counter"
@@ -76,6 +79,8 @@ import { initRules } from "@/lib/rules";
 import * as rulesWasm from "@/lib/rules/wasm/public/madar_web.js";
 import { JoinPage } from "@/features/loyalty/public/join-page";
 import { CardPage } from "@/features/loyalty/public/card-page";
+import { TappedPage } from "@/features/loyalty/public/tapped-page";
+import { tapOutcome } from "@/features/loyalty/public/tap-outcome";
 import { hostSlug, useHostOrg } from "@/features/public-shell/use-brand";
 import { MenuDisplayPage } from "@/features/menu-display/menu-display-page";
 import { ScanToJoin } from "@/features/loyalty/public/scan-to-join";
@@ -240,6 +245,20 @@ const cardRoute = createRoute({
   },
 });
 
+/**
+ * Where a tap lands. The outcome is read from the address once, as the server
+ * wrote it; keyed on both so a second tap's redirect starts the page afresh.
+ */
+const tappedRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/tapped/$code",
+  component: function Tapped() {
+    const { code } = tappedRoute.useParams();
+    const outcome = tapOutcome(window.location.search);
+    return <TappedPage key={`${code}:${outcome}`} code={code} outcome={outcome} />;
+  },
+});
+
 const router = createRouter({
   // `join/org/$orgId` before `join/$branchId`: the literal segment has to be
   // matched first, or "org" is read as a branch id.
@@ -251,6 +270,7 @@ const router = createRouter({
     joinOrgRoute,
     joinRoute,
     cardRoute,
+    tappedRoute,
   ]),
   defaultPreload: "intent",
 });

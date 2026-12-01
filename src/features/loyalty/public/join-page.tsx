@@ -47,7 +47,7 @@ import type { JoinInfo, JoinResult } from "@/data/api/generated/models";
 import { clearDeviceToken } from "@/features/public-shell/guest";
 import { stepSwap, useStepDirection } from "@/features/public-shell/motion";
 import { useHeaderHeight } from "@/features/public-shell/use-header-height";
-import { useOtpTransport, usePhoneOtp, type PhoneOtpTransport } from "@/features/public-shell/use-phone-otp";
+import { acceptingSentCode, useOtpTransport, usePhoneOtp, type PhoneOtpTransport } from "@/features/public-shell/use-phone-otp";
 import { clock, useCountdown } from "@/components/inputs/countdown";
 import { DEFAULT_REGION, phoneFromNational } from "@/components/inputs/national-phone";
 import { OtpInput } from "@/components/inputs/otp-input";
@@ -197,20 +197,7 @@ function JoinFlow({
   // just sent" (409) as sent: that code is live for five minutes and still works.
   const shared = useOtpTransport();
   const [sentAt, setSentAt] = useState<number | null>(null);
-  const transport = useMemo<PhoneOtpTransport>(
-    () => ({
-      ...shared,
-      requestCode: async (to: string) => {
-        try {
-          await shared.requestCode(to);
-        } catch (e) {
-          if (!(e instanceof AxiosError && e.response?.status === 409)) throw e;
-        }
-        setSentAt(Date.now());
-      },
-    }),
-    [shared],
-  );
+  const transport = useMemo<PhoneOtpTransport>(() => acceptingSentCode(shared, () => setSentAt(Date.now())), [shared]);
 
   const submit = async (canonical: string, deviceToken: string | null) => {
     setError(null);
