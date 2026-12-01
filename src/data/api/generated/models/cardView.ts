@@ -55,6 +55,14 @@ export interface CardView {
      */
   stamp_unit?: string | null;
   /**
+     * Tap to identify: whether THIS browser is the one the shop's tap stands
+     * recognise as this member. Absent while the shop has taps switched off
+     * everywhere; `false` is the page's cue to offer "Use this phone at the
+     * tap stand" (`POST …/card/{token}/tap-link`).
+     * @nullable
+     */
+  tap_linked?: boolean | null;
+  /**
      * Every stamp track of this member's card, when there is more than one.
      * @nullable
      */

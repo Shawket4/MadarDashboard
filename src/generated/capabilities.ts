@@ -2,7 +2,7 @@
 /* eslint-disable */
 
 export const SPEC_VERSION = 2;
-export const SPEC_HASH = "34b900ddeb4b05be";
+export const SPEC_HASH = "93caa08047f38279";
 
 export type RoleKind = 'org_admin' | 'branch_manager' | 'teller' | 'waiter' | 'kitchen';
 export type CapabilityTier = 'core' | 'configurable' | 'advanced' | 'legacy';
@@ -172,6 +172,7 @@ export type Capability =
   | "hr.payroll.edit"
   | "hr.payroll.delete"
   | "orders.service_charge.waive"
+  | "loyalty.tap.manage"
   | "pos.sign_in"
   | "till.force_close"
   | "till.read.branch"
@@ -377,6 +378,7 @@ export const Cap = {
   hrPayrollEdit: "hr.payroll.edit" as Capability,
   hrPayrollDelete: "hr.payroll.delete" as Capability,
   ordersServiceChargeWaive: "orders.service_charge.waive" as Capability,
+  loyaltyTapManage: "loyalty.tap.manage" as Capability,
   posSignIn: "pos.sign_in" as Capability,
   tillForceClose: "till.force_close" as Capability,
   tillReadBranch: "till.read.branch" as Capability,
@@ -600,6 +602,7 @@ export const CAPABILITIES: readonly CapabilityMeta[] = [
   { id: 155, key: "hr.payroll.edit", legacy: "payroll:update", group: "hr", tier: "advanced", risk: "money", defaults: ["org_admin"], core: [], approval: false, limits: [], pos: false, protected: false, en: "Edit payroll, bonuses and penalties", ar: "تعديل الرواتب والمكافآت والخصومات", hintEn: null, hintAr: null },
   { id: 156, key: "hr.payroll.delete", legacy: "payroll:delete", group: "hr", tier: "advanced", risk: "money", defaults: ["org_admin"], core: [], approval: false, limits: [], pos: false, protected: false, en: "Delete payroll records", ar: "حذف سجلات الرواتب", hintEn: null, hintAr: null },
   { id: 157, key: "orders.service_charge.waive", legacy: "orders:waive_service", group: "floor", tier: "configurable", risk: "money", defaults: ["org_admin", "branch_manager"], core: [], approval: true, limits: [], pos: true, protected: false, en: "Remove the service charge", ar: "إزالة رسوم الخدمة", hintEn: null, hintAr: null },
+  { id: 158, key: "loyalty.tap.manage", legacy: null, group: "customers", tier: "configurable", risk: "normal", defaults: ["org_admin", "branch_manager"], core: [], approval: false, limits: [], pos: false, protected: false, en: "Set up tap to identify (NFC stands)", ar: "إعداد التعرّف باللمس (حوامل NFC)", hintEn: "Switches tap stands on or off for a branch and chooses which till each one rings. Replacing a stand's address stops its printed tag working.", hintAr: "يشغّل حوامل اللمس أو يوقفها للفرع ويحدّد الكاشير الذي ينبّهه كل حامل. استبدال عنوان الحامل يوقف الملصق المطبوع عن العمل." },
   { id: 200, key: "pos.sign_in", legacy: null, group: "till", tier: "core", risk: "normal", defaults: ["org_admin", "branch_manager", "teller", "waiter", "kitchen"], core: ["teller", "waiter"], approval: false, limits: [], pos: true, protected: false, en: "Sign in at a till with a PIN", ar: "تسجيل الدخول على نقطة البيع برقم سري", hintEn: null, hintAr: null },
   { id: 201, key: "till.force_close", legacy: null, group: "till", tier: "configurable", risk: "money", defaults: ["org_admin", "branch_manager"], core: [], approval: false, limits: [], pos: true, protected: false, en: "Force-close someone else's till", ar: "إغلاق درج موظف آخر إجباريًا", hintEn: null, hintAr: null },
   { id: 202, key: "till.read.branch", legacy: null, group: "till", tier: "configurable", risk: "money", defaults: ["org_admin", "branch_manager"], core: [], approval: false, limits: [], pos: true, protected: false, en: "See every till at the branch", ar: "عرض كل أدراج الفرع", hintEn: null, hintAr: null },

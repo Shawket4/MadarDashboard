@@ -12285,6 +12285,210 @@ export const GetLoyaltyStatsResponse = zod.object({
 })
 
 
+/**
+ * @summary Tap to identify at a branch: the switch and the stands.
+ */
+export const GetLoyaltyTapSettingsQueryParams = zod.object({
+  "branch_id": zod.uuid()
+})
+
+export const GetLoyaltyTapSettingsResponse = zod.object({
+  "branch_id": zod.uuid(),
+  "enabled": zod.boolean(),
+  "stands": zod.array(zod.object({
+  "branch_id": zod.uuid(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "device_id": zod.uuid().nullish().describe('The one till it rings; absent: every till at the branch.'),
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "url": zod.string().describe('What to write on the tag, and what the printed code holds.')
+}).describe('One printed tag.')).describe('The branch\'s stands. Kept while the switch is off, so switching it back\non needs no tag rewritten.')
+}).describe('Tap to identify at one branch.')
+
+
+/**
+ * Switching on for the first time creates the branch's first stand (it rings
+ * every till). Switching off keeps the stands, so switching back on needs no
+ * tag rewritten.
+ * @summary Switch tap to identify on or off for a branch.
+ */
+export const PutLoyaltyTapSettingsBody = zod.object({
+  "branch_id": zod.uuid(),
+  "enabled": zod.boolean()
+})
+
+export const PutLoyaltyTapSettingsResponse = zod.object({
+  "branch_id": zod.uuid(),
+  "enabled": zod.boolean(),
+  "stands": zod.array(zod.object({
+  "branch_id": zod.uuid(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "device_id": zod.uuid().nullish().describe('The one till it rings; absent: every till at the branch.'),
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "url": zod.string().describe('What to write on the tag, and what the printed code holds.')
+}).describe('One printed tag.')).describe('The branch\'s stands. Kept while the switch is off, so switching it back\non needs no tag rewritten.')
+}).describe('Tap to identify at one branch.')
+
+
+/**
+ * @summary Add a stand to a branch (a second counter).
+ */
+export const CreateLoyaltyTapStandBody = zod.object({
+  "branch_id": zod.uuid(),
+  "device_id": zod.uuid().nullish().describe('The one till it rings; absent: every till at the branch.'),
+  "name": zod.string()
+})
+
+export const CreateLoyaltyTapStandResponse = zod.object({
+  "branch_id": zod.uuid(),
+  "enabled": zod.boolean(),
+  "stands": zod.array(zod.object({
+  "branch_id": zod.uuid(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "device_id": zod.uuid().nullish().describe('The one till it rings; absent: every till at the branch.'),
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "url": zod.string().describe('What to write on the tag, and what the printed code holds.')
+}).describe('One printed tag.')).describe('The branch\'s stands. Kept while the switch is off, so switching it back\non needs no tag rewritten.')
+}).describe('Tap to identify at one branch.')
+
+
+/**
+ * @summary Remove a stand. Its tag stops working.
+ */
+export const DeleteLoyaltyTapStandParams = zod.object({
+  "id": zod.uuid().describe('Stand id')
+})
+
+export const DeleteLoyaltyTapStandResponse = zod.object({
+  "branch_id": zod.uuid(),
+  "enabled": zod.boolean(),
+  "stands": zod.array(zod.object({
+  "branch_id": zod.uuid(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "device_id": zod.uuid().nullish().describe('The one till it rings; absent: every till at the branch.'),
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "url": zod.string().describe('What to write on the tag, and what the printed code holds.')
+}).describe('One printed tag.')).describe('The branch\'s stands. Kept while the switch is off, so switching it back\non needs no tag rewritten.')
+}).describe('Tap to identify at one branch.')
+
+
+/**
+ * @summary Rename a stand or change the till it rings. The printed tag keeps working.
+ */
+export const UpdateLoyaltyTapStandParams = zod.object({
+  "id": zod.uuid().describe('Stand id')
+})
+
+export const UpdateLoyaltyTapStandBody = zod.object({
+  "device_id": zod.uuid().nullish().describe('Present (even as null) to change the till: null rings every till.'),
+  "name": zod.string().nullish()
+})
+
+export const UpdateLoyaltyTapStandResponse = zod.object({
+  "branch_id": zod.uuid(),
+  "enabled": zod.boolean(),
+  "stands": zod.array(zod.object({
+  "branch_id": zod.uuid(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "device_id": zod.uuid().nullish().describe('The one till it rings; absent: every till at the branch.'),
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "url": zod.string().describe('What to write on the tag, and what the printed code holds.')
+}).describe('One printed tag.')).describe('The branch\'s stands. Kept while the switch is off, so switching it back\non needs no tag rewritten.')
+}).describe('Tap to identify at one branch.')
+
+
+/**
+ * @summary Give a stand a new address. The tag written with the old one stops working
+at once; use it when a tag is lost or was copied.
+ */
+export const RenewLoyaltyTapStandParams = zod.object({
+  "id": zod.uuid().describe('Stand id')
+})
+
+export const RenewLoyaltyTapStandResponse = zod.object({
+  "branch_id": zod.uuid(),
+  "enabled": zod.boolean(),
+  "stands": zod.array(zod.object({
+  "branch_id": zod.uuid(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "device_id": zod.uuid().nullish().describe('The one till it rings; absent: every till at the branch.'),
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "url": zod.string().describe('What to write on the tag, and what the printed code holds.')
+}).describe('One printed tag.')).describe('The branch\'s stands. Kept while the switch is off, so switching it back\non needs no tag rewritten.')
+}).describe('Tap to identify at one branch.')
+
+
+/**
+ * @summary The printable code for a stand: the same address the tag holds, for phones
+without NFC.
+ */
+export const LoyaltyTapStandQrParams = zod.object({
+  "id": zod.uuid().describe('Stand id')
+})
+
+export const loyaltyTapStandQrQueryDpiMin = 0;
+
+export const loyaltyTapStandQrQueryModulePxMin = 0;
+
+
+
+export const LoyaltyTapStandQrQueryParams = zod.object({
+  "card": zod.boolean().optional().describe('`true` (default) → branded A6 card PNG; `false` → plain receipt QR PNG.'),
+  "caption": zod.string().optional().describe('Dynamic caption line beneath the tagline (A6 card only).'),
+  "dpi": zod.number().min(loyaltyTapStandQrQueryDpiMin).optional().describe('Raster DPI for the A6 card (clamped 72–2400). Default 600.'),
+  "bleed_mm": zod.number().optional().describe('Print bleed in mm (A6 card only). Default 0.'),
+  "crop_marks": zod.boolean().optional().describe('Draw crop marks (A6 card, only meaningful when `bleed_mm > 0`).'),
+  "svg": zod.boolean().optional().describe('Return the A6 card as SVG (`data:image\/svg+xml;base64,…`). Default false.'),
+  "module_px": zod.number().min(loyaltyTapStandQrQueryModulePxMin).optional().describe('Pixels per module for the plain receipt QR (1–40). Default 16.'),
+  "unbranded": zod.boolean().optional().describe('`true` → the code and nothing else: a square QR, black on a white quiet\nzone, 70 mm a side at `dpi` (PNG, or SVG with `svg=true`). No card, no\nframe, no purpose line or caption, no \"Powered by\", no Madar mark and no\nshop name. Overrides `card`; `caption`, `bleed_mm`, `crop_marks` and\n`module_px` are ignored. Default false.'),
+  "centre_logo": zod.boolean().optional().describe('With `unbranded=true` only: put the shop\'s logo in the middle of the\ncode (default true). Only a shop on the branding tier with a printable\nlogo has one to put there; otherwise the code comes out plain, and the\nresponse\'s `centre_logo` says so. `false` → always a plain QR, at a\nlower error-correction level (bigger modules). The branded card ignores\nit.')
+})
+
+export const LoyaltyTapStandQrResponse = zod.object({
+  "centre_logo": zod.boolean().optional().describe('Whether anything sits in the middle of the code: always on the card (the\nshop\'s logo, or Madar\'s mark), never on the receipt QR, and on the\nunbranded code only when `centre_logo` was asked for AND the shop has a\nprintable logo on the branding tier. `false` with `unbranded=true` and\n`centre_logo=true` is how a client learns there was no logo to put there.'),
+  "kind": zod.string(),
+  "long_url": zod.string(),
+  "qr_data_url": zod.string().describe('`data:image\/png;base64,…` (or `data:image\/svg+xml;base64,…` when\n`svg=true`).  Paste into a browser `<img src=\"…\">` to verify.'),
+  "short_code": zod.string(),
+  "short_url": zod.string()
+}).describe('JSON returned from every QR-generation endpoint.')
+
+
+/**
+ * Never earns points. 409 `LOYALTY_TAP_EXPIRED` after the tap stopped waiting,
+ * `LOYALTY_TAP_ANSWERED` when it was already accepted or ignored.
+ * @summary Accept a tap: the till attaches this customer to the sale.
+ */
+export const AcceptLoyaltyTapParams = zod.object({
+  "id": zod.uuid().describe('Tap id')
+})
+
+export const AcceptLoyaltyTapResponse = zod.object({
+  "customer_id": zod.uuid(),
+  "status": zod.string().describe('`accepted` or `ignored`.'),
+  "tap_id": zod.uuid()
+}).describe('What the till gets back when it accepts: who to attach to the sale.')
+
+
+/**
+ * @summary Ignore a tap: nothing is attached and the till carries on.
+ */
+export const IgnoreLoyaltyTapParams = zod.object({
+  "id": zod.uuid().describe('Tap id')
+})
+
+export const IgnoreLoyaltyTapResponse = zod.object({
+  "customer_id": zod.uuid(),
+  "status": zod.string().describe('`accepted` or `ignored`.'),
+  "tap_id": zod.uuid()
+}).describe('What the till gets back when it accepts: who to attach to the sale.')
+
+
 export const getLoyaltyTracksResponseTracksItemPositionMin = 0;
 
 
@@ -18514,6 +18718,7 @@ export const LoyaltyCardResponse = zod.object({
 }).describe('A reward as the signup page lists it: what it is, and what it costs.')),
   "rewards_ready": zod.number().describe('Rewards the balance has already earned — a card does not stop at full.'),
   "stamp_unit": zod.string().nullish().describe('What one stamp stands for: `order`, `item` or `stamp` (a counter\nshop); absent for points. The join info\'s rule (`earn::StampUnit`).'),
+  "tap_linked": zod.boolean().nullish().describe('Tap to identify: whether THIS browser is the one the shop\'s tap stands\nrecognise as this member. Absent while the shop has taps switched off\neverywhere; `false` is the page\'s cue to offer \"Use this phone at the\ntap stand\" (`POST …\/card\/{token}\/tap-link`).'),
   "tracks": zod.array(zod.object({
   "balance": zod.number(),
   "can_redeem": zod.boolean(),
@@ -18590,6 +18795,23 @@ export const LoyaltyCardQrParams = zod.object({
 })
 
 export const LoyaltyCardQrResponse = zod.unknown()
+
+
+/**
+ * Holding the card's link is holding its QR, which is what a teller scans, so
+ * this hands over nothing the link did not. 404 while the shop has taps off
+ * everywhere.
+ * @summary The card page's button, "Use this phone at the tap stand": link this
+browser to the card it is showing.
+ */
+export const LoyaltyCardTapLinkParams = zod.object({
+  "token": zod.string().describe('The member\'s card token')
+})
+
+export const LoyaltyCardTapLinkResponse = zod.object({
+  "linked": zod.boolean().describe('This browser is now linked. `false`: the phone is proved but holds no\ncard at this shop yet; send them to the join page.'),
+  "name": zod.string().nullish()
+})
 
 
 /**
@@ -18912,6 +19134,63 @@ export const LoyaltyApplePassParams = zod.object({
 })
 
 export const LoyaltyApplePassResponse = zod.unknown()
+
+
+/**
+ * For a browser with no cookie (a member from before taps existed, or one
+ * whose tap opened a different browser). Needs the phone proved by WhatsApp
+ * code.
+ * @summary Link this phone to its member, so the stand recognises it.
+ */
+export const LoyaltyTapLinkBody = zod.object({
+  "code": zod.string().describe('The stand\'s code.'),
+  "device_token": zod.string().describe('From `\/public\/otp\/verify`: proof this device owns `phone`. Always\nrequired here, whatever the shop\'s sign-up setting: linking a browser to\nan EXISTING member hands it that member\'s identity at the till.'),
+  "phone": zod.string()
+})
+
+export const LoyaltyTapLinkResponse = zod.object({
+  "linked": zod.boolean().describe('This browser is now linked. `false`: the phone is proved but holds no\ncard at this shop yet; send them to the join page.'),
+  "name": zod.string().nullish()
+})
+
+
+/**
+ * @summary "Not you?" Forget this phone at this shop.
+ */
+export const LoyaltyTapUnlinkQueryParams = zod.object({
+  "code": zod.string().describe('The stand\'s code (it names the shop).')
+})
+
+export const LoyaltyTapUnlinkResponse = zod.void()
+
+
+/**
+ * @summary The stand a confirmation page is about, and whether this browser is linked.
+ */
+export const LoyaltyTapStandParams = zod.object({
+  "code": zod.string().describe('The stand\'s code')
+})
+
+export const LoyaltyTapStandResponse = zod.object({
+  "active": zod.boolean().describe('The stand is live: its branch has taps on. `false` for an unknown or\nretired stand too; the page says the same thing for all of them.'),
+  "branch_id": zod.uuid().nullish().describe('The branch, for the page\'s branding and its join link. Absent when not\nactive.'),
+  "linked": zod.boolean().describe('This browser is linked to a member of this shop.'),
+  "name": zod.string().nullish().describe('The linked member\'s name, to greet them and to offer \"not you?\".'),
+  "org_id": zod.uuid().nullish()
+}).describe('What the confirmation page needs to draw itself.')
+
+
+/**
+ * The tag's address, opened by the phone. Identifies the member from the
+ * browser's cookie, tells the till the stand rings, and redirects to the
+ * confirmation page. Never earns points.
+ * @summary A member taps a stand.
+ */
+export const LoyaltyTapParams = zod.object({
+  "code": zod.string().describe('The stand\'s code, as written on its tag')
+})
+
+export const LoyaltyTapResponse = zod.void()
 
 
 /**

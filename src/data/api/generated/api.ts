@@ -297,6 +297,7 @@ import type {
   GetLoyaltyRewardItemsParams,
   GetLoyaltySettingsParams,
   GetLoyaltyStatsParams,
+  GetLoyaltyTapSettingsParams,
   GetLoyaltyWalletStatusParams,
   GetMarginTargetsParams,
   GetMenuLintParams,
@@ -414,6 +415,8 @@ import type {
   LoyaltyBehavior,
   LoyaltyJoinInfoParams,
   LoyaltySettings,
+  LoyaltyTapStandQrParams,
+  LoyaltyTapUnlinkParams,
   ManualDeductionsAuditParams,
   ManualRecordRequest,
   MarginLedgerReport,
@@ -709,6 +712,14 @@ import type {
   TableHistoryParams,
   TableOrderRequest,
   TableQrParams,
+  TapAnswer,
+  TapLinkInput,
+  TapLinkResult,
+  TapSettings,
+  TapSettingsInput,
+  TapStandInfo,
+  TapStandInput,
+  TapStandPatch,
   TaxReport,
   TeamPresence,
   TeamPresenceParams,
@@ -19307,6 +19318,658 @@ export function useGetLoyaltyStats<TData = Awaited<ReturnType<typeof getLoyaltyS
 
 
 
+/**
+ * @summary Tap to identify at a branch: the switch and the stands.
+ */
+export const getLoyaltyTapSettings = (
+    params: GetLoyaltyTapSettingsParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<TapSettings>(
+      {url: `/loyalty/taps/settings`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getGetLoyaltyTapSettingsQueryKey = (params?: GetLoyaltyTapSettingsParams,) => {
+    return [
+    `/loyalty/taps/settings`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetLoyaltyTapSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getLoyaltyTapSettings>>, TError = ErrorBody>(params: GetLoyaltyTapSettingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLoyaltyTapSettings>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetLoyaltyTapSettingsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getLoyaltyTapSettings>>> = ({ signal }) => getLoyaltyTapSettings(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getLoyaltyTapSettings>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetLoyaltyTapSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getLoyaltyTapSettings>>>
+export type GetLoyaltyTapSettingsQueryError = ErrorBody
+
+
+export function useGetLoyaltyTapSettings<TData = Awaited<ReturnType<typeof getLoyaltyTapSettings>>, TError = ErrorBody>(
+ params: GetLoyaltyTapSettingsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLoyaltyTapSettings>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getLoyaltyTapSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getLoyaltyTapSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetLoyaltyTapSettings<TData = Awaited<ReturnType<typeof getLoyaltyTapSettings>>, TError = ErrorBody>(
+ params: GetLoyaltyTapSettingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLoyaltyTapSettings>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getLoyaltyTapSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getLoyaltyTapSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetLoyaltyTapSettings<TData = Awaited<ReturnType<typeof getLoyaltyTapSettings>>, TError = ErrorBody>(
+ params: GetLoyaltyTapSettingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLoyaltyTapSettings>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Tap to identify at a branch: the switch and the stands.
+ */
+
+export function useGetLoyaltyTapSettings<TData = Awaited<ReturnType<typeof getLoyaltyTapSettings>>, TError = ErrorBody>(
+ params: GetLoyaltyTapSettingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLoyaltyTapSettings>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetLoyaltyTapSettingsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+/**
+ * Switching on for the first time creates the branch's first stand (it rings
+ * every till). Switching off keeps the stands, so switching back on needs no
+ * tag rewritten.
+ * @summary Switch tap to identify on or off for a branch.
+ */
+export const putLoyaltyTapSettings = (
+    tapSettingsInput: TapSettingsInput,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<TapSettings>(
+      {url: `/loyalty/taps/settings`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: tapSettingsInput, signal
+    },
+      options);
+    }
+
+
+
+
+export const getPutLoyaltyTapSettingsMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putLoyaltyTapSettings>>, TError,{data: TapSettingsInput}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof putLoyaltyTapSettings>>, TError,{data: TapSettingsInput}, TContext> => {
+
+const mutationKey = ['putLoyaltyTapSettings'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putLoyaltyTapSettings>>, {data: TapSettingsInput}> = (props) => {
+          const {data} = props ?? {};
+
+          return  putLoyaltyTapSettings(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PutLoyaltyTapSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof putLoyaltyTapSettings>>>
+    export type PutLoyaltyTapSettingsMutationBody = TapSettingsInput
+    export type PutLoyaltyTapSettingsMutationError = ErrorBody
+
+    /**
+ * @summary Switch tap to identify on or off for a branch.
+ */
+export const usePutLoyaltyTapSettings = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putLoyaltyTapSettings>>, TError,{data: TapSettingsInput}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof putLoyaltyTapSettings>>,
+        TError,
+        {data: TapSettingsInput},
+        TContext
+      > => {
+      return useMutation(getPutLoyaltyTapSettingsMutationOptions(options), queryClient);
+    }
+
+/**
+ * @summary Add a stand to a branch (a second counter).
+ */
+export const createLoyaltyTapStand = (
+    tapStandInput: TapStandInput,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<TapSettings>(
+      {url: `/loyalty/taps/stands`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: tapStandInput, signal
+    },
+      options);
+    }
+
+
+
+
+export const getCreateLoyaltyTapStandMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createLoyaltyTapStand>>, TError,{data: TapStandInput}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof createLoyaltyTapStand>>, TError,{data: TapStandInput}, TContext> => {
+
+const mutationKey = ['createLoyaltyTapStand'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createLoyaltyTapStand>>, {data: TapStandInput}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createLoyaltyTapStand(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateLoyaltyTapStandMutationResult = NonNullable<Awaited<ReturnType<typeof createLoyaltyTapStand>>>
+    export type CreateLoyaltyTapStandMutationBody = TapStandInput
+    export type CreateLoyaltyTapStandMutationError = ErrorBody
+
+    /**
+ * @summary Add a stand to a branch (a second counter).
+ */
+export const useCreateLoyaltyTapStand = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createLoyaltyTapStand>>, TError,{data: TapStandInput}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createLoyaltyTapStand>>,
+        TError,
+        {data: TapStandInput},
+        TContext
+      > => {
+      return useMutation(getCreateLoyaltyTapStandMutationOptions(options), queryClient);
+    }
+
+/**
+ * @summary Remove a stand. Its tag stops working.
+ */
+export const deleteLoyaltyTapStand = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<TapSettings>(
+      {url: `/loyalty/taps/stands/${id}`, method: 'DELETE', signal
+    },
+      options);
+    }
+
+
+
+
+export const getDeleteLoyaltyTapStandMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteLoyaltyTapStand>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteLoyaltyTapStand>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['deleteLoyaltyTapStand'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteLoyaltyTapStand>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteLoyaltyTapStand(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteLoyaltyTapStandMutationResult = NonNullable<Awaited<ReturnType<typeof deleteLoyaltyTapStand>>>
+
+    export type DeleteLoyaltyTapStandMutationError = ErrorBody
+
+    /**
+ * @summary Remove a stand. Its tag stops working.
+ */
+export const useDeleteLoyaltyTapStand = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteLoyaltyTapStand>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteLoyaltyTapStand>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getDeleteLoyaltyTapStandMutationOptions(options), queryClient);
+    }
+
+/**
+ * @summary Rename a stand or change the till it rings. The printed tag keeps working.
+ */
+export const updateLoyaltyTapStand = (
+    id: string,
+    tapStandPatch: TapStandPatch,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<TapSettings>(
+      {url: `/loyalty/taps/stands/${id}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: tapStandPatch, signal
+    },
+      options);
+    }
+
+
+
+
+export const getUpdateLoyaltyTapStandMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateLoyaltyTapStand>>, TError,{id: string;data: TapStandPatch}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateLoyaltyTapStand>>, TError,{id: string;data: TapStandPatch}, TContext> => {
+
+const mutationKey = ['updateLoyaltyTapStand'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateLoyaltyTapStand>>, {id: string;data: TapStandPatch}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateLoyaltyTapStand(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateLoyaltyTapStandMutationResult = NonNullable<Awaited<ReturnType<typeof updateLoyaltyTapStand>>>
+    export type UpdateLoyaltyTapStandMutationBody = TapStandPatch
+    export type UpdateLoyaltyTapStandMutationError = ErrorBody
+
+    /**
+ * @summary Rename a stand or change the till it rings. The printed tag keeps working.
+ */
+export const useUpdateLoyaltyTapStand = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateLoyaltyTapStand>>, TError,{id: string;data: TapStandPatch}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateLoyaltyTapStand>>,
+        TError,
+        {id: string;data: TapStandPatch},
+        TContext
+      > => {
+      return useMutation(getUpdateLoyaltyTapStandMutationOptions(options), queryClient);
+    }
+
+/**
+ * @summary Give a stand a new address. The tag written with the old one stops working
+at once; use it when a tag is lost or was copied.
+ */
+export const renewLoyaltyTapStand = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<TapSettings>(
+      {url: `/loyalty/taps/stands/${id}/new-url`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getRenewLoyaltyTapStandMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof renewLoyaltyTapStand>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof renewLoyaltyTapStand>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['renewLoyaltyTapStand'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof renewLoyaltyTapStand>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  renewLoyaltyTapStand(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RenewLoyaltyTapStandMutationResult = NonNullable<Awaited<ReturnType<typeof renewLoyaltyTapStand>>>
+
+    export type RenewLoyaltyTapStandMutationError = ErrorBody
+
+    /**
+ * @summary Give a stand a new address. The tag written with the old one stops working
+at once; use it when a tag is lost or was copied.
+ */
+export const useRenewLoyaltyTapStand = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof renewLoyaltyTapStand>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof renewLoyaltyTapStand>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getRenewLoyaltyTapStandMutationOptions(options), queryClient);
+    }
+
+/**
+ * @summary The printable code for a stand: the same address the tag holds, for phones
+without NFC.
+ */
+export const loyaltyTapStandQr = (
+    id: string,
+    params?: LoyaltyTapStandQrParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<QrResponse>(
+      {url: `/loyalty/taps/stands/${id}/qr`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getLoyaltyTapStandQrQueryKey = (id: string,
+    params?: LoyaltyTapStandQrParams,) => {
+    return [
+    `/loyalty/taps/stands/${id}/qr`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getLoyaltyTapStandQrQueryOptions = <TData = Awaited<ReturnType<typeof loyaltyTapStandQr>>, TError = ErrorBody>(id: string,
+    params?: LoyaltyTapStandQrParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof loyaltyTapStandQr>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getLoyaltyTapStandQrQueryKey(id,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof loyaltyTapStandQr>>> = ({ signal }) => loyaltyTapStandQr(id,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof loyaltyTapStandQr>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type LoyaltyTapStandQrQueryResult = NonNullable<Awaited<ReturnType<typeof loyaltyTapStandQr>>>
+export type LoyaltyTapStandQrQueryError = ErrorBody
+
+
+export function useLoyaltyTapStandQr<TData = Awaited<ReturnType<typeof loyaltyTapStandQr>>, TError = ErrorBody>(
+ id: string,
+    params: undefined |  LoyaltyTapStandQrParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof loyaltyTapStandQr>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof loyaltyTapStandQr>>,
+          TError,
+          Awaited<ReturnType<typeof loyaltyTapStandQr>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useLoyaltyTapStandQr<TData = Awaited<ReturnType<typeof loyaltyTapStandQr>>, TError = ErrorBody>(
+ id: string,
+    params?: LoyaltyTapStandQrParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof loyaltyTapStandQr>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof loyaltyTapStandQr>>,
+          TError,
+          Awaited<ReturnType<typeof loyaltyTapStandQr>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useLoyaltyTapStandQr<TData = Awaited<ReturnType<typeof loyaltyTapStandQr>>, TError = ErrorBody>(
+ id: string,
+    params?: LoyaltyTapStandQrParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof loyaltyTapStandQr>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary The printable code for a stand: the same address the tag holds, for phones
+without NFC.
+ */
+
+export function useLoyaltyTapStandQr<TData = Awaited<ReturnType<typeof loyaltyTapStandQr>>, TError = ErrorBody>(
+ id: string,
+    params?: LoyaltyTapStandQrParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof loyaltyTapStandQr>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getLoyaltyTapStandQrQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+/**
+ * Never earns points. 409 `LOYALTY_TAP_EXPIRED` after the tap stopped waiting,
+ * `LOYALTY_TAP_ANSWERED` when it was already accepted or ignored.
+ * @summary Accept a tap: the till attaches this customer to the sale.
+ */
+export const acceptLoyaltyTap = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<TapAnswer>(
+      {url: `/loyalty/taps/${id}/accept`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getAcceptLoyaltyTapMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof acceptLoyaltyTap>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof acceptLoyaltyTap>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['acceptLoyaltyTap'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof acceptLoyaltyTap>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  acceptLoyaltyTap(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AcceptLoyaltyTapMutationResult = NonNullable<Awaited<ReturnType<typeof acceptLoyaltyTap>>>
+
+    export type AcceptLoyaltyTapMutationError = ErrorBody
+
+    /**
+ * @summary Accept a tap: the till attaches this customer to the sale.
+ */
+export const useAcceptLoyaltyTap = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof acceptLoyaltyTap>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof acceptLoyaltyTap>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getAcceptLoyaltyTapMutationOptions(options), queryClient);
+    }
+
+/**
+ * @summary Ignore a tap: nothing is attached and the till carries on.
+ */
+export const ignoreLoyaltyTap = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<TapAnswer>(
+      {url: `/loyalty/taps/${id}/ignore`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getIgnoreLoyaltyTapMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ignoreLoyaltyTap>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof ignoreLoyaltyTap>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['ignoreLoyaltyTap'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof ignoreLoyaltyTap>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  ignoreLoyaltyTap(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type IgnoreLoyaltyTapMutationResult = NonNullable<Awaited<ReturnType<typeof ignoreLoyaltyTap>>>
+
+    export type IgnoreLoyaltyTapMutationError = ErrorBody
+
+    /**
+ * @summary Ignore a tap: nothing is attached and the till carries on.
+ */
+export const useIgnoreLoyaltyTap = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ignoreLoyaltyTap>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof ignoreLoyaltyTap>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getIgnoreLoyaltyTapMutationOptions(options), queryClient);
+    }
+
 export const getLoyaltyTracks = (
 
  options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
@@ -29165,6 +29828,74 @@ export function useLoyaltyCardQr<TData = Awaited<ReturnType<typeof loyaltyCardQr
 
 
 /**
+ * Holding the card's link is holding its QR, which is what a teller scans, so
+ * this hands over nothing the link did not. 404 while the shop has taps off
+ * everywhere.
+ * @summary The card page's button, "Use this phone at the tap stand": link this
+browser to the card it is showing.
+ */
+export const loyaltyCardTapLink = (
+    token: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<TapLinkResult>(
+      {url: `/public/loyalty/card/${token}/tap-link`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getLoyaltyCardTapLinkMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof loyaltyCardTapLink>>, TError,{token: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof loyaltyCardTapLink>>, TError,{token: string}, TContext> => {
+
+const mutationKey = ['loyaltyCardTapLink'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof loyaltyCardTapLink>>, {token: string}> = (props) => {
+          const {token} = props ?? {};
+
+          return  loyaltyCardTapLink(token,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LoyaltyCardTapLinkMutationResult = NonNullable<Awaited<ReturnType<typeof loyaltyCardTapLink>>>
+
+    export type LoyaltyCardTapLinkMutationError = ErrorBody
+
+    /**
+ * @summary The card page's button, "Use this phone at the tap stand": link this
+browser to the card it is showing.
+ */
+export const useLoyaltyCardTapLink = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof loyaltyCardTapLink>>, TError,{token: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof loyaltyCardTapLink>>,
+        TError,
+        {token: string},
+        TContext
+      > => {
+      return useMutation(getLoyaltyCardTapLinkMutationOptions(options), queryClient);
+    }
+
+/**
  * Where `require_otp` is on, send the `device_token` from `/public/otp/verify`; until the phone is proven the answer carries no card.
  * @summary Join a shop's rewards programme.
  */
@@ -29409,6 +30140,327 @@ export function useLoyaltyApplePass<TData = Awaited<ReturnType<typeof loyaltyApp
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getLoyaltyApplePassQueryOptions(token,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+/**
+ * For a browser with no cookie (a member from before taps existed, or one
+ * whose tap opened a different browser). Needs the phone proved by WhatsApp
+ * code.
+ * @summary Link this phone to its member, so the stand recognises it.
+ */
+export const loyaltyTapLink = (
+    tapLinkInput: TapLinkInput,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<TapLinkResult>(
+      {url: `/public/loyalty/tap-link`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: tapLinkInput, signal
+    },
+      options);
+    }
+
+
+
+
+export const getLoyaltyTapLinkMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof loyaltyTapLink>>, TError,{data: TapLinkInput}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof loyaltyTapLink>>, TError,{data: TapLinkInput}, TContext> => {
+
+const mutationKey = ['loyaltyTapLink'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof loyaltyTapLink>>, {data: TapLinkInput}> = (props) => {
+          const {data} = props ?? {};
+
+          return  loyaltyTapLink(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LoyaltyTapLinkMutationResult = NonNullable<Awaited<ReturnType<typeof loyaltyTapLink>>>
+    export type LoyaltyTapLinkMutationBody = TapLinkInput
+    export type LoyaltyTapLinkMutationError = ErrorBody
+
+    /**
+ * @summary Link this phone to its member, so the stand recognises it.
+ */
+export const useLoyaltyTapLink = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof loyaltyTapLink>>, TError,{data: TapLinkInput}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof loyaltyTapLink>>,
+        TError,
+        {data: TapLinkInput},
+        TContext
+      > => {
+      return useMutation(getLoyaltyTapLinkMutationOptions(options), queryClient);
+    }
+
+/**
+ * @summary "Not you?" Forget this phone at this shop.
+ */
+export const loyaltyTapUnlink = (
+    params: LoyaltyTapUnlinkParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<void>(
+      {url: `/public/loyalty/tap-link`, method: 'DELETE',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getLoyaltyTapUnlinkMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof loyaltyTapUnlink>>, TError,{params: LoyaltyTapUnlinkParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof loyaltyTapUnlink>>, TError,{params: LoyaltyTapUnlinkParams}, TContext> => {
+
+const mutationKey = ['loyaltyTapUnlink'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof loyaltyTapUnlink>>, {params: LoyaltyTapUnlinkParams}> = (props) => {
+          const {params} = props ?? {};
+
+          return  loyaltyTapUnlink(params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LoyaltyTapUnlinkMutationResult = NonNullable<Awaited<ReturnType<typeof loyaltyTapUnlink>>>
+
+    export type LoyaltyTapUnlinkMutationError = ErrorBody
+
+    /**
+ * @summary "Not you?" Forget this phone at this shop.
+ */
+export const useLoyaltyTapUnlink = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof loyaltyTapUnlink>>, TError,{params: LoyaltyTapUnlinkParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof loyaltyTapUnlink>>,
+        TError,
+        {params: LoyaltyTapUnlinkParams},
+        TContext
+      > => {
+      return useMutation(getLoyaltyTapUnlinkMutationOptions(options), queryClient);
+    }
+
+/**
+ * @summary The stand a confirmation page is about, and whether this browser is linked.
+ */
+export const loyaltyTapStand = (
+    code: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<TapStandInfo>(
+      {url: `/public/loyalty/tap-stand/${code}`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getLoyaltyTapStandQueryKey = (code: string,) => {
+    return [
+    `/public/loyalty/tap-stand/${code}`
+    ] as const;
+    }
+
+
+export const getLoyaltyTapStandQueryOptions = <TData = Awaited<ReturnType<typeof loyaltyTapStand>>, TError = ErrorBody>(code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof loyaltyTapStand>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getLoyaltyTapStandQueryKey(code);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof loyaltyTapStand>>> = ({ signal }) => loyaltyTapStand(code, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: code !== null && code !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof loyaltyTapStand>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type LoyaltyTapStandQueryResult = NonNullable<Awaited<ReturnType<typeof loyaltyTapStand>>>
+export type LoyaltyTapStandQueryError = ErrorBody
+
+
+export function useLoyaltyTapStand<TData = Awaited<ReturnType<typeof loyaltyTapStand>>, TError = ErrorBody>(
+ code: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof loyaltyTapStand>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof loyaltyTapStand>>,
+          TError,
+          Awaited<ReturnType<typeof loyaltyTapStand>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useLoyaltyTapStand<TData = Awaited<ReturnType<typeof loyaltyTapStand>>, TError = ErrorBody>(
+ code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof loyaltyTapStand>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof loyaltyTapStand>>,
+          TError,
+          Awaited<ReturnType<typeof loyaltyTapStand>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useLoyaltyTapStand<TData = Awaited<ReturnType<typeof loyaltyTapStand>>, TError = ErrorBody>(
+ code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof loyaltyTapStand>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary The stand a confirmation page is about, and whether this browser is linked.
+ */
+
+export function useLoyaltyTapStand<TData = Awaited<ReturnType<typeof loyaltyTapStand>>, TError = ErrorBody>(
+ code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof loyaltyTapStand>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getLoyaltyTapStandQueryOptions(code,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+/**
+ * The tag's address, opened by the phone. Identifies the member from the
+ * browser's cookie, tells the till the stand rings, and redirects to the
+ * confirmation page. Never earns points.
+ * @summary A member taps a stand.
+ */
+export const loyaltyTap = (
+    code: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<unknown>(
+      {url: `/public/loyalty/tap/${code}`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getLoyaltyTapQueryKey = (code: string,) => {
+    return [
+    `/public/loyalty/tap/${code}`
+    ] as const;
+    }
+
+
+export const getLoyaltyTapQueryOptions = <TData = Awaited<ReturnType<typeof loyaltyTap>>, TError = void>(code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof loyaltyTap>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getLoyaltyTapQueryKey(code);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof loyaltyTap>>> = ({ signal }) => loyaltyTap(code, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: code !== null && code !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof loyaltyTap>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type LoyaltyTapQueryResult = NonNullable<Awaited<ReturnType<typeof loyaltyTap>>>
+export type LoyaltyTapQueryError = void
+
+
+export function useLoyaltyTap<TData = Awaited<ReturnType<typeof loyaltyTap>>, TError = void>(
+ code: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof loyaltyTap>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof loyaltyTap>>,
+          TError,
+          Awaited<ReturnType<typeof loyaltyTap>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useLoyaltyTap<TData = Awaited<ReturnType<typeof loyaltyTap>>, TError = void>(
+ code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof loyaltyTap>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof loyaltyTap>>,
+          TError,
+          Awaited<ReturnType<typeof loyaltyTap>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useLoyaltyTap<TData = Awaited<ReturnType<typeof loyaltyTap>>, TError = void>(
+ code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof loyaltyTap>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary A member taps a stand.
+ */
+
+export function useLoyaltyTap<TData = Awaited<ReturnType<typeof loyaltyTap>>, TError = void>(
+ code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof loyaltyTap>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getLoyaltyTapQueryOptions(code,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

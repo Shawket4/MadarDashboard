@@ -362,6 +362,10 @@ import type {
   Swap,
   TableBookingHint,
   TableHistory,
+  TapAnswer,
+  TapLinkResult,
+  TapSettings,
+  TapStandInfo,
   TaxReport,
   TeamPresence,
   TellerStats,
@@ -924,6 +928,24 @@ export const getPutLoyaltySettingsResponseMock = (overrideResponse: Partial<Extr
 
 export const getGetLoyaltyStatsResponseMock = (overrideResponse: Partial<Extract<RewardsStats, object>> = {}): RewardsStats => ({active_members: faker.number.int(), daily: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({active: faker.number.int(), date: faker.date.past().toISOString().slice(0, 10), earned: faker.number.int(), new_members: faker.number.int(), redemptions: faker.number.int()})), earned: faker.number.int(), from: faker.date.past().toISOString().slice(0, 10), members_total: faker.number.int(), members_with_card: faker.number.int(), messages_seen: faker.number.int(), messages_sent: faker.number.int(), mode: faker.string.alpha({length: {min: 10, max: 20}}), new_members: faker.number.int(), per_track: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({earned: faker.number.int(), position: faker.number.int(), redemptions: faker.number.int()})), redemptions: faker.number.int(), stamp_unit: faker.string.alpha({length: {min: 10, max: 20}}), to: faker.date.past().toISOString().slice(0, 10), ...overrideResponse})
 
+export const getGetLoyaltyTapSettingsResponseMock = (overrideResponse: Partial<Extract<TapSettings, object>> = {}): TapSettings => ({branch_id: faker.string.uuid(), enabled: faker.datatype.boolean(), stands: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({branch_id: faker.string.uuid(), created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', device_id: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.uuid(), null]), undefined]), id: faker.string.uuid(), name: faker.string.alpha({length: {min: 10, max: 20}}), url: faker.string.alpha({length: {min: 10, max: 20}})})), ...overrideResponse})
+
+export const getPutLoyaltyTapSettingsResponseMock = (overrideResponse: Partial<Extract<TapSettings, object>> = {}): TapSettings => ({branch_id: faker.string.uuid(), enabled: faker.datatype.boolean(), stands: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({branch_id: faker.string.uuid(), created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', device_id: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.uuid(), null]), undefined]), id: faker.string.uuid(), name: faker.string.alpha({length: {min: 10, max: 20}}), url: faker.string.alpha({length: {min: 10, max: 20}})})), ...overrideResponse})
+
+export const getCreateLoyaltyTapStandResponseMock = (overrideResponse: Partial<Extract<TapSettings, object>> = {}): TapSettings => ({branch_id: faker.string.uuid(), enabled: faker.datatype.boolean(), stands: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({branch_id: faker.string.uuid(), created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', device_id: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.uuid(), null]), undefined]), id: faker.string.uuid(), name: faker.string.alpha({length: {min: 10, max: 20}}), url: faker.string.alpha({length: {min: 10, max: 20}})})), ...overrideResponse})
+
+export const getDeleteLoyaltyTapStandResponseMock = (overrideResponse: Partial<Extract<TapSettings, object>> = {}): TapSettings => ({branch_id: faker.string.uuid(), enabled: faker.datatype.boolean(), stands: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({branch_id: faker.string.uuid(), created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', device_id: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.uuid(), null]), undefined]), id: faker.string.uuid(), name: faker.string.alpha({length: {min: 10, max: 20}}), url: faker.string.alpha({length: {min: 10, max: 20}})})), ...overrideResponse})
+
+export const getUpdateLoyaltyTapStandResponseMock = (overrideResponse: Partial<Extract<TapSettings, object>> = {}): TapSettings => ({branch_id: faker.string.uuid(), enabled: faker.datatype.boolean(), stands: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({branch_id: faker.string.uuid(), created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', device_id: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.uuid(), null]), undefined]), id: faker.string.uuid(), name: faker.string.alpha({length: {min: 10, max: 20}}), url: faker.string.alpha({length: {min: 10, max: 20}})})), ...overrideResponse})
+
+export const getRenewLoyaltyTapStandResponseMock = (overrideResponse: Partial<Extract<TapSettings, object>> = {}): TapSettings => ({branch_id: faker.string.uuid(), enabled: faker.datatype.boolean(), stands: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({branch_id: faker.string.uuid(), created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', device_id: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.uuid(), null]), undefined]), id: faker.string.uuid(), name: faker.string.alpha({length: {min: 10, max: 20}}), url: faker.string.alpha({length: {min: 10, max: 20}})})), ...overrideResponse})
+
+export const getLoyaltyTapStandQrResponseMock = (overrideResponse: Partial<Extract<QrResponse, object>> = {}): QrResponse => ({centre_logo: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), kind: faker.string.alpha({length: {min: 10, max: 20}}), long_url: faker.string.alpha({length: {min: 10, max: 20}}), qr_data_url: faker.string.alpha({length: {min: 10, max: 20}}), short_code: faker.string.alpha({length: {min: 10, max: 20}}), short_url: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+export const getAcceptLoyaltyTapResponseMock = (overrideResponse: Partial<Extract<TapAnswer, object>> = {}): TapAnswer => ({customer_id: faker.string.uuid(), status: faker.string.alpha({length: {min: 10, max: 20}}), tap_id: faker.string.uuid(), ...overrideResponse})
+
+export const getIgnoreLoyaltyTapResponseMock = (overrideResponse: Partial<Extract<TapAnswer, object>> = {}): TapAnswer => ({customer_id: faker.string.uuid(), status: faker.string.alpha({length: {min: 10, max: 20}}), tap_id: faker.string.uuid(), ...overrideResponse})
+
 export const getGetLoyaltyTracksResponseMock = (overrideResponse: Partial<Extract<TracksView, object>> = {}): TracksView => ({mode: faker.string.alpha({length: {min: 10, max: 20}}), stamp_unit: faker.string.alpha({length: {min: 10, max: 20}}), track_one_size: faker.number.int(), tracks: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({cap: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.number.int(), null]), undefined]), colour: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), items: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), undefined]), name_ar: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), name_en: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), per_item: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), position: faker.number.int({min: 0}), shape: faker.helpers.arrayElement([faker.helpers.arrayElement([null,faker.helpers.arrayElement(Object.values(StampShape)),]), undefined]), size: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.number.int(), null]), undefined])})), ...overrideResponse})
 
 export const getPutLoyaltyTracksResponseMock = (overrideResponse: Partial<Extract<TracksView, object>> = {}): TracksView => ({mode: faker.string.alpha({length: {min: 10, max: 20}}), stamp_unit: faker.string.alpha({length: {min: 10, max: 20}}), track_one_size: faker.number.int(), tracks: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({cap: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.number.int(), null]), undefined]), colour: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), items: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), undefined]), name_ar: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), name_en: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), per_item: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), position: faker.number.int({min: 0}), shape: faker.helpers.arrayElement([faker.helpers.arrayElement([null,faker.helpers.arrayElement(Object.values(StampShape)),]), undefined]), size: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.number.int(), null]), undefined])})), ...overrideResponse})
@@ -1224,9 +1246,11 @@ export const getLoyaltyCardResponseBirthdayGiftViewMock = (overrideResponse: Par
 
 export const getLoyaltyCardResponsePublicCardMock = (overrideResponse: Partial<PublicCard> = {}): PublicCard => ({...{design: {apple: {auxiliary: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['balance'] as const)},{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['progress'] as const)},{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['rewards'] as const)},{type: faker.helpers.arrayElement(['member'] as const)},]))), undefined]), header: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['balance'] as const)},{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['progress'] as const)},{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['rewards'] as const)},{type: faker.helpers.arrayElement(['member'] as const)},]))), undefined]), primary: faker.helpers.arrayElement([faker.helpers.arrayElement([null,faker.helpers.arrayElement([{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['balance'] as const)},{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['progress'] as const)},{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['rewards'] as const)},{type: faker.helpers.arrayElement(['member'] as const)},]),]), undefined]), secondary: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['balance'] as const)},{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['progress'] as const)},{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['rewards'] as const)},{type: faker.helpers.arrayElement(['member'] as const)},]))), undefined])}, colours: {background: faker.string.alpha({length: {min: 10, max: 20}}), foreground: faker.string.alpha({length: {min: 10, max: 20}}), label: faker.string.alpha({length: {min: 10, max: 20}})}, elements: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({cell: {col: faker.number.int({min: 0}), h: faker.number.int({min: 0}), row: faker.number.int({min: 0}), w: faker.number.int({min: 0})}, kind: faker.helpers.arrayElement([{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['stamps'] as const)},{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['bar'] as const)},{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['count'] as const)},{align: faker.helpers.arrayElement(Object.values(TextAlign)), ar: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), en: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), size: faker.helpers.arrayElement(Object.values(TextSize)), type: faker.helpers.arrayElement(['text'] as const)},{type: faker.helpers.arrayElement(['logo'] as const)},])})), undefined]), google: {points: faker.helpers.arrayElement([{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['balance'] as const)},{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['progress'] as const)},{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['rewards'] as const)},{type: faker.helpers.arrayElement(['member'] as const)},]), secondary: faker.helpers.arrayElement([faker.helpers.arrayElement([null,faker.helpers.arrayElement([{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['balance'] as const)},{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['progress'] as const)},{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['rewards'] as const)},{type: faker.helpers.arrayElement(['member'] as const)},]),]), undefined])}, ground: {kind: faker.helpers.arrayElement(Object.values(GroundKind)), pattern: faker.helpers.arrayElement([faker.helpers.arrayElement([null,faker.helpers.arrayElement(Object.values(Pattern)),]), undefined])}, stamp: {empty: faker.helpers.arrayElement(Object.values(EmptyStyle)), shape: faker.helpers.arrayElement(Object.values(StampShape))}, template: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), version: faker.number.int({min: 0})}, endorsement: faker.datatype.boolean(), revision: faker.number.int(), stamp_unit: faker.string.alpha({length: {min: 10, max: 20}}), track_one_size: faker.number.int(), tracks: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({cap: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.number.int(), null]), undefined]), colour: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), items: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), undefined]), name_ar: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), name_en: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), per_item: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), position: faker.number.int({min: 0}), shape: faker.helpers.arrayElement([faker.helpers.arrayElement([null,faker.helpers.arrayElement(Object.values(StampShape)),]), undefined]), size: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.number.int(), null]), undefined])}))}, ...overrideResponse});
 
-export const getLoyaltyCardResponseMock = (overrideResponse: Partial<Extract<CardView, object>> = {}): CardView => ({balance: faker.number.int(), birthday_gift: faker.helpers.arrayElement([faker.helpers.arrayElement([null,{...getLoyaltyCardResponseBirthdayGiftViewMock()},]), undefined]), brand: {background_color: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), card_image_url: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), foreground_color: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), label_color: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), logo_is_mark: faker.datatype.boolean(), logo_url: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), org_name: faker.string.alpha({length: {min: 10, max: 20}}), program_name: faker.string.alpha({length: {min: 10, max: 20}}), program_name_ar: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), social_links: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({key: faker.string.alpha({length: {min: 10, max: 20}}), label: faker.string.alpha({length: {min: 10, max: 20}}), url: faker.string.alpha({length: {min: 10, max: 20}})}))}, can_redeem: faker.datatype.boolean(), card: faker.helpers.arrayElement([faker.helpers.arrayElement([null,{...getLoyaltyCardResponsePublicCardMock()},]), undefined]), card_size: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.number.int(), null]), undefined]), marketing_opt_out: faker.datatype.boolean(), member_token: faker.string.alpha({length: {min: 10, max: 20}}), mode: faker.string.alpha({length: {min: 10, max: 20}}), name: faker.string.alpha({length: {min: 10, max: 20}}), next_reward_cost: faker.number.int(), order_now_url: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), passes: {any: faker.datatype.boolean(), apple_url: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), google_url: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined])}, points_to_next_reward: faker.number.int(), progress_to_next: faker.number.int(), rewards: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({cost_amount: faker.number.int(), cost_currency: faker.string.alpha({length: {min: 10, max: 20}}), name: faker.string.alpha({length: {min: 10, max: 20}})})), rewards_ready: faker.number.int(), stamp_unit: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), tracks: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({balance: faker.number.int(), can_redeem: faker.datatype.boolean(), colour: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), earns_from_sales: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), name_ar: faker.string.alpha({length: {min: 10, max: 20}}), name_en: faker.string.alpha({length: {min: 10, max: 20}}), points_to_next_reward: faker.number.int(), position: faker.number.int({min: 0}), progress_to_next: faker.number.int(), rewards_ready: faker.number.int(), shape: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), size: faker.number.int()})), undefined]), ...overrideResponse})
+export const getLoyaltyCardResponseMock = (overrideResponse: Partial<Extract<CardView, object>> = {}): CardView => ({balance: faker.number.int(), birthday_gift: faker.helpers.arrayElement([faker.helpers.arrayElement([null,{...getLoyaltyCardResponseBirthdayGiftViewMock()},]), undefined]), brand: {background_color: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), card_image_url: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), foreground_color: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), label_color: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), logo_is_mark: faker.datatype.boolean(), logo_url: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), org_name: faker.string.alpha({length: {min: 10, max: 20}}), program_name: faker.string.alpha({length: {min: 10, max: 20}}), program_name_ar: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), social_links: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({key: faker.string.alpha({length: {min: 10, max: 20}}), label: faker.string.alpha({length: {min: 10, max: 20}}), url: faker.string.alpha({length: {min: 10, max: 20}})}))}, can_redeem: faker.datatype.boolean(), card: faker.helpers.arrayElement([faker.helpers.arrayElement([null,{...getLoyaltyCardResponsePublicCardMock()},]), undefined]), card_size: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.number.int(), null]), undefined]), marketing_opt_out: faker.datatype.boolean(), member_token: faker.string.alpha({length: {min: 10, max: 20}}), mode: faker.string.alpha({length: {min: 10, max: 20}}), name: faker.string.alpha({length: {min: 10, max: 20}}), next_reward_cost: faker.number.int(), order_now_url: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), passes: {any: faker.datatype.boolean(), apple_url: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), google_url: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined])}, points_to_next_reward: faker.number.int(), progress_to_next: faker.number.int(), rewards: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({cost_amount: faker.number.int(), cost_currency: faker.string.alpha({length: {min: 10, max: 20}}), name: faker.string.alpha({length: {min: 10, max: 20}})})), rewards_ready: faker.number.int(), stamp_unit: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), tap_linked: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), tracks: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({balance: faker.number.int(), can_redeem: faker.datatype.boolean(), colour: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), earns_from_sales: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), name_ar: faker.string.alpha({length: {min: 10, max: 20}}), name_en: faker.string.alpha({length: {min: 10, max: 20}}), points_to_next_reward: faker.number.int(), position: faker.number.int({min: 0}), progress_to_next: faker.number.int(), rewards_ready: faker.number.int(), shape: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), size: faker.number.int()})), undefined]), ...overrideResponse})
 
 export const getLoyaltyCardOrdersResponseMock = (overrideResponse: Partial<Extract<PastOrders, object>> = {}): PastOrders => ({orders: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({branch_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.string.uuid(), items: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), placed_at: faker.date.past().toISOString().slice(0, 19) + 'Z', total: faker.number.int()})), ...overrideResponse})
+
+export const getLoyaltyCardTapLinkResponseMock = (overrideResponse: Partial<Extract<TapLinkResult, object>> = {}): TapLinkResult => ({linked: faker.datatype.boolean(), name: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), ...overrideResponse})
 
 export const getLoyaltyJoinResponsePassLinksMock = (overrideResponse: Partial<PassLinks> = {}): PassLinks => ({...{any: faker.datatype.boolean(), apple_url: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), google_url: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined])}, ...overrideResponse});
 
@@ -1235,6 +1259,10 @@ export const getLoyaltyJoinResponseMock = (overrideResponse: Partial<Extract<Joi
 export const getLoyaltyJoinInfoResponsePublicCardMock = (overrideResponse: Partial<PublicCard> = {}): PublicCard => ({...{design: {apple: {auxiliary: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['balance'] as const)},{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['progress'] as const)},{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['rewards'] as const)},{type: faker.helpers.arrayElement(['member'] as const)},]))), undefined]), header: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['balance'] as const)},{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['progress'] as const)},{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['rewards'] as const)},{type: faker.helpers.arrayElement(['member'] as const)},]))), undefined]), primary: faker.helpers.arrayElement([faker.helpers.arrayElement([null,faker.helpers.arrayElement([{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['balance'] as const)},{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['progress'] as const)},{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['rewards'] as const)},{type: faker.helpers.arrayElement(['member'] as const)},]),]), undefined]), secondary: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['balance'] as const)},{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['progress'] as const)},{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['rewards'] as const)},{type: faker.helpers.arrayElement(['member'] as const)},]))), undefined])}, colours: {background: faker.string.alpha({length: {min: 10, max: 20}}), foreground: faker.string.alpha({length: {min: 10, max: 20}}), label: faker.string.alpha({length: {min: 10, max: 20}})}, elements: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({cell: {col: faker.number.int({min: 0}), h: faker.number.int({min: 0}), row: faker.number.int({min: 0}), w: faker.number.int({min: 0})}, kind: faker.helpers.arrayElement([{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['stamps'] as const)},{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['bar'] as const)},{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['count'] as const)},{align: faker.helpers.arrayElement(Object.values(TextAlign)), ar: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), en: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), size: faker.helpers.arrayElement(Object.values(TextSize)), type: faker.helpers.arrayElement(['text'] as const)},{type: faker.helpers.arrayElement(['logo'] as const)},])})), undefined]), google: {points: faker.helpers.arrayElement([{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['balance'] as const)},{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['progress'] as const)},{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['rewards'] as const)},{type: faker.helpers.arrayElement(['member'] as const)},]), secondary: faker.helpers.arrayElement([faker.helpers.arrayElement([null,faker.helpers.arrayElement([{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['balance'] as const)},{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['progress'] as const)},{track: faker.number.int({min: 0}), type: faker.helpers.arrayElement(['rewards'] as const)},{type: faker.helpers.arrayElement(['member'] as const)},]),]), undefined])}, ground: {kind: faker.helpers.arrayElement(Object.values(GroundKind)), pattern: faker.helpers.arrayElement([faker.helpers.arrayElement([null,faker.helpers.arrayElement(Object.values(Pattern)),]), undefined])}, stamp: {empty: faker.helpers.arrayElement(Object.values(EmptyStyle)), shape: faker.helpers.arrayElement(Object.values(StampShape))}, template: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), version: faker.number.int({min: 0})}, endorsement: faker.datatype.boolean(), revision: faker.number.int(), stamp_unit: faker.string.alpha({length: {min: 10, max: 20}}), track_one_size: faker.number.int(), tracks: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({cap: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.number.int(), null]), undefined]), colour: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), items: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), undefined]), name_ar: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), name_en: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), per_item: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), position: faker.number.int({min: 0}), shape: faker.helpers.arrayElement([faker.helpers.arrayElement([null,faker.helpers.arrayElement(Object.values(StampShape)),]), undefined]), size: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.number.int(), null]), undefined])}))}, ...overrideResponse});
 
 export const getLoyaltyJoinInfoResponseMock = (overrideResponse: Partial<Extract<JoinInfo, object>> = {}): JoinInfo => ({birthday_enabled: faker.datatype.boolean(), birthday_gift: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), birthday_reward_amount: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.number.int(), null]), undefined]), branch_id: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.uuid(), null]), undefined]), branch_name: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), brand: {background_color: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), card_image_url: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), foreground_color: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), label_color: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), logo_is_mark: faker.datatype.boolean(), logo_url: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), org_name: faker.string.alpha({length: {min: 10, max: 20}}), program_name: faker.string.alpha({length: {min: 10, max: 20}}), program_name_ar: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), social_links: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({key: faker.string.alpha({length: {min: 10, max: 20}}), label: faker.string.alpha({length: {min: 10, max: 20}}), url: faker.string.alpha({length: {min: 10, max: 20}})}))}, card: faker.helpers.arrayElement([faker.helpers.arrayElement([null,{...getLoyaltyJoinInfoResponsePublicCardMock()},]), undefined]), card_size: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.number.int(), null]), undefined]), earn_piastres_per_point: faker.number.int(), enabled: faker.datatype.boolean(), member_count: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.number.int(), null]), undefined]), mode: faker.string.alpha({length: {min: 10, max: 20}}), next_reward_cost: faker.number.int(), require_otp: faker.datatype.boolean(), rewards: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({cost_amount: faker.number.int(), cost_currency: faker.string.alpha({length: {min: 10, max: 20}}), name: faker.string.alpha({length: {min: 10, max: 20}})})), stamp_unit: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), terms: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), terms_ar: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), ...overrideResponse})
+
+export const getLoyaltyTapLinkResponseMock = (overrideResponse: Partial<Extract<TapLinkResult, object>> = {}): TapLinkResult => ({linked: faker.datatype.boolean(), name: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), ...overrideResponse})
+
+export const getLoyaltyTapStandResponseMock = (overrideResponse: Partial<Extract<TapStandInfo, object>> = {}): TapStandInfo => ({active: faker.datatype.boolean(), branch_id: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.uuid(), null]), undefined]), linked: faker.datatype.boolean(), name: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), org_id: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.uuid(), null]), undefined]), ...overrideResponse})
 
 export const getPublicMenuDisplayResponseMenuDisplayComboMock = (overrideResponse: Partial<MenuDisplayCombo> = {}): MenuDisplayCombo => ({...{is_fixed: faker.datatype.boolean(), slots: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({choices: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({image_url: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), included_size_label: faker.string.alpha({length: {min: 10, max: 20}}), menu_item_id: faker.string.uuid(), name: faker.string.alpha({length: {min: 10, max: 20}}), name_translations: {}, sizes: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({label: faker.string.alpha({length: {min: 10, max: 20}})}))})), default_item_id: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.uuid(), null]), undefined]), default_size_label: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), id: faker.string.uuid(), max: faker.number.int(), min: faker.number.int(), name: faker.string.alpha({length: {min: 10, max: 20}}), name_translations: {}, sort: faker.number.int()}))}, ...overrideResponse});
 
@@ -4745,6 +4773,114 @@ export const getGetLoyaltyStatsMockHandler = (overrideResponse?: RewardsStats | 
   }, options)
 }
 
+export const getGetLoyaltyTapSettingsMockHandler = (overrideResponse?: TapSettings | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<TapSettings> | TapSettings), options?: RequestHandlerOptions) => {
+  return http.get('*/loyalty/taps/settings', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetLoyaltyTapSettingsResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getPutLoyaltyTapSettingsMockHandler = (overrideResponse?: TapSettings | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<TapSettings> | TapSettings), options?: RequestHandlerOptions) => {
+  return http.put('*/loyalty/taps/settings', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPutLoyaltyTapSettingsResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getCreateLoyaltyTapStandMockHandler = (overrideResponse?: TapSettings | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<TapSettings> | TapSettings), options?: RequestHandlerOptions) => {
+  return http.post('*/loyalty/taps/stands', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCreateLoyaltyTapStandResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getDeleteLoyaltyTapStandMockHandler = (overrideResponse?: TapSettings | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<TapSettings> | TapSettings), options?: RequestHandlerOptions) => {
+  return http.delete('*/loyalty/taps/stands/:id', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getDeleteLoyaltyTapStandResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getUpdateLoyaltyTapStandMockHandler = (overrideResponse?: TapSettings | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<TapSettings> | TapSettings), options?: RequestHandlerOptions) => {
+  return http.patch('*/loyalty/taps/stands/:id', async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getUpdateLoyaltyTapStandResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getRenewLoyaltyTapStandMockHandler = (overrideResponse?: TapSettings | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<TapSettings> | TapSettings), options?: RequestHandlerOptions) => {
+  return http.post('*/loyalty/taps/stands/:id/new-url', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getRenewLoyaltyTapStandResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getLoyaltyTapStandQrMockHandler = (overrideResponse?: QrResponse | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<QrResponse> | QrResponse), options?: RequestHandlerOptions) => {
+  return http.get('*/loyalty/taps/stands/:id/qr', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getLoyaltyTapStandQrResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getAcceptLoyaltyTapMockHandler = (overrideResponse?: TapAnswer | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<TapAnswer> | TapAnswer), options?: RequestHandlerOptions) => {
+  return http.post('*/loyalty/taps/:id/accept', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getAcceptLoyaltyTapResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getIgnoreLoyaltyTapMockHandler = (overrideResponse?: TapAnswer | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<TapAnswer> | TapAnswer), options?: RequestHandlerOptions) => {
+  return http.post('*/loyalty/taps/:id/ignore', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getIgnoreLoyaltyTapResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
 export const getGetLoyaltyTracksMockHandler = (overrideResponse?: TracksView | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<TracksView> | TracksView), options?: RequestHandlerOptions) => {
   return http.get('*/loyalty/tracks', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
 
@@ -6299,6 +6435,18 @@ export const getLoyaltyCardQrMockHandler = (overrideResponse?: void | ((info: Pa
   }, options)
 }
 
+export const getLoyaltyCardTapLinkMockHandler = (overrideResponse?: TapLinkResult | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<TapLinkResult> | TapLinkResult), options?: RequestHandlerOptions) => {
+  return http.post('*/public/loyalty/card/:token/tap-link', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getLoyaltyCardTapLinkResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
 export const getLoyaltyJoinMockHandler = (overrideResponse?: JoinResult | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<JoinResult> | JoinResult), options?: RequestHandlerOptions) => {
   return http.post('*/public/loyalty/join', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
 
@@ -6325,6 +6473,50 @@ export const getLoyaltyJoinInfoMockHandler = (overrideResponse?: JoinInfo | ((in
 
 export const getLoyaltyApplePassMockHandler = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
   return http.get('*/public/loyalty/pass/:token/apple.pkpass', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+  if (typeof overrideResponse === 'function') {await overrideResponse(info); }
+
+    return new HttpResponse(null,
+      { status: 200
+      })
+  }, options)
+}
+
+export const getLoyaltyTapLinkMockHandler = (overrideResponse?: TapLinkResult | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<TapLinkResult> | TapLinkResult), options?: RequestHandlerOptions) => {
+  return http.post('*/public/loyalty/tap-link', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getLoyaltyTapLinkResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getLoyaltyTapUnlinkMockHandler = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete('*/public/loyalty/tap-link', async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+  if (typeof overrideResponse === 'function') {await overrideResponse(info); }
+
+    return new HttpResponse(null,
+      { status: 204
+      })
+  }, options)
+}
+
+export const getLoyaltyTapStandMockHandler = (overrideResponse?: TapStandInfo | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<TapStandInfo> | TapStandInfo), options?: RequestHandlerOptions) => {
+  return http.get('*/public/loyalty/tap-stand/:code', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getLoyaltyTapStandResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getLoyaltyTapMockHandler = (overrideResponse?: unknown | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<unknown> | unknown), options?: RequestHandlerOptions) => {
+  return http.get('*/public/loyalty/tap/:code', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,
@@ -10045,6 +10237,15 @@ export const getMadarAPIMock = () => [
   getPutLoyaltySettingsMockHandler(),
   getDeleteLoyaltySettingsMockHandler(),
   getGetLoyaltyStatsMockHandler(),
+  getGetLoyaltyTapSettingsMockHandler(),
+  getPutLoyaltyTapSettingsMockHandler(),
+  getCreateLoyaltyTapStandMockHandler(),
+  getDeleteLoyaltyTapStandMockHandler(),
+  getUpdateLoyaltyTapStandMockHandler(),
+  getRenewLoyaltyTapStandMockHandler(),
+  getLoyaltyTapStandQrMockHandler(),
+  getAcceptLoyaltyTapMockHandler(),
+  getIgnoreLoyaltyTapMockHandler(),
   getGetLoyaltyTracksMockHandler(),
   getPutLoyaltyTracksMockHandler(),
   getGetLoyaltyWalletStatusMockHandler(),
@@ -10178,9 +10379,14 @@ export const getMadarAPIMock = () => [
   getLoyaltyCardOrdersMockHandler(),
   getSetLoyaltyCardPreferencesMockHandler(),
   getLoyaltyCardQrMockHandler(),
+  getLoyaltyCardTapLinkMockHandler(),
   getLoyaltyJoinMockHandler(),
   getLoyaltyJoinInfoMockHandler(),
   getLoyaltyApplePassMockHandler(),
+  getLoyaltyTapLinkMockHandler(),
+  getLoyaltyTapUnlinkMockHandler(),
+  getLoyaltyTapStandMockHandler(),
+  getLoyaltyTapMockHandler(),
   getPublicMenuDisplayMockHandler(),
   getOrderNowContextMockHandler(),
   getOrderNowCombineMockHandler(),

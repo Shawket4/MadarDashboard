@@ -4,7 +4,7 @@
 import type { Capability } from './capabilities';
 
 export const PLANS_SPEC_VERSION = 1;
-export const PLANS_SPEC_HASH = "2f9143884e3efa7a";
+export const PLANS_SPEC_HASH = "758878bbb36654dd";
 
 export type Plan = 'free' | 'paid';
 export type Feature =
@@ -166,6 +166,7 @@ export const FEATURE_CAPABILITIES: Record<Feature, readonly Capability[]> = {
     "loyalty.read",
     "loyalty.use",
     "legacy.loyalty.delete",
+    "loyalty.tap.manage",
     "loyalty.members.list",
     "loyalty.points.adjust",
     "loyalty.members.delete",
