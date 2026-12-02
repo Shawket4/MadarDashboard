@@ -134,6 +134,9 @@ jobs:
           PUBLIC_UMAMI_WEBSITE_ID: ${{ vars.UMAMI_WEBSITE_ID }}
           # The Meta Pixel's PageView: on once this repository variable is set.
           PUBLIC_META_PIXEL_ID: ${{ vars.META_PIXEL_ID }}
+          # The Free plan on the site: "true" shows it, "false" hides it completely
+          # (its pages are not built); anything else fails the build. site/src/lib/flags.ts.
+          PUBLIC_SHOW_FREE: "true"
           ASTRO_TELEMETRY_DISABLED: 1
 
       # Every SPA host below is deployed with rsync over SSH: it uploads what

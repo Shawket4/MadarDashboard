@@ -50,6 +50,11 @@
   .tile:active { scale: 0.985; transition-duration: 80ms; }
   @media (hover: hover) and (pointer: fine) { .tile:hover { translate: 0 -3px; border-color: color-mix(in oklab, var(--color-teal) 40%, transparent); box-shadow: var(--shadow-lift); } }
 
+  /* In the components layer, like the buttons: a utility on the same element (hidden,
+     lg:hidden) must still win, or the phone's menu button shows on a wide screen. */
+  .nav-link { display: inline-flex; align-items: center; min-height: 2.75rem; border-radius: 0.5rem; padding-inline: 0.8rem; font-size: 0.95rem; font-weight: 500; opacity: 0.86; transition: opacity var(--dur-quick), background-color var(--dur-quick); }
+  .icon-btn { display: inline-grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border-radius: 999px; -webkit-tap-highlight-color: transparent; transition: background-color var(--dur-quick), color var(--dur-quick); }
+
   .chip { display: inline-flex; align-items: center; gap: 0.45rem; border-radius: 999px; padding: 0.32rem 0.8rem; font-size: 0.82rem; font-weight: 500; }
 
   .bullet { position: relative; padding-inline-start: 1.5rem; }
@@ -86,7 +91,6 @@
 .site-header .logo-on-ink { display: none; }
 .site-header[data-tone="ink"]:not([data-solid="true"]) .logo-on-ink { display: inline-flex; }
 .site-header[data-tone="ink"]:not([data-solid="true"]) .logo-on-paper { display: none; }
-.nav-link { display: inline-flex; align-items: center; min-height: 2.75rem; border-radius: 0.5rem; padding-inline: 0.8rem; font-size: 0.95rem; font-weight: 500; opacity: 0.86; transition: opacity var(--dur-quick), background-color var(--dur-quick); }
 .nav-link:hover { opacity: 1; background: color-mix(in oklab, currentColor 7%, transparent); }
 .nav-link[aria-current="page"] { opacity: 1; }
 .nav-link[aria-current="page"]::after { content: ""; width: 0.35rem; height: 0.35rem; margin-inline-start: 0.45rem; border-radius: 999px; background: var(--color-teal-light); }
@@ -105,7 +109,6 @@ dialog.sheet[open] { animation: sheet-in 0.36s var(--ease-out-expo) both; }
 dialog.sheet[open]::backdrop { animation: fade-in 0.3s ease both; }
 .sheet-panel { position: relative; border-radius: 1.25rem; background: var(--color-paper); padding: 1.5rem; color: var(--color-ink); }
 @media (min-width: 640px) { .sheet-panel { padding: 2rem; } }
-.icon-btn { display: inline-grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border-radius: 999px; -webkit-tap-highlight-color: transparent; transition: background-color var(--dur-quick), color var(--dur-quick); }
 .icon-btn:hover { background: color-mix(in oklab, currentColor 8%, transparent); }
 .contact-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.9rem 1rem; }
 .contact-icon { display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; border-radius: 0.7rem; background: var(--color-tint); color: var(--color-teal); }

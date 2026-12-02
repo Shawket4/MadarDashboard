@@ -11,6 +11,7 @@
     "dev": "astro dev --port 5184",
     "build": "astro build",
     "preview": "astro preview --port 5194",
+    "serve": "node scripts/serve.mjs",
     "test": "vitest run",
     "check": "astro check && tsc -p sw && node scripts/lint.mjs",
     "verify": "node scripts/verify.mjs",

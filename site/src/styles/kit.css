@@ -12,7 +12,8 @@
 .on-ink .sec-rule { border-color: var(--color-line-ink); }
 .sec-body { margin-top: 3rem; }
 .sec-body:first-child { margin-top: 0; }
-.sec-head { max-width: 46rem; }
+/* In the components layer, so a page's own width for a head (a utility) wins. */
+@layer components { .sec-head { max-width: 46rem; } }
 .sec-center .sec-head { margin-inline: auto; text-align: center; }
 .sec-center .sec-head :is(.kicker) { justify-content: center; }
 .sec-center .sec-head .text-lead { margin-inline: auto; }
