@@ -103,3 +103,25 @@ describe("GroupsPage effect badge (W2, MENU-GRP-008)", () => {
     expect(adds).not.toHaveClass("bg-primary");
   });
 });
+
+describe("GroupsPage dose label", () => {
+  it("marks a dose group with its range and unit, and no other group", () => {
+    held = [Cap.menuItemsRead];
+    const DOSE = { ...EXTRAS, id: "g-3", name: "Coffee dose", sort: 2, amount: { min: 0, max: 20, step: 1, default: 14, unit: "g" } };
+    GROUPS.push(EXTRAS as never, DOSE as never);
+    try {
+      render(<GroupsPage />);
+    } finally {
+      GROUPS.length = 1;
+    }
+    const label = screen.getByText("Dose 0–20 g");
+    expect(label.closest("li")).toHaveTextContent("Coffee dose");
+    expect(screen.getAllByText(/^Dose /)).toHaveLength(1);
+  });
+
+  it("an ordinary list carries no dose label", () => {
+    held = [Cap.menuItemsRead];
+    render(<GroupsPage />);
+    expect(screen.queryByText(/^Dose /)).toBeNull();
+  });
+});

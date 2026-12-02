@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { DOSE_MESSAGES, DOSE_OFF, makeDoseSchema, type DoseMessages } from "./dose";
+
 /**
  * Owner-facing model of a choice group (MENU_MODELING_AUDIT §4.1) and the pure
  * mappings onto today's wire fields. Nothing here talks to the API, so the
@@ -127,9 +129,12 @@ export interface GroupSchemaMessages {
   swapNeedsCategory: string;
   duplicateIngredient: string;
   qtyPositive: string;
+  /** The dose rule's words ("Sold as an amount"); plain English when left out. */
+  dose?: DoseMessages;
 }
 
 export const makeGroupSchema = (m: GroupSchemaMessages) => {
+  const dose = m.dose ?? DOSE_MESSAGES;
   const line = z.object({
     ingredient_id: z.string().min(1, m.required),
     quantity: z.coerce.number<string | number>().positive(m.qtyPositive),
@@ -163,8 +168,14 @@ export const makeGroupSchema = (m: GroupSchemaMessages) => {
       swap_category_id: z.string(),
       is_active: z.boolean(),
       options: z.array(option),
+      /** Sold as an amount (a dose): its range, step, start and unit word. Off = an ordinary group. */
+      amount: makeDoseSchema(dose).default(DOSE_OFF),
     })
     .superRefine((v, ctx) => {
+      // The server's 409 DOSE_GROUP_SWAPS, said before the request.
+      if (v.amount.on && v.effect === "swaps") {
+        ctx.addIssue({ code: "custom", path: ["amount", "on"], message: dose.swaps });
+      }
       if (v.effect === "swaps" && !v.swap_category_id) {
         ctx.addIssue({ code: "custom", path: ["swap_category_id"], message: m.swapNeedsCategory });
       }

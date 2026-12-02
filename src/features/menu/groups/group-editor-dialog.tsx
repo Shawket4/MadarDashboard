@@ -24,10 +24,14 @@ import { SegmentedControl } from "@/components/app/segmented-control";
 import {
   createGroup,
   createOption,
+  deleteModifierGroupAmount,
   deleteOption,
+  getGroupUsage,
+  getMenuItemDoses,
   listGroups,
   patchGroup,
   patchOption,
+  putModifierGroupAmount,
   putOptionRecipe,
   useListCatalog,
   useListIngredientCategories,
@@ -42,6 +46,9 @@ import { draftRecipeCost } from "@/lib/recipe-cost";
 import { cn } from "@/lib/utils";
 import { arOf, invalidateCatalog } from "../util";
 import { OptionSizeGrid } from "./option-size-grid";
+import { DOSE_OFF, amountPlaces, doseBody, doseDraftOf, sameRule } from "./dose";
+import { useConfirm } from "@/components/app/confirm-dialog";
+import { DoseSection, doseMessages } from "./dose-section";
 import { useGroupSizeLabels } from "./use-group-usage";
 import {
   SWAP_SLUGS,
@@ -83,6 +90,22 @@ const EMPTY: GroupFormInput = {
   swap_category_id: "",
   is_active: true,
   options: [],
+  amount: DOSE_OFF,
+};
+
+/**
+ * Whether any item holds a per-size starting amount for this dose group. Read
+ * fresh, when the precision is about to change; a failed read counts as "yes",
+ * so the question is asked rather than amounts dropped unannounced.
+ */
+const hasSizeAmounts = async (groupId: string): Promise<boolean> => {
+  try {
+    const items = await getGroupUsage(groupId);
+    const doses = await Promise.all(items.map((u) => getMenuItemDoses(u.item_id)));
+    return doses.some((list) => list.some((d) => d.group_id === groupId && Object.keys(d.by_size).length > 0));
+  } catch {
+    return true;
+  }
 };
 
 const recipeSig = (lines: { ingredient_id: string; quantity: number; unit: string; size_label: string | null }[]) =>
@@ -100,6 +123,7 @@ const recipeSig = (lines: { ingredient_id: string; quantity: number; unit: strin
  */
 export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, onManageItems, onSaved, readOnly = false }: Props) {
   const { t } = useTranslation();
+  const confirm = useConfirm();
   const editing = !!group;
 
   // What choosing does to stock is the paid plan's inventory. A Free shop's
@@ -124,6 +148,7 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
         swapNeedsCategory: t("menu.groups.editor.swapNeedsCategory", "Pick the ingredient category this group swaps"),
         duplicateIngredient: t("menu.groups.editor.duplicateIngredient", "This ingredient is already on this option"),
         qtyPositive: t("menu.groups.editor.qtyPositive", "Enter an amount above 0"),
+        dose: doseMessages((key, fallback) => t(key, fallback)),
       }),
     [t],
   );
@@ -150,6 +175,7 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
       effect,
       swap_category_id: swapCategoryId,
       is_active: group.is_active,
+      amount: doseDraftOf(group.amount),
       options: [...group.options]
         .sort((a, b) => a.sort - b.sort)
         .map((o) => ({
@@ -183,6 +209,7 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
 
   const effect = useWatch({ control: form.control, name: "effect" });
   const pick = useWatch({ control: form.control, name: "pick" });
+  const dose = useWatch({ control: form.control, name: "amount.on" }) ?? false;
   const swapCategoryId = useWatch({ control: form.control, name: "swap_category_id" });
   const categoryOptions = useMemo<ComboboxOption[]>(
     () => categories.map((c) => ({ value: c.id, label: c.name })),
@@ -206,6 +233,20 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
   const submit = async (v: GroupFormValues) => {
     const sel = pickRuleToSelection(formPickRule(v));
     const unitOf = (id: string) => catalogById.get(id)?.unit;
+    // A dose's precision changing: the server drops the per-size starting amounts
+    // that no longer fit (17.5 at whole numbers). Asked before anything is written.
+    if (group?.amount && v.amount.on && amountPlaces(group.amount) !== v.amount.decimals && (await hasSizeAmounts(group.id))) {
+      const ok = await confirm({
+        title: t("menu.dose.decimalsTitle", { name: group.name, defaultValue: "Change the decimals of {{name}}?" }),
+        description: t(
+          "menu.dose.decimalsDesc",
+          "Starting amounts set for a size that no longer fit the new decimals are removed. Those sizes then start at the group's starting amount.",
+        ),
+        confirmLabel: t("menu.dose.decimalsConfirm", "Change and save"),
+        destructive: true,
+      });
+      if (!ok) return;
+    }
     try {
       let saved: GroupOut;
       if (group) {
@@ -295,6 +336,16 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
         }
       }
 
+      // The dose rule, last: by now the group adds ingredients and its option is saved.
+      // Switching a dose off also deletes its items' per-size starting amounts.
+      const storedRule = group?.amount ?? null;
+      if (v.amount.on) {
+        const rule = doseBody(v.amount);
+        if (!storedRule || !sameRule(storedRule, rule)) await putModifierGroupAmount(saved.id, rule);
+      } else if (storedRule) {
+        await deleteModifierGroupAmount(saved.id);
+      }
+
       toast.success(t("common.savedChanges", "Changes saved"));
       void invalidateCatalog();
       if (onSaved) {
@@ -347,7 +398,7 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
                   control={form.control}
                   name="effect"
                   render={({ field }) => (
-                    <div role="radiogroup" className="space-y-1.5">
+                    <div role="radiogroup" aria-label={t("menu.groups.editor.effectLabel", "What does choosing do?")} className="space-y-1.5">
                       {(["none", "adds", "swaps"] as const).map((value) => {
                         return (
                           <label
@@ -362,6 +413,8 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
                               name={field.name}
                               value={value}
                               checked={field.value === value}
+                              // A dose deducts its option's recipe: while it is one, the group adds ingredients.
+                              disabled={dose && value !== "adds"}
                               onChange={() => field.onChange(value)}
                               className="accent-primary"
                             />
@@ -386,6 +439,7 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
                                         }}
                                         placeholder={t("menu.groups.editor.swapCategoryPh", "Ingredient category")}
                                         className="w-48"
+                                        disabled={dose}
                                       />
                                       <FormMessage />
                                     </FormItem>
@@ -417,6 +471,9 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
                   }
                 />
               )}
+
+              {/* Sold as an amount (the dose): stock is the paid plan's, like the effect above. */}
+              {stock || dose ? <DoseSection groupName={group?.name ?? ""} stored={!!group?.amount} /> : null}
 
               {/* Customer must pick */}
               <fieldset className="space-y-2">

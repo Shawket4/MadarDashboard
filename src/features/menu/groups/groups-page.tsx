@@ -48,6 +48,7 @@ import { useHasFeature } from "@/hooks/use-plan";
 import { cn } from "@/lib/utils";
 import { arOf, invalidateCatalog } from "../util";
 import { useFlip, useStagger } from "@/lib/motion";
+import { DoseBadge } from "./dose-badge";
 import { GroupEditorDialog } from "./group-editor-dialog";
 import { GroupUsageDialog } from "./group-usage-dialog";
 import { isSwapType, selectionToPickRule, SWAP_SLUGS, SWAP_TYPES } from "./group-model";
@@ -344,6 +345,7 @@ function GroupRow({
         <Badge variant="secondary" className={cn("font-normal", swaps && "bg-primary text-primary-foreground")}>
           {effectLabel}
         </Badge>
+        {group.amount ? <DoseBadge rule={group.amount} /> : null}
         <Badge variant="secondary" className="font-normal tabular">
           {t("menu.groups.optionCount", { count: group.options.length, defaultValue: "{{count}} options" })}
         </Badge>
