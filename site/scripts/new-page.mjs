@@ -7,7 +7,7 @@
 //  - the copy, both languages, shaped by src/types/page.ts (src/i18n/pages/<key>.ts): its
 //    meta, its name, its hero and its sections, as placeholders marked TODO to replace;
 //  - the page file (src/pages/[lang]/<key>.astro): two lines, rendered by kit/Page.astro.
-// Then: write the copy, `npm run build && npm run check && npm run verify`, and add a share
+// Then: write the copy, `npm test && npm run build && npm run check && npm run verify`, and add a share
 // card in scripts/og.mjs if it should have its own (it shows the home card until then).
 import { readFile, writeFile, rm, access, mkdir } from "node:fs/promises";
 import path from "node:path";
@@ -58,8 +58,9 @@ await writeFile(
   copyFile,
   `/**
  * ${name}: the page's copy in both languages (rendered by kit/Page.astro; the shape is
- * src/types/page.ts). TODO: write it. Claims must match the product (MadarRust
- * authz/spec/plans.toml); in Arabic prose say صفر / ولا, never a bare 0.
+ * src/types/page.ts). TODO: write it. Claims must match the product (madar-shared
+ * authz/spec/plans.toml); in Arabic prose say صفر / ولا, never a bare 0; a line that names
+ * the Free plan needs a wording for when Free is hidden (whenFree, src/lib/flags.ts).
  */
 import type { PageModule } from "@/types/page";
 
@@ -166,10 +167,10 @@ await writeFile(
   `---
 /** ${name}: rendered from its copy (src/i18n/pages/${key}.ts) by kit/Page.astro. */
 import Page from "@/components/kit/Page.astro";
-import { staticPaths } from "@/lib/page";
+import { langsOf } from "@/lib/pages";
 import type { Lang } from "@/lib/site";
 
-export const getStaticPaths = staticPaths("${key}");
+export const getStaticPaths = () => langsOf("${key}").map((lang) => ({ params: { lang } }));
 const { lang } = Astro.params as { lang: Lang };
 ---
 <Page page="${key}" lang={lang} />

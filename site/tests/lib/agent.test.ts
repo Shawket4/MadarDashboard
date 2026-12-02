@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { pageFacts, frontMatter, contactLine, tidyMarkdown, absoluteLinks, mainOf, whenToUse, forDevelopers, llmsTxt, llmsFull, type PageText } from "@/lib/agent";
 import { REWARDS_PRICES } from "@/lib/rewards";
+import { freeLeaks } from "@/lib/free-markers";
 
 const SITE = "https://get.madar-pos.cloud";
 const html = `<!doctype html><html lang="ar" dir="rtl"><head><title>أسعار &amp; باقات</title>
@@ -46,7 +47,7 @@ describe("what an agent reads of a page", () => {
 describe("llms.txt", () => {
   const facts = pageFacts(html);
   const page = (key: string, lang: "en" | "ar"): PageText => ({ key, lang, title: `${key} title`, description: `${key} description`, canonical: `${SITE}/${lang}/${key}/`, body: `# ${key} body` });
-  const input = { site: SITE, home: { ...facts, description: "Madar POS is the café point of sale." }, pages: { en: [page("pricing", "en"), page("faq", "en")], ar: [page("pricing", "ar")] } };
+  const input = { site: SITE, free: true, home: { ...facts, description: "Madar POS is the café point of sale." }, pages: { en: [page("pricing", "en"), page("faq", "en")], ar: [page("pricing", "ar")] } };
   it("says what Madar is, when to use it and how to act, then lists every page's Markdown by language", () => {
     const txt = llmsTxt(input);
     expect(txt.startsWith("# Madar POS\n\n> Madar POS is the café point of sale.\n")).toBe(true);
@@ -58,11 +59,19 @@ describe("llms.txt", () => {
     expect(txt).toContain(`[Full text](${SITE}/llms-full.txt)`);
   });
   it("states the Rewards prices from the price list, and Free's limits", () => {
-    const when = whenToUse(input.home, SITE).join("\n");
+    const when = whenToUse(input.home, SITE, true).join("\n");
     expect(when).toContain(`${REWARDS_PRICES.three} EGP for 3 months, ${REWARDS_PRICES.six} for 6 months, ${REWARDS_PRICES.year} for a year`);
     expect(when).toContain("one branch, one till");
     expect(when).toContain(`[WhatsApp](${facts.whatsapp})`);
     expect(forDevelopers(SITE).join("\n")).toContain(`${SITE}/en/developers/`);
+  });
+  it("with Free hidden, says nothing of the Free plan or the free sign-up", () => {
+    const hidden = llmsTxt({ ...input, free: false });
+    expect(freeLeaks(hidden)).toEqual([]);
+    expect(hidden).toContain("Rewards by Madar");
+    expect(hidden).not.toContain("Foodics");
+    expect(freeLeaks(llmsFull({ ...input, free: false }))).toEqual([]);
+    expect(freeLeaks(llmsTxt(input))).not.toEqual([]);
   });
   it("carries every page in full, English then Arabic", () => {
     const full = llmsFull(input);

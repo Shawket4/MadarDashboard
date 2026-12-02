@@ -1,0 +1,31 @@
+---
+/** The 404, in both languages on one page: the Kanaka looking about for the page, and the way home. */
+import BaseLayout from "@/components/layout/BaseLayout.astro";
+import Icon from "@/components/ui/Icon.astro";
+import Orbit from "@/components/ui/Orbit.astro";
+import CrewMoment from "@/components/kit/CrewMoment.astro";
+import { t } from "@/i18n";
+import { pageHref } from "@/lib/site";
+const en = t("en").notFound;
+const ar = t("ar").notFound;
+---
+<BaseLayout lang="en" page="notFound" tone="ink" noindex closing={false}>
+  <section class="on-ink relative isolate overflow-hidden bg-ink">
+    <Orbit tone="ink" class="absolute -end-[30rem] -top-[20rem] -z-10 h-[70rem] w-[70rem]" />
+    <div class="container-site grid min-h-[80svh] content-center gap-x-16 gap-y-12 py-32 md:grid-cols-2">
+      <CrewMoment pose="pot" class="nf-kanaka" host="md:col-span-2" />
+      <div>
+        <p class="num text-teal-light">404</p>
+        <h1 class="text-h2 mt-4">{en.title}</h1>
+        <p class="text-lead mt-4 text-muted-ink">{en.body}</p>
+        <a class="btn btn-paper mt-8" href={pageHref("en", "home")}>{en.home} <Icon name="arrow" size={18} /></a>
+      </div>
+      <div lang="ar" dir="rtl">
+        <p class="num text-teal-light">404</p>
+        <h2 class="text-h2 mt-4">{ar.title}</h2>
+        <p class="text-lead mt-4 text-muted-ink">{ar.body}</p>
+        <a class="btn btn-paper mt-8" href={pageHref("ar", "home")}>{ar.home} <Icon name="arrow" size={18} /></a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

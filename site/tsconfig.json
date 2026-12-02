@@ -1,8 +1,9 @@
 {
   "extends": "astro/tsconfigs/strict",
-  "include": [".astro/types.d.ts", "**/*", "../shared/**/*"],
+  "include": [".astro/types.d.ts", "**/*", "../shared/apps.ts", "../shared/dates.ts", "../shared/meta-pixel.ts", "../shared/showcase/keys.ts"],
   "exclude": ["dist", "node_modules", "sw"],
   "compilerOptions": {
+    "allowImportingTsExtensions": true,
     "paths": {
       "@/*": ["./src/*"],
       "@shared/*": ["../shared/*"]

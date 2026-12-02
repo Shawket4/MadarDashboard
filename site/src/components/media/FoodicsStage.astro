@@ -1,0 +1,96 @@
+---
+/**
+ * The Foodics walkthrough's scene, one picture per step of the list beside it: the code
+ * comes on WhatsApp and goes into the dashboard; the menu files from Foodics land beside
+ * it; they drop into it; it reads them into a menu (and the row it skipped); it is saved and
+ * the till lights up with it. Each piece says on which steps it shows (`data-on`), and the
+ * scene's `data-step` picks them (styles/sections/foodics.css); scripts/walkthrough.ts moves
+ * the step. As rendered it is on the last step, which is what reduced motion and no
+ * JavaScript show. Decorative: the words are the list's (aria-hidden, left out of the Markdown).
+ */
+import Icon from "@/components/ui/Icon.astro";
+import { t } from "@/i18n";
+import { pad2 } from "@/lib/text";
+import type { Lang } from "@/lib/site";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const f = t(lang).foodics;
+const s = f.stage;
+const last = f.steps.length - 1;
+// A price as the dashboard and the till write it: "EGP 110" in English, "110 ج.م" in Arabic.
+const money = (v: string) => (lang === "ar" ? `${v} ${s.currency}` : `${s.currency} ${v}`);
+const tiles = [
+  { name: s.cappuccino, price: "110.00", kind: "fx-cup", sold: true },
+  { name: s.flatWhite, price: "115.00", kind: "fx-cup", sold: false },
+  { name: s.croissant, price: "75.00", kind: "fx-bake", sold: false },
+];
+---
+<div class="fx-stage" aria-hidden="true" data-md-skip data-stage data-step={last}>
+  <div class="fx-frame">
+    <span class="fx-glow" data-on="4"></span>
+    <div class="fx-browser frame-browser">
+      <div class="frame-browser-bar"><span></span><span></span><span></span></div>
+      <div class="fx-screen">
+        <div class="fx-signup" data-on="0">
+          <span class="fx-wa"><Icon name="whatsapp" /></span>
+          <p class="fx-signup-title">{s.code}</p>
+          <div class="fx-code num">
+            {"482017".split("").map((d) => <span class="fx-box"><span class="fx-digit">{d}</span></span>)}
+            <span class="fx-ok"><Icon name="check" /></span>
+          </div>
+        </div>
+        <div class="fx-import" data-on="1 2 3 4">
+          <div class="fx-head"><span class="fx-menu">{s.menu}</span><span class="fx-from">{s.from}</span></div>
+          <div class="fx-body">
+            <p class="fx-local" data-on="2 3 4"><Icon name="lock" /><span>{s.local}</span><span class="fx-count">{s.count}</span></p>
+            <div class="fx-pane">
+              <div class="fx-drop" data-on="1 2"><span class="fx-hot" data-on="2"></span><Icon name="upload" /><span>{s.drop}</span></div>
+              <ul class="fx-tree" data-on="3 4">
+                <li class="fx-row fx-cat"><Icon name="chevron-down" />{s.hot}</li>
+                <li class="fx-row fx-item"><span class="fx-name">{s.cappuccino}</span><span class="fx-size">{s.regular}</span><span class="fx-size">{s.large}</span><span class="fx-price num">{money("110")}</span></li>
+                <li class="fx-row fx-choice">{s.milk}</li>
+                <li class="fx-row fx-item"><span class="fx-name">{s.flatWhite}</span><span class="fx-price num">{money("115")}</span></li>
+                <li class="fx-row fx-cat"><Icon name="chevron-down" />{s.bakery}</li>
+                <li class="fx-row fx-item"><span class="fx-name">{s.croissant}</span><span class="fx-price num">{money("75")}</span></li>
+                <li class="fx-row fx-skip"><i></i>{s.skipped}</li>
+              </ul>
+            </div>
+            <div class="fx-foot" data-on="3 4">
+              <span class="fx-save">{s.save}</span>
+              <span class="fx-status"><span class="fx-unsaved" data-on="3">{s.unsaved}</span><span class="fx-saved" data-on="4"><Icon name="check" />{s.saved}</span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="fx-note" data-on="0"><span class="fx-note-icon"><Icon name="whatsapp" /></span><span class="fx-note-text"><b>WhatsApp</b><span>{s.message}</span></span></div>
+    <div class="fx-files" data-on="1">{s.files.map((name) => <span class="fx-file"><span class="fx-csv">CSV</span><span class="fx-file-name">{name}</span></span>)}</div>
+    <div class="fx-till" data-on="4">
+      <div class="fx-ipad frame-ipad">
+        <div class="fx-till-screen">
+          <div class="fx-till-on">
+            <span class="fx-till-side"><i></i><i></i><i></i><i></i></span>
+            <span class="fx-till-bar"><b>{s.branch}</b><span class="fx-sync"><Icon name="check" />{s.sync}</span></span>
+            <span class="fx-order">
+              <b class="fx-order-title">{s.order}</b>
+              <span class="fx-order-line"><span>1× {s.cappuccino}</span><span class="num">110.00</span></span>
+              <span class="fx-modes"><span>{s.pickup}</span><span>{s.dineIn}</span></span>
+              <span class="fx-charge">{s.charge}<span class="num">{money("110.00")}</span></span>
+            </span>
+            <span class="fx-tiles">
+              {tiles.map((x) => (
+                <span class="fx-tile"><span class:list={["fx-tile-img", x.kind]}><i></i></span><span class="fx-tile-name">{x.name}</span><span class="fx-tile-price num">{money(x.price)}</span>{x.sold && <span class="fx-badge"><b class="num">1</b></span>}</span>
+              ))}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="fx-caption">
+      <span class="fx-labels">{f.steps.map((step, i) => <span class="fx-label" data-on={i}>{step.t}</span>)}</span>
+      <span class="fx-counts num">{f.steps.map((_, i) => <span class="fx-n" data-on={i}>{pad2(i + 1)} / {pad2(last + 1)}</span>)}</span>
+    </div>
+    <span class="fx-progress"><i></i></span>
+  </div>
+</div>

@@ -1,0 +1,64 @@
+---
+/**
+ * Two plans compared, the second a superset of the first: every line is either in both (in
+ * groups) or added by the second. One markup, two layouts (styles/kit.css, "Plan table"):
+ * on phones the plans as two tiles, then "In <first>" (a tick per line) and "What <second>
+ * adds" (a lock and a pill); from md one matrix with a column per plan under a sticky head.
+ * Free / Paid on the Free page (with plan cards and شريحة peeking), Essential / Advanced on
+ * pricing.
+ */
+import Icon, { type IconName } from "@/components/ui/Icon.astro";
+import Figures from "@/components/ui/Figures.astro";
+
+type Plan = { name: string; size?: string; price: string };
+interface Props {
+  /** Prefix for the headings' ids. */
+  id: string;
+  /** The columns' heads, the plan the table is about first (its column is tinted). */
+  columns: [string, string];
+  /** Plan cards over the table, the first on Ink. */
+  plans?: [Plan, Plan];
+  /** Lines both plans have, in groups (a group's title and icon are optional). */
+  groups: { title?: string; icon?: IconName; rows: readonly string[] }[];
+  /** Lines only the second plan has. */
+  adds: readonly string[];
+  /** "In Free", "What paid adds", and the pill on an added line on phones ("Paid"). */
+  copy: { inFirst: string; adds: string; tag: string };
+  more?: { href: string; label: string; event: string; where: string };
+}
+const { id, columns, plans, groups, adds, copy, more } = Astro.props;
+---
+<div class="pt">
+  {plans && (
+    <div class="pt-plans" data-reveal-group>
+      {plans.map((p, i) => (
+        <div class:list={["pt-plan", i === 0 ? "pt-plan-ink" : "pt-plan-paper"]} data-reveal>
+          <h3 class="pt-plan-name">{p.name}</h3>
+          {p.size && <p class="pt-plan-size">{p.size}</p>}
+          <p class="pt-plan-price"><Figures text={p.price} /></p>
+        </div>
+      ))}
+    </div>
+  )}
+  <div class="pt-matrix">
+    <div class="pt-head" aria-hidden="true"><span></span><span>{columns[0]}</span><span>{columns[1]}</span></div>
+    <section class="pt-card pt-in" aria-labelledby={`${id}-in`}>
+      <div class="pt-card-head"><h3 id={`${id}-in`} class="pt-card-title">{copy.inFirst}</h3><slot name="peek" /></div>
+      {groups.map((g) => (
+        <Fragment>
+          {g.title && <h4 class="pt-group">{g.icon && <Icon name={g.icon} size={18} />} {g.title}</h4>}
+          <ul class="pt-rows">
+            {g.rows.map((r) => <li class="pt-row"><span class="pt-yes" aria-hidden="true"><Icon name="check" size={14} /></span><span class="pt-label">{r}</span><span class="pt-also" aria-hidden="true"><Icon name="check" size={18} /></span></li>)}
+          </ul>
+        </Fragment>
+      ))}
+    </section>
+    <section class="pt-card pt-adds" aria-labelledby={`${id}-adds`}>
+      <h3 id={`${id}-adds`} class="pt-card-head pt-card-title"><Icon name="spark" size={18} /> {copy.adds}</h3>
+      <ul class="pt-rows">
+        {adds.map((r) => <li class="pt-row pt-row-paid"><span class="pt-lock" aria-hidden="true"><Icon name="lock" size={14} /></span><span class="pt-label">{r}</span><span class="pt-pill" aria-hidden="true">{copy.tag}</span><span class="pt-also" aria-hidden="true"><Icon name="check" size={18} /></span></li>)}
+      </ul>
+      {more && <p class="pt-more"><a class="link-cta" href={more.href} data-umami-event={more.event} data-umami-event-where={more.where}>{more.label} <Icon name="arrow" size={18} /></a></p>}
+    </section>
+  </div>
+</div>

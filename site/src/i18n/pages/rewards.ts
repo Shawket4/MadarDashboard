@@ -8,6 +8,7 @@
  */
 import type { PageModule } from "@/types/page";
 import { REWARDS, REWARDS_URL, REWARDS_PRICES as P, fmtEgp } from "../../lib/rewards.ts";
+import { whenFree } from "../../lib/flags.ts";
 
 const EN = REWARDS.name.en;
 const AR = REWARDS.name.ar;
@@ -69,7 +70,7 @@ export const en: PageModule["en"] = {
       columns: 3,
       numbered: true,
       items: [
-        { title: "On its own", body: `${EN} is a paid add-on to the free Madar plan. You don't need a Madar till or a paid plan.` },
+        { title: "On its own", body: whenFree(`${EN} is a paid add-on to the free Madar plan. You don't need a Madar till or a paid plan.`, `${EN} runs on its own. You don't need a Madar till or a Madar POS plan.`) },
         { title: "With Madar POS", body: "On a paid Madar plan, loyalty is included and runs at the till: stamps or points earned from every sale, and rewards added to the order as lines." },
         { title: "Moving up keeps everything", body: `Move from ${EN} to Madar POS and you keep your customers, their stamps, their wallet cards and their history. It's a change of plan, not a migration.` },
       ],
@@ -83,7 +84,7 @@ export const en: PageModule["en"] = {
         { q: "What does my cashier need?", a: "Any phone or tablet with a browser. They scan the customer's card with the camera or a USB scanner, or look the customer up by phone number." },
         { q: `Can I start with ${EN} and move to Madar POS later?`, a: "Yes. Moving to Madar POS is a change of plan on the same account. Your customers, their stamps, their wallet cards and their history stay as they are." },
         { q: "Does it connect to the point of sale I use now?", a: `No. ${EN} doesn't connect to other point-of-sale systems, and it has no API or webhooks. The cashier adds stamps in ${EN} itself.` },
-        { q: "How much does it cost?", a: `${EN} is an add-on to the free Madar plan: ${three} EGP for 3 months, ${six} EGP for 6 months or ${year} EGP for a year, per shop, with no per-seat fee. Contact us on WhatsApp to start. On a paid Madar plan, loyalty is included at no extra charge.` },
+        { q: "How much does it cost?", a: `${EN} ${whenFree("is an add-on to the free Madar plan:", "costs")} ${three} EGP for 3 months, ${six} EGP for 6 months or ${year} EGP for a year, per shop, with no per-seat fee. Contact us on WhatsApp to start. On a paid Madar plan, loyalty is included at no extra charge.` },
       ],
     },
     {
@@ -154,7 +155,7 @@ export const ar: PageModule["ar"] = {
       columns: 3,
       numbered: true,
       items: [
-        { title: "لوحده", body: `${AR} إضافة مدفوعة على باقة مدار المجانية. مش محتاج كاشير مدار ولا باقة مدفوعة.` },
+        { title: "لوحده", body: whenFree(`${AR} إضافة مدفوعة على باقة مدار المجانية. مش محتاج كاشير مدار ولا باقة مدفوعة.`, `${AR} بيشتغل لوحده. مش محتاج كاشير مدار ولا باقة من باقات مدار.`) },
         { title: "مع كاشير مدار", body: "على باقة مدار المدفوعة، الولاء جاي معاها وشغّال على الكاشير: أختام أو نقاط من كل بيعة، والمكافآت بتتضاف للأوردر كسطور." },
         { title: "لما تكبر، مفيش حاجة بتضيع", body: `انقل من ${AR} لكاشير مدار، وزباينك وأختامهم وكروت محافظهم وتاريخهم كله معاك. ده تغيير باقة، مش نقل بيانات.` },
       ],
@@ -168,7 +169,7 @@ export const ar: PageModule["ar"] = {
         { q: "الكاشير محتاج إيه؟", a: "أي موبايل أو تابلت عليه متصفح. بيعمل سكان لكارت الزبون بالكاميرا أو بسكانر USB، أو بيدوّر عليه برقم موبايله." },
         { q: `ينفع أبدأ بـ${AR} وأنقل لكاشير مدار بعدين؟`, a: "أيوه. النقل لكاشير مدار تغيير باقة على نفس الحساب. زباينك وأختامهم وكروت محافظهم وتاريخهم بيفضلوا زي ما هم." },
         { q: "بيتربط بنظام الكاشير اللي عندي دلوقتي؟", a: `لأ. ${AR} مش بيتربط بأنظمة كاشير تانية، ومعندوش API ولا webhooks. الكاشير بيضيف الأختام من ${AR} نفسه.` },
-        { q: "بكام؟", a: `${AR} إضافة على باقة مدار المجانية: ${three} جنيه لـ3 شهور، أو ${six} جنيه لـ6 شهور، أو ${year} جنيه للسنة، لكل محل، من غير رسوم لكل مستخدم. كلّمنا على واتساب عشان تبدأ. وعلى باقة مدار المدفوعة، الولاء جاي معاها من غير أي زيادة.` },
+        { q: "بكام؟", a: `${AR} ${whenFree("إضافة على باقة مدار المجانية:", "سعره")} ${three} جنيه لـ3 شهور، أو ${six} جنيه لـ6 شهور، أو ${year} جنيه للسنة، لكل محل، من غير رسوم لكل مستخدم. كلّمنا على واتساب عشان تبدأ. وعلى باقة مدار المدفوعة، الولاء جاي معاها من غير أي زيادة.` },
       ],
     },
     {

@@ -1,14 +1,18 @@
-// The service worker runs in a worker, not a page, so it has its own types
-// (npm run check covers it). integrations/pack.mjs builds it into /sw.js.
+// The service worker runs in a worker, not a page, so it has its own types (npm run check
+// covers it). integrations/pack.mjs bundles it, with the rules it shares with the build
+// (src/lib/pack.ts, src/lib/tar.ts), into /sw.js.
 {
   "compilerOptions": {
     "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
     "lib": ["ES2022", "WebWorker"],
     "types": [],
     "strict": true,
     "noUncheckedIndexedAccess": true,
+    "allowImportingTsExtensions": true,
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["sw.ts"]
+  "include": ["sw.ts", "../src/lib/pack.ts", "../src/lib/tar.ts"]
 }

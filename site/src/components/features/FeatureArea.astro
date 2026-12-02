@@ -1,0 +1,35 @@
+---
+/**
+ * One area on the features page: its words and everything it carries (a check list) in a
+ * column that holds still while its screens scroll by beside it; the screens as galleries,
+ * wide ones and phones apart.
+ */
+import Section from "@/components/kit/Section.astro";
+import CheckList from "@/components/kit/CheckList.astro";
+import Gallery, { type Screen } from "@/components/media/Gallery.astro";
+import type { Lang } from "@/lib/site";
+
+interface Props {
+  lang: Lang;
+  id: string;
+  kicker: string;
+  title: string;
+  body: string;
+  points: readonly string[];
+  more?: readonly string[];
+  shots?: Screen[];
+  tone?: "paper" | "surface";
+  [extra: string]: unknown;
+}
+const { lang, id, kicker, title, body, points, more = [], shots = [], tone = "paper" } = Astro.props;
+const phones = shots.filter((s) => s.frame === "iphone");
+const wide = shots.filter((s) => s.frame !== "iphone");
+---
+<Section id={id} titleId={`${id}-title`} tone={tone} pad="tight" split={5} sticky size="h3" kicker={kicker} title={title} lead={body} class="scroll-mt-28 [--sticky-top:9rem]">
+  <CheckList slot="head" class="mt-8" items={[...points, ...more]} />
+  <div class="grid gap-10">
+    <slot />
+    {wide.length > 0 && <Gallery lang={lang} items={wide} label={kicker} />}
+    {phones.length > 0 && <Gallery lang={lang} items={phones} label={kicker} />}
+  </div>
+</Section>

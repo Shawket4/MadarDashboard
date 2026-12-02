@@ -1,0 +1,142 @@
+---
+/**
+ * Pricing: one price list, both plans side by side on every screen and every term in sight.
+ * Each price is an option (one radio group); the page opens on Advanced Operation for 6
+ * months (owner; lib/pricing.ts), and the package below, with its WhatsApp message, follows
+ * the pick (scripts/pricing.ts; without it the page still opens on its package). Then what
+ * each plan carries, how the plans are sold, Rewards by Madar, and the free first month.
+ * The figures are lib/pricing.ts and lib/rewards.ts, never typed here.
+ */
+import BaseLayout from "@/components/layout/BaseLayout.astro";
+import Section from "@/components/kit/Section.astro";
+import Hero from "@/components/kit/Hero.astro";
+import FeatureGrid from "@/components/kit/FeatureGrid.astro";
+import CrewMoment from "@/components/kit/CrewMoment.astro";
+import PlanTable from "@/components/kit/PlanTable.astro";
+import CtaBand from "@/components/kit/CtaBand.astro";
+import CheckList from "@/components/kit/CheckList.astro";
+import DataTable from "@/components/kit/DataTable.astro";
+import Icon from "@/components/ui/Icon.astro";
+import Ext from "@/components/ui/Ext.astro";
+import StoreBadges from "@/components/ui/StoreBadges.astro";
+import cashier from "@shared/apps/icons/cashier.svg?url";
+import { t } from "@/i18n";
+import { SHOW_FREE } from "@/lib/flags";
+import { fill, fmtNumber } from "@/lib/text";
+import { TERMS, DEFAULT_PACKAGE, packageOf, type PlanKey, type Term } from "@/lib/pricing";
+import { REWARDS_PRICES, REWARDS_TERMS, rewardsSaving } from "@/lib/rewards";
+import { type Lang, LANGS, whatsappHref, pageHref, signupHref, downloadsHref } from "@/lib/site";
+import { softwareApplication, rewardsApplication, breadcrumbs } from "@/lib/schema";
+
+export const getStaticPaths = () => LANGS.map((lang) => ({ params: { lang } }));
+const { lang } = Astro.params as { lang: Lang };
+const c = t(lang);
+const p = c.pricing;
+const [essential, advanced] = p.plans;
+const nameOf = (plan: PlanKey) => p.plans.find((x) => x.key === plan)!.name;
+/** One package with the words the page says about it. */
+const pkg = (plan: PlanKey, term: Term) => {
+  const k = packageOf(plan, term);
+  return {
+    ...k,
+    name: `${nameOf(plan)} · ${p.terms[term]}`,
+    price: `${fmtNumber(k.total)} ${p.currency} ${p.termTotal[term]} · ${p.perBranch}`,
+    href: whatsappHref(lang, fill(p.wa, { plan: nameOf(plan), term: p.termTotal[term] })),
+  };
+};
+const chosen = pkg(DEFAULT_PACKAGE.plan, DEFAULT_PACKAGE.term);
+const rw = p.rewards;
+---
+<BaseLayout lang={lang} page="pricing" closing={false} jsonLd={[softwareApplication(lang, "pricing"), rewardsApplication(lang), breadcrumbs(lang, "pricing")]}>
+  <Hero kicker={p.kicker} title={p.title} lead={p.sub} orbit="-end-[36rem] -top-[30rem] h-[76rem] w-[76rem]">
+    <div class="price-sheet card" data-intro style="--i:2">
+      <fieldset class="price-grid" data-price-list>
+        <legend class="sr-only">{p.pick}</legend>
+        <p class="price-corner">{p.termLabel}<span class="block">{p.currency} · {p.perBranch}</span></p>
+        {p.plans.map((plan) => (
+          <div class="price-plan">
+            <p class="price-plan-name">{plan.name}</p>
+            <p class="price-plan-blurb">{plan.blurb}</p>
+            {plan.tag && <p class="price-plan-tag">{plan.tag}</p>}
+          </div>
+        ))}
+        {TERMS.map((term) => (
+          <Fragment>
+            <p class="price-term" aria-hidden="true">{p.terms[term]}</p>
+            {p.plans.map((plan) => {
+              const k = pkg(plan.key as PlanKey, term);
+              return (
+                <label class="price-cell">
+                  <input type="radio" name="package" value={k.value} checked={k.value === chosen.value} data-name={k.name} data-price={k.price} data-href={k.href} />
+                  <span class="sr-only">{k.name}: </span>
+                  <span class="price-amount"><span class="num">{fmtNumber(k.total)}</span> <span class="price-cur">{p.currency}</span></span>
+                  <span class="price-meta">{k.perMonth === null ? p.termTotal.monthly : <Fragment>≈ <span class="num">{fmtNumber(k.perMonth)}</span> {p.perMonthEquiv}</Fragment>}</span>
+                  {k.save > 0 && <span class="price-save">{p.save} <span class="num">{fmtNumber(k.save)}</span></span>}
+                </label>
+              );
+            })}
+          </Fragment>
+        ))}
+      </fieldset>
+      <div class="price-pick" aria-live="polite" data-hides-sticky>
+        <div class="min-w-0">
+          <p class="text-sm text-muted">{p.yours}</p>
+          <p class="mt-1 text-xl font-semibold" data-pick-name>{chosen.name}</p>
+          <p class="mt-1 text-muted" data-pick-price>{chosen.price}</p>
+        </div>
+        <Ext lang={lang} class="btn btn-ink btn-lg" href={chosen.href} data-pick-cta="" data-umami-event="whatsapp" data-umami-event-where="pricing"><Icon name="whatsapp" size={18} /> {p.ask}</Ext>
+      </div>
+    </div>
+  </Hero>
+
+  <Section id="plans" tone="surface" kicker={p.compare.kicker} title={p.included}>
+    <PlanTable id="pc" columns={[essential!.name, advanced!.name]} groups={[{ rows: essential!.features }]} adds={advanced!.features} copy={{ inFirst: p.compare.inFirst, adds: p.compare.adds, tag: p.compare.tag }} />
+    <FeatureGrid class="mt-16" items={p.notes} columns={3} />
+    {SHOW_FREE && (
+      <CtaBand class="mt-24" kicker={p.freePlan.kicker} title={p.freePlan.title} body={p.freePlan.body} price={{ amount: p.freePlan.price, per: p.freePlan.per }}
+        cta={{ href: signupHref(lang), label: p.freePlan.cta, event: "free-signup", where: "pricing" }}
+        more={{ href: pageHref(lang, "free"), label: p.freePlan.more, event: "free-page", where: "pricing" }}>
+        <CrewMoment slot="crew" pose="joy" class="band-nuqta" />
+      </CtaBand>
+    )}
+  </Section>
+
+  <!-- Rewards by Madar, the loyalty card on its own: no monthly term, savings against the
+       3-month price, no purchase online (WhatsApp). -->
+  <Section id="rewards" split={5} kicker={rw.kicker} title={rw.title} lead={rw.body}>
+    <div slot="head" class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2" data-reveal>
+      <Ext lang={lang} class="btn btn-ink btn-lg" href={whatsappHref(lang, rw.wa)} data-umami-event="whatsapp" data-umami-event-where="pricing-rewards"><Icon name="whatsapp" size={18} /> {rw.cta}</Ext>
+      <a class="link-cta" href={pageHref(lang, "rewards")}>{rw.more}</a>
+    </div>
+    <DataTable label={rw.kicker}>
+      <table>
+        <thead><tr><th scope="col">{rw.term}</th><th scope="col">{rw.price}</th><th scope="col">{p.save}</th></tr></thead>
+        <tbody>
+          {REWARDS_TERMS.map((term) => (
+            <tr>
+              <td>{p.terms[term]}</td>
+              <td><span class="num">{fmtNumber(REWARDS_PRICES[term])}</span> {p.currency} · {rw.perShop}</td>
+              <td>{rewardsSaving(term) > 0 && <Fragment>{p.save} <span class="num">{fmtNumber(rewardsSaving(term))}</span> {p.currency}</Fragment>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </DataTable>
+  </Section>
+
+  <!-- The free first month closes the page (the site's closing band would say it twice). -->
+  <Section id="closing" tone="ink" split={6} kicker={p.free.kicker} title={p.free.title} lead={p.free.body}>
+    <div slot="head" class="mt-9" data-reveal>
+      <Ext lang={lang} class="btn btn-paper btn-lg" href={whatsappHref(lang)} data-umami-event="free-month" data-umami-event-where="pricing"><Icon name="whatsapp" size={18} /> {p.free.cta}</Ext>
+      <p class="mt-4 text-sm text-muted-ink">{p.free.note}</p>
+    </div>
+    <h3 class="text-lg font-semibold" data-reveal>{p.free.needTitle}</h3>
+    <CheckList class="mt-5" items={p.free.need} ruled />
+    <div class="mt-7 flex flex-wrap items-center gap-x-5 gap-y-4" data-reveal>
+      <img class="app-icon size-12" src={cashier} width="48" height="48" alt="" />
+      <p class="min-w-0 flex-1 basis-48 text-sm text-muted-ink">{p.free.tillApp}</p>
+      <StoreBadges lang={lang} app="cashier" where="pricing" />
+      <a class="link-cta basis-full text-sm" href={downloadsHref(lang, "cashier")} data-umami-event="downloads" data-umami-event-where="pricing">{c.apps.downloadsLink} <Icon name="arrow" size={14} /></a>
+    </div>
+  </Section>
+</BaseLayout>

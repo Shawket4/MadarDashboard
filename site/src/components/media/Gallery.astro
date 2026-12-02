@@ -1,0 +1,49 @@
+---
+/**
+ * A strip of screens the visitor scrolls sideways: the browser's own scrolling with snap
+ * points, so it works by touch, trackpad and keyboard with no script, and every screen is
+ * real content with its caption. scripts/gallery.ts adds the buttons, the count and the
+ * dots (the arithmetic: lib/carousel.ts). Phones stand three abreast; wide screens take
+ * most of the strip, the next one peeking in. One screen is simply shown.
+ */
+import Shot, { type Frame } from "./Shot.astro";
+import Icon from "@/components/ui/Icon.astro";
+import { t } from "@/i18n";
+import { fill } from "@/lib/text";
+import { counterText } from "@/lib/carousel";
+import type { Lang } from "@/lib/site";
+
+export type Screen = { id: string; frame: Frame; alt: string };
+interface Props {
+  lang: Lang;
+  items: Screen[];
+  /** What the screens are of (the area's name), for the strip's label. */
+  label: string;
+  class?: string;
+}
+const { lang, items, label, class: cls } = Astro.props;
+const c = t(lang).common;
+const phone = items.every((i) => i.frame === "iphone");
+const single = items.length === 1;
+const sizes = phone ? "(min-width: 1024px) 16vw, 45vw" : "(min-width: 1024px) 44vw, 84vw";
+---
+<div class:list={["gallery", cls]} data-gallery data-kind={phone ? "phone" : "wide"} data-single={single ? "" : undefined}>
+  <ul class="gallery-track" role="list" aria-label={fill(c.screens, { area: label })} tabindex={single ? undefined : 0} data-gallery-track>
+    {items.map((it) => (
+      <li class="gallery-item" data-gallery-item>
+        <figure>
+          <Shot id={it.id} lang={lang} alt={it.alt} frame={it.frame} sizes={sizes} />
+          <figcaption aria-hidden="true">{it.alt}</figcaption>
+        </figure>
+      </li>
+    ))}
+  </ul>
+  {!single && (
+    <div class="gallery-bar" hidden data-gallery-bar>
+      <span class="gallery-count num" aria-hidden="true" data-gallery-count>{counterText(0, items.length)}</span>
+      <span class="gallery-dots" aria-hidden="true">{items.map((_, i) => <i data-gallery-dot data-on={i === 0 ? "" : undefined}></i>)}</span>
+      <button type="button" class="icon-btn gallery-btn" aria-label={c.prev} disabled data-gallery-prev><Icon name="chevron" class="rotate-180" /></button>
+      <button type="button" class="icon-btn gallery-btn" aria-label={c.next} data-gallery-next><Icon name="chevron" /></button>
+    </div>
+  )}
+</div>

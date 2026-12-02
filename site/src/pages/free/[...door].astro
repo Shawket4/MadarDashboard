@@ -1,0 +1,42 @@
+---
+/**
+ * The Free page's front door (/free/): both languages on one page, with no script and no
+ * redirect, like the root page; its buttons lead to /free/en/ and /free/ar/. Built only
+ * while the Free plan is on the site (lib/flags.ts): hidden, /free/ is not a page.
+ */
+import Doorway from "@/components/layout/Doorway.astro";
+import Icon from "@/components/ui/Icon.astro";
+import { t, dirOf } from "@/i18n";
+import { SHOW_FREE } from "@/lib/flags";
+import { LANGS, pageHref, signupHref, alternates } from "@/lib/site";
+
+export const getStaticPaths = () => (SHOW_FREE ? [{ params: { door: undefined } }] : []);
+---
+<Doorway
+  title="Madar Free: a café till, free for good | مدار المجاني"
+  description="Madar Free: a real point of sale and its reports, one till in one branch, free for good. مدار المجاني: كاشير حقيقي وتقاريره، على كاشير واحد في فرع واحد، ببلاش."
+  canonical="/free/"
+  alternates={alternates("free")}
+  ogImage="/og/en-free.jpg"
+  heading={`Madar Free · <span lang="ar" dir="rtl">مدار المجاني</span>: a café till, free for good`}
+  to={{ en: pageHref("en", "free"), ar: pageHref("ar", "free") }}
+>
+  {LANGS.map((lang) => {
+    const c = t(lang);
+    const f = c.freePage;
+    return (
+      <section lang={lang} dir={dirOf(lang)} aria-labelledby={`door-${lang}`}>
+        <h2 id={`door-${lang}`} class="text-h3">{f.title}</h2>
+        <p class="text-lead mt-5 text-muted">{f.sub}</p>
+        <h3 class="mt-10 text-lg font-semibold">{f.included.kicker}</h3>
+        <ul class="mt-4 grid gap-2.5">{f.included.items.map((i) => <li class="bullet">{i.t}</li>)}</ul>
+        <h3 class="mt-10 text-lg font-semibold">{f.included.limitsTitle}</h3>
+        <p class="mt-3">{f.included.limits}</p>
+        <div class="mt-8 flex flex-wrap gap-3">
+          <a class="btn btn-ink btn-lg" href={pageHref(lang, "free")}>{c.nav.free} <Icon name="arrow" size={18} /></a>
+          <a class="btn btn-outline btn-lg" href={signupHref(lang)}>{f.cta}</a>
+        </div>
+      </section>
+    );
+  })}
+</Doorway>

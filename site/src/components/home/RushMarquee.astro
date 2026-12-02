@@ -1,0 +1,15 @@
+---
+/** The rush, as a stream of orders from every channel. CSS only; it stands still under reduced motion. Decorative. */
+interface Props { tags: readonly string[] }
+const { tags } = Astro.props;
+const rows = [tags, [...tags.slice(5), ...tags.slice(0, 5)]];
+---
+<div class="marquee" aria-hidden="true">
+  {rows.map((row, r) => (
+    <div class="marquee-row" style={`--duration:${r ? 64 : 56}s`}>
+      {[0, 1].map(() => (
+        <div class="marquee-track" style={r ? "animation-direction:reverse" : undefined}>{row.map((tag) => <span class="chip marquee-chip">{tag}</span>)}</div>
+      ))}
+    </div>
+  ))}
+</div>

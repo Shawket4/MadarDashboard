@@ -8,9 +8,12 @@
  * here, the copy (src/i18n/pages/<key>.ts, both languages) and the page file. The build
  * fails, saying which, if a page here has no file or no copy in one of its languages.
  *
- * Plain TypeScript with no imports and nothing a browser or Node lacks, so the build's own
- * scripts (astro.config.mjs, scripts/*.mjs) read it too. Pure, and unit-tested.
+ * Plain TypeScript, so the build's own scripts (astro.config.mjs, scripts/*.mjs) read it
+ * too. Its one import is the Free plan's switch (lib/flags.ts): a page marked `only: "free"`
+ * exists only while Free is shown. Build-time only, like the switch. Unit-tested.
  */
+import { SHOW_FREE } from "./flags.ts";
+
 export type Lang = "en" | "ar";
 export const LANGS: readonly Lang[] = ["en", "ar"];
 /** The language x-default points at. */
@@ -30,6 +33,8 @@ export interface PageDef {
   footer?: boolean;
   /** Rendered from its copy alone (src/i18n/pages/<key>.ts) by kit/Page.astro. */
   data?: boolean;
+  /** The page exists only while this is on the site: "free", the Free plan (lib/flags.ts). */
+  only?: "free";
 }
 /** A page's entry (typed, and its key kept as a literal). */
 export const definePage = <const P extends PageDef>(page: P) => page;
@@ -38,7 +43,7 @@ export const PAGES = [
   definePage({ key: "home", path: "" }),
   definePage({ key: "features", path: "features/", nav: true, footer: true }),
   definePage({ key: "pricing", path: "pricing/", nav: true, footer: true }),
-  definePage({ key: "free", path: "free/", langLast: true, nav: true, footer: true }),
+  definePage({ key: "free", path: "free/", langLast: true, nav: true, footer: true, only: "free" }),
   definePage({ key: "faq", path: "faq/", nav: true, footer: true }),
   definePage({ key: "about", path: "about/", nav: true, footer: true }),
   definePage({ key: "contact", path: "contact/", footer: true }),
@@ -49,12 +54,17 @@ export const PAGES = [
 
 export type PageKey = (typeof PAGES)[number]["key"];
 export type Page = PageDef & { key: PageKey };
-/** The same list, each entry seen with all its options. */
-const ALL: readonly Page[] = PAGES;
+/** Every page defined, each entry seen with all its options. */
+const DEFINED: readonly Page[] = PAGES;
+/** The pages this build has: all of them, less the Free page while Free is hidden. */
+const ALL: readonly Page[] = DEFINED.filter((p) => p.only !== "free" || SHOW_FREE);
+
+/** Whether a page is on the site in this build. */
+export const isLive = (key: PageKey): boolean => ALL.some((p) => p.key === key);
 
 /** A page's entry by key. */
 export function pageOf(key: PageKey): Page {
-  const page = ALL.find((p) => p.key === key);
+  const page = DEFINED.find((p) => p.key === key);
   if (!page) throw new Error(`no page "${key}" in src/lib/pages.ts`);
   return page;
 }

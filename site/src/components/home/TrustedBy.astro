@@ -1,0 +1,36 @@
+---
+/**
+ * "Trusted by": the shops that run on Madar, in the home page's hero. Each is its tile (its
+ * logo on its own ground, exactly as the shop's own pages show it; drawn by the API and
+ * vendored, never recoloured here) with its name set in type beside it, linked to the
+ * shop's own page. `treatment="mark"` shows the logo as uploaded instead, its colour
+ * untouched, on whichever neutral plate it reads against (lib/trusted.ts, plateFor). A shop
+ * with no logo is its name alone: nothing is invented. Nothing is claimed about a shop but
+ * that it is here. The shops: src/data/trusted.json (npm run trusted).
+ */
+import { Image } from "astro:assets";
+import { TRUSTED } from "@/data/trusted";
+import { t } from "@/i18n";
+import { fill } from "@/lib/text";
+import type { Lang } from "@/lib/site";
+
+interface Props { lang: Lang; treatment?: "tile" | "mark"; class?: string; [key: string]: unknown }
+const { lang, treatment = "tile", class: cls, ...rest } = Astro.props;
+const c = t(lang);
+---
+{TRUSTED.length > 0 && (
+  <div class:list={["trusted", cls]} {...rest}>
+    <p class="kicker bare text-muted" id="trusted-label">{c.trusted.label}</p>
+    <ul class="trusted-list" aria-label={c.trusted.list} data-trusted>
+      {TRUSTED.map((shop) => (
+        <li data-shop={shop.slug}>
+          <a class="trusted-shop" href={shop.href} target="_blank" rel="noopener" aria-label={`${fill(c.trusted.visit, { name: shop.name })} ${c.common.newTab}`} data-umami-event="trusted" data-umami-event-shop={shop.slug}>
+            {treatment === "tile" && shop.tile && <Image class="trusted-tile" src={shop.tile} alt={shop.name} width={52} height={52} densities={[1, 2, 3]} quality={90} loading="eager" />}
+            {treatment === "mark" && shop.logo && <span class="trusted-plate" data-plate={shop.plate}><Image src={shop.logo} alt={shop.name} width={Math.round((40 * shop.logo.width) / shop.logo.height)} height={40} densities={[1, 2, 3]} quality={90} loading="eager" /></span>}
+            <span class="ltr">{shop.name}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+)}

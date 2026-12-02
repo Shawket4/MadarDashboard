@@ -1,0 +1,12 @@
+---
+/** The four commitments, under the hero: a numbered grid in its own section. */
+import Section from "@/components/kit/Section.astro";
+import FeatureGrid from "@/components/kit/FeatureGrid.astro";
+import { t } from "@/i18n";
+import type { Lang } from "@/lib/site";
+interface Props { lang: Lang }
+const c = t(Astro.props.lang).pillars;
+---
+<Section pad="tight" label={c.label}>
+  <FeatureGrid items={c.items} columns={4} numbered as="h2" />
+</Section>

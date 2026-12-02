@@ -1,0 +1,72 @@
+---
+/**
+ * A data page, from its copy alone (src/i18n/pages/<key>.ts, shaped by types/page.ts): the
+ * layout, a hero, then one kit piece per section, in the site's rhythm and motion. JSON-LD:
+ * the breadcrumb, a FAQPage when it has questions, and its product when it is one. Slot
+ * "mark": a logo over the hero's kicker. `npm run new:page` makes the page file that renders it.
+ */
+import BaseLayout from "@/components/layout/BaseLayout.astro";
+import Hero from "./Hero.astro";
+import Section from "./Section.astro";
+import FeatureGrid from "./FeatureGrid.astro";
+import StepList from "./StepList.astro";
+import CheckList from "./CheckList.astro";
+import FaqList from "./FaqList.astro";
+import DataTable from "./DataTable.astro";
+import CtaBand from "./CtaBand.astro";
+import CrewMoment from "./CrewMoment.astro";
+import Icon from "@/components/ui/Icon.astro";
+import { pageCopy } from "@/i18n";
+import { breadcrumbs, faqPage, rewardsApplication } from "@/lib/schema";
+import { type Lang, type PageKey, pageHref, whatsappHref, signupHref, PHONE_HREF, EMAIL_HREF } from "@/lib/site";
+import type { Action, Href } from "@/types/page";
+
+interface Props { page: PageKey; lang: Lang }
+const { page, lang } = Astro.props;
+const copy = pageCopy(lang, page);
+const to = (h: Href) =>
+  "page" in h ? pageHref(lang, h.page, h.hash) : "url" in h ? h.url : h.to === "whatsapp" ? whatsappHref(lang, h.text) : { signup: signupHref(lang), phone: PHONE_HREF, email: EMAIL_HREF }[h.to];
+/** An action's link attributes: one that leaves the site (WhatsApp, another host) opens apart. */
+const link = (a: Action) => {
+  const away = ("to" in a.href && a.href.to === "whatsapp") || ("url" in a.href && /^https?:/.test(a.href.url));
+  return { href: to(a.href), ...(away ? { target: "_blank", rel: "noopener" } : {}) };
+};
+const faqs = copy.sections.flatMap((s) => (s.kind === "faq" ? s.items : []));
+const jsonLd = [breadcrumbs(lang, page as Exclude<PageKey, "home">), ...(faqs.length ? [faqPage(lang, faqs)] : []), ...(page === "rewards" ? [rewardsApplication(lang)] : [])];
+const ink = copy.hero.tone === "ink";
+// A page that ends on its own band needs no closing band (Madar's free month) as well.
+const closing = !copy.sections.some((s) => s.kind === "band");
+// The phones' sticky bar carries the hero's own WhatsApp message, when it has one.
+const heroWa = copy.hero.action && "to" in copy.hero.action.href && copy.hero.action.href.to === "whatsapp" ? copy.hero.action : undefined;
+---
+<BaseLayout lang={lang} page={page} tone={ink ? "ink" : "paper"} jsonLd={jsonLd} closing={closing} sticky={heroWa && { href: to(heroWa.href), label: heroWa.label, event: "whatsapp" }}>
+  <Hero tone={copy.hero.tone} kicker={copy.hero.kicker} title={copy.hero.title} lead={copy.hero.lead} headClass="max-w-4xl" orbit="-end-[34rem] -top-[32rem] h-[76rem] w-[76rem]">
+    <slot name="mark" slot="mark" />
+    {copy.hero.action && <a slot="actions" class:list={["btn btn-lg", ink ? "btn-paper" : "btn-ink"]} {...link(copy.hero.action)}>{copy.hero.action.label} <Icon name="arrow" size={18} /></a>}
+  </Hero>
+  {copy.sections.map((s, i) =>
+    s.kind === "band" ? (
+      <Section pad="tight" label={s.title}>
+        <CtaBand class="mt-14" kicker={s.kicker} title={s.title} body={s.body} price={s.price} cta={{ ...link(s.action), label: s.action.label, event: "cta", where: page }} more={s.more && { ...link(s.more), label: s.more.label, event: "cta-more", where: page }}>
+          {s.crew && s.crew.length > 0 && <Fragment slot="crew">{s.crew.map((pose) => <CrewMoment pose={pose} class={pose.startsWith("slice") ? "band-shariha" : "band-nuqta"} />)}</Fragment>}
+        </CtaBand>
+      </Section>
+    ) : (
+      <Section id={s.id ?? `${page}-${i + 1}`} tone={s.tone} kicker={s.kicker} title={s.title} lead={s.lead} split={s.kind === "checks" ? 6 : s.kind === "faq" ? 4 : undefined} size={s.kind === "faq" ? "h3" : undefined} rule={!s.tone || s.tone === "paper"}>
+        {s.kind === "checks" && s.action && <a slot="head" class:list={["btn btn-lg mt-8", s.tone === "ink" ? "btn-paper" : "btn-ink"]} data-reveal {...link(s.action)}>{s.action.label} <Icon name="arrow" size={18} /></a>}
+        {s.kind === "grid" && <FeatureGrid items={s.items} columns={s.columns} numbered={s.numbered} cards={s.cards} />}
+        {s.kind === "steps" && <StepList items={s.items} columns={s.items.length === 3 ? 3 : 4} />}
+        {s.kind === "checks" && <CheckList items={s.items} ruled />}
+        {s.kind === "faq" && <FaqList items={s.items} />}
+        {s.kind === "table" && (
+          <DataTable label={s.label}>
+            <table>
+              <thead><tr>{s.columns.map((c) => <th scope="col">{c}</th>)}</tr></thead>
+              <tbody>{s.rows.map((r) => <tr>{r.map((cell) => <td>{cell}</td>)}</tr>)}</tbody>
+            </table>
+          </DataTable>
+        )}
+      </Section>
+    ),
+  )}
+</BaseLayout>

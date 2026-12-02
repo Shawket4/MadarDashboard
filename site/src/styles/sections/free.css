@@ -1,0 +1,11 @@
+/* ---------- Madar Free (pages/free/[lang].astro): the hero, the limits, the two doors ---------- */
+.free-hero { display: grid; align-items: center; gap: 3rem; padding-block: calc(var(--header-h) + 3.5rem) 5rem; }
+.free-hero-media { position: relative; max-width: 40rem; margin-inline: auto; width: 100%; }
+@media (min-width: 64rem) { .free-hero { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem; padding-block: calc(var(--header-h) + 5.5rem) 7rem; } }
+.free-limits { display: flex; flex-direction: column; gap: 0.5rem; padding: 1.4rem 1.5rem; border-radius: var(--radius-card); border: 1px solid var(--color-ink); background: var(--color-white); }
+@media (min-width: 1024px) { .free-limits { display: grid; grid-template-columns: 13rem 1fr auto; align-items: center; column-gap: 2rem; padding: 1.5rem 2rem; } }
+.free-door { display: flex; flex-direction: column; padding: 1.75rem; border-radius: var(--radius-card); border: 1px solid var(--color-line-ink); background: var(--color-ink-2); }
+.free-door-main { position: relative; border-color: color-mix(in oklab, var(--color-teal-light) 55%, transparent); }
+.free-door-tag { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8125rem; font-weight: 500; color: var(--color-teal-light); }
+.free-door-tag::before { content: ""; flex: none; width: 0.45rem; height: 0.45rem; border-radius: 999px; background: currentColor; }
+@media (min-width: 768px) { .free-door { padding: 2.25rem 2.25rem 2rem; } }

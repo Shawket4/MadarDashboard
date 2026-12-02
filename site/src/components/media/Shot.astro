@@ -1,0 +1,49 @@
+---
+/**
+ * A product screenshot in a flat frame (a browser card, an iPad or an iPhone bezel). The
+ * masters are src/assets/shots/{lang}/<id>.webp (scripts/prep-shots.mjs); Astro makes each
+ * at several widths. An Arabic page shows the Arabic capture, or the English one if there
+ * is none. A screenshot that is not there stops the build.
+ */
+import { Picture } from "astro:assets";
+import type { ImageMetadata } from "astro";
+import type { Lang } from "@/lib/site";
+
+export type Frame = "browser" | "ipad" | "iphone";
+interface Props {
+  id: string;
+  lang: Lang;
+  alt: string;
+  frame?: Frame;
+  sizes?: string;
+  /** On the first screen: fetched at once, never lazily. */
+  eager?: boolean;
+  class?: string;
+}
+const { id, lang, alt, frame = "browser", sizes = "(min-width: 1024px) 50vw, 100vw", eager = false, class: cls = "" } = Astro.props;
+
+const all = import.meta.glob<{ default: ImageMetadata }>("/src/assets/shots/*/*.webp", { eager: true });
+const img = all[`/src/assets/shots/${lang}/${id}.webp`]?.default ?? all[`/src/assets/shots/en/${id}.webp`]?.default;
+if (!img) throw new Error(`Missing screenshot: src/assets/shots/${lang}/${id}.webp`);
+const widths = [360, 540, 720, 960, 1280, 1600, 2000].filter((w) => w <= img.width);
+if (!widths.includes(img.width) && img.width < 2000) widths.push(img.width);
+---
+<div class:list={[`frame-${frame}`, cls]}>
+  {frame === "browser" && <div class="frame-browser-bar" aria-hidden="true"><span></span><span></span><span></span></div>}
+  <div>
+    <Picture
+      src={img}
+      alt={alt}
+      widths={widths}
+      sizes={sizes}
+      formats={["webp"]}
+      fallbackFormat="webp"
+      quality={78}
+      loading={eager ? "eager" : "lazy"}
+      decoding={eager ? "sync" : "async"}
+      fetchpriority={eager ? "high" : undefined}
+      class="block h-auto w-full"
+      pictureAttributes={{ class: "block" }}
+    />
+  </div>
+</div>

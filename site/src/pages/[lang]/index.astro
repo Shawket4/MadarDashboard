@@ -1,0 +1,97 @@
+---
+/**
+ * The home page: the promise and who trusts it, the switch from Foodics, the four
+ * commitments, the one system and its apps, then a café's day in three stages (opening,
+ * the rush, after close), each area with its screens.
+ */
+import BaseLayout from "@/components/layout/BaseLayout.astro";
+import Hero from "@/components/home/Hero.astro";
+import Foodics from "@/components/home/Foodics.astro";
+import Pillars from "@/components/home/Pillars.astro";
+import Family from "@/components/home/Family.astro";
+import Apps from "@/components/home/Apps.astro";
+import DayIntro from "@/components/home/DayIntro.astro";
+import Stage from "@/components/home/Stage.astro";
+import Area from "@/components/home/Area.astro";
+import RushMarquee from "@/components/home/RushMarquee.astro";
+import Barista from "@/components/home/Barista.astro";
+import BasiraDemo from "@/components/home/BasiraDemo.astro";
+import Tiles from "@/components/home/Tiles.astro";
+import { t } from "@/i18n";
+import { SHOW_FREE } from "@/lib/flags";
+import { type Lang, LANGS, pageHref } from "@/lib/site";
+import { website, softwareApplication, foodicsHowTo } from "@/lib/schema";
+
+export const getStaticPaths = () => LANGS.map((lang) => ({ params: { lang } }));
+const { lang } = Astro.params as { lang: Lang };
+const c = t(lang);
+const a = c.areas;
+const more = (key: string) => pageHref(lang, "features", key);
+const area = (x: { kicker: string; title: string; body: string; points: string[] }) => ({ kicker: x.kicker, title: x.title, body: x.body, points: x.points });
+const jsonLd = [website(), softwareApplication(lang, "home"), ...(SHOW_FREE ? [foodicsHowTo(lang)] : [])];
+---
+<BaseLayout lang={lang} page="home" jsonLd={jsonLd}>
+  <Hero lang={lang} />
+  <!-- Coming from Foodics: first after the hero (owner, 2026-10-19). It starts with the free sign-up. -->
+  {SHOW_FREE && <Foodics lang={lang} />}
+  <Pillars lang={lang} />
+  <Family lang={lang} />
+  <Apps lang={lang} />
+  <DayIntro lang={lang} />
+
+  <Stage id="opening" {...c.day.stages.opening}>
+    <Area lang={lang} id="till" {...area(a.till)} moreHref={more("till")} screens={[
+      { id: "pos-close-till", frame: "ipad", alt: a.till.alts.closeTill },
+      { id: "pos-charge", frame: "ipad", alt: a.till.alts.charge },
+      { id: "pos-manager-pin", frame: "ipad", alt: a.till.alts.managerPin },
+    ]} />
+    <Area lang={lang} id="inventory" {...area(a.inventory)} reverse moreHref={more("inventory")} screens={[
+      { id: "dash-ingredients", frame: "browser", alt: a.inventory.alts.ingredients },
+      { id: "dash-reorder", frame: "browser", alt: a.inventory.alts.reorder },
+      { id: "dash-waste", frame: "browser", alt: a.inventory.alts.waste },
+      { id: "dash-purchasing", frame: "browser", alt: a.inventory.alts.purchasing },
+    ]} />
+  </Stage>
+
+  <Stage id="rush" tone="ink" {...c.day.stages.rush}>
+    <RushMarquee tags={c.rushTags} />
+    <Area lang={lang} id="counter" tone="ink" {...area(a.counter)} moreHref={more("counter")} screens={[
+      { id: "pos-cart", frame: "ipad", alt: c.hero.altPos },
+      { id: "pos-item", frame: "ipad", alt: a.counter.alts.item },
+    ]} />
+    <Barista lang={lang} />
+    <Area lang={lang} id="floor" tone="ink" {...area(a.floor)} reverse moreHref={more("floor")} screens={[
+      { id: "pos-table", frame: "ipad", alt: a.floor.alts.table },
+      { id: "kds-board", frame: "ipad", alt: a.floor.alts.kds },
+    ]} />
+    <Area lang={lang} id="ordering" tone="ink" {...area(a.ordering)} moreHref={more("ordering")} screens={[
+      { id: "order-menu", frame: "iphone", alt: a.ordering.alts.menu },
+      { id: "order-channel", frame: "iphone", alt: a.ordering.alts.channel },
+      { id: "order-track", frame: "iphone", alt: a.ordering.alts.track },
+    ]} />
+    <Area lang={lang} id="loyalty" tone="ink" {...area(a.loyalty)} reverse moreHref={more("loyalty")} screens={[
+      { id: "wallet-pass", frame: "iphone", alt: a.loyalty.alts.pass },
+      { id: "loyalty-join", frame: "iphone", alt: a.loyalty.alts.join },
+      { id: "loyalty-card", frame: "iphone", alt: a.loyalty.alts.card },
+    ]} />
+  </Stage>
+
+  <Stage id="close" tone="surface" {...c.day.stages.close}>
+    <Area lang={lang} id="menu" {...area(a.menu)} moreHref={more("menu")} screens={[
+      { id: "dash-quadrant", frame: "browser", alt: a.menu.alts.quadrant },
+      { id: "dash-repricing", frame: "browser", alt: a.menu.alts.repricing },
+      { id: "dash-decisions", frame: "browser", alt: a.menu.alts.decisions },
+    ]} />
+    <Area lang={lang} id="basira" {...area(a.basira)} reverse moreHref={more("basira")}>
+      <BasiraDemo slot="media" lang={lang} />
+    </Area>
+    <Area lang={lang} id="hq" {...area(a.hq)} moreHref={more("hq")} screens={[
+      { id: "dash-overview", frame: "browser", alt: a.hq.alts.overview },
+      { id: "dash-menu-pricing", frame: "browser", alt: a.hq.alts.menuPricing },
+      { id: "dash-access", frame: "browser", alt: a.hq.alts.access },
+      { id: "dash-export", frame: "browser", alt: a.hq.alts.export },
+    ]} />
+  </Stage>
+
+  <Tiles lang={lang} />
+</BaseLayout>

@@ -1,0 +1,48 @@
+---
+/**
+ * "Coming from Foodics?": five steps from a Foodics menu to selling on Madar, beside the
+ * scene that plays them (media/FoodicsStage.astro, scripts/walkthrough.ts). On the home,
+ * Free and Features pages, first after the hero (owner, 2026-10-19).
+ *  - The scene loops while it is on screen, the step it is on lit in the list. A step (in
+ *    the list or the stepper under the scene) shows that step and holds it; the round
+ *    button pauses or plays the loop.
+ *  - Reduced motion and no JavaScript: the last step and every step's words, no stepper.
+ * Each step has an id (foodics-1 …) for the HowTo's steps (lib/schema.ts).
+ * It starts with the free sign-up, so it is the Free plan's: pages leave it out while Free
+ * is hidden (lib/flags.ts).
+ */
+import Section from "@/components/kit/Section.astro";
+import FoodicsStage from "@/components/media/FoodicsStage.astro";
+import Icon from "@/components/ui/Icon.astro";
+import { t } from "@/i18n";
+import { pad2 } from "@/lib/text";
+import { type Lang, signupHref } from "@/lib/site";
+
+interface Props { lang: Lang; tone?: "paper" | "surface" }
+const { lang, tone = "surface" } = Astro.props;
+const f = t(lang).foodics;
+---
+<Section id="foodics" tone={tone} kicker={f.kicker} title={f.title} lead={f.lead}>
+  <div class="fx-grid" data-walkthrough>
+    <ol class="fx-steps" data-reveal-group>
+      {f.steps.map((s, i) => (
+        <li id={`foodics-${i + 1}`} class="fx-step" data-reveal data-walk-step>
+          <span class="fx-step-n num" aria-hidden="true">{pad2(i + 1)}</span>
+          <div class="min-w-0">
+            <h3 class="fx-step-title">{s.t}</h3>
+            <p class="fx-step-body">{s.b}</p>
+            {i === 0 && <a class="link-cta" href={signupHref(lang)} data-signup data-umami-event="free-signup" data-umami-event-where="foodics">{f.cta} <Icon name="arrow" size={18} /></a>}
+          </div>
+        </li>
+      ))}
+    </ol>
+    <div class="fx-scene" data-reveal>
+      <FoodicsStage lang={lang} />
+      <div class="fx-stepper" role="group" aria-label={f.stepper} hidden data-walk-controls data-md-skip>
+        <button type="button" class="icon-btn fx-toggle" aria-label={f.pause} data-walk-toggle data-pause={f.pause} data-play={f.play}><Icon name="pause" size={18} class="fx-ic-pause" /><Icon name="play" size={18} class="fx-ic-play" /></button>
+        <ol class="fx-dots">{f.steps.map((s, i) => <li><button type="button" class="fx-dot num" aria-label={`${i + 1}. ${s.t}`} data-walk-go={i}>{pad2(i + 1)}</button></li>)}</ol>
+      </div>
+    </div>
+  </div>
+  <p class="mt-8 max-w-2xl text-xs text-muted">{f.note}</p>
+</Section>

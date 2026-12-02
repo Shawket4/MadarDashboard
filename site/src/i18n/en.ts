@@ -5,6 +5,7 @@
  */
 import { REWARDS, REWARDS_PRICES, fmtEgp } from "../lib/rewards.ts";
 import { PLAN_PRICES, fromPrice } from "../lib/pricing.ts";
+import { whenFree } from "../lib/flags.ts";
 
 const RW: string = REWARDS.name.en;
 /** The paid plans' figures, from the one price list (lib/pricing.ts): never typed here. */
@@ -716,7 +717,11 @@ export const en = {
     rewards: {
       kicker: RW,
       title: "Just need a loyalty card?",
-      body: `${RW} is the wallet stamp card on its own, as an add-on to Madar Free: no Madar till needed. Per shop, with no per-seat fee. On the plans above, loyalty is included.`,
+      // Its second wording is for when the Free plan is hidden (lib/flags.ts): nothing names it then.
+      body: whenFree(
+        `${RW} is the wallet stamp card on its own, as an add-on to Madar Free: no Madar till needed. Per shop, with no per-seat fee. On the plans above, loyalty is included.`,
+        `${RW} is the wallet stamp card on its own: no Madar till needed. Per shop, with no per-seat fee. On the plans above, loyalty is included.`,
+      ),
       perShop: "per shop",
       cta: "Contact us on WhatsApp to start",
       more: `About ${RW}`,
@@ -914,13 +919,19 @@ export const en = {
         q: "How does the first month on us work?",
         a: "We install Madar in your branch, move your menu and recipes, and train the team on the till. You run a full month on a paid plan, on real sales, real stock and real till closes. If the numbers don't hold up, you owe us nothing.",
       },
-      {
-        q: "Is there a free plan?",
-        a: "Yes. Madar Free runs one till in one branch, with its floor plan, tables, open tickets and sales reports, for 0 EGP a month, for good. You sign up yourself, with no card. The paid plans add stock and recipe costing, kitchen screens, more tills and branches, online ordering and loyalty.",
-      },
+      // Asked only while the Free plan is on the site (lib/flags.ts).
+      ...whenFree(
+        [
+          {
+            q: "Is there a free plan?",
+            a: "Yes. Madar Free runs one till in one branch, with its floor plan, tables, open tickets and sales reports, for 0 EGP a month, for good. You sign up yourself, with no card. The paid plans add stock and recipe costing, kitchen screens, more tills and branches, online ordering and loyalty.",
+          },
+        ],
+        [],
+      ),
       {
         q: `Can I run loyalty without Madar POS?`,
-        a: `Yes. ${RW} is a stamp card in your customers' Apple Wallet or Google Wallet, and your cashier adds stamps from a web app on any phone or tablet, whatever you take payments with. It's an add-on to Madar Free: ${RW_PRICE}, per shop. It doesn't connect to other point-of-sale systems.`,
+        a: `Yes. ${RW} is a stamp card in your customers' Apple Wallet or Google Wallet, and your cashier adds stamps from a web app on any phone or tablet, whatever you take payments with. ${whenFree("It's an add-on to Madar Free:", "It costs")} ${RW_PRICE}, per shop. It doesn't connect to other point-of-sale systems.`,
       },
       {
         q: `Can I start with ${RW} and move to Madar POS later?`,

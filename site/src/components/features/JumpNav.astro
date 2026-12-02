@@ -1,0 +1,21 @@
+---
+/**
+ * The features page's jump nav: every area by the part of the day it serves, stuck under
+ * the header while the areas scroll by; the one on screen is marked (scripts/spy.ts). Its
+ * chips scroll sideways on a phone.
+ */
+import { t, featureGroups } from "@/i18n";
+import type { Lang } from "@/lib/site";
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+---
+<nav class="jump" aria-label={t(lang).features.indexLabel} data-spy>
+  <div class="container-site jump-row">
+    {featureGroups(lang).map((g) => (
+      <div class="jump-group">
+        <span class="jump-label">{g.label}</span>
+        {g.items.map((i) => <a class="chip jump-chip hit" href={`#${i.id}`} data-spy-link={i.id}>{i.label}</a>)}
+      </div>
+    ))}
+  </div>
+</nav>

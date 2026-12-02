@@ -1,7 +1,6 @@
 /**
- * The cappuccino walkthrough uses Madar's own prep-step library
- * (MadarRust/static/step-animations): the same Lottie files and the same EN/AR
- * names and notes the product shows. Copied into src/assets/lottie/.
+ * A cappuccino's steps, as Madar's own prep-step library names them (MadarRust
+ * static/step-animations): the same EN/AR names and notes the till shows the barista.
  */
 export const BARISTA_STEPS = [
   { key: "grind", en: { name: "Grind coffee", note: "Grind fresh for every shot" }, ar: { name: "طحن القهوة", note: "اطحن طازجًا لكل شوت" } },

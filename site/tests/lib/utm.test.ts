@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { campaignParams, withCampaign, carried } from "@/lib/utm";
+import { campaignParams, withCampaign, carried, isSignupLink } from "@/lib/utm";
 
 describe("campaign tags", () => {
   it("keeps the campaign's tags and click ids, nothing else", () => {
@@ -18,5 +18,10 @@ describe("campaign tags", () => {
     expect(carried("utm_source=a", "utm_source=old")).toEqual({ carry: "utm_source=a", store: "utm_source=a" });
     expect(carried("", "utm_source=old")).toEqual({ carry: "utm_source=old", store: null });
     expect(carried("", null)).toEqual({ carry: "", store: null });
+  });
+  it("knows the dashboard's sign-up link from any other", () => {
+    expect(isSignupLink("https://madar-pos.cloud/signup?lang=ar")).toBe(true);
+    expect(isSignupLink("https://madar-pos.cloud/signup")).toBe(true);
+    for (const no of ["https://madar-pos.cloud/", "https://madar-pos.cloud/signup/x", "https://evil.example/signup", "https://notmadar-pos.cloud/signup", "/signup", "mailto:a@b.c", ""]) expect(isSignupLink(no)).toBe(false);
   });
 });

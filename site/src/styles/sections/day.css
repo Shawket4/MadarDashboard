@@ -1,0 +1,101 @@
+/* ---------- A café's day (home): the stages, their areas, the rush's stream of orders,
+   the cappuccino's steps, the one system's orbit ---------- */
+.stage { padding-bottom: var(--section-y-tight); }
+.stage-head { padding-top: var(--section-y); }
+.stage-time { font-size: clamp(3.4rem, 2rem + 6vw, 7.5rem); font-weight: 500; line-height: 0.9; letter-spacing: -0.04em; }
+.stage-rule { height: 1px; margin-top: 2.5rem; background: var(--color-ink); }
+.on-ink .stage-rule { background: var(--color-line-ink); }
+
+.area { display: grid; gap: 2.5rem; padding-block: 3.5rem; scroll-margin-top: calc(var(--header-h) + 1rem); }
+.area + .area, .barista + .area { border-top: 1px solid var(--color-rule); }
+.on-ink .area + .area, .on-ink .barista + .area { border-color: var(--color-line-ink); }
+.area-media { min-width: 0; }
+@media (min-width: 64rem) {
+  .area { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 4rem; align-items: center; padding-block: 5.5rem; }
+  .area-copy { grid-column: span 5; }
+  .area-media { grid-column: span 7; }
+}
+
+.marquee { display: grid; gap: 0.75rem; margin-top: 3rem; overflow: hidden; direction: ltr; }
+.marquee-row { display: flex; gap: var(--gap); overflow: hidden; --gap: 0.75rem; --flip: 1; }
+.marquee-track { display: flex; flex: none; gap: var(--gap); animation: var(--animate-marquee); }
+.marquee-chip { border: 1px solid var(--color-line-ink); background: var(--color-ink-2); color: color-mix(in oklab, var(--color-paper) 85%, transparent); white-space: nowrap; }
+.marquee-chip::before { content: ""; width: 0.375rem; height: 0.375rem; border-radius: 999px; background: var(--color-teal-light); }
+
+.barista { padding-block: 1rem 3.5rem; }
+.barista-steps { display: grid; gap: 1.75rem 1.5rem; margin-top: 1.75rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.barista-steps li { border-top: 1px solid var(--color-line-ink); padding-top: 1rem; }
+@media (min-width: 48rem) { .barista-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 80rem) { .barista-steps { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
+
+/* One system: the products on the logo's orbit; it turns, and each name turns back to stay level. */
+.family { display: grid; gap: 3rem; }
+.family-orbit { position: relative; width: min(100%, 26rem); aspect-ratio: 1; margin-inline: auto; color: var(--color-paper); direction: ltr; }
+.family-turn { position: absolute; inset: 9%; }
+.motion .family-turn { animation: orbit-turn 160s linear infinite; --flip: 1; }
+.family-rings { position: absolute; inset: 0; width: 100%; height: 100%; color: color-mix(in oklab, var(--color-paper) 16%, transparent); }
+.family-body { position: absolute; translate: -50% -50%; }
+.family-chip { display: block; white-space: nowrap; border-radius: 99px; border: 1px solid var(--color-line-ink); background: var(--color-ink-2); padding: 0.3rem 0.7rem; font-size: 0.75rem; font-weight: 500; }
+.motion .family-chip { animation: orbit-turn 160s linear infinite reverse; --flip: 1; }
+.family-mark { position: absolute; top: 50%; left: 50%; width: 3.5rem; height: 3.5rem; translate: -50% -50%; }
+.family-list { display: grid; gap: 1.5rem 2rem; }
+.family-list li { border-top: 1px solid var(--color-line-ink); padding-top: 1rem; }
+@media (min-width: 40rem) { .family-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---------- The features page: the jump nav, the one-ledger diagram ---------- */
+.jump { position: sticky; top: var(--header-h); z-index: 20; border-block: 1px solid var(--color-hairline); background: rgb(239 243 244 / 0.94); }
+.jump-row { display: flex; gap: 1.5rem; overflow-x: auto; padding-block: 0.6rem; scrollbar-width: none; }
+.jump-row::-webkit-scrollbar { display: none; }
+.jump-group { display: flex; flex: none; align-items: center; gap: 0.4rem; }
+.jump-label { margin-inline-end: 0.25rem; font-size: 0.78rem; font-weight: 600; color: var(--color-muted); }
+.jump-chip { border: 1px solid var(--color-rule); background: var(--color-white); color: var(--color-ink); transition: border-color var(--dur-quick), background-color var(--dur-quick), color var(--dur-quick); }
+.jump-chip:hover { border-color: var(--color-ink); }
+.jump-chip[aria-current] { border-color: var(--color-ink); background: var(--color-ink); color: var(--color-paper); }
+
+.beams { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 1rem; max-width: 60rem; margin-inline: auto; text-align: start; }
+.beams-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.beams-col { display: grid; justify-items: start; gap: 0.75rem; }
+.beams-col-end { justify-items: end; }
+.beams-node { position: relative; z-index: 1; max-width: 100%; border: 1px solid var(--color-ink); border-radius: 0.75rem; background: var(--color-white); padding: 0.55rem 0.8rem; font-size: 0.9rem; font-weight: 500; line-height: 1.3; }
+.beams-ledger { position: relative; z-index: 1; display: grid; justify-items: center; gap: 0.5rem; border-radius: var(--radius-card); background: var(--color-ink); padding: 1.25rem 1rem; font-size: 0.9rem; font-weight: 500; color: var(--color-paper); }
+@media (min-width: 40rem) { .beams { gap: 3.5rem; } .beams-ledger { padding: 1.5rem; } }
+
+/* ---------- The roadmap: a line through time (features/Roadmap.astro) ---------- */
+.rm { --rm-size: 2.25rem; --rm-line: 4px; --rm-done: var(--color-teal-light); --rm-dev: color-mix(in oklab, var(--color-teal-light) 58%, var(--color-paper)); --rm-track: color-mix(in oklab, var(--color-slate) 40%, var(--color-ink)); display: grid; row-gap: 2.75rem; }
+.rm-stop { position: relative; min-width: 0; padding-inline-start: calc(var(--rm-size) + 1.5rem); }
+.rm-marker { position: absolute; z-index: 1; inset-inline-start: 0; top: 0; width: var(--rm-size); height: var(--rm-size); }
+.rm-marker svg { position: relative; display: block; width: 100%; height: 100%; }
+.rm-fill { fill: var(--rm-done); }
+.rm-check { fill: none; stroke: var(--color-ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.rm-ring { fill: var(--color-ink); stroke: var(--rm-dev); stroke-width: 4; }
+.rm-dot { fill: var(--rm-dev); }
+.rm-halo { position: absolute; inset: 0; border: 2px solid var(--rm-dev); border-radius: 50%; opacity: 0; }
+.motion .rm-halo { animation: pulse 2.4s cubic-bezier(0.2, 0.6, 0.3, 1) infinite; }
+.rm-seg { position: absolute; inset-inline-start: calc(var(--rm-size) / 2 - var(--rm-line) / 2); top: calc(var(--rm-size) / 2); width: var(--rm-line); height: calc(100% + 2.75rem); background: var(--rm-track); }
+.rm-stop[data-state="shipped"] .rm-seg { background: var(--rm-done); }
+.rm-seg[data-last] { display: none; }
+.rm-text { display: grid; gap: 0.6rem; }
+.rm-state { color: var(--rm-done); }
+.rm-stop[data-state="dev"] .rm-state { color: var(--rm-dev); }
+@media (min-width: 64rem) {
+  .rm { grid-template-columns: repeat(var(--rm-n), minmax(0, 1fr)); column-gap: 2rem; row-gap: 0; }
+  .rm-stop { padding-inline-start: 0; }
+  .rm-marker { position: relative; }
+  .rm-text { margin-top: 1.75rem; }
+  .rm-seg { inset-inline-start: calc(var(--rm-size) / 2); top: calc(var(--rm-size) / 2 - var(--rm-line) / 2); width: calc(100% + 2rem); height: var(--rm-line); }
+}
+
+/* ---------- The developers page: documentation set plainly ---------- */
+.dev :not(pre) > code, .dev a { overflow-wrap: anywhere; }
+.dev h2 { margin-top: 3.5rem; font-size: 1.6rem; font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; }
+.dev h3 { margin-top: 2rem; font-size: 1.15rem; font-weight: 600; }
+.dev p { margin-top: 1rem; }
+.dev p, .dev dd { line-height: 1.65; }
+.dev a { text-decoration: underline; text-decoration-color: color-mix(in oklab, currentColor 35%, transparent); text-underline-offset: 0.25em; }
+.dev a:hover { text-decoration-color: currentColor; }
+.dev code { font-family: var(--font-mono); font-size: 0.88em; }
+.dev :not(pre) > code { background: var(--color-white); border: 1px solid var(--color-rule); border-radius: 0.3rem; padding: 0.05em 0.3em; }
+.dev pre { margin-top: 1rem; overflow-x: auto; border-radius: 0.75rem; background: var(--color-ink); color: var(--color-paper); padding: 1rem 1.15rem; font-size: 0.85rem; line-height: 1.55; }
+.dev .facts { display: grid; grid-template-columns: minmax(8rem, max-content) 1fr; gap: 0.6rem 1.5rem; }
+.dev .facts dt { font-weight: 600; }
+@media (max-width: 479px) { .dev .facts { grid-template-columns: 1fr; gap: 0.15rem; } .dev .facts dd { margin-bottom: 0.6rem; } }

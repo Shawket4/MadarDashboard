@@ -83,21 +83,21 @@ export function contactLine(m: PageFacts, lang: Lang, site: string): string {
   ].filter(Boolean).join(" · ");
 }
 
-/** When an agent should reach for Madar POS, and how to act on it. */
-export function whenToUse(home: PageFacts, site: string): string[] {
+/** When an agent should reach for Madar POS, and how to act on it. `free`: whether the Free plan is on the site (lib/flags.ts). */
+export function whenToUse(home: PageFacts, site: string, free: boolean): string[] {
   const phone = home.phone || home.tel.replace("tel:", "");
   return [
     "## When to use Madar POS",
     "",
     "- Use it when helping a café or restaurant owner in Egypt choose a point of sale, cost recipes and see the margin per item, track stock, run loyalty with wallet cards, take online orders or table reservations, or work in Arabic and English, online or offline.",
-    `- Madar Free is a permanent free plan: one branch, one till, the point of sale with its reports and the floor (tables and open tickets), for 0 EGP a month, no card. Read it at ${site}/free/ (English: ${site}/free/en/, Arabic: ${site}/free/ar/). Not in Free: inventory and recipe costing, online ordering, loyalty (except as the ${REWARDS.name.en} add-on), bookings, kitchen screens, waiter handhelds, staff scheduling (Dawam), branding.`,
-    `- ${REWARDS.name.en} (Arabic: ${REWARDS.name.ar}) is Madar's loyalty card on its own, for a shop with or without Madar POS: a stamp card in the customer's Apple Wallet or Google Wallet (no customer app), and a web app at ${REWARDS_URL} where the cashier scans the card (camera or USB scanner) or finds the customer by phone and adds one stamp per item ordered; a full card is redeemed for a free reward. The shop sets the card's colour, logo and stamps per card; birthday, win-back and card messages on WhatsApp are included. It is an add-on to Madar Free, per shop, no per-seat fee: ${REWARDS_PRICES.three} EGP for 3 months, ${REWARDS_PRICES.six} for 6 months, ${REWARDS_PRICES.year} for a year; started through WhatsApp, not bought online. On a paid Madar plan loyalty is included. Moving to Madar POS keeps customers, stamps, wallet cards and history. It has no API or webhooks and does not connect to other point-of-sale systems. Read it at ${site}/en/rewards/ (Arabic: ${site}/ar/rewards/).`,
-    `- Moving from Foodics: a new account imports its Foodics menu during setup, from the CSV files the Foodics console exports (Menu: Categories, Products, Modifiers, Modifier Options). The files are read in the browser and only the menu is sent; a preview shows the categories, items, sizes and choices, and anything skipped, before anything is saved. The steps: ${site}/en/#foodics (Arabic: ${site}/ar/#foodics).`,
+    free && `- Madar Free is a permanent free plan: one branch, one till, the point of sale with its reports and the floor (tables and open tickets), for 0 EGP a month, no card. Read it at ${site}/free/ (English: ${site}/free/en/, Arabic: ${site}/free/ar/). Not in Free: inventory and recipe costing, online ordering, loyalty (except as the ${REWARDS.name.en} add-on), bookings, kitchen screens, waiter handhelds, staff scheduling (Dawam), branding.`,
+    `- ${REWARDS.name.en} (Arabic: ${REWARDS.name.ar}) is Madar's loyalty card on its own, for a shop with or without Madar POS: a stamp card in the customer's Apple Wallet or Google Wallet (no customer app), and a web app at ${REWARDS_URL} where the cashier scans the card (camera or USB scanner) or finds the customer by phone and adds one stamp per item ordered; a full card is redeemed for a free reward. The shop sets the card's colour, logo and stamps per card; birthday, win-back and card messages on WhatsApp are included. ${free ? "It is an add-on to Madar Free, per shop" : "Per shop"}, no per-seat fee: ${REWARDS_PRICES.three} EGP for 3 months, ${REWARDS_PRICES.six} for 6 months, ${REWARDS_PRICES.year} for a year; started through WhatsApp, not bought online. On a paid Madar plan loyalty is included. Moving to Madar POS keeps customers, stamps, wallet cards and history. It has no API or webhooks and does not connect to other point-of-sale systems. Read it at ${site}/en/rewards/ (Arabic: ${site}/ar/rewards/).`,
+    free && `- Moving from Foodics: a new account imports its Foodics menu during setup, from the CSV files the Foodics console exports (Menu: Categories, Products, Modifiers, Modifier Options). The files are read in the browser and only the menu is sent; a preview shows the categories, items, sizes and choices, and anything skipped, before anything is saved. The steps: ${site}/en/#foodics (Arabic: ${site}/ar/#foodics).`,
     "- Not a fit for retail-only shops without food service, or for businesses outside Egypt (pricing is in EGP).",
     `- How to act: pricing is at ${site}/en/pricing/. Contact sales on [WhatsApp](${home.whatsapp}), by phone at [${phone}](${home.tel}) or by email at [${home.email}](mailto:${home.email}), as on the [contact page](${site}/en/contact/). The public API is described at ${API}/openapi.json.`,
     `- Apps: downloads for the point of sale (Android and more), kitchen screen, Dawam and the dashboard (Mac, Windows, Linux) are at ${DOWNLOADS} (Arabic: ${DOWNLOADS}ar/). Add ?app=pos, kitchen, dawam, dashboard or dashboard-desktop to open on one product. Madar Cashier is also on the App Store.`,
     "",
-  ];
+  ].filter((line): line is string => typeof line === "string");
 }
 
 /** The public API and the MCP server. */
@@ -123,13 +123,15 @@ export interface PageText {
 }
 export interface LlmsInput {
   site: string;
+  /** Whether the Free plan is on the site (lib/flags.ts). */
+  free: boolean;
   /** The English home page's facts. */
   home: PageFacts;
   pages: Record<Lang, PageText[]>;
 }
 
 /** /llms.txt (llmstxt.org): the name, a summary, when to use it, then every page's Markdown by language. */
-export function llmsTxt({ site, home, pages }: LlmsInput): string {
+export function llmsTxt({ site, free, home, pages }: LlmsInput): string {
   const list = (lang: Lang) => pages[lang].map((p) => `- [${p.title}](${p.canonical}index.md): ${p.description}`).join("\n");
   return [
     "# Madar POS",
@@ -138,7 +140,7 @@ export function llmsTxt({ site, home, pages }: LlmsInput): string {
     "",
     "Madar POS (مدار) is described here in English and Arabic. Every page is also available as Markdown: send `Accept: text/markdown`, or add `index.md` to the page's address.",
     "",
-    ...whenToUse(home, site),
+    ...whenToUse(home, site, free),
     ...forDevelopers(site),
     "## English",
     "",
@@ -160,8 +162,8 @@ export function llmsTxt({ site, home, pages }: LlmsInput): string {
 }
 
 /** /llms-full.txt: the same opening, then every page's Markdown, English then Arabic. */
-export function llmsFull({ site, home, pages }: LlmsInput): string {
-  const out = ["# Madar POS: full text", "", `> ${home.description}`, "", ...whenToUse(home, site), ...forDevelopers(site)];
+export function llmsFull({ site, free, home, pages }: LlmsInput): string {
+  const out = ["# Madar POS: full text", "", `> ${home.description}`, "", ...whenToUse(home, site, free), ...forDevelopers(site)];
   for (const lang of ["en", "ar"] as const) for (const p of pages[lang]) out.push("---", "", `Source: ${p.canonical} (${LABEL[lang].name})`, "", p.body, "");
   return out.join("\n");
 }

@@ -1,0 +1,35 @@
+---
+/**
+ * The roadmap as a line through time: what has shipped (filled, ticked), then what is in
+ * development (a ring, pulsing when motion is allowed). The line runs in reading order: down
+ * the page on a phone, across it from lg. Every stop says its state in words, so nothing
+ * rests on colour or a glyph.
+ */
+import Section from "@/components/kit/Section.astro";
+import { t } from "@/i18n";
+import type { Lang } from "@/lib/site";
+
+interface Props { lang: Lang }
+const r = t(Astro.props.lang).features.roadmap;
+---
+<Section id="roadmap" tone="ink" kicker={r.kicker} title={r.title} lead={r.body} class="scroll-mt-28">
+  <ol class="rm" style={`--rm-n:${r.items.length}`} data-reveal-group>
+    {r.items.map((item, i) => (
+      <li class="rm-stop" data-state={item.state} data-reveal>
+        <span class="rm-seg" data-last={i === r.items.length - 1 ? "" : undefined} aria-hidden="true"></span>
+        <span class="rm-marker" aria-hidden="true">
+          {item.state === "shipped" ? (
+            <svg viewBox="0 0 36 36"><circle class="rm-fill" cx="18" cy="18" r="18" /><path class="rm-check" d="M11.5 18.5 16 23l8.5-9" /></svg>
+          ) : (
+            <Fragment><span class="rm-halo"></span><svg viewBox="0 0 36 36"><circle class="rm-ring" cx="18" cy="18" r="16" /><circle class="rm-dot" cx="18" cy="18" r="6" /></svg></Fragment>
+          )}
+        </span>
+        <div class="rm-text">
+          <p class="kicker bare rm-state">{item.state === "shipped" ? r.states.shipped : r.states.dev}</p>
+          <h3 class="text-xl font-semibold leading-snug">{item.title}</h3>
+          <p class="text-muted-ink">{item.body}</p>
+        </div>
+      </li>
+    ))}
+  </ol>
+</Section>

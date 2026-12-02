@@ -1,0 +1,26 @@
+---
+/** Questions: the answers beside a head that holds still, نقطة waving under it on wide screens. */
+import BaseLayout from "@/components/layout/BaseLayout.astro";
+import Hero from "@/components/kit/Hero.astro";
+import CrewMoment from "@/components/kit/CrewMoment.astro";
+import FaqList from "@/components/kit/FaqList.astro";
+import Icon from "@/components/ui/Icon.astro";
+import Ext from "@/components/ui/Ext.astro";
+import { t } from "@/i18n";
+import { type Lang, LANGS, whatsappHref } from "@/lib/site";
+import { breadcrumbs, faqPage } from "@/lib/schema";
+
+export const getStaticPaths = () => LANGS.map((lang) => ({ params: { lang } }));
+const { lang } = Astro.params as { lang: Lang };
+const c = t(lang);
+const f = c.faq;
+---
+<BaseLayout lang={lang} page="faq" jsonLd={[faqPage(lang, f.items), breadcrumbs(lang, "faq")]}>
+  <Hero split={5} sticky size="h2" kicker={f.kicker} title={f.title} lead={f.sub}>
+    <Fragment slot="actions">
+      <Ext lang={lang} class="btn btn-ink btn-lg" href={whatsappHref(lang)} data-umami-event="whatsapp" data-umami-event-where="faq"><Icon name="whatsapp" size={18} /> {c.contact.whatsapp}</Ext>
+      <CrewMoment pose="wave" class="faq-nuqta" host="faq-crew" />
+    </Fragment>
+    <FaqList items={f.items} />
+  </Hero>
+</BaseLayout>

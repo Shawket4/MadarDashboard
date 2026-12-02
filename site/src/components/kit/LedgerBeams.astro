@@ -1,0 +1,22 @@
+---
+/**
+ * "One ledger under everything": every surface writes to the same ledger and every report
+ * reads from it. The nodes are plain HTML; scripts/beams.ts draws the curves between them
+ * (the geometry: lib/beams.ts) and, with motion, sends a light along each. Without
+ * JavaScript the nodes stand on their own.
+ */
+type Key = "till" | "ordering" | "inventory" | "loyalty" | "ledger" | "dashboard" | "exports" | "basira";
+interface Props { labels: Record<Key, string> }
+const { labels } = Astro.props;
+const inputs: Key[] = ["till", "ordering", "inventory", "loyalty"];
+const outputs: Key[] = ["dashboard", "exports", "basira"];
+---
+<div class="beams" data-beams data-reveal>
+  <svg class="beams-svg" aria-hidden="true" data-beams-svg></svg>
+  <ul class="beams-col">{inputs.map((k) => <li class="beams-node" data-beam={k}>{labels[k]}</li>)}</ul>
+  <p class="beams-ledger" data-beam="ledger">
+    <svg viewBox="0 0 100 100" class="h-12 w-12" aria-hidden="true"><circle cx="50" cy="50" r="34" stroke="#EFF3F4" stroke-width="6.5" fill="none" /><circle cx="50" cy="50" r="12" fill="#EFF3F4" /><circle cx="74.04" cy="25.96" r="8" fill="#2E94A6" /></svg>
+    <span>{labels.ledger}</span>
+  </p>
+  <ul class="beams-col beams-col-end">{outputs.map((k) => <li class="beams-node" data-beam={k}>{labels[k]}</li>)}</ul>
+</div>

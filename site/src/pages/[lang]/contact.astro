@@ -1,0 +1,53 @@
+---
+/**
+ * Contact: every way to reach Madar as plain links, readable without JavaScript and by
+ * crawlers and agents, beside what happens when you write.
+ */
+import BaseLayout from "@/components/layout/BaseLayout.astro";
+import Hero from "@/components/kit/Hero.astro";
+import Icon, { type IconName } from "@/components/ui/Icon.astro";
+import Ext from "@/components/ui/Ext.astro";
+import { t } from "@/i18n";
+import { type Lang, LANGS, whatsappHref, PHONE_HREF, PHONE_DISPLAY, EMAIL, EMAIL_HREF, INSTAGRAM, INSTAGRAM_HANDLE, FACEBOOK, FACEBOOK_NAME } from "@/lib/site";
+import { breadcrumbs } from "@/lib/schema";
+
+export const getStaticPaths = () => LANGS.map((lang) => ({ params: { lang } }));
+const { lang } = Astro.params as { lang: Lang };
+const c = t(lang);
+const cp = c.contactPage;
+type Row = { label: string; value: string; href: string; icon: IconName; event: string; figure?: boolean; away?: boolean };
+const rows: Row[] = [
+  { label: cp.whatsapp, value: PHONE_DISPLAY, href: whatsappHref(lang), icon: "whatsapp", event: "whatsapp", figure: true, away: true },
+  { label: cp.phone, value: PHONE_DISPLAY, href: PHONE_HREF, icon: "phone", event: "call", figure: true },
+  { label: cp.email, value: EMAIL, href: EMAIL_HREF, icon: "mail", event: "email" },
+  { label: cp.instagram, value: INSTAGRAM_HANDLE, href: INSTAGRAM, icon: "instagram", event: "instagram", away: true },
+  { label: cp.facebook, value: FACEBOOK_NAME, href: FACEBOOK, icon: "facebook", event: "facebook", away: true },
+];
+---
+<BaseLayout lang={lang} page="contact" jsonLd={[breadcrumbs(lang, "contact")]}>
+  <Hero split={5} size="h2" kicker={cp.kicker} title={c.contact.title} lead={c.contact.subtitle}>
+    <Fragment slot="actions">
+      <Ext lang={lang} class="btn btn-ink btn-lg" href={whatsappHref(lang)} data-umami-event="whatsapp" data-umami-event-where="contact-page-cta"><Icon name="whatsapp" size={18} /> {c.contact.whatsapp}</Ext>
+    </Fragment>
+    <h2 class="text-lg font-semibold" data-reveal>{cp.channels}</h2>
+    <ul class="mt-5 divide-y divide-rule border-y border-ink" data-reveal-group>
+      {rows.map((r) => (
+        <li class="flex items-center gap-4 py-4" data-reveal>
+          <span class="contact-icon"><Icon name={r.icon} /></span>
+          <span class="min-w-0">
+            <span class="block text-sm text-muted">{r.label}</span>
+            {r.away
+              ? <Ext lang={lang} class={`hit link-text inline-block break-all font-medium ${r.figure ? "num" : "ltr"}`} href={r.href} data-umami-event={r.event} data-umami-event-where="contact-page">{r.value}</Ext>
+              : <a class={`hit link-text inline-block break-all font-medium ${r.figure ? "num" : "ltr"}`} href={r.href} data-umami-event={r.event} data-umami-event-where="contact-page">{r.value}</a>}
+          </span>
+        </li>
+      ))}
+      <li class="flex items-center gap-4 py-4" data-reveal>
+        <span class="contact-icon"><Icon name="globe" /></span>
+        <span><span class="block text-sm text-muted">{cp.city}</span><span class="font-medium">{cp.cityValue}</span></span>
+      </li>
+    </ul>
+    <h2 class="mt-12 text-lg font-semibold" data-reveal>{cp.nextTitle}</h2>
+    <ol class="mt-4 grid list-decimal gap-3 ps-5 text-muted marker:font-medium marker:text-teal" data-reveal-group>{cp.next.map((line) => <li data-reveal>{line}</li>)}</ol>
+  </Hero>
+</BaseLayout>

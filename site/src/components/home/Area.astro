@@ -1,0 +1,41 @@
+---
+/**
+ * One area of the café's day: its words (kicker, heading, a paragraph, three points, a way
+ * to the whole of it on the Features page) beside its screens (media/Gallery.astro), or
+ * beside whatever the page puts there (slot "media"). One copy of the words, on every
+ * screen size, with or without motion.
+ */
+import Icon from "@/components/ui/Icon.astro";
+import Gallery, { type Screen } from "@/components/media/Gallery.astro";
+import { t } from "@/i18n";
+import { fill } from "@/lib/text";
+import type { Lang } from "@/lib/site";
+
+interface Props {
+  lang: Lang;
+  id: string;
+  kicker: string;
+  title: string;
+  body: string;
+  points: readonly string[];
+  tone?: "paper" | "ink";
+  /** The screens on the start side instead of the end. */
+  reverse?: boolean;
+  moreHref?: string;
+  screens?: Screen[];
+}
+const { lang, id, kicker, title, body, points, tone = "paper", reverse = false, moreHref, screens } = Astro.props;
+const ink = tone === "ink";
+---
+<div id={id} class="area container-site" role="group" aria-labelledby={`${id}-title`}>
+  <div class:list={["area-copy", reverse && "lg:order-2"]}>
+    <p class:list={["kicker", ink ? "text-teal-light" : "text-teal"]} data-reveal>{kicker}</p>
+    <h3 id={`${id}-title`} class="text-h3 mt-4" data-reveal>{title}</h3>
+    <p class:list={["mt-5 text-[1.05rem]", ink ? "text-muted-ink" : "text-muted"]} data-reveal>{body}</p>
+    <ul class="mt-6 space-y-3" data-reveal-group>{points.map((p) => <li class="bullet" data-reveal>{p}</li>)}</ul>
+    {moreHref && <a class:list={["link-cta mt-6", ink ? "text-teal-light" : "text-teal"]} href={moreHref} data-reveal>{fill(t(lang).common.inFeatures, { area: kicker })} <Icon name="arrow" size={18} /></a>}
+  </div>
+  <div class:list={["area-media", reverse && "lg:order-1"]} data-reveal>
+    {screens ? <Gallery lang={lang} items={screens} label={kicker} /> : <slot name="media" />}
+  </div>
+</div>

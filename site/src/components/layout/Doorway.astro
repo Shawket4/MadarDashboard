@@ -1,0 +1,45 @@
+---
+/**
+ * A bilingual front door (the root page, and the Free page's): both languages on one page,
+ * readable as it is, with no script and no redirect (owner, 2026-10-08); the two buttons
+ * lead to the language pages. The slot holds each language's block, a <section> with its own
+ * lang and dir (the page writes them, one per language).
+ */
+import Head from "./Head.astro";
+import Logo from "@/components/ui/Logo.astro";
+
+interface Props {
+  title: string;
+  description: string;
+  canonical: string;
+  alternates: { hreflang: string; href: string }[];
+  ogImage: string;
+  jsonLd?: Record<string, unknown>[];
+  /** The page's heading (it carries both names). */
+  heading: string;
+  /** Where each language's button leads. */
+  to: { en: string; ar: string };
+}
+const { heading, to, ...head } = Astro.props;
+---
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head><Head {...head} fonts="both" tone="ink" /></head>
+  <body>
+    <main id="main">
+      <section class="on-ink bg-ink">
+        <div class="container-site pb-14 pt-12 md:pb-20 md:pt-16">
+          <div aria-hidden="true" class="text-[1.6rem]"><Logo lang="en" tone="ink" /></div>
+          <h1 class="text-h2 mt-10 max-w-4xl" set:html={heading} />
+          <nav aria-label="Language · اللغة" class="mt-8 flex flex-wrap gap-3">
+            <a class="btn btn-paper btn-lg" href={to.en} hreflang="en" lang="en">English</a>
+            <a class="btn btn-ghost-ink btn-lg" href={to.ar} hreflang="ar" lang="ar">العربية</a>
+          </nav>
+        </div>
+      </section>
+      <div class="container-site grid gap-16 py-16 md:grid-cols-2 md:py-24">
+        <slot />
+      </div>
+    </main>
+  </body>
+</html>

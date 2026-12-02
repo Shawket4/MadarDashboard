@@ -1,0 +1,21 @@
+---
+/**
+ * A stage of the café's day: its hour in Plex Mono (it runs up to it as it arrives,
+ * scripts/count.ts), its name and a line, over a rule; then its areas (the slot).
+ */
+interface Props { id: string; time: string; name: string; line: string; tone?: "paper" | "surface" | "ink" }
+const { id, time, name, line, tone = "paper" } = Astro.props;
+const TONE = { paper: "bg-paper", surface: "bg-surface", ink: "on-ink bg-ink" };
+const ink = tone === "ink";
+---
+<section id={`stage-${id}`} class:list={["stage", TONE[tone]]} aria-labelledby={`stage-${id}-title`}>
+  <header class="container-site stage-head">
+    <div class="flex flex-wrap items-end gap-x-8 gap-y-3">
+      <span class:list={["stage-time num", ink ? "text-teal-light" : "text-teal"]} data-clock={time} data-reveal>{time}</span>
+      <h2 id={`stage-${id}-title`} class="text-h2 pb-1" data-reveal>{name}</h2>
+    </div>
+    <p class:list={["text-lead mt-5 max-w-xl", ink ? "text-muted-ink" : "text-muted"]} data-reveal>{line}</p>
+    <div class="stage-rule" data-reveal="rule"></div>
+  </header>
+  <slot />
+</section>

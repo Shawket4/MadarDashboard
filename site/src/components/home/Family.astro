@@ -1,0 +1,36 @@
+---
+/**
+ * One system: Madar's six products around the one point they share, as the logo's orbit
+ * (CSS: it turns slowly when motion is allowed), with what each does beside it. The order
+ * is the shared one (shared/showcase/keys.ts).
+ */
+import Section from "@/components/kit/Section.astro";
+import { t } from "@/i18n";
+import type { Lang } from "@/lib/site";
+import { SHOWCASE_KEYS, type ShowcaseKey } from "@shared/showcase/keys";
+
+interface Props { lang: Lang }
+const c = t(Astro.props.lang).family;
+/** Where each product rides: its ring's radius (% of the stage) and its angle. */
+const BODIES: Record<ShowcaseKey, [number, number]> = { till: [25, -70], kitchen: [25, 110], ordering: [37, -160], receipt: [37, 20], rewards: [48, -25], dawam: [48, 155] };
+const at = ([r, deg]: [number, number]) => {
+  const a = (deg * Math.PI) / 180;
+  return `left:${(50 + r * Math.cos(a)).toFixed(2)}%;top:${(50 + r * Math.sin(a)).toFixed(2)}%`;
+};
+---
+<Section id="family" tone="ink" split={5} kicker={c.kicker} title={c.title} lead={c.body}>
+  <div class="family">
+    <div class="family-orbit" aria-hidden="true" data-reveal>
+      <div class="family-turn">
+        <svg viewBox="0 0 200 200" class="family-rings"><g fill="none" stroke="currentColor" stroke-width="0.5"><circle cx="100" cy="100" r="50" /><circle cx="100" cy="100" r="74" /><circle cx="100" cy="100" r="96" /></g></svg>
+        {SHOWCASE_KEYS.map((k) => <div class="family-body" style={at(BODIES[k])}><span class="family-chip">{c.items[k].name}</span></div>)}
+      </div>
+      <svg viewBox="0 0 80 80" class="family-mark"><circle cx="40" cy="40" r="22.5" fill="none" stroke="currentColor" stroke-width="4.3" /><circle cx="40" cy="40" r="7.9" fill="currentColor" /><circle cx="55.8" cy="24.1" r="5.3" fill="#2E94A6" /></svg>
+    </div>
+    <ol class="family-list" data-reveal-group>
+      {SHOWCASE_KEYS.map((k) => (
+        <li data-reveal><h3 class="font-semibold">{c.items[k].title}</h3><p class="mt-1 text-sm text-muted-ink">{c.items[k].line}</p></li>
+      ))}
+    </ol>
+  </div>
+</Section>

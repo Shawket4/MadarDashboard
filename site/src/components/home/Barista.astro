@@ -1,0 +1,21 @@
+---
+/**
+ * A cappuccino, step by step: the names and notes of Madar's own prep steps (the ones the
+ * till shows the barista, src/data/barista.ts), set as a numbered line of work.
+ */
+import { BARISTA_STEPS } from "@/data/barista";
+import { t } from "@/i18n";
+import { pad2 } from "@/lib/text";
+import type { Lang } from "@/lib/site";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+---
+<div class="container-site barista" role="group" aria-labelledby="barista-title">
+  <p id="barista-title" class="kicker text-teal-light" data-reveal>{t(lang).areas.counter.barista.label}</p>
+  <ol class="barista-steps" data-reveal-group>
+    {BARISTA_STEPS.map((s, i) => (
+      <li data-reveal><span class="num text-sm text-teal-light" aria-hidden="true">{pad2(i + 1)}</span><span class="mt-3 block font-semibold">{s[lang].name}</span><span class="mt-1 block text-sm text-muted-ink">{s[lang].note}</span></li>
+    ))}
+  </ol>
+</div>

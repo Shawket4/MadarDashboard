@@ -22,3 +22,13 @@ export function withCampaign(href: string, carry: string): string {
 export function carried(here: string, stored: string | null): { carry: string; store: string | null } {
   return here ? { carry: here, store: here } : { carry: stored ?? "", store: null };
 }
+
+/** A link to the dashboard's self sign-up (the one kind of link the tags are copied onto). */
+export function isSignupLink(href: string): boolean {
+  try {
+    const url = new URL(href);
+    return url.protocol === "https:" && url.hostname === "madar-pos.cloud" && url.pathname === "/signup";
+  } catch {
+    return false;
+  }
+}
