@@ -45,6 +45,13 @@ export interface GroupView {
      */
     included?: string[] | null;
     options?: GroupOption[];
+    /**
+     * Set when the group is a DOSE: its one option is sold in an amount the
+     * teller dials (grams of coffee), not picked from a list. See
+     * [`crate::dose`]. Absent for every ordinary group, and never serialized
+     * then, so a view without one is byte-for-byte what it always was.
+     */
+    amount?: AmountView;
 }
 
 /**
@@ -86,6 +93,45 @@ export interface ComboShape {
      */
     price: Minor;
     picks: PickShape[];
+}
+
+/**
+ * A dose group's rule: the range the amount may take, in whole steps, and
+ * where it starts for each size.
+ *
+ * **Every number here is in TICKS**: the amount times `10^decimals`. A shop
+ * that doses in whole grams has `decimals` 0 and a tick is a gram; one that
+ * doses to a tenth has `decimals` 1 and 17.5 g is 175. Ticks keep the rule in
+ * integers, where "inside the range" and "on the step" are exact.
+ * [`crate::dose`] turns ticks into the number a person reads.
+ */
+export interface AmountView {
+    /**
+     * The least it may be. Zero means the dose may be left out altogether.
+     */
+    min?: number;
+    max: number;
+    /**
+     * The amount moves in multiples of this, counted from `min`. At least 1.
+     */
+    step?: number;
+    /**
+     * What one unit is called on the till and the chit ("g"). Display only:
+     * what one unit DEDUCTS is the option's own recipe.
+     */
+    unit?: string | null;
+    /**
+     * Where the dial starts when the size names no amount of its own.
+     */
+    default?: number;
+    /**
+     * Where it starts for a size, by the size's label.
+     */
+    by_size?: SizeAmount[];
+    /**
+     * How many decimal places an amount has: 0 (whole) or 1 (to a tenth).
+     */
+    decimals?: number;
 }
 
 /**
@@ -585,6 +631,13 @@ export interface PricedOption {
      */
     replacement?: Replacement | null;
     /**
+     * Set when this is a DOSE ([`crate::dose`]): the amount sold. Then
+     * `quantity` is 1 and `unit_price` is the charge for the whole dose, so
+     * nothing that multiplies an option's price by its quantity ever
+     * multiplies money by grams. Absent for every other option.
+     */
+    dose?: SoldDose;
+    /**
      * The option a swap is charged over (the recipe's own choice).
      */
     over?: Over | null;
@@ -773,6 +826,14 @@ export interface MenuSize {
 }
 
 /**
+ * One size's starting amount.
+ */
+export interface SizeAmount {
+    label: string;
+    amount: number;
+}
+
+/**
  * One slot: what a customer picks `min..=max` of.
  */
 export interface SlotView {
@@ -814,6 +875,17 @@ export interface Window {
  * Something the rule set aside.
  */
 export type Note = { note: "collapsed_family" } | { note: "optional_not_found"; id: string } | { note: "optional_size_mismatch"; id: string; size_label: string };
+
+/**
+ * The amount a dose option was sold in.
+ */
+export interface SoldDose {
+    /**
+     * The amount in ticks (`amount × 10^decimals`).
+     */
+    ticks: number;
+    decimals: number;
+}
 
 /**
  * The ingredient a swap puts in the cup.
