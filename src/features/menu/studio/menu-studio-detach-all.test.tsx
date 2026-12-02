@@ -65,6 +65,7 @@ vi.mock("@/data/api/generated/api", () => ({
   useListStepPresets: () => ({ data: undefined }),
   useListCategories: () => ({ data: [] }),
   useListGroups: () => ({ data: [] }),
+  useGetMenuItemDoses: () => ({ data: [] }),
   duplicateItem: vi.fn(),
   getGetMenuItemQueryOptions: (id: string) => ({ queryKey: ["item", id], queryFn: vi.fn() }),
   putItemOptions: api.putItemOptions,

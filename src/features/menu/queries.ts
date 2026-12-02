@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 
 import {
+  getGetMenuItemDosesQueryOptions,
   getGetMenuItemQueryOptions,
   getGetStudioQueryOptions,
   getListAddonCatalogQueryOptions,
@@ -72,6 +73,8 @@ export function prefetchMenuItems(qc: QueryClient, { orgId, branchId, search }: 
 export function prefetchMenuStudio(qc: QueryClient, orgId: string | null, itemId: string, hasRecipes: boolean): void {
   void qc.prefetchQuery(getGetStudioQueryOptions(itemId));
   void qc.prefetchQuery(getGetMenuItemQueryOptions(itemId));
+  // Modifiers: the item's dose groups and where each starts per size (studio/section-modifiers).
+  void qc.prefetchQuery(getGetMenuItemDosesQueryOptions(itemId));
   if (!orgId) return;
   void qc.prefetchQuery(getListCategoriesQueryOptions({ org_id: orgId }));
   void qc.prefetchQuery(getListGroupsQueryOptions({ org_id: orgId }));

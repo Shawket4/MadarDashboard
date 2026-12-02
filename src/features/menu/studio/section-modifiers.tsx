@@ -10,7 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Combobox } from "@/components/app/combobox";
 import { EmptyState } from "@/components/app/empty-state";
-import { useListGroups } from "@/data/api/generated/api";
+import { useGetMenuItemDoses, useListGroups } from "@/data/api/generated/api";
 import type { GroupOut } from "@/data/api/generated/models";
 import { fmtMoney, fmtUnit } from "@/lib/format";
 import { useFlip } from "@/lib/motion";
@@ -18,6 +18,8 @@ import { Cap } from "@/generated/capabilities";
 import { useCan } from "@/data/authz/use-authz";
 
 import { GroupEditorDialog } from "@/features/menu/groups/group-editor-dialog";
+import { DoseBadge } from "@/features/menu/groups/dose-badge";
+import { DoseBySize } from "./dose-by-size";
 import { invalidateStudio, type AttachDraft } from "./util";
 import { keepScopeWith } from "@/data/scope/list-search";
 
@@ -26,7 +28,11 @@ interface Props {
   itemId: string;
   attached: AttachDraft[];
   setAttached: Dispatch<SetStateAction<AttachDraft[]>>;
+  /** The item's saved, active size labels: a dose group starts at its own amount for each. */
+  sizes?: string[];
 }
+
+const NO_SIZES: string[] = [];
 
 const humanizeType = (type: string | null | undefined): string | null => {
   if (!type) return null;
@@ -42,12 +48,17 @@ const humanizeType = (type: string | null | undefined): string | null => {
  * "New group" opens the choice-group editor and attaches the group it creates.
  * Each option's recipe is shown read-only; "Edit group" opens the group editor.
  */
-export function SectionModifiers({ orgId, itemId, attached, setAttached }: Props) {
+export function SectionModifiers({ orgId, itemId, attached, setAttached, sizes = NO_SIZES }: Props) {
   const { t } = useTranslation();
   const groupsQ = useListGroups({ org_id: orgId ?? "" }, { query: { enabled: !!orgId } });
   const allGroups = useMemo(() => groupsQ.data ?? [], [groupsQ.data]);
   const [newGroup, setNewGroup] = useState(false);
   const canEditGroups = useCan(Cap.menuItemsEdit);
+  // The item's SAVED dose groups, each with its rule and where it starts per size.
+  // A dose group attached in this session has none until the Studio is saved.
+  const dosesQ = useGetMenuItemDoses(itemId, { query: { enabled: !!itemId } });
+  const doseOf = useMemo(() => new Map((dosesQ.data ?? []).map((d) => [d.group_id, d])), [dosesQ.data]);
+  const ruleOf = useMemo(() => new Map(allGroups.flatMap((g) => (g.amount ? [[g.id, g.amount] as const] : []))), [allGroups]);
 
   const attachedIds = useMemo(() => new Set(attached.map((a) => a.group_id)), [attached]);
   // Groups attached or detached: the rest of the section slides to its place.
@@ -113,8 +124,11 @@ export function SectionModifiers({ orgId, itemId, attached, setAttached }: Props
       {attached.length === 0 ? (
         <EmptyState icon={Layers} title={t("menu.studio.modifiers.empty", "No modifier groups attached")} />
       ) : (
-        attached.map((a, idx) => (
-          <div key={a.group_id} className="rounded-lg border p-3 sm:p-4">
+        attached.map((a, idx) => {
+          const dose = doseOf.get(a.group_id);
+          const doseRule = dose?.rule ?? ruleOf.get(a.group_id);
+          return (
+          <div key={a.group_id} className="rounded-lg border p-3 sm:p-4" {...(doseRule ? { "data-dose-card": "" } : null)}>
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-medium">{a.name}</span>
               {humanizeType(a.legacy_addon_type) ? (
@@ -127,6 +141,7 @@ export function SectionModifiers({ orgId, itemId, attached, setAttached }: Props
                   ? t("menu.studio.modifiers.single", "Single choice")
                   : t("menu.studio.modifiers.multi", "Multi choice")}
               </Badge>
+              {doseRule ? <DoseBadge rule={doseRule} /> : null}
               {canEditGroups ? (
                 <Button asChild variant="ghost" size="sm" className="ms-auto h-7 px-2 text-xs">
                   <Link to="/menu/groups" search={keepScopeWith({ edit: a.group_id })}>
@@ -203,6 +218,8 @@ export function SectionModifiers({ orgId, itemId, attached, setAttached }: Props
               </ul>
             ) : null}
 
+            {dose ? <DoseBySize itemId={itemId} dose={dose} sizes={sizes} readOnly={!canEditGroups} /> : null}
+
             {/* Per-attachment constraint overrides */}
             <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 border-t pt-3">
               <label className="flex items-center gap-2">
@@ -234,7 +251,8 @@ export function SectionModifiers({ orgId, itemId, attached, setAttached }: Props
               </label>
             </div>
           </div>
-        ))
+          );
+        })
       )}
 
       {/* Attach an existing group / create a new one */}

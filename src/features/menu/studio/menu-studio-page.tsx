@@ -194,6 +194,11 @@ function MenuStudio() {
       })),
     [studio],
   );
+  // The SAVED sizes, in menu order: a dose's starting amount is kept per saved size label.
+  const savedSizes = useMemo(
+    () => [...(studio?.sizes ?? [])].filter((s) => s.is_active).sort((a, b) => a.sort - b.sort).map((s) => s.label),
+    [studio],
+  );
   const followsName = sourceItemId ? (linkQ.data?.recipe_source_item_name ?? "…") : null;
 
   // Local object-URL preview for a staged (not yet uploaded) image file.
@@ -733,7 +738,7 @@ function MenuStudio() {
           )}
           dirty={modifiersDirty}
         >
-          <SectionModifiers orgId={orgId} itemId={itemId} attached={attached} setAttached={setAttached} />
+          <SectionModifiers orgId={orgId} itemId={itemId} attached={attached} setAttached={setAttached} sizes={savedSizes} />
         </SectionShell>
 
         <SectionShell
