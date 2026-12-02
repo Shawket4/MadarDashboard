@@ -13,6 +13,7 @@ import { rules } from "@/lib/rules";
 import { comboHandlers } from "./combos";
 import { metricsHandlers } from "./metrics";
 import { tapHandlers } from "./taps";
+import { doseHandlers, mockStudioGroups } from "./dose";
 
 import { ALL_BRANCHES_ID } from "@/data/scope/use-scope";
 import {
@@ -355,7 +356,8 @@ const mockStudio = (m: ReturnType<typeof mockItem>) => ({
   availability: { org_active: true, branches: [] },
   catalog_revision: 1,
   linked_copy_ids: [],
-  modifier_groups: [],
+  // Choice groups (and the dose) live in ./dose.
+  modifier_groups: mockStudioGroups(m.id),
   options: [],
   recipe_steps: [],
   sizes: m.sizes.map((z, i) => ({
@@ -486,6 +488,8 @@ export const handlers = [
   ...metricsHandlers,
   // Tap to identify: the Programme card, the till picker's devices, the customer's pages.
   ...tapHandlers,
+  // Choice groups, "Sold as an amount" and a dose's starting amount per size.
+  ...doseHandlers,
 
   // ── Auth ──────────────────────────────────────────────────────────────────
   http.post("*/auth/login", () =>
