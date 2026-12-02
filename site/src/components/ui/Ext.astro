@@ -1,0 +1,11 @@
+---
+/**
+ * A link that leaves the site in a new tab: target, rel, and the words a screen reader
+ * needs ("opens in a new tab"), in the page's language.
+ */
+import { t } from "@/i18n";
+import type { Lang } from "@/lib/site";
+interface Props { lang: Lang; href: string; class?: string; [key: string]: unknown }
+const { lang, href, class: cls, ...rest } = Astro.props;
+---
+<a class={cls} href={href} target="_blank" rel="noopener" {...rest}><slot /><span class="sr-only"> {t(lang).common.newTab}</span></a>

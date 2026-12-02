@@ -1,10 +1,14 @@
-/* ---------- Tokens: the one place for colours, type, curves, durations, rhythm, radii
-   and shadows. Nothing else in the site writes these values out; scripts read the motion
-   ones through src/lib/motion.ts (the same CSS variables, at runtime). ---------- */
+/* ---------- Tokens: the one place for colours, type, curves, durations, rhythm, radii and
+   shadows. Nothing else in the site writes these values out; scripts read the motion ones
+   from the page at runtime (scripts/tokens.ts), so a script and the styles cannot disagree.
+   tests/lib/tokens.test.ts checks the palette's contrast and that every token a script
+   reads is here. ---------- */
 
-/* Brand kit (Madar Design System/README.txt) + the deck's derived neutrals.
-   Contrast: Ink/Paper 15.94 · Teal deep on Paper 6.24 · Teal light on Ink 5.01 ·
-   muted #4B565E on Paper 6.73 · #9AA6AD on Ink 7.15. Slate is large text / UI only. */
+/* The brand kit's palette (Madar Design System) and the neutrals derived from it. Ink on
+   Paper: Ink and Paper carry the pages; Teal stays in small marks (kickers, ticks, the
+   logo's satellite, focus rings), never a ground or a button.
+   Contrast: Ink/Paper 15.9 · Teal on Paper 6.2 · Teal light on Ink 5.0 · muted on Paper
+   6.7 · muted-ink on Ink 7.1. Slate is large text and marks only. */
 @theme {
   --color-ink: #14181e;
   --color-ink-2: #1b2128;
@@ -14,8 +18,7 @@
   --color-white: #ffffff;
   --color-teal: #0d6273;
   --color-teal-light: #2e94a6;
-  /* Teal light raised 0.018 in OKLCH lightness (same hue and chroma) for text on the
-     lifted Ink of an active row (~#23272d): 4.55:1 there, where Teal light is 4.21:1. */
+  /* Teal light, a touch lighter, for text on the lifted Ink of an active row. */
   --color-teal-light-raised: #359aac;
   --color-tint: #cfe3e7;
   --color-slate: #76828b;
@@ -24,10 +27,9 @@
   --color-muted-ink: #9aa6ad;
   --color-bezel: #0b0e12;
   --color-line-ink: rgb(239 243 244 / 0.14);
-  /* A card's edge on Paper (.card, the plan table). */
-  --color-hairline: rgb(20 24 30 / 0.07);
-  /* The crew posters' accents (decorative fills, always under Ink text: Ink on Coral
-     6.0:1, Ink on Sun 10.9:1). */
+  /* A hairline on Paper: a card's edge, a ledger rule. */
+  --color-hairline: rgb(20 24 30 / 0.1);
+  /* The crew posters' accents (decorative fills, always under Ink text). */
   --color-coral: #f26b5b;
   --color-sun: #f6c445;
 
@@ -35,58 +37,51 @@
   --font-arabic: "IBM Plex Sans Arabic", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 
-  /* Curves (GSAP's names for the same curves are in src/lib/motion.ts). */
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);      /* whatever arrives: reveals, words, rules */
-  --ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1); /* whatever leaves, and the scroll cue */
-  --ease-pop: cubic-bezier(0.3, 1.6, 0.5, 1);          /* the spring-ish pop: ticks, a stamp, a smile */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);      /* whatever arrives */
+  --ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1); /* whatever leaves */
+  --ease-pop: cubic-bezier(0.3, 1.6, 0.5, 1);          /* a tick, a stamp, a smile */
   --ease-spring: cubic-bezier(0.3, 1.4, 0.5, 1);       /* a figure popping up onto its line */
-  --ease-draw: cubic-bezier(0.4, 0, 0.2, 1);           /* a stroke drawing itself */
-  --ease-hop: cubic-bezier(0.3, 0.7, 0.4, 1);          /* the crew's jump: up fast, down soft */
+  --ease-hop: cubic-bezier(0.3, 0.7, 0.4, 1);          /* the crew's jump */
 
-  --radius-card: 1.25rem; /* cards, bands, the plan table, the crew's badges */
+  --radius-card: 0.875rem;
   --radius-btn: 0.625rem;
 
-  /* Soft shadows. The hard Ink "sticker" shadow is --sticker below. */
-  --shadow-float: 0 24px 60px -20px rgb(11 14 18 / 0.6);                        /* lifted over Ink: the hero's chip, the story rail */
-  --shadow-lift: 0 30px 60px -30px rgb(20 24 30 / 0.35);                        /* a card lifted on Paper */
-  --shadow-device: 0 0 0 1px #303842, 0 30px 70px -20px rgb(11 14 18 / 0.55);  /* an iPad or iPhone frame */
+  /* Paper is flat: a frame is lifted by a hairline and one short, soft shadow. */
+  --shadow-frame: 0 0 0 1px rgb(20 24 30 / 0.08), 0 18px 40px -22px rgb(20 24 30 / 0.4);
+  --shadow-device: 0 0 0 1px #303842, 0 22px 48px -24px rgb(11 14 18 / 0.6);
+  --shadow-lift: 0 16px 36px -22px rgb(20 24 30 / 0.4);
 
   --animate-marquee: marquee var(--duration) infinite linear;
 }
 
 :root {
-  /* Motion: durations by role, the stagger step and how far a reveal rises. */
-  --dur-quick: 0.2s;   /* hover and colour changes */
-  --dur-pop: 0.5s;     /* a pop, a small stroke drawing */
-  --dur-reveal: 0.95s; /* a line rising into place as it scrolls in */
-  --dur-intro: 1.15s;  /* the first screen's entrance */
-  --dur-draw: 1.2s;    /* a rule drawing across */
-  --scrub: 0.7s;       /* how far a scroll-driven piece trails the scroll: it eases to where the page is, both ways, never jumps when the scroll stops */
-  --stagger: 70ms;     /* between the items of a reveal group, the ticks of a list */
-  --stagger-word: 50ms; /* between a heading's words as they rise */
-  --reveal-y: 26px;    /* how far a reveal rises */
-  /* Phones (most of the site's visitors, from ads) keep every moment the wide screens
-     have, scaled to a phone: a rise in proportion to the smaller type, the same beat, most
-     of the parallax (scripts/motion.ts). Transform and opacity only, so it stays cheap. */
-  --reveal-y-phone: 22px;
-  --stagger-phone: 60ms;
-  --parallax-phone: 0.8;
-  /* The crew's beats (crew.ts times its flags by these). */
+  /* Motion: durations by role, the step between things arriving together, how far a line rises. */
+  --dur-quick: 0.2s;
+  --dur-pop: 0.5s;
+  --dur-reveal: 0.9s;
+  --dur-intro: 1.1s;
+  --dur-count: 1.8s;
+  --stagger: 70ms;
+  --stagger-word: 45ms;
+  --stagger-cap: 350ms;  /* the longest a group takes to finish arriving */
+  --reveal-y: 24px;
+  /* The crew's beats (scripts/crew.ts times its flags by these). */
   --dur-wave: 1.7s;
   --dur-hop: 0.76s;
 
-  /* Rhythm: the page gutter and a section's padding (tight, standard, loose). */
-  --gutter: clamp(1rem, 0.4rem + 2.6vw, 2.5rem);
-  --section-y-tight: 4rem;
+  /* Rhythm: the page gutter, a section's padding, the header's height. */
+  --gutter: clamp(1.125rem, 0.5rem + 2.6vw, 2.75rem);
+  --section-y-tight: 3.5rem;
   --section-y: 5rem;
   --section-y-loose: 6rem;
+  --header-h: 4rem;
 
-  /* The hard Ink "sticker" shadow's offset (the crew's badges, the receipt). It falls
-     toward the reading end: --flip is -1 in Arabic. */
+  /* The hard Ink "sticker" shadow of the crew's posters. It falls toward the reading end:
+     --flip is -1 in Arabic. */
   --sticker: 7px;
   --flip: 1;
 }
 @media (min-width: 48rem) {
-  :root { --section-y-tight: 6rem; --section-y: 7rem; --section-y-loose: 8rem; }
+  :root { --section-y-tight: 5rem; --section-y: 7.5rem; --section-y-loose: 9rem; }
 }
 [dir="rtl"] { --flip: -1; }

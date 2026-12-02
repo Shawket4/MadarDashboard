@@ -1,25 +1,13 @@
 ---
 /**
- * A figure that counts up when it comes in (story.ts: the hero counts with its
- * entrance; anywhere else, the first time it scrolls into view). The final value
- * is what the page renders, so it's right without JavaScript, under reduced
- * motion and on a soft entry. Western digits in both languages; the width is
- * held at the final value's, so nothing around it moves while it counts.
+ * A figure that counts up as it comes in (scripts/count.ts; the arithmetic: lib/math.ts).
+ * What the page renders is the final value, so it is right without JavaScript and under
+ * reduced motion. Western digits in every language; the width is held at the final value's,
+ * so nothing around it moves while it counts.
  */
-interface Props {
-  value: number;
-  decimals?: number;
-  /** Seconds after the entrance (or the scroll-in) before it starts. */
-  delay?: number;
-  class?: string;
-}
+import { fmtNumber } from "@/lib/text";
+interface Props { value: number; decimals?: number; /** Seconds to wait before it starts. */ delay?: number; class?: string }
 const { value, decimals = 0, delay = 0, class: cls } = Astro.props;
-const text = new Intl.NumberFormat("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(value);
+const text = fmtNumber(value, decimals);
 ---
-<span
-  class:list={["inline-block text-end tabular-nums", cls]}
-  style={`min-inline-size: ${text.length}ch`}
-  data-count={value}
-  data-decimals={decimals}
-  data-delay={delay}
->{text}</span>
+<span class:list={["num inline-block text-end", cls]} style={`min-inline-size:${text.length}ch`} data-count={value} data-decimals={decimals} data-delay={delay}>{text}</span>

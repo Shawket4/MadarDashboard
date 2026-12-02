@@ -1,0 +1,72 @@
+---
+/**
+ * A page's <head>, whole: the title and description, canonical and hreflang, the share
+ * card, the icons, the fonts the first screen sets, and JSON-LD. Every page of the site
+ * goes through it (BaseLayout for the language pages, Doorway for the two bilingual front
+ * doors), so no page can forget a tag.
+ */
+import "@/styles/global.css";
+import latin400 from "@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-latin-400-normal.woff2?url";
+import latin500 from "@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-latin-500-normal.woff2?url";
+import latin600 from "@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-latin-600-normal.woff2?url";
+import arabic400 from "@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-400-normal.woff2?url";
+import arabic500 from "@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-500-normal.woff2?url";
+import arabic600 from "@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-600-normal.woff2?url";
+import { absoluteUrl } from "@/lib/site";
+
+interface Props {
+  title: string;
+  description: string;
+  /** Site-relative; none for the 404. */
+  canonical?: string;
+  /** Site-relative alternates (lib/pages.ts, alternates()). */
+  alternates?: { hreflang: string; href: string }[];
+  /** Site-relative share card. */
+  ogImage: string;
+  siteName?: string;
+  locale?: string;
+  altLocale?: string;
+  noindex?: boolean;
+  jsonLd?: Record<string, unknown>[];
+  /** The ground the page opens on: the browser's own chrome follows it. */
+  tone?: "ink" | "paper";
+  /** Which scripts the first screen sets (the faces to preload). */
+  fonts: "latin" | "arabic" | "both";
+}
+const { title, description, canonical, alternates = [], ogImage, siteName = "Madar POS", locale, altLocale, noindex = false, jsonLd = [], tone = "paper", fonts } = Astro.props;
+const image = absoluteUrl(ogImage);
+// The faces the first screen sets, so none swaps in (and moves its lines) after the first
+// paint. Arabic pages also set Latin: figures, product names, the heading's full stop.
+const preload = [...(fonts === "latin" ? [] : [arabic600, arabic400, arabic500]), latin600, latin500, latin400];
+---
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>{title}</title>
+<meta name="description" content={description} />
+{noindex && <meta name="robots" content="noindex" />}
+{canonical && <link rel="canonical" href={absoluteUrl(canonical)} />}
+{alternates.map((a) => <link rel="alternate" hreflang={a.hreflang} href={absoluteUrl(a.href)} />)}
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content={siteName} />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+{canonical && <meta property="og:url" content={absoluteUrl(canonical)} />}
+<meta property="og:image" content={image} />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+{locale && <meta property="og:locale" content={locale} />}
+{altLocale && <meta property="og:locale:alternate" content={altLocale} />}
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={image} />
+<meta name="theme-color" content={tone === "ink" ? "#14181E" : "#EFF3F4"} />
+<meta name="color-scheme" content="light" />
+<meta name="format-detection" content="telephone=no" />
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="manifest" href="/site.webmanifest" />
+{preload.map((href) => <link rel="preload" as="font" type="font/woff2" href={href} crossorigin />)}
+{jsonLd.map((block) => <script type="application/ld+json" set:html={JSON.stringify(block)} />)}

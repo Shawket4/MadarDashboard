@@ -1,115 +1,66 @@
-/* ---------- Page transitions (native, cross-document; Chrome, Edge, Safari) ---------- */
-@view-transition {
-  navigation: auto;
-}
-::view-transition-old(root) {
-  animation: 220ms var(--ease-in-out-quart) both vt-out;
-}
-::view-transition-new(root) {
-  animation: 420ms var(--ease-out-expo) both vt-in;
-}
+/* ---------- Motion ----------
+   The page is complete and still as rendered: nothing here hides anything on its own. With
+   motion allowed, the head script (scripts/classic/boot.js) marks <html> before the first
+   paint, and two things move:
+     1. The first screen's entrance, in CSS, with the first paint (.m: arriving fresh).
+     2. What scrolls in later: scripts/reveal.ts marks it .pre while it is still below the
+        screen, and .in as it arrives; the transitions below do the rest.
+   Reduced motion and no JavaScript get neither: every page whole. Transform and opacity
+   only, so nothing shifts layout. Every @keyframes of the site is in this file or in
+   sections/crew.css (scripts/lint.mjs checks). */
+
+/* Page transitions (native, cross-document). */
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: 200ms var(--ease-in-out-quart) both vt-out; }
+::view-transition-new(root) { animation: 400ms var(--ease-out-expo) both vt-in; }
 @keyframes vt-out { to { opacity: 0; transform: translateY(-6px); } }
 @keyframes vt-in { from { opacity: 0; transform: translateY(10px); } }
-.vt-header { view-transition-name: site-header; }
+.site-header { view-transition-name: site-header; }
 ::view-transition-old(site-header) { display: none; }
 ::view-transition-new(site-header) { animation: none; }
 
-/* ---------- Lenis ---------- */
-html.lenis, html.lenis body { height: auto; }
-.lenis.lenis-smooth { scroll-behavior: auto !important; }
-.lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
-.lenis.lenis-stopped { overflow: hidden; }
-
-/* ---------- Motion helpers ---------- */
-/* Split words keep Arabic letters joined: we only ever split by word. */
-.split-word { display: inline-block; }
-/* GSAP wraps each split word in a mask (overflow: clip) exactly as tall as the line.
-   Headings set their lines tighter than the font's ascent and descent, so descenders
-   (g, y, p), Arabic tails and marks reach outside it and would be cut off: pad the mask
-   past them, and pull its margins back so nothing moves. Measured: no glyph of either
-   language's headings reaches past these. */
-.split-word-mask { --mask-pad: 0.18em; position: relative; display: inline-block; overflow: clip; padding: var(--mask-pad) 0.1em; margin: calc(-1 * var(--mask-pad)) -0.1em; }
-html[lang="ar"] .split-word-mask { --mask-pad: 0.42em; padding-inline: 0.32em; margin-inline: -0.32em; }
-
-/* The rush's stream of orders (RushMarquee.astro, animate-marquee). */
-@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(calc(-100% - var(--gap))); } }
-[dir="rtl"] .marquee-track { animation-name: marquee-rtl; }
-@keyframes marquee-rtl { from { transform: translateX(0); } to { transform: translateX(calc(100% + var(--gap))); } }
-
 @media (prefers-reduced-motion: reduce) {
   @view-transition { navigation: none; }
-  *, *::before, *::after {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-    scroll-behavior: auto !important;
-  }
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
 }
 
-/* ---------- The motion vocabulary ----------
-   What comes in as it scrolls is marked up (data-reveal, data-reveal-group, data-split,
-   data-pop, data-draw, data-count, data-parallax, data-sequence) and moved by the one
-   engine, scripts/motion.ts (GSAP), loaded only where a page has something to move and
-   motion is allowed. Never write a page's own keyframes or observers for it
-   (scripts/lint-motion.mjs). The CSS here is what plays before the engine is there: the
-   first screen's entrance and a # address's arrival, and the interface's own motion.
-   Timing hooks the engine reads from the CSS: --delay (on an element or a parent) waits
-   before a pop or a draw, --stagger (on a parent) slows a list's beat. */
+/* A heading's words, each in a mask it rises from (kit/Words.astro splits at build time:
+   words only, letters would break how Arabic joins). The mask is padded past descenders and
+   Arabic tails and marks, and its margins pulled back, so nothing is cut and nothing moves. */
+.word-mask { --mask-pad: 0.18em; display: inline-block; overflow: clip; padding: var(--mask-pad) 0.1em; margin: calc(-1 * var(--mask-pad)) -0.1em; vertical-align: top; }
+html[lang="ar"] .word-mask, [lang="ar"] .word-mask { --mask-pad: 0.42em; padding-inline: 0.32em; margin-inline: -0.32em; }
+.word { display: inline-block; }
 
-/* First screen, arriving fresh (.m: no page transition and motion allowed, set by the
-   head script). The hero's or a page intro's entrance is CSS: it starts with the first
-   paint and runs off the main thread, so it never waits for the engine (GSAP) to load and
-   never stalls while that sets the page up. The heading's words are split at build time
-   (Words.astro) and rise from below their masks. Fill "backwards" only: once played,
-   each piece is back on its own styles. Anything else on the first screen is simply
-   there; the engine reveals only what scrolls in later. */
-/* Lines fade from 0, never from a sliver: a 1% start (once used to date the largest paint
-   earlier) paints a ghost of every line and button on the Ink heroes for the whole delay.
-   The first painted frame is the clean hidden state; the heading's words, which rise from
-   their masks without fading, are the first screen's largest paint on phones. */
+/* 1. The first screen, arriving fresh. Fill "backwards": once played, each piece is back on
+   its own styles. */
 @keyframes rise-in { from { opacity: 0; transform: translateY(var(--rise, var(--reveal-y))); } }
 @keyframes rise-word { from { transform: translateY(calc(100% + 2 * var(--mask-pad))); } }
-/* The browser card doesn't fade at all: on wide screens it is the largest paint. */
-@keyframes hero-browser { from { transform: perspective(1400px) translateY(70px) rotateX(7deg); } to { transform: perspective(1400px); } }
-@keyframes hero-chip { from { opacity: 0; transform: translateY(24px) scale(.92); } }
-.m [data-intro] { animation: rise-in var(--dur-intro) var(--ease-out-expo) calc(300ms + var(--i, 0) * var(--stagger)) backwards; }
-.m .intro-word { animation: rise-word var(--dur-intro) var(--ease-out-expo) calc(50ms + var(--w, 0) * var(--stagger-word)) backwards; }
-.m [data-hero-browser] { animation: hero-browser 1.5s var(--ease-out-expo) .15s backwards; }
-.m [data-hero-ipad] { --rise: 110px; animation: rise-in 1.5s var(--ease-out-expo) .4s backwards; }
-.m [data-hero-chip] { animation: hero-chip 1s var(--ease-out-expo) .9s backwards; }
-/* The light under and behind the hero art (data-light) comes up with the art, never before it. */
-.m [data-hero-media][data-light]::before, .m [data-hero-media][data-light]::after { animation: fade-in 1.4s var(--ease-out-expo) .5s backwards; }
-
-/* Waiting for the engine (scripts/waits.ts holds the same list: change both together).
-   With motion allowed the head script sets .reveal-wait before the first paint, so what
-   the engine moves in is hidden from the very first frame, on screen or not, and plays
-   once the engine has armed; it lifts the class then. Never painted whole and then
-   hidden, never skipped for arriving late. A # address's section is the exception: it
-   enters in CSS (":target" below). If the engine is late (.reveal-late, after the
-   patience in scripts/load-motion.ts), what scrolls into view (data-shown) rises in on
-   these transitions instead. Reduced motion and no JavaScript never get the class. */
-.reveal-wait :is([data-reveal], [data-split], [data-pop], [data-draw], [data-count]:not([data-hero] *), [data-sequence="band"], [data-step-n] > span, [data-step-rule], [data-stage-time], [data-basira]):not(:target, :target *) { opacity: 0; }
-.reveal-wait [data-reveal]:not(:target, :target *) { translate: 0 var(--reveal-y); }
-.reveal-late :is([data-reveal], [data-split], [data-pop], [data-draw], [data-count], [data-sequence="band"], [data-step-n] > span, [data-step-rule], [data-stage-time], [data-basira]) { transition: opacity var(--dur-reveal) var(--ease-out-expo), translate var(--dur-reveal) var(--ease-out-expo); }
-.reveal-wait [data-shown], .reveal-wait [data-shown] :is([data-reveal], [data-split], [data-pop], [data-draw], [data-count], [data-step-n] > span, [data-step-rule]) { opacity: 1 !important; translate: none !important; }
-
-/* A # address from another page (the phone menu's areas, a shared link): the browser
-   opens on that section before the engine is here, and the engine leaves what is on
-   screen at its start alone, so the section's entrance is CSS as well: its lines rise in
-   order, kicker, heading, the rest. Lines below the screen play out of sight and wait
-   for the engine, as everywhere. */
-[data-arrive] :target :is([data-reveal], [data-split]) { animation: rise-in var(--dur-reveal) var(--ease-out-expo) .3s backwards; }
-[data-arrive] :target :is(.kicker[data-reveal]) { animation-delay: .1s; }
-[data-arrive] :target [data-split] { animation-delay: .18s; }
-
-/* ---------- The interface's own motion (used where named) ----------
-   Dialogs (components.css), the phone menu (sections/menu.css), the scroll cue under a
-   set of screens (sections/screens.css), the family's orbit (sections/family.css) and
-   the roadmap's pulse (sections/roadmap.css). */
-@keyframes sheet-in { from { opacity: 0; transform: translateY(14px) scale(.98); } }
 @keyframes fade-in { from { opacity: 0; } }
+@keyframes pop-in { from { opacity: 0; transform: scale(0.6); } }
+.m [data-intro] { animation: rise-in var(--dur-intro) var(--ease-out-expo) calc(260ms + var(--i, 0) * var(--stagger)) backwards; }
+.m [data-intro-words] .word { animation: rise-word var(--dur-intro) var(--ease-out-expo) calc(40ms + var(--w, 0) * var(--stagger-word)) backwards; }
+.m [data-intro="pop"] { animation-name: pop-in; animation-duration: var(--dur-pop); animation-timing-function: var(--ease-pop); }
+
+/* 2. Scrolling in. --d is each one's delay (its place in its group, scripts/reveal.ts). */
+.pre[data-reveal] { opacity: 0; translate: 0 var(--reveal-y); }
+.in[data-reveal] { opacity: 1; translate: none; transition: opacity var(--dur-reveal) var(--ease-out-expo) var(--d, 0s), translate var(--dur-reveal) var(--ease-out-expo) var(--d, 0s); }
+.pre[data-reveal="words"] { opacity: 1; translate: none; }
+.pre[data-reveal="words"] .word { translate: 0 calc(100% + 2 * var(--mask-pad)); }
+.in[data-reveal="words"] .word { translate: none; transition: translate var(--dur-reveal) var(--ease-out-expo) calc(var(--d, 0s) + var(--w, 0) * var(--stagger-word)); }
+.pre[data-reveal="pop"] { opacity: 0; translate: none; scale: 0.4; }
+.in[data-reveal="pop"] { opacity: 1; scale: 1; transition: opacity 0.2s var(--d, 0s), scale var(--dur-pop) var(--ease-pop) var(--d, 0s); }
+/* A rule drawing itself along the reading direction. */
+.pre[data-reveal="rule"] { opacity: 1; translate: none; scale: 0 1; }
+.in[data-reveal="rule"] { scale: 1; transition: scale 1.1s var(--ease-out-expo) var(--d, 0s); }
+[data-reveal="rule"] { transform-origin: 0 50%; }
+[dir="rtl"] [data-reveal="rule"] { transform-origin: 100% 50%; }
+
+/* The interface's own motion. */
+@keyframes sheet-in { from { opacity: 0; transform: translateY(14px) scale(0.98); } }
 @keyframes menu-in { from { opacity: 0; transform: translateY(-8px); } }
 @keyframes menu-out { to { opacity: 0; transform: translateY(-6px); } }
-@keyframes media-cue { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(3px); } }
-@keyframes family-turn { to { rotate: 360deg; } }
-@keyframes rm-pulse { from { transform: scale(1); opacity: .8; } to { transform: scale(2.4); opacity: 0; } }
+@keyframes marquee { to { transform: translateX(calc(var(--flip) * (-100% - var(--gap)))); } }
+@keyframes orbit-turn { to { rotate: calc(var(--flip) * 360deg); } }
+@keyframes pulse { from { transform: scale(1); opacity: 0.8; } to { transform: scale(2.4); opacity: 0; } }
+@keyframes print { 0% { transform: translateY(-104%); } 18%, 27% { transform: translateY(-80%); } 49%, 58% { transform: translateY(-52%); } 79%, 88% { transform: translateY(-22%); } 100% { transform: none; } }
+@keyframes stamp { from { opacity: 0; transform: scale(1.9); } }

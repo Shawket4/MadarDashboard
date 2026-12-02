@@ -1,12 +1,11 @@
 ---
 /**
- * A first-screen heading's words, each in its mask, split here at build time so the
- * entrance can be CSS (styles/motion.css, "First screen"): the words rise with the first
- * paint, without waiting for story.ts. Words only: letters would break how Arabic joins.
+ * A heading's words, each in the mask it rises from (styles/motion.css). Split here, at
+ * build time, so the motion is CSS and needs no script to cut the text up. Words only:
+ * letters would break how Arabic joins. A screen reader reads the heading as one line.
  */
+import { words } from "@/lib/text";
 interface Props { text: string }
-const words = Astro.props.text.split(" ");
+const list = words(Astro.props.text);
 ---
-{words.map((w, i) => (
-  <Fragment><span class="split-word-mask"><span class="split-word intro-word" style={`--w:${i}`}>{w}</span></span>{i < words.length - 1 ? " " : ""}</Fragment>
-))}
+{list.map((w, i) => <Fragment><span class="word-mask"><span class="word" style={`--w:${i}`}>{w}</span></span>{i < list.length - 1 ? " " : ""}</Fragment>)}

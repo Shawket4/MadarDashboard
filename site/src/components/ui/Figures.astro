@@ -1,0 +1,12 @@
+---
+/**
+ * A line with figures in it ("from 3,000 EGP a month", "0 جنيه"): the figures set in Plex
+ * Mono, left to right (.num), the words in the page's face. Every price and count on the
+ * site goes through here or CountUp, so no figure is ever set in the Arabic face, where a
+ * 0 reads as ٥.
+ */
+import { splitFigures } from "@/lib/text";
+interface Props { text: string }
+const parts = splitFigures(Astro.props.text);
+---
+{parts.map((p) => ("num" in p ? <span class="num">{p.num}</span> : <span class="word">{p.text}</span>))}

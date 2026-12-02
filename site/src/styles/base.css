@@ -1,0 +1,85 @@
+/* ---------- Type and base elements ---------- */
+@utility text-display {
+  font-size: clamp(2.7rem, 1.35rem + 5.4vw, 6rem);
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+  font-weight: 600;
+}
+@utility text-h2 {
+  font-size: clamp(2rem, 1.3rem + 2.9vw, 3.9rem);
+  line-height: 1.04;
+  letter-spacing: -0.032em;
+  font-weight: 600;
+}
+@utility text-h3 {
+  font-size: clamp(1.55rem, 1.2rem + 1.4vw, 2.5rem);
+  line-height: 1.1;
+  letter-spacing: -0.022em;
+  font-weight: 600;
+}
+@utility text-lead {
+  font-size: clamp(1.08rem, 0.98rem + 0.45vw, 1.3rem);
+  line-height: 1.5;
+}
+/* A small label over a heading: Plex Mono caps, with the logo's satellite before it. */
+@utility kicker {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+@utility container-site {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    -webkit-text-size-adjust: 100%;
+    color-scheme: light;
+    scroll-padding-top: calc(var(--header-h) + 1.5rem);
+  }
+  html[lang="ar"] { font-family: var(--font-arabic); }
+  /* A page that opens on Ink paints its first screen Ink from the first frame, before the
+     hero's own ground arrives. */
+  html.ink-top body { background: linear-gradient(var(--color-ink), var(--color-ink)) top / 100% 100svh no-repeat var(--color-paper); }
+  body { min-height: 100dvh; overflow-x: clip; line-height: 1.6; }
+  html[lang="ar"] body { line-height: 1.75; }
+  h1, h2, h3 { text-wrap: balance; }
+  p, li { text-wrap: pretty; }
+  ::selection { background: var(--color-teal); color: var(--color-paper); }
+  /* One focus ring everywhere: Teal light, 3:1 or better on Paper, white and Ink. */
+  :focus-visible { outline: 2px solid var(--color-teal-light); outline-offset: 3px; border-radius: 6px; }
+  img, video, canvas, svg { max-width: 100%; }
+  [hidden] { display: none !important; }
+}
+
+.kicker::before { content: ""; flex: none; width: 0.4rem; height: 0.4rem; border-radius: 999px; background: currentColor; }
+.kicker.bare::before { content: none; }
+
+/* Arabic is set for Arabic: no negative tracking, taller lines, labels in the Arabic face
+   (letter-spaced capitals mean nothing in a joined script). */
+html[lang="ar"] .text-display { letter-spacing: 0; line-height: 1.2; font-size: clamp(2.4rem, 1.3rem + 4.6vw, 5.2rem); }
+html[lang="ar"] .text-h2 { letter-spacing: 0; line-height: 1.28; }
+html[lang="ar"] .text-h3 { letter-spacing: 0; line-height: 1.35; }
+html[lang="ar"] .kicker { font-family: var(--font-arabic); letter-spacing: 0; text-transform: none; font-size: 0.92rem; font-weight: 600; }
+html[lang="ar"] .text-lead { line-height: 1.8; }
+[lang="ar"]:not(html) { font-family: var(--font-arabic); }
+
+/* A figure: a price, a count, a time. Plex Mono, left to right, in every language (in the
+   Arabic face a bare 0 reads as ٥, so every figure is set here; scripts/verify.mjs checks). */
+.num { font-family: var(--font-mono); direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
+/* Latin words and codes that stay left to right inside Arabic text. */
+.ltr { direction: ltr; unicode-bidi: isolate; }

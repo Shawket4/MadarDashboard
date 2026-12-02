@@ -1,73 +1,59 @@
 ---
+/**
+ * The header: the logo, the registry's nav pages, the language switch, the dashboard's
+ * login and one button ("Talk to us": the contact sheet; or the page's own action). Below
+ * lg the links move into the phone menu, a full-screen Ink panel (a native <dialog>:
+ * scripts/menu.ts), where Features opens onto its areas, set out like the café's day.
+ */
 import Logo from "@/components/ui/Logo.astro";
 import Icon from "@/components/ui/Icon.astro";
+import Ext from "@/components/ui/Ext.astro";
 import { t, featureGroups, pageLabel } from "@/i18n";
-import { PAGES } from "@/lib/pages";
-import { type Lang, type PageKey, pageHref, otherLang, switchHref as switchTo, DASHBOARD_URL, whatsappHref } from "@/lib/site";
+import { navPages } from "@/lib/pages";
+import { type Lang, type PageKey, pageHref, otherLang, switchHref, DASHBOARD_URL, whatsappHref } from "@/lib/site";
 
 interface Props {
   lang: Lang;
   page: PageKey | "notFound";
   tone: "ink" | "paper";
-  /** Replaces "Talk to us" with a direct action (the Free page: create the account). */
   cta?: { href: string; label: string; event: string };
 }
 const { lang, page, tone, cta } = Astro.props;
 const c = t(lang);
 const other = otherLang(lang);
-const switchHref = switchTo(lang, page);
-// The header's links: the registry's nav pages, in its order (lib/pages.ts).
-const links: { key: PageKey; label: string }[] = PAGES.filter((p) => "nav" in p && p.nav).map((p) => ({ key: p.key, label: pageLabel(lang, p.key) }));
+const toOther = switchHref(lang, page);
+const links = navPages().map((p) => ({ key: p.key, label: pageLabel(lang, p.key) }));
 ---
-<header class="vt-header site-header fixed inset-x-0 top-0 z-50" data-tone={tone} data-solid="false">
-  <!-- How far down the page you are: filled as it scrolls (scripts/motion.ts); empty without motion. -->
-  <span class="page-progress" aria-hidden="true" data-progress></span>
-  <div class="container-site flex h-16 items-center justify-between gap-4">
-    <a href={pageHref(lang, "home")} aria-label={c.nav.home} class="flex h-11 items-center text-[1.4rem] md:text-[1.55rem]">
+<header class="site-header" data-tone={tone} data-solid="false" data-header>
+  <span class="page-progress" aria-hidden="true"></span>
+  <div class="container-site flex h-(--header-h) items-center justify-between gap-4">
+    <a href={pageHref(lang, "home")} aria-label={c.nav.home} class="flex h-11 items-center text-[1.4rem] md:text-[1.5rem]">
       <Logo lang={lang} tone="paper" class="logo-on-paper" />
       <Logo lang={lang} tone="ink" class="logo-on-ink" />
     </a>
 
-    <nav aria-label={c.nav.primary} class="hidden items-center gap-1 lg:flex">
-      {links.map((l) => (
-        <a class="nav-link" href={pageHref(lang, l.key)} aria-current={page === l.key ? "page" : undefined}>{l.label}</a>
-      ))}
+    <nav aria-label={c.nav.primary} class="hidden items-center gap-0.5 lg:flex">
+      {links.map((l) => <a class="nav-link" href={pageHref(lang, l.key)} aria-current={page === l.key ? "page" : undefined}>{l.label}</a>)}
     </nav>
 
-    <div class="flex items-center gap-1.5 sm:gap-2">
-      <a
-        class="nav-link lang-switch hidden sm:inline-flex"
-        href={switchHref}
-        hreflang={other}
-        lang={other}
-        aria-label={c.nav.langSwitchAria}
-        data-umami-event="lang-switch"
-      >{c.nav.langSwitch}</a>
+    <div class="flex items-center gap-1 sm:gap-1.5">
+      <a class="nav-link lang-switch hidden sm:inline-flex" href={toOther} hreflang={other} lang={other} aria-label={c.nav.langSwitchAria} data-umami-event="lang-switch">{c.nav.langSwitch}</a>
       <a class="nav-link hidden md:inline-flex" href={DASHBOARD_URL} rel="noopener">{c.nav.login}</a>
       {cta ? (
         <a class="btn btn-ink btn-sm hidden sm:inline-flex" href={cta.href} data-umami-event={cta.event} data-umami-event-where="header">{cta.label}</a>
       ) : (
-        <a
-          class="btn btn-ink btn-sm hidden sm:inline-flex"
-          href={whatsappHref(lang)}
-          data-open-contact
-          data-umami-event="talk-to-us"
-        >{c.nav.talk}</a>
+        <a class="btn btn-ink btn-sm hidden sm:inline-flex" href={whatsappHref(lang)} data-open-contact data-umami-event="talk-to-us">{c.nav.talk}</a>
       )}
-      <button type="button" class="nav-link inline-flex h-11 w-11 items-center justify-center !p-0 lg:hidden" data-open-menu aria-haspopup="dialog" aria-controls="mobile-menu" aria-label={c.nav.menu}>
-        <Icon name="menu" size={22} />
-      </button>
+      <button type="button" class="icon-btn lg:hidden" data-open-menu aria-haspopup="dialog" aria-controls="menu" aria-label={c.nav.menu}><Icon name="menu" size={22} /></button>
     </div>
   </div>
 </header>
 
-<!-- Phone menu (ui.ts). The current page wears the logo's teal satellite; Features opens
-     onto its areas, set out like the café's day the site tells. -->
-<dialog id="mobile-menu" class="menu-sheet" aria-label={c.nav.menu} data-lenis-prevent>
+<dialog id="menu" class="menu-sheet" aria-label={c.nav.menu} data-menu>
   <div class="menu-panel">
-    <div class="container-site flex h-16 shrink-0 items-center justify-between">
+    <div class="container-site flex h-(--header-h) shrink-0 items-center justify-between">
       <a href={pageHref(lang, "home")} aria-label={c.nav.home} class="flex h-11 items-center text-[1.4rem]"><Logo lang={lang} tone="ink" /></a>
-      <button type="button" class="menu-close" data-close-menu aria-label={c.nav.close} autofocus><Icon name="close" size={20} /></button>
+      <button type="button" class="icon-btn border border-line-ink" data-close-menu aria-label={c.nav.close} autofocus><Icon name="close" size={20} /></button>
     </div>
     <nav aria-label={c.nav.primary} class="container-site mt-3">
       <ul>
@@ -76,9 +62,7 @@ const links: { key: PageKey; label: string }[] = PAGES.filter((p) => "nav" in p 
             <div class="menu-row">
               <a class="menu-link" href={pageHref(lang, l.key)} aria-current={page === l.key ? "page" : undefined}>{l.label}</a>
               {l.key === "features" && (
-                <button type="button" class="menu-more" aria-expanded="false" aria-controls="menu-areas" aria-label={c.nav.featureAreas}>
-                  <Icon name="chevron-down" size={20} />
-                </button>
+                <button type="button" class="icon-btn menu-more" aria-expanded="false" aria-controls="menu-areas" aria-label={c.nav.featureAreas} data-menu-more><Icon name="chevron-down" size={20} /></button>
               )}
             </div>
             {l.key === "features" && (
@@ -87,9 +71,7 @@ const links: { key: PageKey; label: string }[] = PAGES.filter((p) => "nav" in p 
                   {featureGroups(lang).map((g) => (
                     <div class="menu-group">
                       <p class="menu-group-label">{g.label}</p>
-                      <ul>
-                        {g.items.map(([id, label]) => <li><a class="menu-area" href={pageHref(lang, "features", id)}>{label}</a></li>)}
-                      </ul>
+                      <ul>{g.items.map((i) => <li><a class="menu-area" href={pageHref(lang, "features", i.id)}>{i.label}</a></li>)}</ul>
                     </div>
                   ))}
                 </div>
@@ -100,12 +82,10 @@ const links: { key: PageKey; label: string }[] = PAGES.filter((p) => "nav" in p 
       </ul>
     </nav>
     <div class="container-site mt-auto pt-10">
-      <a class="btn btn-paper btn-lg w-full" href={whatsappHref(lang)} target="_blank" rel="noopener" data-umami-event="whatsapp" data-umami-event-where="menu">
-        {c.contact.whatsapp} <Icon name="arrow" size={18} />
-      </a>
+      <Ext lang={lang} class="btn btn-paper btn-lg w-full" href={whatsappHref(lang)} data-umami-event="whatsapp" data-umami-event-where="menu">{c.contact.whatsapp} <Icon name="arrow" size={18} /></Ext>
       <div class="mt-2 flex items-center justify-between gap-4">
         <a class="menu-quiet" href={DASHBOARD_URL} rel="noopener">{c.nav.login}</a>
-        <a class="menu-quiet lang-switch" href={switchHref} hreflang={other} lang={other} data-umami-event="lang-switch"><Icon name="globe" size={18} /> {c.nav.langSwitch}</a>
+        <a class="menu-quiet lang-switch" href={toOther} hreflang={other} lang={other} data-umami-event="lang-switch"><Icon name="globe" size={18} /> {c.nav.langSwitch}</a>
       </div>
     </div>
   </div>

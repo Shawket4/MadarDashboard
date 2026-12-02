@@ -1,9 +1,9 @@
 ---
 /**
  * A page's first section (a Section `intro`): kicker, the page's <h1>, lead, entering with
- * the first paint; actions under them (slot "actions": one button, a quiet link), and
- * whatever the page shows with it (the default slot: under the words, or beside them from
- * lg with `split`), and a logo over the kicker (slot "mark"). The orbit motif behind it if `orbit` places it.
+ * the first paint; its actions under them (slot "actions": one button, a quiet link); what
+ * the page shows with it (the default slot: under the words, or beside them with `split`);
+ * a logo over the kicker (slot "mark").
  */
 import Section from "./Section.astro";
 
@@ -13,25 +13,16 @@ interface Props {
   lead?: string;
   tone?: "paper" | "ink";
   orbit?: string;
-  split?: 4 | 5 | 6;
+  split?: 4 | 5 | 6 | 7;
   headClass?: string;
   size?: "display" | "h2";
-  /** With `split`: the words hold still while what is beside them scrolls by. */
   sticky?: boolean;
 }
 const props = Astro.props;
-const section = { ...props, intro: true, sticky: props.sticky ?? false };
 const actions = Astro.slots.has("actions");
 ---
-{Astro.slots.has("default") ? (
-  <Section {...section}>
-    {actions && <div slot="head" class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3" data-intro style="--i:2"><slot name="actions" /></div>}
-    <slot name="mark" slot="mark" />
-    <slot />
-  </Section>
-) : (
-  <Section {...section}>
-    {actions && <div slot="head" class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3" data-intro style="--i:2"><slot name="actions" /></div>}
-    <slot name="mark" slot="mark" />
-  </Section>
-)}
+<Section {...props} intro>
+  <slot name="mark" slot="mark" />
+  {actions && <div slot="head" class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2" data-intro style="--i:2"><slot name="actions" /></div>}
+  <slot />
+</Section>

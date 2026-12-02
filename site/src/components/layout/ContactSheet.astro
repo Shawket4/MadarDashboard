@@ -1,49 +1,43 @@
 ---
+/**
+ * "Talk to us": every way to reach Madar, in a sheet over the page (a native <dialog>,
+ * scripts/dialogs.ts). The header's button is a WhatsApp link that opens it instead when
+ * JavaScript is there. `freeMonth`: false on a page whose product has no free month.
+ */
 import Icon from "@/components/ui/Icon.astro";
+import Ext from "@/components/ui/Ext.astro";
 import { t } from "@/i18n";
 import { type Lang, whatsappHref, PHONE_HREF, PHONE_DISPLAY, EMAIL, EMAIL_HREF, INSTAGRAM, FACEBOOK } from "@/lib/site";
 
-/** `freeMonth`: false on a page whose product has no free month (Rewards by Madar). */
 interface Props { lang: Lang; freeMonth?: boolean }
 const { lang, freeMonth = true } = Astro.props;
 const c = t(lang);
 ---
-<dialog id="contact-dialog" class="sheet" aria-labelledby="contact-title">
-  <div class="relative overflow-hidden rounded-[1.6rem] bg-paper p-6 text-ink shadow-2xl sm:p-8">
-    <form method="dialog" class="absolute end-4 top-4">
-      <button class="nav-link inline-flex h-10 w-10 items-center justify-center !p-0" aria-label={c.contact.close}><Icon name="close" /></button>
+<dialog id="contact" class="sheet" aria-labelledby="contact-title" data-contact>
+  <div class="sheet-panel">
+    <form method="dialog" class="absolute end-3 top-3">
+      <button class="icon-btn" aria-label={c.contact.close}><Icon name="close" /></button>
     </form>
     {freeMonth && <p class="kicker text-teal">{c.freeMonth.badge}</p>}
     <h2 id="contact-title" class:list={["text-h3 pe-10", freeMonth && "mt-3"]}>{c.contact.title}</h2>
     <p class="mt-3 text-muted">{c.contact.subtitle}</p>
-
-    <a class="btn btn-ink btn-lg mt-7 w-full" href={whatsappHref(lang)} target="_blank" rel="noopener" data-umami-event="whatsapp" data-umami-event-where="contact-sheet">
-      {c.contact.whatsapp} <Icon name="arrow" size={18} />
-    </a>
+    <Ext lang={lang} class="btn btn-ink btn-lg mt-7 w-full" href={whatsappHref(lang)} data-umami-event="whatsapp" data-umami-event-where="contact-sheet"><Icon name="whatsapp" size={18} /> {c.contact.whatsapp}</Ext>
     <p class="mt-2 text-center text-sm text-muted">{c.contact.whatsappHint}</p>
-
     <div class="mt-6 grid gap-3 sm:grid-cols-2">
-      <a class="card press flex items-center gap-3 p-4 hover:border-teal/40" href={PHONE_HREF} data-umami-event="call">
-        <span class="grid h-10 w-10 place-items-center rounded-xl bg-teal/10 text-teal"><Icon name="phone" /></span>
-        <span class="min-w-0">
-          <span class="block text-xs text-muted">{c.contact.call}</span>
-          <span class="ltr block truncate font-medium">{PHONE_DISPLAY}</span>
-        </span>
+      <a class="card tile contact-row" href={PHONE_HREF} data-umami-event="call">
+        <span class="contact-icon"><Icon name="phone" /></span>
+        <span class="min-w-0"><span class="block text-xs text-muted">{c.contact.call}</span><span class="num block truncate font-medium">{PHONE_DISPLAY}</span></span>
       </a>
-      <a class="card press flex items-center gap-3 p-4 hover:border-teal/40" href={EMAIL_HREF} data-umami-event="email">
-        <span class="grid h-10 w-10 place-items-center rounded-xl bg-teal/10 text-teal"><Icon name="mail" /></span>
-        <span class="min-w-0">
-          <span class="block text-xs text-muted">{c.contact.email}</span>
-          <span class="ltr block truncate font-medium">{EMAIL}</span>
-        </span>
+      <a class="card tile contact-row" href={EMAIL_HREF} data-umami-event="email">
+        <span class="contact-icon"><Icon name="mail" /></span>
+        <span class="min-w-0"><span class="block text-xs text-muted">{c.contact.email}</span><span class="ltr block truncate font-medium">{EMAIL}</span></span>
       </a>
     </div>
-
-    <div class="mt-6 flex items-center justify-between gap-3 border-t border-rule pt-5">
+    <div class="on-paper mt-6 flex items-center justify-between gap-3 border-t border-rule pt-5">
       <span class="text-sm text-muted">{c.contact.follow}</span>
       <div class="flex gap-2">
-        <a class="grid h-10 w-10 place-items-center rounded-full border border-rule hover:border-ink" href={INSTAGRAM} target="_blank" rel="noopener" aria-label="Instagram"><Icon name="instagram" size={18} /></a>
-        <a class="grid h-10 w-10 place-items-center rounded-full border border-rule hover:border-ink" href={FACEBOOK} target="_blank" rel="noopener" aria-label="Facebook"><Icon name="facebook" size={18} /></a>
+        <Ext lang={lang} class="social" href={INSTAGRAM} aria-label={c.contactPage.instagram}><Icon name="instagram" size={18} /></Ext>
+        <Ext lang={lang} class="social" href={FACEBOOK} aria-label={c.contactPage.facebook}><Icon name="facebook" size={18} /></Ext>
       </div>
     </div>
   </div>
