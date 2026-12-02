@@ -1,0 +1,94 @@
+{
+  "about": "Written by scripts/fetch-trusted.mjs (npm run trusted). Do not edit by hand: edit the list by running it with the slugs, in order.",
+  "fetched": "2026-12-02",
+  "source": {
+    "brand": "https://api.madar-pos.cloud/v1/public/orgs/brand?slug={slug}",
+    "tile": "https://api.madar-pos.cloud/v1/public/orgs/favicon?slug={slug}&size=512"
+  },
+  "shops": [
+    {
+      "slug": "rue",
+      "name": "Rue",
+      "href": "https://rue.madar-pos.cloud/",
+      "mark": true,
+      "colors": {
+        "background": "#0133b2",
+        "foreground": "#eff3f4",
+        "accent": "#6c89d2"
+      },
+      "markColor": "#0133b2",
+      "plate": "paper",
+      "logo": {
+        "file": "rue-logo.webp",
+        "width": 800,
+        "height": 347,
+        "bytes": 22808,
+        "from": "/uploads/logos/99263d58-3929-499b-afe7-2c8176488393.png"
+      },
+      "tile": {
+        "file": "rue-tile.webp",
+        "width": 512,
+        "height": 512,
+        "bytes": 7348,
+        "from": "/v1/public/orgs/favicon?slug=rue&size=512"
+      },
+      "cover": null
+    },
+    {
+      "slug": "drops",
+      "name": "Drops",
+      "href": "https://drops.madar-pos.cloud/",
+      "mark": true,
+      "colors": {
+        "background": "#d3908f",
+        "foreground": "#12222a",
+        "accent": "#e5bfbe"
+      },
+      "markColor": "#d3908f",
+      "plate": "ink",
+      "logo": {
+        "file": "drops-logo.webp",
+        "width": 800,
+        "height": 528,
+        "bytes": 24752,
+        "from": "/uploads/27b8f8db-fec2-4909-b9f6-9fffbd860a1a/logos/4547b5f7-b0a0-470c-8de2-44c1c6ec02c6.webp"
+      },
+      "tile": {
+        "file": "drops-tile.webp",
+        "width": 512,
+        "height": 512,
+        "bytes": 12984,
+        "from": "/v1/public/orgs/favicon?slug=drops&size=512"
+      },
+      "cover": null
+    },
+    {
+      "slug": "sash-coffee",
+      "name": "Sash Coffee",
+      "href": "https://sash-coffee.madar-pos.cloud/",
+      "mark": true,
+      "colors": {
+        "background": "#000000",
+        "foreground": "#eff3f4",
+        "accent": "#6b6b6b"
+      },
+      "markColor": "#000000",
+      "plate": "paper",
+      "logo": {
+        "file": "sash-coffee-logo.webp",
+        "width": 800,
+        "height": 772,
+        "bytes": 9752,
+        "from": "/uploads/368b20fb-d4d8-45e3-914f-63fdd51ac94e/logos/f5a53236-a0a5-46f4-bf0e-f393063d50b6.webp"
+      },
+      "tile": {
+        "file": "sash-coffee-tile.webp",
+        "width": 512,
+        "height": 512,
+        "bytes": 5102,
+        "from": "/v1/public/orgs/favicon?slug=sash-coffee&size=512"
+      },
+      "cover": null
+    }
+  ]
+}

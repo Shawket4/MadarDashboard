@@ -15,7 +15,9 @@
     "verify": "node scripts/verify.mjs",
     "og": "node scripts/og.mjs",
     "shots": "node scripts/prep-shots.mjs",
-    "new:page": "node scripts/new-page.mjs"
+    "new:page": "node scripts/new-page.mjs",
+    "test": "vitest run",
+    "trusted": "node scripts/fetch-trusted.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.4",
@@ -34,9 +36,11 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.10",
     "@types/three": "^0.186.0",
+    "happy-dom": "^18.0.1",
     "playwright-core": "^1.63.0",
     "turndown": "7.2.4",
     "typescript": "^6.0.3",
-    "vite": "^7.3.7"
+    "vite": "^7.3.7",
+    "vitest": "^3.2.7"
   }
 }
