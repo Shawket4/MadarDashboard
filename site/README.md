@@ -121,7 +121,10 @@ colours) and `…/v1/public/orgs/favicon?slug=<slug>&size=512` (the tile). A sho
 is kept with `logo: null` and shown by its name alone. `TrustedBy` shows each shop as its
 logo alone (the uploaded file, transparency and all), drawn in one faint tone by CSS and
 drifting sideways for ever; the row is repeated so there is no gap, and the repeats are
-hidden from assistive technology. Reduced motion shows one still row. `verify` fails if a
+hidden from assistive technology. Reduced motion shows one still row. The logos are
+set to one visual weight, not one height (`opticalFit` in `lib/trusted.ts`): each is sized
+by what is actually drawn in its file and how solid it is, which the fetch script measures
+into `trusted.json` (`npm run trusted -- --measure` measures again without fetching). `verify` fails if a
 listed shop or its image is missing from the home hero, or if a repeat could be read or
 focused.
 

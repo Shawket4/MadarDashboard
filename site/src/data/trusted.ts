@@ -4,6 +4,7 @@
  * names that is not there stops the build, saying how to fetch it again. Order: the data's.
  */
 import type { ImageMetadata } from "astro";
+import { opticalFit, type InkBox, type OpticalFit } from "@/lib/trusted";
 import data from "./trusted.json";
 
 const files = import.meta.glob<{ default: ImageMetadata }>("/src/assets/trusted/*.webp", { eager: true });
@@ -24,6 +25,8 @@ export interface TrustedShop {
   /** Its logo as uploaded, untouched, and the neutral plate it reads against. */
   logo: ImageMetadata | null;
   plate: "paper" | "ink";
+  /** How the logo is set in the band so every shop looks one size (lib/trusted.ts, opticalFit). */
+  fit: OpticalFit | null;
 }
 
 export const TRUSTED: TrustedShop[] = data.shops.map((s) => ({
@@ -33,4 +36,5 @@ export const TRUSTED: TrustedShop[] = data.shops.map((s) => ({
   tile: image(s.tile?.file),
   logo: image(s.logo?.file),
   plate: s.plate === "ink" ? "ink" : "paper",
+  fit: s.logo ? opticalFit(s.logo, (s.logo as { ink?: InkBox | null }).ink ?? null) : null,
 }));

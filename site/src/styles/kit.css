@@ -213,14 +213,16 @@
 /* The band: the row of logos drawn --rows times, moved by exactly one row, for ever (the
    keyframes: motion.css, trusted-drift). Always left to right in its own box, so the one
    animation serves both languages. Its edges fade out instead of cutting a logo in half. */
-.trusted-band { overflow: hidden; direction: ltr; -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent); }
+.trusted-band { overflow: hidden; direction: ltr; padding-block: 0.25rem; -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent); }
 .trusted-track { display: flex; width: max-content; animation: trusted-drift 26s linear infinite; will-change: transform; }
 .trusted-band:hover .trusted-track, .trusted-band:focus-within .trusted-track { animation-play-state: paused; }
 .trusted-row { display: flex; flex: none; align-items: center; gap: 3.5rem; padding-inline-end: 3.5rem; }
 .trusted-row li { flex: none; }
 .trusted-mark { display: flex; align-items: center; min-height: 2.75rem; border-radius: 0.5rem; font-size: 1rem; font-weight: 600; opacity: 0.4; transition: opacity var(--dur-quick); }
 /* One tone for every shop: the logo's own shape (its transparency), filled with Ink. */
-.trusted-mark img { display: block; height: 1.875rem; width: auto; max-width: none; filter: brightness(0); }
+/* The logo's box is what is drawn (set per shop so all look one size); the file sits in it. */
+.trusted-logo { display: block; flex: none; overflow: hidden; }
+.trusted-mark img { display: block; max-width: none; filter: brightness(0); }
 .on-ink .trusted-mark img { filter: brightness(0) invert(1); }
 a.trusted-mark:hover, a.trusted-mark:focus-visible { opacity: 0.8; }
 @media (prefers-reduced-motion: reduce) {

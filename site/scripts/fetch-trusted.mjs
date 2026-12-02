@@ -14,7 +14,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as wait } from "node:timers/promises";
 import sharp from "sharp";
-import { parseBrand, brandEndpoint, tileEndpoint, isSlug, isShopAsset, fileStem, plateFor } from "../src/lib/trusted.ts";
+import { parseBrand, brandEndpoint, tileEndpoint, isSlug, isShopAsset, fileStem, plateFor, inkBox } from "../src/lib/trusted.ts";
 
 const site = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const assets = path.join(site, "src/assets/trusted");
@@ -28,6 +28,23 @@ const args = process.argv.slice(2);
 const covers = args.includes("--covers");
 const named = args.filter((a) => !a.startsWith("--"));
 const before = JSON.parse(await readFile(dataFile, "utf8").catch(() => '{"shops":[]}'));
+
+/** Where a vendored logo is drawn and how solidly (lib/trusted.ts, inkBox): the band sizes by it. */
+async function measure(webp) {
+  const { data, info } = await sharp(webp).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  return inkBox(data, info.width, info.height);
+}
+
+// `npm run trusted -- --measure`: measure the logos already here again, fetching nothing.
+if (args.includes("--measure")) {
+  for (const shop of before.shops) {
+    if (!shop.logo) continue;
+    shop.logo.ink = await measure(await readFile(path.join(assets, shop.logo.file)));
+    console.log(`${shop.slug}: drawn ${shop.logo.ink?.width}×${shop.logo.ink?.height} of ${shop.logo.width}×${shop.logo.height}, ${Math.round((shop.logo.ink?.coverage ?? 0) * 100)}% ink`);
+  }
+  await writeFile(dataFile, `${JSON.stringify(before, null, 2)}\n`);
+  process.exit(0);
+}
 const slugs = named.length ? named : before.shops.map((s) => s.slug);
 if (!slugs.length) throw new Error("No shops named, and src/data/trusted.json lists none: npm run trusted -- <slug> …");
 for (const slug of slugs) if (!isSlug(slug)) throw new Error(`"${slug}" is not a shop's address name`);
@@ -85,7 +102,7 @@ for (const slug of slugs) {
     const out = await sharp(original).resize({ width: LOGO_MAX, height: LOGO_MAX, fit: "inside", withoutEnlargement: true }).webp({ lossless: true, effort: 6 }).toBuffer({ resolveWithObject: true });
     const file = `${fileStem(slug, "logo")}.webp`;
     await writeFile(path.join(assets, file), out.data);
-    shop.logo = { file, width: out.info.width, height: out.info.height, bytes: out.data.length, from: new URL(brand.logoUrl).pathname };
+    shop.logo = { file, width: out.info.width, height: out.info.height, bytes: out.data.length, from: new URL(brand.logoUrl).pathname, ink: await measure(out.data) };
     shop.markColor = brand.mark ? await markColour(out.data) : null;
     shop.plate = shop.markColor ? plateFor(shop.markColor) : "paper";
 

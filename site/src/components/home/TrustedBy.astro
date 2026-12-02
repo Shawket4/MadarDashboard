@@ -22,9 +22,14 @@ const { lang, class: cls, ...rest } = Astro.props;
 const c = t(lang);
 /** Rows drawn. Enough that they overfill the widest hero even with three small logos. */
 const REPEATS = 8;
-/** Every logo is this tall; its width follows its own shape. */
-const HEIGHT = 30;
-const width = (shop: (typeof TRUSTED)[number]) => (shop.logo ? Math.round((HEIGHT * shop.logo.width) / shop.logo.height) : 0);
+/**
+ * Each logo's box and where the file sits in it, so three logos of different shapes and
+ * weights look one size (lib/trusted.ts, opticalFit: the same visual weight, sized by what
+ * is drawn, the file's padding cut away). In rem, so it follows the reader's text size.
+ */
+const rem = (px: number) => `${Math.round((px / 16) * 1000) / 1000}rem`;
+const box = (shop: (typeof TRUSTED)[number]) => `width:${rem(shop.fit!.width)};height:${rem(shop.fit!.height)}`;
+const place = (shop: (typeof TRUSTED)[number]) => `width:${rem(shop.fit!.image.width)};height:${rem(shop.fit!.image.height)};margin-left:${rem(shop.fit!.image.left)};margin-top:${rem(shop.fit!.image.top)}`;
 ---
 {TRUSTED.length > 0 && (
   <div class:list={["trusted", cls]} {...rest}>
@@ -35,7 +40,7 @@ const width = (shop: (typeof TRUSTED)[number]) => (shop.logo ? Math.round((HEIGH
           {TRUSTED.map((shop) => (
             <li data-shop={shop.slug}>
               <a class="trusted-mark" href={shop.href} target="_blank" rel="noopener" aria-label={`${fill(c.trusted.visit, { name: shop.name })} ${c.common.newTab}`} data-umami-event="trusted" data-umami-event-shop={shop.slug}>
-                {shop.logo ? <Image src={shop.logo} alt={shop.name} width={width(shop)} height={HEIGHT} densities={[1, 2, 3]} quality={90} loading="eager" /> : <span class="ltr">{shop.name}</span>}
+                {shop.logo && shop.fit ? <span class="trusted-logo" style={box(shop)}><Image src={shop.logo} alt={shop.name} width={Math.round(shop.fit.image.width)} height={Math.round(shop.fit.image.height)} densities={[1, 2, 3]} quality={90} loading="eager" style={place(shop)} /></span> : <span class="ltr">{shop.name}</span>}
               </a>
             </li>
           ))}
@@ -45,7 +50,7 @@ const width = (shop: (typeof TRUSTED)[number]) => (shop.logo ? Math.round((HEIGH
             {TRUSTED.map((shop) => (
               <li>
                 <span class="trusted-mark">
-                  {shop.logo ? <Image src={shop.logo} alt="" width={width(shop)} height={HEIGHT} densities={[1, 2, 3]} quality={90} loading="eager" /> : <span class="ltr">{shop.name}</span>}
+                  {shop.logo && shop.fit ? <span class="trusted-logo" style={box(shop)}><Image src={shop.logo} alt="" width={Math.round(shop.fit.image.width)} height={Math.round(shop.fit.image.height)} densities={[1, 2, 3]} quality={90} loading="eager" style={place(shop)} /></span> : <span class="ltr">{shop.name}</span>}
                 </span>
               </li>
             ))}

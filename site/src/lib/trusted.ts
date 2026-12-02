@@ -96,3 +96,60 @@ export function parseBrand(slug: string, json: unknown): TrustedBrand {
  * Ink, whichever it stands out from more.
  */
 export const plateFor = (markColour: string): "paper" | "ink" => (contrast(markColour, PAPER) >= contrast(markColour, INK) ? "paper" : "ink");
+
+/** Where a logo is drawn inside its file (px), and how much of that box is ink (0 to 1). */
+export interface InkBox { x: number; y: number; width: number; height: number; coverage: number }
+
+/** Below this alpha (of 255) a pixel is a soft edge or a speck, not the logo's box. */
+const INK_ALPHA = 24;
+
+/**
+ * Measure a logo from its RGBA pixels: the box that holds what is drawn (files often carry
+ * padding), and how solid the drawing is inside it. Null: nothing is drawn. Pure.
+ */
+export function inkBox(rgba: ArrayLike<number>, width: number, height: number): InkBox | null {
+  let x0 = width, x1 = -1, y0 = height, y1 = -1, ink = 0;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const a = rgba[(y * width + x) * 4 + 3] ?? 0;
+      if (a <= INK_ALPHA) continue;
+      ink += a / 255;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+    }
+  }
+  if (x1 < 0) return null;
+  const w = x1 - x0 + 1, h = y1 - y0 + 1;
+  return { x: x0, y: y0, width: w, height: h, coverage: Math.round((ink / (w * h)) * 1e6) / 1e6 };
+}
+
+/** How a logo is set in the band: the box its drawing fills, and where the whole file sits in that box. */
+export interface OpticalFit { width: number; height: number; image: { width: number; height: number; left: number; top: number } }
+
+/** The weight every mark is set to: a 1.5:1 mark, half ink, 30 px tall. */
+const WEIGHT = 1.5 * 30 * 30 * Math.sqrt(0.5);
+const MIN_HEIGHT = 16, MAX_HEIGHT = 36, MAX_WIDTH = 140;
+const px = (n: number) => Math.round(n * 100) / 100;
+
+/**
+ * Size logos of different shapes and weights so they look one size side by side. Same
+ * height does not: a wide solid wordmark towers over a square outline. So each is given
+ * the same visual weight instead: the area of what is drawn, times the square root of how
+ * solid it is. Sized by the drawing, not the file: padding is cut away by placing the whole
+ * image larger than the box and shifting it. The logo's own shape is never bent. Pure.
+ */
+export function opticalFit(file: { width: number; height: number }, ink: InkBox | null): OpticalFit {
+  const box = ink ?? { x: 0, y: 0, width: file.width, height: file.height, coverage: 0.5 };
+  const ratio = box.width / box.height;
+  let height = Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, Math.sqrt(WEIGHT / (ratio * Math.sqrt(Math.max(box.coverage, 0.05))))));
+  let width = height * ratio;
+  if (width > MAX_WIDTH) { width = MAX_WIDTH; height = width / ratio; }
+  const scale = height / box.height;
+  return {
+    width: px(width),
+    height: px(height),
+    image: { width: px(file.width * scale), height: px(file.height * scale), left: px(-box.x * scale) + 0, top: px(-box.y * scale) + 0 },
+  };
+}

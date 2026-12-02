@@ -23,7 +23,14 @@
         "width": 800,
         "height": 347,
         "bytes": 22808,
-        "from": "/uploads/logos/99263d58-3929-499b-afe7-2c8176488393.png"
+        "from": "/uploads/logos/99263d58-3929-499b-afe7-2c8176488393.png",
+        "ink": {
+          "x": 0,
+          "y": 0,
+          "width": 800,
+          "height": 347,
+          "coverage": 0.775029
+        }
       },
       "tile": {
         "file": "rue-tile.webp",
@@ -51,7 +58,14 @@
         "width": 800,
         "height": 528,
         "bytes": 24752,
-        "from": "/uploads/27b8f8db-fec2-4909-b9f6-9fffbd860a1a/logos/4547b5f7-b0a0-470c-8de2-44c1c6ec02c6.webp"
+        "from": "/uploads/27b8f8db-fec2-4909-b9f6-9fffbd860a1a/logos/4547b5f7-b0a0-470c-8de2-44c1c6ec02c6.webp",
+        "ink": {
+          "x": 0,
+          "y": 0,
+          "width": 800,
+          "height": 528,
+          "coverage": 0.419757
+        }
       },
       "tile": {
         "file": "drops-tile.webp",
@@ -79,7 +93,14 @@
         "width": 800,
         "height": 772,
         "bytes": 9752,
-        "from": "/uploads/368b20fb-d4d8-45e3-914f-63fdd51ac94e/logos/f5a53236-a0a5-46f4-bf0e-f393063d50b6.webp"
+        "from": "/uploads/368b20fb-d4d8-45e3-914f-63fdd51ac94e/logos/f5a53236-a0a5-46f4-bf0e-f393063d50b6.webp",
+        "ink": {
+          "x": 80,
+          "y": 80,
+          "width": 640,
+          "height": 612,
+          "coverage": 0.338473
+        }
       },
       "tile": {
         "file": "sash-coffee-tile.webp",
