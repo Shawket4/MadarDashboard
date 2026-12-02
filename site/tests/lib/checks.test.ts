@@ -148,6 +148,26 @@ describe("the trusted-by strip", () => {
   });
 });
 
+describe("the trusted-by strip's repeats (it scrolls for ever, so the row is drawn several times)", () => {
+  const shops = [{ slug: "rue", name: "Rue", href: "https://rue.madar-pos.cloud/", logo: true }];
+  const files = new Set(["/assets/rue-logo.x.webp"]);
+  const real = `<ul data-trusted><li data-shop="rue"><a href="https://rue.madar-pos.cloud/"><img src="/assets/rue-logo.x.webp" alt="Rue"></a></li></ul>`;
+  const strip = (repeats: string) => doc(`<main><section><div data-trusted-track>${real}${repeats}</div></section></main>`);
+  const repeat = `<ul data-trusted-repeat aria-hidden="true"><li><img src="/assets/rue-logo.x.webp" alt=""></li></ul>`;
+  it("passes repeats that are hidden from assistive technology and hold nothing to focus", () => {
+    expect(trustedProblems(strip(repeat + repeat), shops, files)).toEqual([]);
+  });
+  it("needs no name beside a logo: its alt carries it", () => {
+    expect(trustedProblems(strip(""), shops, files)).toEqual([]);
+  });
+  it("fails a repeat a screen reader would read again, one with a link, one with a named image, one that is not the same row", () => {
+    expect(trustedProblems(strip(repeat.replace(' aria-hidden="true"', "")), shops, files)).toEqual(["trusted-by: a repeat of the row is not aria-hidden"]);
+    expect(trustedProblems(strip(repeat.replace("<img", '<a href="https://rue.madar-pos.cloud/"></a><img')), shops, files)).toEqual(["trusted-by: a repeat of the row holds a link"]);
+    expect(trustedProblems(strip(repeat.replace('alt=""', 'alt="Rue"')), shops, files)).toEqual(["trusted-by: a repeat's image has alt text (it would be read twice)"]);
+    expect(trustedProblems(strip(repeat.replace("<li>", "<li></li><li>")), shops, files)).toEqual(["trusted-by: a repeat holds 2 marks, the row holds 1"]);
+  });
+});
+
 describe("the sitemap", () => {
   const entry = (loc: string, alts: [string, string][]) => `<url><loc>${loc}</loc>${alts.map(([l, h]) => `<xhtml:link rel="alternate" hreflang="${l}" href="${h}"/>`).join("")}</url>`;
   const want = [{ href: `${SITE}/en/`, alternates: [{ hreflang: "en", href: `${SITE}/en/` }, { hreflang: "ar", href: `${SITE}/ar/` }] }, { href: `${SITE}/ar/`, alternates: [{ hreflang: "en", href: `${SITE}/en/` }, { hreflang: "ar", href: `${SITE}/ar/` }] }];

@@ -216,8 +216,20 @@ export function trustedProblems(doc: Doc, shops: readonly TrustedShop[], files: 
       if (!files.has(src)) out.push(`${shop.slug}: its image ${src} is not in the build`);
       if (!attr(img, "alt").includes(shop.name)) out.push(`${shop.slug}: its logo's alt is "${attr(img, "alt")}", not its name`);
     }
-    if (!(item.textContent ?? "").includes(shop.name)) out.push(`${shop.slug}: its name is not on the page`);
+    // A logo names its shop in its alt; a shop with no logo is its name set in type.
+    const named = (item.textContent ?? "").includes(shop.name) || (img !== null && attr(img, "alt").includes(shop.name));
+    if (!named) out.push(`${shop.slug}: its name is not on the page`);
   });
+  // The row scrolls for ever, so it is drawn several times. A repeat is decoration: hidden
+  // from assistive technology, nothing in it to focus or to read, and the same row.
+  const track = list.closest("[data-trusted-track]") ?? list.parentElement;
+  for (const repeat of track ? all(track, "[data-trusted-repeat]") : []) {
+    if (attr(repeat, "aria-hidden") !== "true") out.push("trusted-by: a repeat of the row is not aria-hidden");
+    if (repeat.querySelector("a[href], button, [tabindex]")) out.push("trusted-by: a repeat of the row holds a link");
+    if (all(repeat, "img").some((i) => attr(i, "alt") !== "")) out.push("trusted-by: a repeat's image has alt text (it would be read twice)");
+    const marks = all(repeat, "li").length;
+    if (marks !== items.length) out.push(`trusted-by: a repeat holds ${marks} marks, the row holds ${items.length}`);
+  }
   return out;
 }
 

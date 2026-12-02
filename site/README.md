@@ -118,9 +118,12 @@ npm run trusted -- --covers              # also each shop's cover image (off by 
 
 It reads `GET https://api.madar-pos.cloud/v1/public/orgs/brand?slug=<slug>` (name, logo,
 colours) and `…/v1/public/orgs/favicon?slug=<slug>&size=512` (the tile). A shop with no logo
-is kept with `logo: null` and shown by its name alone. `TrustedBy` takes `treatment="mark"`
-to show the logo as uploaded on a neutral plate instead. `verify` fails if a listed shop or
-its image is missing from the home hero.
+is kept with `logo: null` and shown by its name alone. `TrustedBy` shows each shop as its
+logo alone (the uploaded file, transparency and all), drawn in one faint tone by CSS and
+drifting sideways for ever; the row is repeated so there is no gap, and the repeats are
+hidden from assistive technology. Reduced motion shows one still row. `verify` fails if a
+listed shop or its image is missing from the home hero, or if a repeat could be read or
+focused.
 
 ## Add a page
 

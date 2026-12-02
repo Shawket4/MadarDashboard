@@ -111,7 +111,7 @@ const trusted = JSON.parse(await readFile(path.resolve(here, "../src/data/truste
 for (const shop of trusted) for (const kind of ["logo", "tile"]) if (shop[kind]) check("trusted", await readFile(path.resolve(here, "../src/assets/trusted", shop[kind].file)).then(() => [], () => [`${shop.slug}: src/assets/trusted/${shop[kind].file} is missing (npm run trusted)`]));
 for (const lang of ["en", "ar"]) {
   const home = docs.get(pageHref(lang, "home"));
-  if (home) check(pageHref(lang, "home"), checks.trustedProblems(home, trusted.map((s) => ({ slug: s.slug, name: s.name, href: s.href, logo: Boolean(s.tile) })), files));
+  if (home) check(pageHref(lang, "home"), checks.trustedProblems(home, trusted.map((s) => ({ slug: s.slug, name: s.name, href: s.href, logo: Boolean(s.logo) })), files));
 }
 
 // 3. The copy: both languages have the same lines, none empty.

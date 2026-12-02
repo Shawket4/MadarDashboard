@@ -1,12 +1,15 @@
 ---
 /**
- * "Trusted by": the shops that run on Madar, in the home page's hero. Each is its tile (its
- * logo on its own ground, exactly as the shop's own pages show it; drawn by the API and
- * vendored, never recoloured here) with its name set in type beside it, linked to the
- * shop's own page. `treatment="mark"` shows the logo as uploaded instead, its colour
- * untouched, on whichever neutral plate it reads against (lib/trusted.ts, plateFor). A shop
- * with no logo is its name alone: nothing is invented. Nothing is claimed about a shop but
- * that it is here. The shops: src/data/trusted.json (npm run trusted).
+ * "Trusted by": the shops that run on Madar, in the home page's hero. A quiet band (owner,
+ * 2026-12-02): each shop is its logo alone, as uploaded with its transparency, drawn in one
+ * faint tone (CSS only: the files are untouched), drifting sideways for ever. The row is
+ * drawn REPEATS times so the band never shows a gap; styles/kit.css moves it by exactly one
+ * row and starts again, which is why it has no seam. The first row is the real one (each
+ * logo names its shop and links to the shop's own page); the others are decoration, hidden
+ * from assistive technology, with nothing to focus (lib/checks.ts, trustedProblems).
+ * Reduced motion: one still row. A shop with no logo is its name set in type: nothing is
+ * invented. Nothing is claimed about a shop but that it is here.
+ * The shops: src/data/trusted.json (npm run trusted).
  */
 import { Image } from "astro:assets";
 import { TRUSTED } from "@/data/trusted";
@@ -14,23 +17,41 @@ import { t } from "@/i18n";
 import { fill } from "@/lib/text";
 import type { Lang } from "@/lib/site";
 
-interface Props { lang: Lang; treatment?: "tile" | "mark"; class?: string; [key: string]: unknown }
-const { lang, treatment = "tile", class: cls, ...rest } = Astro.props;
+interface Props { lang: Lang; class?: string; [key: string]: unknown }
+const { lang, class: cls, ...rest } = Astro.props;
 const c = t(lang);
+/** Rows drawn. Enough that they overfill the widest hero even with three small logos. */
+const REPEATS = 8;
+/** Every logo is this tall; its width follows its own shape. */
+const HEIGHT = 30;
+const width = (shop: (typeof TRUSTED)[number]) => (shop.logo ? Math.round((HEIGHT * shop.logo.width) / shop.logo.height) : 0);
 ---
 {TRUSTED.length > 0 && (
   <div class:list={["trusted", cls]} {...rest}>
     <p class="kicker bare text-muted" id="trusted-label">{c.trusted.label}</p>
-    <ul class="trusted-list" aria-label={c.trusted.list} data-trusted>
-      {TRUSTED.map((shop) => (
-        <li data-shop={shop.slug}>
-          <a class="trusted-shop" href={shop.href} target="_blank" rel="noopener" aria-label={`${fill(c.trusted.visit, { name: shop.name })} ${c.common.newTab}`} data-umami-event="trusted" data-umami-event-shop={shop.slug}>
-            {treatment === "tile" && shop.tile && <Image class="trusted-tile" src={shop.tile} alt={shop.name} width={52} height={52} densities={[1, 2, 3]} quality={90} loading="eager" />}
-            {treatment === "mark" && shop.logo && <span class="trusted-plate" data-plate={shop.plate}><Image src={shop.logo} alt={shop.name} width={Math.round((40 * shop.logo.width) / shop.logo.height)} height={40} densities={[1, 2, 3]} quality={90} loading="eager" /></span>}
-            <span class="ltr">{shop.name}</span>
-          </a>
-        </li>
-      ))}
-    </ul>
+    <div class="trusted-band">
+      <div class="trusted-track" style={`--rows:${REPEATS}`} data-trusted-track>
+        <ul class="trusted-row" aria-label={c.trusted.list} data-trusted>
+          {TRUSTED.map((shop) => (
+            <li data-shop={shop.slug}>
+              <a class="trusted-mark" href={shop.href} target="_blank" rel="noopener" aria-label={`${fill(c.trusted.visit, { name: shop.name })} ${c.common.newTab}`} data-umami-event="trusted" data-umami-event-shop={shop.slug}>
+                {shop.logo ? <Image src={shop.logo} alt={shop.name} width={width(shop)} height={HEIGHT} densities={[1, 2, 3]} quality={90} loading="eager" /> : <span class="ltr">{shop.name}</span>}
+              </a>
+            </li>
+          ))}
+        </ul>
+        {Array.from({ length: REPEATS - 1 }, () => (
+          <ul class="trusted-row" aria-hidden="true" data-trusted-repeat>
+            {TRUSTED.map((shop) => (
+              <li>
+                <span class="trusted-mark">
+                  {shop.logo ? <Image src={shop.logo} alt="" width={width(shop)} height={HEIGHT} densities={[1, 2, 3]} quality={90} loading="eager" /> : <span class="ltr">{shop.name}</span>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ))}
+      </div>
+    </div>
   </div>
 )}

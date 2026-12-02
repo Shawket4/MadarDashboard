@@ -208,24 +208,29 @@
 /* ---------- Trusted by: the shops in the home page's hero (home/TrustedBy.astro) ----------
    Each shop's tile is its logo on its own ground, as the shop shows it; the name beside it
    is set in type. A shop with no logo is its name alone. */
-.trusted { display: grid; gap: 0.9rem; padding-top: 1.4rem; border-top: 1px solid var(--color-ink); }
+.trusted { display: grid; gap: 0.9rem; padding-top: 1.4rem; border-top: 1px solid var(--color-ink); min-width: 0; }
 .on-ink .trusted { border-color: var(--color-line-ink); }
-.trusted-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
-.trusted-shop { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; min-height: 2.75rem; border-radius: 0.75rem; font-size: 0.9rem; font-weight: 600; line-height: 1.25; text-align: center; transition: opacity var(--dur-quick); }
-a.trusted-shop:hover { opacity: 0.75; }
-.trusted-tile { display: block; width: 3.25rem; height: 3.25rem; flex: none; border-radius: 22.5%; box-shadow: 0 0 0 1px var(--color-hairline); }
-.on-ink .trusted-tile { box-shadow: 0 0 0 1px var(--color-line-ink); }
-/* The original mark, its own colour untouched, on whichever neutral plate it reads against. */
-.trusted-plate { display: grid; place-items: center; width: 3.25rem; height: 3.25rem; flex: none; padding: 0.45rem; border-radius: 22.5%; box-shadow: 0 0 0 1px var(--color-hairline); }
-.trusted-plate[data-plate="paper"] { background: var(--color-white); }
-.trusted-plate[data-plate="ink"] { background: var(--color-ink); }
-.trusted-plate img { max-width: 100%; max-height: 100%; width: auto; height: auto; }
-@media (min-width: 30rem) {
-  .trusted-list { display: flex; flex-wrap: wrap; gap: 0.75rem 1.75rem; }
-  .trusted-shop { flex-direction: row; gap: 0.7rem; font-size: 1rem; text-align: start; }
-  .trusted-tile, .trusted-plate { width: 2.75rem; height: 2.75rem; }
+/* The band: the row of logos drawn --rows times, moved by exactly one row, for ever (the
+   keyframes: motion.css, trusted-drift). Always left to right in its own box, so the one
+   animation serves both languages. Its edges fade out instead of cutting a logo in half. */
+.trusted-band { overflow: hidden; direction: ltr; -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent); }
+.trusted-track { display: flex; width: max-content; animation: trusted-drift 26s linear infinite; will-change: transform; }
+.trusted-band:hover .trusted-track, .trusted-band:focus-within .trusted-track { animation-play-state: paused; }
+.trusted-row { display: flex; flex: none; align-items: center; gap: 3.5rem; padding-inline-end: 3.5rem; }
+.trusted-row li { flex: none; }
+.trusted-mark { display: flex; align-items: center; min-height: 2.75rem; border-radius: 0.5rem; font-size: 1rem; font-weight: 600; opacity: 0.4; transition: opacity var(--dur-quick); }
+/* One tone for every shop: the logo's own shape (its transparency), filled with Ink. */
+.trusted-mark img { display: block; height: 1.875rem; width: auto; max-width: none; filter: brightness(0); }
+.on-ink .trusted-mark img { filter: brightness(0) invert(1); }
+a.trusted-mark:hover, a.trusted-mark:focus-visible { opacity: 0.8; }
+@media (prefers-reduced-motion: reduce) {
+  /* Still: the one real row, centred. */
+  .trusted-band { -webkit-mask-image: none; mask-image: none; }
+  .trusted-track { width: auto; justify-content: center; animation: none; }
+  .trusted-row[aria-hidden="true"] { display: none; }
+  .trusted-row { flex-wrap: wrap; justify-content: center; padding-inline-end: 0; }
 }
-@media (min-width: 64rem) { .trusted { grid-template-columns: auto 1fr; align-items: center; gap: 2rem; } }
+@media (min-width: 64rem) { .trusted { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2rem; } }
 
 /* ---------- The orbit motif (ui/Orbit.astro): the logo's rings, behind a section ---------- */
 .orbit-ring { fill: none; vector-effect: non-scaling-stroke; }

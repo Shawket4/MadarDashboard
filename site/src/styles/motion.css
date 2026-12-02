@@ -37,6 +37,8 @@ html[lang="ar"] .word-mask, [lang="ar"] .word-mask { --mask-pad: 0.42em; padding
 @keyframes rise-word { from { transform: translateY(calc(100% + 2 * var(--mask-pad))); } }
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes pop-in { from { opacity: 0; transform: scale(0.6); } }
+/* The trusted-by band (kit.css): one row to the left, then again from the start: no seam. */
+@keyframes trusted-drift { to { transform: translateX(calc(-100% / var(--rows, 8))); } }
 .m [data-intro] { animation: rise-in var(--dur-intro) var(--ease-out-expo) calc(260ms + var(--i, 0) * var(--stagger)) backwards; }
 .m [data-intro-words] .word { animation: rise-word var(--dur-intro) var(--ease-out-expo) calc(40ms + var(--w, 0) * var(--stagger-word)) backwards; }
 .m [data-intro="pop"] { animation-name: pop-in; animation-duration: var(--dur-pop); animation-timing-function: var(--ease-pop); }
