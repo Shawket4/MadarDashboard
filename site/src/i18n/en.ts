@@ -230,7 +230,6 @@ export const en = {
     kicker: "A café's day",
     title: "From the first shot to the closing count.",
     body: "Follow a café's day through Madar: what happens at opening, through the rush, and after the doors close.",
-    progress: "The day so far",
     stages: {
       opening: { time: "07:00", name: "Opening", line: "Count the float, receive the milk, know today's costs." },
       rush: { time: "13:00", name: "The rush", line: "The counter, the tables and the phones, all at once." },
@@ -313,7 +312,6 @@ export const en = {
       },
       barista: {
         label: "A cappuccino, step by step",
-        hint: "Pick a step to watch it",
       },
     },
     floor: {
@@ -683,7 +681,6 @@ export const en = {
           "Branded, accountant-ready Excel exports",
           "Wallet loyalty: points or stamps in Apple Wallet and Google Wallet",
         ],
-        featured: false,
       },
       {
         key: "advanced",
@@ -696,7 +693,6 @@ export const en = {
           "Online ordering and delivery zones",
           "Your own branding on every customer-facing page",
         ],
-        featured: true,
       },
     ],
     notes: [
