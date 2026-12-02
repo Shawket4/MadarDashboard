@@ -12,6 +12,7 @@ import { getTranslatedName } from "@/lib/translation";
 
 import type { CartLine } from "../types";
 import { useShowPrices } from "../price-mode";
+import { doseText } from "../dose";
 import { displaySize, lineTotal } from "../utils";
 
 /** A short, human summary of a plain line's selections (size, add-ons, extras). */
@@ -21,6 +22,11 @@ export const summarizeLine = (line: CartLine, lang: string): string => {
   if (size) parts.push(size);
   for (const a of line.addons) {
     const name = getTranslatedName({ name: a.name, name_translations: a.name_translations }, lang);
+    if (a.dose) {
+      // A dose reads as the server records it ("Coffee 17.5 g"); none dialled is no line.
+      if (a.dose.ticks > 0) parts.push(doseText(name, a.dose.ticks, a.dose.decimals, a.dose.unit));
+      continue;
+    }
     parts.push(a.quantity > 1 ? `${name} ×${a.quantity}` : name);
   }
   for (const o of line.optionals) {

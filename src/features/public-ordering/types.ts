@@ -145,6 +145,13 @@ export interface SelectedAddon {
   /** the option's global category: `milk_type` | `coffee_type` | `extra`
    * (so the customizer can rebuild grouped selections when editing). */
   type: string;
+  /**
+   * Set when this is a DOSE (./dose.ts): the amount the customer dialled, in
+   * ticks (amount × 10^decimals), zero included. Then `quantity` is 1 and
+   * `price` is the charge for the whole dose, as the shared rule prices it and
+   * as the server records it (one add-on line, "Coffee 17.5 g").
+   */
+  dose?: { ticks: number; decimals: number; unit: string | null };
 }
 
 /** A selected optional toggle inside a configured cart line. */

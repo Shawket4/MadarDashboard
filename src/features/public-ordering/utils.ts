@@ -3,6 +3,7 @@ import type { CartLineInput } from "@/data/api/generated/models/cartLineInput";
 import type { DeliveryMenuDiscount } from "@/data/api/generated/models/deliveryMenuDiscount";
 import type { PublicBranch } from "@/data/api/generated/models/publicBranch";
 
+import { ticksToAmount } from "./dose";
 import { storefrontItem, unitPrice } from "./pricing";
 import type { CartLine, CatalogItem, Channel } from "./types";
 import { rateOf } from "@/lib/format";
@@ -106,7 +107,13 @@ export const toCartLineInput = (line: CartLine): CartLineInput => {
     menu_item_id: line.item.id,
     size_label: line.size_label,
     quantity: line.quantity,
-    addons: line.addons.map((a) => ({ addon_item_id: a.addon_item_id, quantity: a.quantity })),
+    // A dose is sent as the amount dialled, in real units (17.5), zero included:
+    // without it the server would read the option as merely ticked.
+    addons: line.addons.map((a) =>
+      a.dose
+        ? { addon_item_id: a.addon_item_id, quantity: 1, amount: ticksToAmount(a.dose.ticks, a.dose.decimals) }
+        : { addon_item_id: a.addon_item_id, quantity: a.quantity },
+    ),
     optional_field_ids: line.optionals.map((o) => o.id),
     notes,
   };

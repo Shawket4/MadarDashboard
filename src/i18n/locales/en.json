@@ -3451,6 +3451,10 @@
       "back": "Back",
       "update": "Update"
     },
+    "dose": {
+      "less": "Less {{name}}",
+      "more": "More {{name}}"
+    },
     "cart": {
       "title": "Your cart",
       "view": "View cart",

@@ -30,7 +30,9 @@ import type {
 } from "../types";
 import { useShowPrices } from "../price-mode";
 import { itemBasePrice, lineUnitPrice, newUid } from "../utils";
-import { channelPrices, optionCharge, priceOptions, storefrontView } from "../pricing";
+import { channelPrices, optionCharge, priceOptions, storefrontView, type DosePriced } from "../pricing";
+import { fmtTicks, holdTicks, itemDoses, startTicks, stepTicks } from "../dose";
+import { DoseDial } from "./dose-dial";
 import { FIELD_LIMITS } from "../limits";
 
 interface ItemCustomizerProps {
@@ -86,6 +88,36 @@ export function ItemCustomizer({
   const [notes, setNotes] = useState("");
   const [addonQuery, setAddonQuery] = useState("");
   const [showAll, setShowAll] = useState(false);
+  // Doses the customer has dialled, in ticks, by the dose option's id. A dose
+  // not in here still follows the size (it starts at the size's own amount).
+  const [dialled, setDialled] = useState<Record<string, number>>({});
+
+  // The item's doses (../dose.ts): each is a dial under the sizes, and neither
+  // its group nor its option is ever offered as an add-on to tick.
+  const doses = useMemo(() => {
+    if (!item) return [];
+    const groupOf = new Map((item.modifier_groups ?? []).map((g) => [g.group_id, g]));
+    const addonOf = new Map(addons.map((a) => [a.addon_item_id, a]));
+    return itemDoses(item).map((d) => {
+      const group = groupOf.get(d.groupId);
+      const option = group?.options.find((o) => o.option_id === d.optionId) ?? addonOf.get(d.optionId);
+      return {
+        ...d,
+        title: group ? getTranslatedName({ name: group.name, name_translations: group.name_translations }, lang) : (option?.name ?? ""),
+        name: option?.name ?? group?.name ?? "",
+        name_translations: option?.name_translations ?? group?.name_translations ?? {},
+        type: addonOf.get(d.optionId)?.type ?? group?.addon_type ?? "extra",
+      };
+    });
+  }, [item, addons, lang]);
+  const doseGroupIds = useMemo(() => new Set(doses.map((d) => d.groupId)), [doses]);
+  const doseOptionIds = useMemo(() => new Set(doses.map((d) => d.optionId)), [doses]);
+  /** Where a dose's dial stands: what was dialled, else the size's own amount; always held to the rule. */
+  const ticksOf = useCallback(
+    (d: { optionId: string; rule: (typeof doses)[number]["rule"] }, at: string | null = size) =>
+      holdTicks(d.rule, dialled[d.optionId] ?? startTicks(d.rule, at)),
+    [dialled, size],
+  );
 
   // Per-item allowlist set. Empty = item has no configuration.
   const allowedSet = useMemo(
@@ -104,6 +136,7 @@ export function ItemCustomizer({
     const byType = new Map<string, DeliveryAddonOption[]>();
     for (const a of addons) {
       if (!a.is_available) continue;
+      if (doseOptionIds.has(a.addon_item_id)) continue;
       if (!showAll && !allowedSet.has(a.addon_item_id)) continue;
       const list = byType.get(a.type) ?? [];
       list.push(a);
@@ -114,7 +147,7 @@ export function ItemCustomizer({
     return [...byType.keys()]
       .sort((a, b) => rank(a) - rank(b) || a.localeCompare(b))
       .map((type) => ({ type, options: byType.get(type)! }));
-  }, [addons, allowedSet, showAll]);
+  }, [addons, allowedSet, showAll, doseOptionIds]);
 
   // Unified per-item MODIFIER GROUPS from the server (menu-unification). When
   // present they are the authoritative default view — group names, min/max/
@@ -126,6 +159,8 @@ export function ItemCustomizer({
     const raw: CatalogModifierGroup[] = item?.modifier_groups ?? [];
     const byId = new Map(addons.map((a) => [a.addon_item_id, a]));
     return raw
+      // A dose group is its dial, never a list to tick.
+      .filter((g) => !doseGroupIds.has(g.group_id))
       .map((g) => ({
         key: g.group_id,
         title: getTranslatedName(
@@ -148,7 +183,7 @@ export function ItemCustomizer({
         ),
       }))
       .filter((g) => g.options.length > 0);
-  }, [item, addons, lang]);
+  }, [item, addons, lang, doseGroupIds]);
   // An item that lists ANY group has its add-ons SET, even when its groups
   // hold nothing (its own empty Options group once every group was
   // detached): only its groups' options are offered — none at all when they
@@ -209,15 +244,23 @@ export function ItemCustomizer({
     if (!open || !item) return;
     setAddonQuery("");
     setShowAll(false);
+    const doseIds = new Set(itemDoses(item).map((d) => d.optionId));
     if (editing) {
       setSize(editing.size_label);
       const sel: AddonSelections = {};
-      for (const a of editing.addons) sel[a.addon_item_id] = a.quantity;
+      const dial: Record<string, number> = {};
+      for (const a of editing.addons) {
+        // A dose the line carries is where its dial was left; the dose option is never a tick.
+        if (!doseIds.has(a.addon_item_id)) sel[a.addon_item_id] = a.quantity;
+        else if (a.dose) dial[a.addon_item_id] = a.dose.ticks;
+      }
+      setDialled(dial);
       setSelections(sel);
       setOptionals(new Set(editing.optionals.map((o) => o.id)));
       setQty(editing.quantity);
       setNotes(editing.notes ?? "");
     } else {
+      setDialled({});
       setSize(item.sizes.length > 0 ? item.sizes[0].label : null);
       // Pre-select the item's base milk (mirrors the POS _initBaseMilk): only for
       // a NEW line, only when the item declares a default and a single-select
@@ -288,16 +331,21 @@ export function ItemCustomizer({
     if (!item || (showPrices && !view)) return null;
     const optionById = new Map(addons.map((a) => [a.addon_item_id, a]));
     const picks = Object.entries(selections)
-      .filter(([addonId, n]) => n > 0 && optionById.has(addonId))
+      .filter(([addonId, n]) => n > 0 && optionById.has(addonId) && !doseOptionIds.has(addonId))
       .map(([id, quantity]) => ({ id, quantity }));
+    // Each dose is a pick of its option whose quantity is the dose in TICKS,
+    // zero included ("none" is an answer; leaving it out would sell the size's
+    // own amount). The rule settles and prices it as one line.
+    const dosePicks = doses.map((d) => ({ id: d.optionId, quantity: ticksOf(d) }));
     // The line as the server will make and charge it: one of each swap family
     // (the last pick, once), each priced over the recipe's own choice.
-    const priced = view ? priceOptions(view, { size_label: size, options: picks }) : null;
+    const priced = view ? priceOptions(view, { size_label: size, options: [...picks, ...dosePicks] }) : null;
     // If the rule can't price a pick, send what was chosen at list price rather
     // than drop it: the server prices the line at intake either way.
-    const lines = !priced || "error" in priced
+    const pricedOk = priced && !("error" in priced) ? priced : null;
+    const lines = !pricedOk
       ? picks.map((p) => ({ id: p.id, quantity: p.quantity, unit_price: optionById.get(p.id)!.price }))
-      : priced.options;
+      : pricedOk.options.filter((o) => !doseOptionIds.has(o.id));
     const selected: SelectedAddon[] = lines.map((o) => {
       const opt = optionById.get(o.id)!;
       return {
@@ -309,6 +357,25 @@ export function ItemCustomizer({
         type: opt.type,
       };
     });
+    // The doses, each ONE add-on at quantity 1 whose price is the whole dose's
+    // charge: the rule's own figure, never worked out here. No figure when the
+    // rule gave none that is a dose's (it could not price the line, or the
+    // package is from before doses), or when the channel prices the option
+    // itself: the basket's server quote then says what it costs.
+    for (const d of doses) {
+      const ticks = ticksOf(d);
+      const sold = pricedOk?.options.find((o) => o.id === d.optionId) as DosePriced | undefined;
+      const charge = ticks === 0 ? 0 : sold?.dose && !channelPrice.has(d.optionId) ? sold.unit_price : undefined;
+      selected.push({
+        addon_item_id: d.optionId,
+        quantity: 1,
+        name: d.name,
+        name_translations: d.name_translations,
+        ...(showPrices && charge !== undefined ? { price: charge } : {}),
+        type: d.type,
+        dose: { ticks, decimals: d.rule.decimals, unit: d.rule.unit },
+      });
+    }
     const opts: SelectedOptional[] = visibleOptionals
       .filter((o) => optionals.has(o.id))
       .map((o) => ({ id: o.id, name: o.name, name_translations: o.name_translations, price: o.price }));
@@ -323,7 +390,7 @@ export function ItemCustomizer({
       optionals: opts,
       notes: notes.trim() || null,
     };
-  }, [item, view, showPrices, channelPrice, addons, selections, visibleOptionals, optionals, size, qty, notes, editing]);
+  }, [item, view, showPrices, channelPrice, addons, selections, doses, doseOptionIds, ticksOf, visibleOptionals, optionals, size, qty, notes, editing]);
 
   if (!item) return null;
 
@@ -402,6 +469,29 @@ export function ItemCustomizer({
                 </div>
               </Section>
             )}
+
+            {/* The dose: dialled under the size, which decides where it starts. */}
+            {doses.map((d) => {
+              const ticks = ticksOf(d);
+              const least = fmtTicks(holdTicks(d.rule, d.rule.min), d.rule.decimals);
+              const most = fmtTicks(holdTicks(d.rule, d.rule.max), d.rule.decimals);
+              return (
+                <Section key={d.groupId} title={d.title} rule={[`${least}–${most}`, d.rule.unit].filter(Boolean).join(" ")}>
+                  <DoseDial
+                    label={d.title}
+                    rule={d.rule}
+                    ticks={ticks}
+                    charge={draft?.addons.find((a) => a.addon_item_id === d.optionId)?.price}
+                    onStep={(steps) =>
+                      setDialled((prev) => ({
+                        ...prev,
+                        [d.optionId]: stepTicks(d.rule, prev[d.optionId] ?? startTicks(d.rule, size), steps),
+                      }))
+                    }
+                  />
+                </Section>
+              );
+            })}
 
             {/* "Show all add-ons" — only for an item whose add-ons were never set up: its default view is its allowlist (or nothing) */}
             {!groupsSet && (

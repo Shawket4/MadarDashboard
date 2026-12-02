@@ -16,6 +16,16 @@ import { rules, type CatalogView, type ItemView, type OptionView, type PricedOpt
 export type { CatalogView, ItemView, PricedOptions, PriceError, Selection };
 
 /**
+ * A priced option that is a DOSE (./dose.ts), as the shared rule returns it
+ * once it knows doses: the dose option is picked with its TICKS as the
+ * quantity, and comes back as one line (`quantity` 1, `unit_price` the whole
+ * dose's charge) carrying the amount sold; a dose of zero comes back as no
+ * line. A package from before doses returns the pick as an ordinary option,
+ * with no `dose`: its figure is then not a dose's charge and must not be shown.
+ */
+export type DosePriced = PricedOptions["options"][number] & { dose?: { ticks: number; decimals: number } | null };
+
+/**
  * One unit of the item at `size`, before any option; with no size, the "from"
  * price. `null`: no active priced size — the server refuses the line.
  */

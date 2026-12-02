@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AxiosError, AxiosHeaders } from "axios";
 import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "@/components/ui/toast";
 
 const publicTable = vi.fn();
@@ -389,5 +389,89 @@ describe("TableOrderingPage — combos", () => {
     wrap(<TableOrderingPage tableId="t-7" />);
     // With the basket closed the reason arrives as a toast (it once floated above the basket button).
     expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("Choose the items for this combo."), expect.anything());
+  });
+});
+
+/* ── The dose: dialled at the table, sent with the round ── */
+
+describe("TableOrderingPage — a drink with a dose", () => {
+  const AMOUNT = { min: 0, max: 220, step: 5, default: 180, by_size: [{ label: "Small", amount: 140 }], unit: "g", decimals: 1 };
+  const LATTE = {
+    id: "latte",
+    kind: "item",
+    name: "Latte",
+    name_translations: {},
+    description: null,
+    category_id: "cat-1",
+    price: 3000,
+    sizes: [{ label: "Small", price: 3000 }],
+    optionals: [],
+    allowed_addon_ids: [],
+    modifier_groups: [
+      {
+        group_id: "g-dose",
+        name: "Coffee dose",
+        name_translations: {},
+        selection_type: "multi",
+        min_selections: 0,
+        max_selections: null,
+        is_required: false,
+        addon_type: "extra",
+        options: [{ option_id: "coffee", name: "Coffee", name_translations: {}, price: 200 }],
+      },
+    ],
+    pricing: {
+      id: "latte",
+      sizes: [{ label: "Small", price: 3000, is_active: true }],
+      groups: [{ id: "g-dose", effect: "adds", amount: AMOUNT, options: [{ id: "coffee", price: 200, is_active: true }] }],
+    },
+  };
+  const DOSE_MENU = {
+    categories: [{ id: "cat-1", name: "Coffee", name_translations: {} }],
+    items: [LATTE],
+    addons: [{ addon_item_id: "coffee", name: "Coffee", name_translations: {}, price: 200, type: "extra", is_available: true }],
+    option_pricing: [{ view: { id: "coffee", name: "Coffee", kind: "extra", price: 200 } }],
+    deals: [],
+  };
+
+  beforeEach(async () => {
+    publicTableMenu.mockReturnValue({ data: DOSE_MENU, isLoading: false, isError: false });
+    // The shared rule once it knows doses: ticks in, one priced line out.
+    const { rules } = await import("@/lib/rules");
+    vi.spyOn(rules, "option_charge").mockReturnValue(null);
+    vi.spyOn(rules, "price_options").mockImplementation(((_view: unknown, selection: { options?: { id: string; quantity?: number }[] }) => ({
+      options: (selection.options ?? [])
+        .filter((p) => (p.quantity ?? 0) > 0)
+        .map((p) => ({ id: p.id, quantity: 1, unit_price: Math.floor((200 * p.quantity! + 5) / 10), is_swap: false, is_base: false, dose: { ticks: p.quantity, decimals: 1 } })),
+      optionals: [],
+      option_total: 0,
+      optional_total: 0,
+    })) as never);
+  });
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it("dials the dose in the sheet, shows it in the basket, and sends the amount with the round and the quote", async () => {
+    const mutate = vi.fn();
+    tableOrder.mockReturnValue({ mutate, isPending: false, isError: false });
+    wrap(<TableOrderingPage tableId="t-7" />);
+    fireEvent.click(screen.getByRole("button", { name: /Latte/ }));
+
+    const dial = screen.getByRole("spinbutton", { name: "Coffee dose" });
+    expect(dial).toHaveAttribute("aria-valuetext", "14.0 g");
+    fireEvent.click(screen.getByRole("button", { name: "More Coffee dose" }));
+    expect(dial).toHaveAttribute("aria-valuetext", "14.5 g");
+    // 30.00 for the drink and 29.00 for 14.5 g at 2.00 a gram: the rule's figures.
+    fireEvent.click(screen.getByRole("button", { name: /^Add · .*59\.00/ }));
+
+    // In the basket it reads as the kitchen's line will.
+    expect(screen.getAllByText(/Coffee 14\.5 g/).length).toBeGreaterThan(0);
+
+    const dose = { addon_item_id: "coffee", quantity: 1, amount: 14.5 };
+    await waitFor(() => expect(tableCartQuote).toHaveBeenCalled(), { timeout: 2000 });
+    expect(tableCartQuote.mock.calls[0][1]).toEqual({ items: [expect.objectContaining({ menu_item_id: "latte", size_label: "Small", addons: [dose] })] });
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Send to kitchen" })[0]);
+    expect(mutate.mock.calls[0][0].data.items).toEqual([expect.objectContaining({ menu_item_id: "latte", quantity: 1, addons: [dose] })]);
   });
 });
