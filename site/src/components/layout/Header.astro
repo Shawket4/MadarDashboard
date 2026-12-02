@@ -44,12 +44,12 @@ const links = navPages().map((p) => ({ key: p.key, label: pageLabel(lang, p.key)
       ) : (
         <a class="btn btn-ink btn-sm hidden sm:inline-flex" href={whatsappHref(lang)} data-open-contact data-umami-event="talk-to-us">{c.nav.talk}</a>
       )}
-      <button type="button" class="icon-btn lg:hidden" data-open-menu aria-haspopup="dialog" aria-controls="menu" aria-label={c.nav.menu}><Icon name="menu" size={22} /></button>
+      <button type="button" class="icon-btn lg:hidden" data-open-menu aria-haspopup="dialog" aria-controls="site-menu" aria-label={c.nav.menu}><Icon name="menu" size={22} /></button>
     </div>
   </div>
 </header>
 
-<dialog id="menu" class="menu-sheet" aria-label={c.nav.menu} data-menu>
+<dialog id="site-menu" class="menu-sheet" aria-label={c.nav.menu} data-menu>
   <div class="menu-panel">
     <div class="container-site flex h-(--header-h) shrink-0 items-center justify-between">
       <a href={pageHref(lang, "home")} aria-label={c.nav.home} class="flex h-11 items-center text-[1.4rem]"><Logo lang={lang} tone="ink" /></a>

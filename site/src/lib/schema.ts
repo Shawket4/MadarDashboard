@@ -6,7 +6,7 @@
  */
 import { t, pageLabel } from "@/i18n";
 import { type Lang, type PageKey, SITE_URL, absoluteUrl, pageHref, otherLang, EMAIL, PHONE_E164, INSTAGRAM, FACEBOOK, STORE_URLS } from "@/lib/site";
-import { PLAN_PRICES } from "@/lib/pricing";
+import { PLAN_PRICES, type PlanKey } from "@/lib/pricing";
 import { REWARDS, REWARDS_URL, REWARDS_PRICES, REWARDS_TERMS } from "@/lib/rewards";
 
 const ROOT = `${SITE_URL}/`;
@@ -52,7 +52,7 @@ export function softwareApplication(lang: Lang, page: PageKey) {
     offers: p.plans.map((plan) => ({
       "@type": "Offer",
       name: plan.name,
-      price: PLAN_PRICES[plan.key].monthly,
+      price: PLAN_PRICES[plan.key as PlanKey].monthly,
       priceCurrency: "EGP",
       description: `${plan.name}: ${p.termTotal.monthly}, ${p.perBranch}`,
       url: absoluteUrl(pageHref(lang, "pricing")),

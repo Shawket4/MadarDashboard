@@ -61,7 +61,7 @@ function store(cache: Cache, name: string, body: Uint8Array) {
   const page = name === "index.html" || name.endsWith("/index.html");
   const path = `/${page ? name.slice(0, -"index.html".length) : name}`;
   // A page answered from the archive never touches nginx, so it carries nginx's headers itself.
-  const headers = type.startsWith("text/html") ? { "content-type": type, ...PAGE_HEADERS } : { "content-type": type, "x-content-type-options": "nosniff" };
+  const headers: Record<string, string> = type.startsWith("text/html") ? { "content-type": type, ...PAGE_HEADERS } : { "content-type": type, "x-content-type-options": "nosniff" };
   return cache.put(path, new Response(body as BodyInit, { headers }));
 }
 

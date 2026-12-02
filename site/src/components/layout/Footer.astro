@@ -9,6 +9,7 @@ import Ext from "@/components/ui/Ext.astro";
 import StoreBadges from "@/components/ui/StoreBadges.astro";
 import { t, pageLabel } from "@/i18n";
 import { footerPages, langsOf } from "@/lib/pages";
+import { SHOW_FREE } from "@/lib/flags";
 import { currentYear } from "@shared/dates";
 import {
   type Lang, type PageKey, pageHref, otherLang, switchHref, whatsappHref, PHONE_HREF, PHONE_DISPLAY, EMAIL_HREF, EMAIL,
@@ -43,7 +44,7 @@ const pages = footerPages().map((p) => {
           {pages.map((p) => <li><a class="hit link-quiet" href={p.href} hreflang={p.hreflang}>{p.label}</a></li>)}
           <li><a class="hit link-quiet" href={downloadsHref(lang, "cashier")} data-umami-event="downloads" data-umami-event-where="footer">{c.nav.downloads}</a></li>
           <li><a class="hit link-quiet" href={DASHBOARD_URL} rel="noopener">{c.footer.dashboard}</a></li>
-          <li><a class="hit link-quiet" href={signupHref(lang)} data-umami-event="free-signup" data-umami-event-where="footer">{c.footer.signup}</a></li>
+          {SHOW_FREE && <li><a class="hit link-quiet" href={signupHref(lang)} data-umami-event="free-signup" data-umami-event-where="footer">{c.footer.signup}</a></li>}
         </ul>
       </div>
       <div>
