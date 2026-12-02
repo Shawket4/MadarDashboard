@@ -13321,6 +13321,10 @@ export const GetMenuItemDosesParams = zod.object({
   "id": zod.uuid().describe('Menu item id')
 })
 
+export const getMenuItemDosesResponseRuleDecimalsMin = 0;
+
+
+
 export const GetMenuItemDosesResponseItem = zod.object({
   "by_size": zod.record(zod.string(), zod.number()).describe('The starting amount for a size, by the size\'s label. A size not named\nstarts at the rule\'s default.'),
   "doubles_up": zod.boolean().describe('The drink\'s own recipe already holds an ingredient of the kind the\ndose deducts (its coffee): selling a dose would deduct it twice. Take\nit out of the recipe.'),
@@ -13329,12 +13333,13 @@ export const GetMenuItemDosesResponseItem = zod.object({
   "option_id": zod.uuid().nullish().describe('The option the dose sells: one unit of it is what one unit of the dose\ndeducts. Absent when the group has no live option yet (nothing can be\nsold or deducted until it has one with a recipe).'),
   "option_name": zod.string().nullish(),
   "rule": zod.object({
+  "decimals": zod.number().min(getMenuItemDosesResponseRuleDecimalsMin).optional().describe('How many decimal places an amount has: 0 (whole) or 1 (to a tenth).\nEvery number of the rule has at most this many.'),
   "default": zod.number().describe('Where the dial starts when a size names no amount of its own.'),
   "max": zod.number(),
   "min": zod.number().optional().describe('The least a dose may be. 0 lets the drink be made without.'),
-  "step": zod.number().optional().describe('The dial moves in multiples of this, counted from `min`.'),
+  "step": zod.number().optional().describe('The dial moves in multiples of this, counted from `min` (1, 0.5, 0.1…).'),
   "unit": zod.string().nullish().describe('What one unit is called on the till and the chit (\"g\"). Display only.')
-}).describe('A dose group\'s rule.')
+}).describe('A dose group\'s rule, in the numbers a person reads (`17.5`), not in ticks.')
 }).describe('One dose of an item.')
 export const GetMenuItemDosesResponse = zod.array(GetMenuItemDosesResponseItem)
 
@@ -13351,6 +13356,10 @@ export const PutMenuItemDoseBody = zod.object({
   "by_size": zod.record(zod.string(), zod.number()).describe('The starting amount for each size, by the size\'s label. A size left\nout starts at the group\'s default. Replaces what was stored.')
 })
 
+export const putMenuItemDoseResponseRuleDecimalsMin = 0;
+
+
+
 export const PutMenuItemDoseResponseItem = zod.object({
   "by_size": zod.record(zod.string(), zod.number()).describe('The starting amount for a size, by the size\'s label. A size not named\nstarts at the rule\'s default.'),
   "doubles_up": zod.boolean().describe('The drink\'s own recipe already holds an ingredient of the kind the\ndose deducts (its coffee): selling a dose would deduct it twice. Take\nit out of the recipe.'),
@@ -13359,12 +13368,13 @@ export const PutMenuItemDoseResponseItem = zod.object({
   "option_id": zod.uuid().nullish().describe('The option the dose sells: one unit of it is what one unit of the dose\ndeducts. Absent when the group has no live option yet (nothing can be\nsold or deducted until it has one with a recipe).'),
   "option_name": zod.string().nullish(),
   "rule": zod.object({
+  "decimals": zod.number().min(putMenuItemDoseResponseRuleDecimalsMin).optional().describe('How many decimal places an amount has: 0 (whole) or 1 (to a tenth).\nEvery number of the rule has at most this many.'),
   "default": zod.number().describe('Where the dial starts when a size names no amount of its own.'),
   "max": zod.number(),
   "min": zod.number().optional().describe('The least a dose may be. 0 lets the drink be made without.'),
-  "step": zod.number().optional().describe('The dial moves in multiples of this, counted from `min`.'),
+  "step": zod.number().optional().describe('The dial moves in multiples of this, counted from `min` (1, 0.5, 0.1…).'),
   "unit": zod.string().nullish().describe('What one unit is called on the till and the chit (\"g\"). Display only.')
-}).describe('A dose group\'s rule.')
+}).describe('A dose group\'s rule, in the numbers a person reads (`17.5`), not in ticks.')
 }).describe('One dose of an item.')
 export const PutMenuItemDoseResponse = zod.array(PutMenuItemDoseResponseItem)
 
@@ -14643,12 +14653,17 @@ export const ListGroupsQueryParams = zod.object({
   "include_inactive": zod.boolean().optional().describe('Also list deactivated groups (default false)')
 })
 
+export const listGroupsResponseAmountTwoDecimalsMin = 0;
+
+
+
 export const ListGroupsResponseItem = zod.object({
   "amount": zod.union([zod.null(),zod.object({
+  "decimals": zod.number().min(listGroupsResponseAmountTwoDecimalsMin).optional().describe('How many decimal places an amount has: 0 (whole) or 1 (to a tenth).\nEvery number of the rule has at most this many.'),
   "default": zod.number().describe('Where the dial starts when a size names no amount of its own.'),
   "max": zod.number(),
   "min": zod.number().optional().describe('The least a dose may be. 0 lets the drink be made without.'),
-  "step": zod.number().optional().describe('The dial moves in multiples of this, counted from `min`.'),
+  "step": zod.number().optional().describe('The dial moves in multiples of this, counted from `min` (1, 0.5, 0.1…).'),
   "unit": zod.string().nullish().describe('What one unit is called on the till and the chit (\"g\"). Display only.')
 }).describe('Set when the group is a DOSE: its option is sold in an amount the\nteller dials inside this range (`PUT \/modifier-groups\/{gid}\/amount`).\nAbsent for an ordinary group.')]).optional(),
   "effect": zod.string().describe('What choosing does: `none` | `adds` | `swaps`.'),
@@ -14701,12 +14716,17 @@ export const CreateGroupBody = zod.object({
   "swap_category_id": zod.uuid().nullish().describe('Required meaning for `effect = swaps`: the ingredient category swapped.')
 })
 
+export const createGroupResponseAmountTwoDecimalsMin = 0;
+
+
+
 export const CreateGroupResponse = zod.object({
   "amount": zod.union([zod.null(),zod.object({
+  "decimals": zod.number().min(createGroupResponseAmountTwoDecimalsMin).optional().describe('How many decimal places an amount has: 0 (whole) or 1 (to a tenth).\nEvery number of the rule has at most this many.'),
   "default": zod.number().describe('Where the dial starts when a size names no amount of its own.'),
   "max": zod.number(),
   "min": zod.number().optional().describe('The least a dose may be. 0 lets the drink be made without.'),
-  "step": zod.number().optional().describe('The dial moves in multiples of this, counted from `min`.'),
+  "step": zod.number().optional().describe('The dial moves in multiples of this, counted from `min` (1, 0.5, 0.1…).'),
   "unit": zod.string().nullish().describe('What one unit is called on the till and the chit (\"g\"). Display only.')
 }).describe('Set when the group is a DOSE: its option is sold in an amount the\nteller dials inside this range (`PUT \/modifier-groups\/{gid}\/amount`).\nAbsent for an ordinary group.')]).optional(),
   "effect": zod.string().describe('What choosing does: `none` | `adds` | `swaps`.'),
@@ -14770,12 +14790,17 @@ export const PatchGroupBody = zod.object({
   "swap_category_id": zod.uuid().nullish().describe('Absent = keep; `null` = clear; a category id of this org = set.')
 }).describe('Every field optional — only present keys are updated. Nullable columns that must\nbe clearable (`max_selections`, `swap_category_id`, `legacy_addon_type`) use\npresence: key absent = keep, `null` = clear, value = set.')
 
+export const patchGroupResponseAmountTwoDecimalsMin = 0;
+
+
+
 export const PatchGroupResponse = zod.object({
   "amount": zod.union([zod.null(),zod.object({
+  "decimals": zod.number().min(patchGroupResponseAmountTwoDecimalsMin).optional().describe('How many decimal places an amount has: 0 (whole) or 1 (to a tenth).\nEvery number of the rule has at most this many.'),
   "default": zod.number().describe('Where the dial starts when a size names no amount of its own.'),
   "max": zod.number(),
   "min": zod.number().optional().describe('The least a dose may be. 0 lets the drink be made without.'),
-  "step": zod.number().optional().describe('The dial moves in multiples of this, counted from `min`.'),
+  "step": zod.number().optional().describe('The dial moves in multiples of this, counted from `min` (1, 0.5, 0.1…).'),
   "unit": zod.string().nullish().describe('What one unit is called on the till and the chit (\"g\"). Display only.')
 }).describe('Set when the group is a DOSE: its option is sold in an amount the\nteller dials inside this range (`PUT \/modifier-groups\/{gid}\/amount`).\nAbsent for an ordinary group.')]).optional(),
   "effect": zod.string().describe('What choosing does: `none` | `adds` | `swaps`.'),
@@ -14824,21 +14849,31 @@ export const PutModifierGroupAmountParams = zod.object({
   "gid": zod.uuid().describe('Modifier group id')
 })
 
+export const putModifierGroupAmountBodyDecimalsMin = 0;
+
+
+
 export const PutModifierGroupAmountBody = zod.object({
+  "decimals": zod.number().min(putModifierGroupAmountBodyDecimalsMin).optional().describe('How many decimal places an amount has: 0 (whole) or 1 (to a tenth).\nEvery number of the rule has at most this many.'),
   "default": zod.number().describe('Where the dial starts when a size names no amount of its own.'),
   "max": zod.number(),
   "min": zod.number().optional().describe('The least a dose may be. 0 lets the drink be made without.'),
-  "step": zod.number().optional().describe('The dial moves in multiples of this, counted from `min`.'),
+  "step": zod.number().optional().describe('The dial moves in multiples of this, counted from `min` (1, 0.5, 0.1…).'),
   "unit": zod.string().nullish().describe('What one unit is called on the till and the chit (\"g\"). Display only.')
-}).describe('A dose group\'s rule.')
+}).describe('A dose group\'s rule, in the numbers a person reads (`17.5`), not in ticks.')
+
+export const putModifierGroupAmountResponseDecimalsMin = 0;
+
+
 
 export const PutModifierGroupAmountResponse = zod.object({
+  "decimals": zod.number().min(putModifierGroupAmountResponseDecimalsMin).optional().describe('How many decimal places an amount has: 0 (whole) or 1 (to a tenth).\nEvery number of the rule has at most this many.'),
   "default": zod.number().describe('Where the dial starts when a size names no amount of its own.'),
   "max": zod.number(),
   "min": zod.number().optional().describe('The least a dose may be. 0 lets the drink be made without.'),
-  "step": zod.number().optional().describe('The dial moves in multiples of this, counted from `min`.'),
+  "step": zod.number().optional().describe('The dial moves in multiples of this, counted from `min` (1, 0.5, 0.1…).'),
   "unit": zod.string().nullish().describe('What one unit is called on the till and the chit (\"g\"). Display only.')
-}).describe('A dose group\'s rule.')
+}).describe('A dose group\'s rule, in the numbers a person reads (`17.5`), not in ticks.')
 
 
 /**
@@ -15051,6 +15086,7 @@ export const CreateOpenTicketBody = zod.object({
   "items": zod.array(zod.object({
   "addons": zod.array(zod.object({
   "addon_item_id": zod.uuid(),
+  "amount": zod.number().nullish().describe('THE DOSE, for the option of a dose group (`madar_catalog::dose`): the\namount that was dialled, in real units and to at most one decimal\n(`17.5`), zero included. Only an app that shows the\ndial sends it. A line that names a dose option WITHOUT it (an older\ntill or the online menu, where the dose looks like an ordinary add-on\nand is merely ticked) says nothing about the dose, and is made at the\nsize\'s own amount: a tick must never be read as \"one gram\". Ignored for\nevery other option.'),
   "quantity": zod.number().optional(),
   "unit_price": zod.number().nullish().describe('Charged unit price (piastres) the POS applied for this addon. When present\nit is RECORDED as the addon\'s unit_price; absent → the server\'s expected\n(catalog) price is used.')
 })).optional(),
@@ -15058,6 +15094,7 @@ export const CreateOpenTicketBody = zod.object({
   "picks": zod.array(zod.object({
   "addons": zod.array(zod.object({
   "addon_item_id": zod.uuid(),
+  "amount": zod.number().nullish().describe('THE DOSE, for the option of a dose group (`madar_catalog::dose`): the\namount that was dialled, in real units and to at most one decimal\n(`17.5`), zero included. Only an app that shows the\ndial sends it. A line that names a dose option WITHOUT it (an older\ntill or the online menu, where the dose looks like an ordinary add-on\nand is merely ticked) says nothing about the dose, and is made at the\nsize\'s own amount: a tick must never be read as \"one gram\". Ignored for\nevery other option.'),
   "quantity": zod.number().optional(),
   "unit_price": zod.number().nullish().describe('Charged unit price (piastres) the POS applied for this addon. When present\nit is RECORDED as the addon\'s unit_price; absent → the server\'s expected\n(catalog) price is used.')
 })).optional(),
@@ -15285,6 +15322,7 @@ export const AddRoundBody = zod.object({
   "items": zod.array(zod.object({
   "addons": zod.array(zod.object({
   "addon_item_id": zod.uuid(),
+  "amount": zod.number().nullish().describe('THE DOSE, for the option of a dose group (`madar_catalog::dose`): the\namount that was dialled, in real units and to at most one decimal\n(`17.5`), zero included. Only an app that shows the\ndial sends it. A line that names a dose option WITHOUT it (an older\ntill or the online menu, where the dose looks like an ordinary add-on\nand is merely ticked) says nothing about the dose, and is made at the\nsize\'s own amount: a tick must never be read as \"one gram\". Ignored for\nevery other option.'),
   "quantity": zod.number().optional(),
   "unit_price": zod.number().nullish().describe('Charged unit price (piastres) the POS applied for this addon. When present\nit is RECORDED as the addon\'s unit_price; absent → the server\'s expected\n(catalog) price is used.')
 })).optional(),
@@ -15292,6 +15330,7 @@ export const AddRoundBody = zod.object({
   "picks": zod.array(zod.object({
   "addons": zod.array(zod.object({
   "addon_item_id": zod.uuid(),
+  "amount": zod.number().nullish().describe('THE DOSE, for the option of a dose group (`madar_catalog::dose`): the\namount that was dialled, in real units and to at most one decimal\n(`17.5`), zero included. Only an app that shows the\ndial sends it. A line that names a dose option WITHOUT it (an older\ntill or the online menu, where the dose looks like an ordinary add-on\nand is merely ticked) says nothing about the dose, and is made at the\nsize\'s own amount: a tick must never be read as \"one gram\". Ignored for\nevery other option.'),
   "quantity": zod.number().optional(),
   "unit_price": zod.number().nullish().describe('Charged unit price (piastres) the POS applied for this addon. When present\nit is RECORDED as the addon\'s unit_price; absent → the server\'s expected\n(catalog) price is used.')
 })).optional(),
@@ -15795,6 +15834,7 @@ export const CreateOrderBody = zod.object({
   "items": zod.array(zod.object({
   "addons": zod.array(zod.object({
   "addon_item_id": zod.uuid(),
+  "amount": zod.number().nullish().describe('THE DOSE, for the option of a dose group (`madar_catalog::dose`): the\namount that was dialled, in real units and to at most one decimal\n(`17.5`), zero included. Only an app that shows the\ndial sends it. A line that names a dose option WITHOUT it (an older\ntill or the online menu, where the dose looks like an ordinary add-on\nand is merely ticked) says nothing about the dose, and is made at the\nsize\'s own amount: a tick must never be read as \"one gram\". Ignored for\nevery other option.'),
   "quantity": zod.number().optional(),
   "unit_price": zod.number().nullish().describe('Charged unit price (piastres) the POS applied for this addon. When present\nit is RECORDED as the addon\'s unit_price; absent → the server\'s expected\n(catalog) price is used.')
 })).optional(),
@@ -15802,6 +15842,7 @@ export const CreateOrderBody = zod.object({
   "picks": zod.array(zod.object({
   "addons": zod.array(zod.object({
   "addon_item_id": zod.uuid(),
+  "amount": zod.number().nullish().describe('THE DOSE, for the option of a dose group (`madar_catalog::dose`): the\namount that was dialled, in real units and to at most one decimal\n(`17.5`), zero included. Only an app that shows the\ndial sends it. A line that names a dose option WITHOUT it (an older\ntill or the online menu, where the dose looks like an ordinary add-on\nand is merely ticked) says nothing about the dose, and is made at the\nsize\'s own amount: a tick must never be read as \"one gram\". Ignored for\nevery other option.'),
   "quantity": zod.number().optional(),
   "unit_price": zod.number().nullish().describe('Charged unit price (piastres) the POS applied for this addon. When present\nit is RECORDED as the addon\'s unit_price; absent → the server\'s expected\n(catalog) price is used.')
 })).optional(),
@@ -18067,6 +18108,7 @@ export const PublicBranchCartQuoteBody = zod.object({
   "items": zod.array(zod.object({
   "addons": zod.array(zod.object({
   "addon_item_id": zod.uuid(),
+  "amount": zod.number().nullish().describe('THE DOSE, for the option of a dose group (`madar_catalog::dose`): the\namount that was dialled, in real units and to at most one decimal\n(`17.5`), zero included. Only an app that shows the\ndial sends it. A line that names a dose option WITHOUT it (an older\ntill or the online menu, where the dose looks like an ordinary add-on\nand is merely ticked) says nothing about the dose, and is made at the\nsize\'s own amount: a tick must never be read as \"one gram\". Ignored for\nevery other option.'),
   "quantity": zod.number().optional(),
   "unit_price": zod.number().nullish().describe('Charged unit price (piastres) the POS applied for this addon. When present\nit is RECORDED as the addon\'s unit_price; absent → the server\'s expected\n(catalog) price is used.')
 })).optional(),
@@ -18074,6 +18116,7 @@ export const PublicBranchCartQuoteBody = zod.object({
   "picks": zod.array(zod.object({
   "addons": zod.array(zod.object({
   "addon_item_id": zod.uuid(),
+  "amount": zod.number().nullish().describe('THE DOSE, for the option of a dose group (`madar_catalog::dose`): the\namount that was dialled, in real units and to at most one decimal\n(`17.5`), zero included. Only an app that shows the\ndial sends it. A line that names a dose option WITHOUT it (an older\ntill or the online menu, where the dose looks like an ordinary add-on\nand is merely ticked) says nothing about the dose, and is made at the\nsize\'s own amount: a tick must never be read as \"one gram\". Ignored for\nevery other option.'),
   "quantity": zod.number().optional(),
   "unit_price": zod.number().nullish().describe('Charged unit price (piastres) the POS applied for this addon. When present\nit is RECORDED as the addon\'s unit_price; absent → the server\'s expected\n(catalog) price is used.')
 })).optional(),
@@ -18376,6 +18419,7 @@ export const CreateDeliveryOrderBody = zod.object({
   "items": zod.array(zod.object({
   "addons": zod.array(zod.object({
   "addon_item_id": zod.uuid(),
+  "amount": zod.number().nullish().describe('THE DOSE, for the option of a dose group (`madar_catalog::dose`): the\namount that was dialled, in real units and to at most one decimal\n(`17.5`), zero included. Only an app that shows the\ndial sends it. A line that names a dose option WITHOUT it (an older\ntill or the online menu, where the dose looks like an ordinary add-on\nand is merely ticked) says nothing about the dose, and is made at the\nsize\'s own amount: a tick must never be read as \"one gram\". Ignored for\nevery other option.'),
   "quantity": zod.number().optional(),
   "unit_price": zod.number().nullish().describe('Charged unit price (piastres) the POS applied for this addon. When present\nit is RECORDED as the addon\'s unit_price; absent → the server\'s expected\n(catalog) price is used.')
 })).optional(),
@@ -18383,6 +18427,7 @@ export const CreateDeliveryOrderBody = zod.object({
   "picks": zod.array(zod.object({
   "addons": zod.array(zod.object({
   "addon_item_id": zod.uuid(),
+  "amount": zod.number().nullish().describe('THE DOSE, for the option of a dose group (`madar_catalog::dose`): the\namount that was dialled, in real units and to at most one decimal\n(`17.5`), zero included. Only an app that shows the\ndial sends it. A line that names a dose option WITHOUT it (an older\ntill or the online menu, where the dose looks like an ordinary add-on\nand is merely ticked) says nothing about the dose, and is made at the\nsize\'s own amount: a tick must never be read as \"one gram\". Ignored for\nevery other option.'),
   "quantity": zod.number().optional(),
   "unit_price": zod.number().nullish().describe('Charged unit price (piastres) the POS applied for this addon. When present\nit is RECORDED as the addon\'s unit_price; absent → the server\'s expected\n(catalog) price is used.')
 })).optional(),
@@ -19790,6 +19835,7 @@ export const PublicTableOrderBody = zod.object({
   "items": zod.array(zod.object({
   "addons": zod.array(zod.object({
   "addon_item_id": zod.uuid(),
+  "amount": zod.number().nullish().describe('THE DOSE, for the option of a dose group (`madar_catalog::dose`): the\namount that was dialled, in real units and to at most one decimal\n(`17.5`), zero included. Only an app that shows the\ndial sends it. A line that names a dose option WITHOUT it (an older\ntill or the online menu, where the dose looks like an ordinary add-on\nand is merely ticked) says nothing about the dose, and is made at the\nsize\'s own amount: a tick must never be read as \"one gram\". Ignored for\nevery other option.'),
   "quantity": zod.number().optional(),
   "unit_price": zod.number().nullish().describe('Charged unit price (piastres) the POS applied for this addon. When present\nit is RECORDED as the addon\'s unit_price; absent → the server\'s expected\n(catalog) price is used.')
 })).optional(),
@@ -19797,6 +19843,7 @@ export const PublicTableOrderBody = zod.object({
   "picks": zod.array(zod.object({
   "addons": zod.array(zod.object({
   "addon_item_id": zod.uuid(),
+  "amount": zod.number().nullish().describe('THE DOSE, for the option of a dose group (`madar_catalog::dose`): the\namount that was dialled, in real units and to at most one decimal\n(`17.5`), zero included. Only an app that shows the\ndial sends it. A line that names a dose option WITHOUT it (an older\ntill or the online menu, where the dose looks like an ordinary add-on\nand is merely ticked) says nothing about the dose, and is made at the\nsize\'s own amount: a tick must never be read as \"one gram\". Ignored for\nevery other option.'),
   "quantity": zod.number().optional(),
   "unit_price": zod.number().nullish().describe('Charged unit price (piastres) the POS applied for this addon. When present\nit is RECORDED as the addon\'s unit_price; absent → the server\'s expected\n(catalog) price is used.')
 })).optional(),
@@ -19923,6 +19970,7 @@ export const PublicTableCartQuoteBody = zod.object({
   "items": zod.array(zod.object({
   "addons": zod.array(zod.object({
   "addon_item_id": zod.uuid(),
+  "amount": zod.number().nullish().describe('THE DOSE, for the option of a dose group (`madar_catalog::dose`): the\namount that was dialled, in real units and to at most one decimal\n(`17.5`), zero included. Only an app that shows the\ndial sends it. A line that names a dose option WITHOUT it (an older\ntill or the online menu, where the dose looks like an ordinary add-on\nand is merely ticked) says nothing about the dose, and is made at the\nsize\'s own amount: a tick must never be read as \"one gram\". Ignored for\nevery other option.'),
   "quantity": zod.number().optional(),
   "unit_price": zod.number().nullish().describe('Charged unit price (piastres) the POS applied for this addon. When present\nit is RECORDED as the addon\'s unit_price; absent → the server\'s expected\n(catalog) price is used.')
 })).optional(),
@@ -19930,6 +19978,7 @@ export const PublicTableCartQuoteBody = zod.object({
   "picks": zod.array(zod.object({
   "addons": zod.array(zod.object({
   "addon_item_id": zod.uuid(),
+  "amount": zod.number().nullish().describe('THE DOSE, for the option of a dose group (`madar_catalog::dose`): the\namount that was dialled, in real units and to at most one decimal\n(`17.5`), zero included. Only an app that shows the\ndial sends it. A line that names a dose option WITHOUT it (an older\ntill or the online menu, where the dose looks like an ordinary add-on\nand is merely ticked) says nothing about the dose, and is made at the\nsize\'s own amount: a tick must never be read as \"one gram\". Ignored for\nevery other option.'),
   "quantity": zod.number().optional(),
   "unit_price": zod.number().nullish().describe('Charged unit price (piastres) the POS applied for this addon. When present\nit is RECORDED as the addon\'s unit_price; absent → the server\'s expected\n(catalog) price is used.')
 })).optional(),
