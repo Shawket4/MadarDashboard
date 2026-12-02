@@ -15,7 +15,7 @@ const [three, six, year] = [P.three, P.six, P.year].map(fmtEgp);
 
 export const en: PageModule["en"] = {
   meta: {
-    title: `${EN}: a wallet stamp card for your café, with or without Madar POS`,
+    title: `${EN}: a wallet stamp card, with or without Madar POS`,
     description: `${EN} is a stamp card in your customers' Apple Wallet or Google Wallet. Your cashier adds stamps from a web app on any phone. No Madar POS needed.`,
   },
   label: EN,

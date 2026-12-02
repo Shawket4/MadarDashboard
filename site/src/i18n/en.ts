@@ -4,8 +4,13 @@
  * brochure work) and LANDING_DECISIONS.md.
  */
 import { REWARDS, REWARDS_PRICES, fmtEgp } from "../lib/rewards.ts";
+import { PLAN_PRICES, fromPrice } from "../lib/pricing.ts";
 
 const RW: string = REWARDS.name.en;
+/** The paid plans' figures, from the one price list (lib/pricing.ts): never typed here. */
+const FROM = fmtEgp(fromPrice());
+const ESSENTIAL = fmtEgp(PLAN_PRICES.essential.monthly);
+const ADVANCED = fmtEgp(PLAN_PRICES.advanced.monthly);
 const RW_PRICE = `${fmtEgp(REWARDS_PRICES.three)} EGP for 3 months, ${fmtEgp(REWARDS_PRICES.six)} for 6 months or ${fmtEgp(REWARDS_PRICES.year)} for a year`;
 
 export const en = {
@@ -25,7 +30,7 @@ export const en = {
     pricing: {
       title: "Madar POS pricing: two plans per branch, in EGP",
       description:
-        "Two Madar POS plans per branch, with no per-seat fee: Essential Café at 3,000 EGP a month and Advanced Operation at 3,500. Your first month is on us.",
+        `Two Madar POS plans per branch, with no per-seat fee: Essential Café at ${ESSENTIAL} EGP a month and Advanced Operation at ${ADVANCED}. Your first month is on us.`,
     },
     faq: {
       title: "Madar POS questions: hardware, offline, setup, billing",
@@ -45,7 +50,7 @@ export const en = {
     free: {
       title: "Madar Free: a free café POS for Egypt, one till, for good",
       description:
-        "Madar Free gives your café a point of sale, sales reports and the floor (tables, floor plan, open tickets) on one till, for 0 EGP a month, for good. No card, no contract.",
+        "Madar Free: a point of sale, sales reports and the floor (tables, floor plan, open tickets) on one till, for 0 EGP a month, for good. No card, no contract.",
     },
     developers: {
       title: "Madar POS developers: public API, OpenAPI and MCP server",
@@ -126,7 +131,7 @@ export const en = {
     ],
     languages: "Arabic and English throughout, receipts included, and the till keeps selling online or offline.",
     pricingTitle: "Pricing",
-    pricing: "From 3,000 EGP per branch per month, with no per-seat fee. Your first month is on us.",
+    pricing: `From ${FROM} EGP per branch per month, with no per-seat fee. Your first month is on us.`,
     linksTitle: "Read more",
     cta: "Continue in English",
   },
@@ -134,13 +139,12 @@ export const en = {
   freeMonth: {
     badge: "First month free",
     line: "Your first month is on us: setup, menu build and staff training. No card, no lock-in.",
-    short: "First month free · no card · no lock-in",
   },
 
   hero: {
     kicker: "The fixed point your operations orbit",
     title: "Know what every cup costs you.",
-    sub: "Madar POS is a café point of sale for Egypt that runs the till, kitchen, recipes, stock and loyalty on one ledger, in Arabic and English, online or offline, from 3,000 EGP per branch per month.",
+    sub: `Madar POS is a café point of sale for Egypt that runs the till, kitchen, recipes, stock and loyalty on one ledger, in Arabic and English, online or offline, from ${FROM} EGP per branch per month.`,
     body: "The café POS for owners who care about their numbers.",
     ctaPrimary: "Talk to us on WhatsApp",
     ctaSecondary: "See a café's day",
@@ -151,6 +155,13 @@ export const en = {
     altRecipe:
       "Madar's menu studio: a cappuccino's recipe for each size, with its cost and margin worked out",
     altPos: "Madar's iPad till in Fast mode: an order of four lines beside the hot coffee menu",
+  },
+
+  /** The hero's "Trusted by" strip (home/TrustedBy.astro; the shops: src/data/trusted.json). */
+  trusted: {
+    label: "Trusted by",
+    list: "Cafés that run on Madar POS",
+    visit: "{name} on Madar",
   },
 
   pillars: {
@@ -301,7 +312,7 @@ export const en = {
       },
       barista: {
         label: "A cappuccino, step by step",
-        hint: "Scroll to make one",
+        hint: "Pick a step to watch it",
       },
     },
     floor: {
@@ -546,7 +557,6 @@ export const en = {
   footer: {
     tagline: "The fixed point your operations orbit",
     product: "Product",
-    company: "Madar",
     contact: "Contact",
     legal: "Legal",
     terms: "Terms",
@@ -607,8 +617,8 @@ export const en = {
     roadmap: {
       kicker: "The future",
       title: "On the roadmap.",
-      body: "Madar ships every week. Here's what just landed and what's in development now. What's in development isn't live yet; ask us where each one stands.",
-      states: { shipped: "Just shipped", dev: "In development" },
+      body: "Madar ships every week. Here's what has landed and what's in development now. What's in development isn't live yet; ask us where each one stands.",
+      states: { shipped: "Shipped", dev: "In development" },
       items: [
         {
           state: "shipped",
@@ -672,7 +682,6 @@ export const en = {
           "Branded, accountant-ready Excel exports",
           "Wallet loyalty: points or stamps in Apple Wallet and Google Wallet",
         ],
-        prices: { monthly: 3000, three: 8500, six: 16000, year: 30000 },
         featured: false,
       },
       {
@@ -686,7 +695,6 @@ export const en = {
           "Online ordering and delivery zones",
           "Your own branding on every customer-facing page",
         ],
-        prices: { monthly: 3500, three: 10000, six: 19000, year: 35000 },
         featured: true,
       },
     ],
@@ -786,7 +794,7 @@ export const en = {
       freePrice: "0 EGP",
       freeSize: "1 branch · 1 till",
       paid: "Paid plans",
-      paidPrice: "from 3,000 EGP per branch a month",
+      paidPrice: `from ${FROM} EGP per branch a month`,
       paidSize: "As many as you run",
       inFree: "In Free",
       adds: "What paid adds",
@@ -822,11 +830,8 @@ export const en = {
         { t: "Add your menu", b: "Categories, items, sizes and add-ons, from any browser." },
         { t: "Sign in and sell", b: "Connect your printer if you have one, and take the first order." },
       ],
-      android: "Android tablet",
       apk: "Download for Android",
       apkNote: "Signed APK · Google Play listing coming soon",
-      askAndroid: "Ask us for the Android app on WhatsApp",
-      waAndroid: "Hi Madar, I signed up for the free plan and I'd like the Android app.",
       need: "You need: an iPad or Android tablet, and a Star or Epson thermal printer if you print receipts.",
       /** Under "Add your menu": the Foodics import, short; the home page has the steps. */
       foodics: {
@@ -993,7 +998,10 @@ export const en = {
     newTab: "(opens in a new tab)",
     /** A link to an area's section on the Features page; {area} is the area's name. */
     inFeatures: "{area} in Features",
-    included: "Included",
+    /** A strip of screens (media/Gallery.astro): its name for screen readers, and its buttons. */
+    screens: "Screens: {area}",
+    prev: "Previous screen",
+    next: "Next screen",
   },
 };
 

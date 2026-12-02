@@ -1,17 +1,20 @@
 /**
- * The page registry: every page of the site, in the site's order. Routing (pageHref), the
- * header's and the footer's links, hreflang, the sitemap and its alternates, breadcrumbs,
- * the agent files' order, the offline archive and `npm run verify` all read this one list.
+ * The page registry: every page of the site, in the site's order, and everything that
+ * follows from it. Routing (pageHref), the header's and the footer's links, hreflang, the
+ * sitemap and its alternates, breadcrumbs, the agent files, the offline archive and the
+ * checks (`npm run verify`, `npm run walk`) all read this one list.
  *
  * Add a page with `npm run new:page -- <key>` (scripts/new-page.mjs): it adds the entry
  * here, the copy (src/i18n/pages/<key>.ts, both languages) and the page file. The build
  * fails, saying which, if a page here has no file or no copy in one of its languages.
  *
- * Plain TypeScript with no imports, so the build's own scripts (astro.config.mjs,
- * scripts/*.mjs) read it too.
+ * Plain TypeScript with no imports and nothing a browser or Node lacks, so the build's own
+ * scripts (astro.config.mjs, scripts/*.mjs) read it too. Pure, and unit-tested.
  */
 export type Lang = "en" | "ar";
 export const LANGS: readonly Lang[] = ["en", "ar"];
+/** The language x-default points at. */
+export const DEFAULT_LANG: Lang = "en";
 
 export interface PageDef {
   key: string;
@@ -45,11 +48,12 @@ export const PAGES = [
 ] as const;
 
 export type PageKey = (typeof PAGES)[number]["key"];
+export type Page = PageDef & { key: PageKey };
 /** The same list, each entry seen with all its options. */
-const ALL: readonly (PageDef & { key: PageKey })[] = PAGES;
+const ALL: readonly Page[] = PAGES;
 
 /** A page's entry by key. */
-export function pageOf(key: PageKey): PageDef {
+export function pageOf(key: PageKey): Page {
   const page = ALL.find((p) => p.key === key);
   if (!page) throw new Error(`no page "${key}" in src/lib/pages.ts`);
   return page;
@@ -61,11 +65,27 @@ export const langsOf = (key: PageKey): readonly Lang[] => pageOf(key).langs ?? L
 /** Written in English only: its language switch leads to the Arabic home. */
 export const isEnglishOnly = (key: PageKey | "notFound"): boolean => key !== "notFound" && !langsOf(key).includes("ar");
 
-/** Site-relative URL of a page in a language, e.g. /ar/pricing/ (or /free/ar/). */
+export const otherLang = (lang: Lang): Lang => (lang === "en" ? "ar" : "en");
+export const dirOf = (lang: Lang): "rtl" | "ltr" => (lang === "ar" ? "rtl" : "ltr");
+
+/** Site-relative address of a page in a language: /ar/pricing/, /free/ar/, /en/features/#loyalty. */
 export function pageHref(lang: Lang, key: PageKey, hash = ""): string {
   const page = pageOf(key);
   const base = page.langLast ? `/${page.path}${lang}/` : `/${lang}/${page.path}`;
-  return `${base}${hash ? `#${hash}` : ""}`;
+  return hash ? `${base}#${hash}` : base;
+}
+
+/** The language switch's target: this page in the other language, or that language's home. */
+export function switchHref(lang: Lang, page: PageKey | "notFound"): string {
+  const other = otherLang(lang);
+  return page === "notFound" || !langsOf(page).includes(other) ? pageHref(other, "home") : pageHref(other, page);
+}
+
+/** A page's hreflang set: each language it is written in, then x-default (English). */
+export function alternates(key: PageKey): { hreflang: Lang | "x-default"; href: string }[] {
+  const langs = langsOf(key);
+  const fallback = langs.includes(DEFAULT_LANG) ? DEFAULT_LANG : langs[0]!;
+  return [...langs.map((lang) => ({ hreflang: lang, href: pageHref(lang, key) })), { hreflang: "x-default" as const, href: pageHref(fallback, key) }];
 }
 
 /** Every page address the build makes, in the site's order. */
@@ -75,3 +95,11 @@ export const PAGE_URLS: { key: PageKey; lang: Lang; href: string }[] = ALL.flatM
 
 /** The site's top-level folders: the languages, and each language-last page's own. */
 export const TOP_FOLDERS: string[] = [...LANGS, ...ALL.filter((p) => p.langLast).map((p) => p.path.replace(/\/$/, ""))];
+
+/** Where a page's file is, under src/. */
+export const pageFile = (page: PageDef): string =>
+  page.langLast ? `pages/${page.path}[lang].astro` : `pages/[lang]/${page.path ? page.path.replace(/\/$/, "") : "index"}.astro`;
+
+/** The header's pages and the footer's, in the registry's order. */
+export const navPages = (): Page[] => ALL.filter((p) => p.nav);
+export const footerPages = (): Page[] => ALL.filter((p) => p.footer);
