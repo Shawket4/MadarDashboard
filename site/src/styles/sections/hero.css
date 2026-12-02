@@ -20,3 +20,19 @@ html[lang="ar"] .hero-chip-label { font-size: 0.8rem; letter-spacing: 0; text-tr
   .hero-browser { margin-inline-start: 0; }
   .hero-ipad { inset-inline-start: -8%; }
 }
+/* The trusted-by band belongs to the first screen (owner, 2026-12-02): on a desktop it must
+   be on show without scrolling. So beside the proof, the hero gives way to the window's
+   height: less air above and between, and the headline never taller than the window can
+   afford (it is capped by height as well as by width). A short laptop gets tighter still. */
+@media (min-width: 64rem) {
+  .hero-grid { row-gap: 2.25rem; padding-block: calc(var(--header-h) + 2.5rem) 3.5rem; }
+  .hero-copy h1 { font-size: min(clamp(2.7rem, 1.35rem + 5.4vw, 6rem), 8.8vh); }
+  html[lang="ar"] .hero-copy h1 { font-size: min(clamp(2.4rem, 1.3rem + 4.6vw, 5.2rem), 8.8vh); }
+}
+@media (min-width: 64rem) and (max-height: 52rem) {
+  .hero-grid { row-gap: 1.5rem; padding-block: calc(var(--header-h) + 1.25rem) 2.5rem; }
+  .hero-copy h1 { margin-top: 1rem; }
+  .hero-copy h1 + p { margin-top: 1rem; }
+  .hero-copy .hero-notes { margin-top: 1rem; }
+  .hero-copy > div { margin-top: 1.25rem; }
+}

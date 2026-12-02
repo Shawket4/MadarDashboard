@@ -75,12 +75,14 @@ async function visit(target, width, reduced) {
         const r = (img ?? item).getBoundingClientRect();
         let opacity = 1;
         for (let el = img ?? item; el; el = el.parentElement) opacity *= Number(getComputedStyle(el).opacity);
-        return { shop: item.getAttribute("data-shop"), img: Boolean(img), loaded: !img || (img.complete && img.naturalWidth > 0), width: r.width, height: r.height, top: r.top + scrollY, opacity, name: (img?.alt || item.textContent).trim(), mono: !img || getComputedStyle(img).filter.includes("brightness(0)") };
+        return { shop: item.getAttribute("data-shop"), img: Boolean(img), loaded: !img || (img.complete && img.naturalWidth > 0), width: r.width, height: r.height, top: r.top + scrollY, bottom: r.bottom + scrollY, screen: innerHeight, opacity, name: (img?.alt || item.textContent).trim(), mono: !img || getComputedStyle(img).filter.includes("brightness(0)") };
       });
     });
     if (!strip.length) say("no trusted-by strip in the first section");
     for (const s of strip) {
       if (!s.loaded) say(`trusted-by: ${s.shop}'s logo did not load`);
+      // On the first screen without scrolling (owner, 2026-12-02): the row's height, not where a drifting logo happens to be.
+      if (s.bottom > s.screen) say(`trusted-by: below the first screen by ${Math.round(s.bottom - s.screen)} px at ${s.screen} px tall`);
       if (s.width < 24 || s.height < 24) say(`trusted-by: ${s.shop} is ${Math.round(s.width)}×${Math.round(s.height)} px`);
       // Faint on purpose (owner, 2026-12-02), but there: not hidden, and in the one tone.
       if (s.opacity < 0.25) say(`trusted-by: ${s.shop} is all but hidden (opacity ${s.opacity.toFixed(2)})`);
