@@ -136,7 +136,7 @@ share card: `pages` in `scripts/og.mjs`, then `npm run og -- <key>` (the home ca
 |---|---|
 | `npm test` | unit tests: every `src/lib` module and the bindings; copy parity, prices and plan claims against their sources, no bare 0 in Arabic, no Free leak when hidden |
 | `npm run check` | `astro check`, `tsc -p sw`, `scripts/lint.mjs` (the rules above) |
-| `npm run verify` | reads `dist/`: registry pages built, links and anchors, assets, inline scripts, alt text, headings, names and ids, hreflang and its pairs, the sitemap, share cards, copy parity, the trusted-by strip, Markdown copies and `llms.txt`, the vhost's addresses, the archive against its manifest and the vhost's CSP, and the Free plan in the build's mode. CI runs it after the build; it needs no browser |
+| `npm run verify` | reads `dist/`: registry pages built, links and anchors, assets, inline scripts, alt text, headings, names and ids, hreflang and its pairs, the sitemap, share cards, copy parity, the trusted-by strip, Markdown copies and `llms.txt`, the vhost's addresses, the archive against its manifest and the vhost's CSP, the built service worker run in a stand-in scope (it installs, unpacks and answers from its archive, offline too), and the Free plan in the build's mode. CI runs it after the build; it needs no browser |
 | `npm run walk` | every page × language × 390/820/1440 px in Chromium against a running site (`SITE_URL`, default the local preview): console, failed requests, overflow, images, the trusted-by logos in the hero, focus rings, the Arabic 0, reduced motion; screenshots to `SHOTS` |
 
 ## Deploy

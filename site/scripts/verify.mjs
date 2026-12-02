@@ -13,7 +13,8 @@
 //   in the build; a bare 0 in Arabic text outside a figure; a copy key one language lacks;
 //   a trusted-by shop missing from the home hero, or its logo; a missing Markdown copy,
 //   llms.txt entry or deploy file; an offline archive that does not match its manifest, or
-//   whose pages' headers have drifted from the vhost's CSP; a script on a front door;
+//   whose pages' headers have drifted from the vhost's CSP; a service worker that fails when
+//   run (in a stand-in scope) or does not answer from its archive; a script on a front door;
 //   and the Free plan: with PUBLIC_SHOW_FREE=false, any page, Markdown copy, llms.txt,
 //   sitemap, JSON-LD, share card or archive entry that still names it; shown, its pages missing.
 // The checks themselves are src/lib/checks.ts and src/lib/free-markers.ts (unit-tested).
@@ -31,6 +32,7 @@ import { route } from "../src/lib/routes.ts";
 import { untar } from "../src/lib/tar.ts";
 import { packKind, resolveInPack, namedAssets } from "../src/lib/pack.ts";
 import { cspOf } from "../integrations/pack.mjs";
+import { runWorker } from "./lib/worker-run.mjs";
 import * as checks from "../src/lib/checks.ts";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -177,6 +179,36 @@ if (has("/sw.js")) {
     if (vhost) check("/sw.js", headers["content-security-policy"] === vhost ? [] : ["its pages' Content-Security-Policy is not the vhost's (deploy/nginx/madar-csp-public.conf)"]);
     check("/sw.js", /script-src 'self'/.test(headers["content-security-policy"] ?? "") && !/script-src[^;]*'unsafe-inline'/.test(headers["content-security-policy"]) ? [] : ["its CSP allows inline scripts"]);
   }
+}
+
+// 5b. The worker itself, run in a stand-in scope (scripts/lib/worker-run.mjs): it evaluates,
+// installs, unpacks its archive, and answers from it.
+if (has("/sw.js")) {
+  const found = [];
+  try {
+    const worker = await runWorker(dist, SITE);
+    for (const type of ["fetch", "install", "activate", "message"]) if (!worker.listeners.includes(type)) found.push(`listens for no "${type}"`);
+    await worker.lifecycle("install");
+    await worker.lifecycle("activate");
+    await worker.lifecycle("message", "unpack");
+    const packs = worker.asked.filter((p) => p.startsWith("/assets/pack."));
+    if (packs.length !== 1) found.push(`fetched the archive ${packs.length} times, not once`);
+    worker.asked.length = 0;
+    const page = await worker.get("/en/pricing/");
+    if (page?.status !== 200 || !(await page.text()).includes("<h1")) found.push("does not answer /en/pricing/ from the archive");
+    else if (!/script-src 'self'/.test(page.headers.get("content-security-policy") ?? "")) found.push("answers a page without the Content-Security-Policy");
+    const image = names.find((n) => /^\/assets\/.+_[\w-]+\.webp$/.test(n));
+    if (image && (await worker.get(image, "no-cors"))?.headers.get("content-type") !== "image/webp") found.push(`does not answer the image ${image}`);
+    if ((await worker.get("/en/pricing"))?.status !== 301) found.push("does not send /en/pricing to /en/pricing/");
+    if (worker.asked.length) found.push(`went to the network for ${worker.asked.slice(0, 3).join(", ")} after unpacking`);
+    if ((await worker.get("/sitemap.xml", "no-cors")) !== null) found.push("answers /sitemap.xml, which is not the archive's");
+    worker.offline();
+    if ((await worker.get("/en/no-such-page/"))?.status !== 404) found.push("offline, an unknown address is not the 404 page");
+    if ((await worker.get("/ar/"))?.status !== 200) found.push("offline, /ar/ does not open");
+  } catch (error) {
+    found.push(`fails when run: ${error?.message ?? error}`);
+  }
+  check("/sw.js (run)", found);
 }
 
 // 6. The Free plan: all of it while shown, none of it while hidden.
