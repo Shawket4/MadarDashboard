@@ -104,6 +104,24 @@ describe("GroupsPage effect badge (W2, MENU-GRP-008)", () => {
   });
 });
 
+describe("GroupsPage: which groups are listed", () => {
+  it("lists a reusable group that carries no legacy type, and never an item's own options", () => {
+    held = [Cap.menuItemsRead];
+    // Made outside this page (the API, an import): reusable, but with no type.
+    GROUPS.push({ ...EXTRAS, id: "g-untyped", name: "House extras", legacy_addon_type: null, is_item_options: false } as never);
+    // An item's private Options set: edited in the item's own editor.
+    GROUPS.push({ ...EXTRAS, id: "g-private", name: "Latte options", legacy_addon_type: null, is_item_options: true } as never);
+    try {
+      render(<GroupsPage />);
+    } finally {
+      GROUPS.pop();
+      GROUPS.pop();
+    }
+    expect(screen.getByText("House extras")).toBeInTheDocument();
+    expect(screen.queryByText("Latte options")).not.toBeInTheDocument();
+  });
+});
+
 describe("GroupsPage dose label", () => {
   it("marks a dose group with its range and unit, and no other group", () => {
     held = [Cap.menuItemsRead];

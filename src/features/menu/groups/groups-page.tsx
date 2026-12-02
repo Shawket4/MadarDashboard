@@ -55,9 +55,11 @@ import { isSwapType, selectionToPickRule, SWAP_SLUGS, SWAP_TYPES } from "./group
 import { useGroupUsage } from "./use-group-usage";
 import { intent } from "@/lib/prefetch/intent";
 
-/** The item-private "Options" sets are groups with no legacy type; they are
- * edited in each item's editor, not here. */
-const isSharedGroup = (g: GroupOut) => g.legacy_addon_type != null;
+/** An item's private "Options" set is edited in that item's editor, not here.
+ * The server says which groups those are (`is_item_options`). This used to be
+ * guessed from "has no legacy type", which also hid every reusable group made
+ * outside this page (the API, an import): they carry no type either. */
+const isSharedGroup = (g: GroupOut) => !g.is_item_options;
 
 /**
  * Choice groups (MENU_MODELING_AUDIT §6 Phase 1): every reusable group with its

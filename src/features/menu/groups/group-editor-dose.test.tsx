@@ -114,6 +114,16 @@ describe("the group editor: sold as an amount", () => {
     expect(screen.queryByLabelText("Unit")).not.toBeInTheDocument();
   });
 
+  it("a dose asks no pick rule: how many to pick means nothing for an amount", async () => {
+    mount(group());
+    expect(await screen.findByText("Customer must pick")).toBeInTheDocument();
+    fireEvent.click(await theSwitch());
+    expect(screen.queryByText("Customer must pick")).not.toBeInTheDocument();
+    // Off again: the question is back, as it was.
+    fireEvent.click(await theSwitch());
+    expect(screen.getByText("Customer must pick")).toBeInTheDocument();
+  });
+
   it("switching it on shows the rule's fields and says what it does", async () => {
     mount(group());
     fireEvent.click(await theSwitch());

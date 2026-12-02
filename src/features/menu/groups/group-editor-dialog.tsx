@@ -475,7 +475,11 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
               {/* Sold as an amount (the dose): stock is the paid plan's, like the effect above. */}
               {stock || dose ? <DoseSection groupName={group?.name ?? ""} stored={!!group?.amount} /> : null}
 
-              {/* Customer must pick */}
+              {/* Customer must pick. Not asked of a dose: "how many may be picked"
+                  means nothing for an amount, and the till shows a dial. The
+                  stored rule is left as it was, so switching the dose off
+                  brings the question back with its old answer. */}
+              {dose ? null : (
               <fieldset className="space-y-2">
                 <legend className="text-sm font-medium">{t("menu.groups.editor.pickLabel", "Customer must pick")}</legend>
                 {effect === "swaps" ? (
@@ -515,6 +519,7 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
                   </div>
                 )}
               </fieldset>
+              )}
 
               {/* Options */}
               <fieldset className="space-y-3">
