@@ -11,9 +11,10 @@ export interface CategoryImage {
      */
   catalog_key?: string | null;
   /**
-     * `override_upload` and `item`: the content hash of the picture's `tile`
-     * file, as a till's asset store holds it. Absent for a picture that was
-     * never through the asset pipeline (a bare URL).
+     * `override_upload` and `item`: the content hash of the picture's file
+     * as a till's asset bundle carries it (the `tile`, or the `full` of a
+     * picture smaller than a tile). Absent for a picture that was never
+     * through the asset pipeline (a bare URL).
      * @nullable
      */
   image_hash?: string | null;
@@ -37,8 +38,9 @@ export interface CategoryImage {
   source: string;
   /**
      * Where the picture is: the catalogue art, or the signed address of the
-     * uploaded or item picture (its `tile` size). Absent on the till's feed
-     * rows, which carry `image_hash` instead.
+     * uploaded or item picture (its `tile` size, or the whole picture when
+     * it is smaller than a tile). Absent on the till's feed rows, which
+     * carry `image_hash` instead.
      * @nullable
      */
   url?: string | null;
