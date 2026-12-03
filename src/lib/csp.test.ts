@@ -28,9 +28,14 @@ describe("the Content-Security-Policy", () => {
     }
   });
 
-  it("is the same policy in get's service worker as in nginx", () => {
+  it("reaches get's service worker from the nginx snippet, not from a copy", () => {
+    // The build reads the snippet and writes it into sw.js (site/integrations/pack.mjs);
+    // site/scripts/verify.mjs compares the built worker's policy with the vhost's.
+    const pack = readFileSync(join(process.cwd(), "site/integrations/pack.mjs"), "utf8");
+    expect(pack).toContain("deploy/nginx/madar-csp-public.conf");
+    expect(policyOf("madar-csp-public.conf")).toMatch(/script-src 'self'/);
     const sw = readFileSync(join(process.cwd(), "site/sw/sw.ts"), "utf8");
-    expect(sw).toContain(`"${policyOf("madar-csp-public.conf")}"`);
+    expect(sw).not.toMatch(/default-src/);
   });
 
   it("reports the dashboard's violations without blocking them, for now", () => {
