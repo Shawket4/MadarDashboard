@@ -1199,8 +1199,8 @@ export function first_pay(monthly: number, hire_date: string, start_day: number)
 export function food_cost_band(cost: number, price: number): Band | null;
 
 /**
- * Whether a counted row needs a reason: off by at least `pct` % of the
- * book, or stock from zero.
+ * Whether a counted row needs a reason: short by at least `pct` % of the
+ * book, or at least double it.
  */
 export function is_variance_flagged(book: number, counted: number, pct: number): boolean;
 

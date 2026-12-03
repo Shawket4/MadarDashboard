@@ -381,8 +381,8 @@ export function food_cost_band(cost, price) {
 }
 
 /**
- * Whether a counted row needs a reason: off by at least `pct` % of the
- * book, or stock from zero.
+ * Whether a counted row needs a reason: short by at least `pct` % of the
+ * book, or at least double it.
  * @param {number} book
  * @param {number} counted
  * @param {number} pct

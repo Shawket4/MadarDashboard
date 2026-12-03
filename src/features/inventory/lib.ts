@@ -119,9 +119,11 @@ export const lastPriceLineTotal = (unitPrice: number, qty: number): number | nul
 // ── Stock counts ─────────────────────────────────────────────────────────────
 
 /**
- * A counted row is flagged when |counted − book| is at least the org tolerance
- * percent of book stock (exact, in thousandths), or when stock appears from
- * zero. Flagged rows need a `variance_reason` before finalize (the backend runs
+ * A counted row is flagged when it is SHORT of book stock by at least the org
+ * tolerance percent (exact, in thousandths), or counted at double the book or
+ * more. A smaller surplus, stock counted where the book has none included, is
+ * not flagged (owner, 2026-12-03; madar-shared v0.18.0). Flagged rows need a
+ * `variance_reason` before finalize (the backend runs
  * the same rule against the same live book figure and answers 409 otherwise).
  */
 export const isVarianceFlagged = (book: number, counted: number | null | undefined, thresholdPct: number): boolean =>

@@ -1856,7 +1856,7 @@
       "title": "Inventory settings",
       "subtitle": "Organization-wide inventory rules",
       "varianceThreshold": "Stock-count variance tolerance",
-      "varianceThresholdHint": "A counted item is flagged when its difference from book stock is at least this percent. Flagged items need a reason before a count can be finalized.",
+      "varianceThresholdHint": "A counted item is flagged when it is short of book stock by at least this percent. An item counted above book stock is flagged only at double or more. Flagged items need a reason before a count can be finalized.",
       "percent": "Percent",
       "saved": "Settings saved",
       "categories": "Ingredient categories",

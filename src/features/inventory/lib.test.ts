@@ -38,11 +38,14 @@ describe("isVarianceFlagged", () => {
   it("flags a difference at or above the tolerance of book stock", () => {
     expect(isVarianceFlagged(100, 90, 10)).toBe(true);
     expect(isVarianceFlagged(100, 91, 10)).toBe(false);
-    expect(isVarianceFlagged(100, 110, 10)).toBe(true);
+    // A surplus is not a loss: it is flagged only at double the book or more.
+    expect(isVarianceFlagged(100, 110, 10)).toBe(false);
+    expect(isVarianceFlagged(100, 199.999, 10)).toBe(false);
+    expect(isVarianceFlagged(100, 200, 10)).toBe(true);
   });
 
-  it("flags stock that appears from zero and never flags an uncounted row", () => {
-    expect(isVarianceFlagged(0, 3, 10)).toBe(true);
+  it("does not flag stock counted where the book has none, nor an uncounted row", () => {
+    expect(isVarianceFlagged(0, 3, 10)).toBe(false);
     expect(isVarianceFlagged(0, 0, 10)).toBe(false);
     expect(isVarianceFlagged(100, null, 10)).toBe(false);
   });
@@ -82,8 +85,11 @@ describe("missingReasons", () => {
 
   it("names flagged rows without a reason, ignoring small differences", () => {
     expect(missingReasons(items, { milk: "50", new: "0" }, {}, 10)).toEqual(["Milk"]);
-    expect(missingReasons(items, { milk: "95", new: "4" }, {}, 10)).toEqual(["New item"]);
-    expect(missingReasons(items, { milk: "50", new: "4" }, { milk: "theft", new: "miscount" }, 10)).toEqual([]);
+    // Stock counted where the book has none is a surplus: no reason asked.
+    expect(missingReasons(items, { milk: "95", new: "4" }, {}, 10)).toEqual([]);
+    expect(missingReasons(items, { milk: "150", new: "4" }, {}, 10)).toEqual([]);
+    expect(missingReasons(items, { milk: "200", new: "4" }, {}, 10)).toEqual(["Milk"]);
+    expect(missingReasons(items, { milk: "50", new: "4" }, { milk: "theft" }, 10)).toEqual([]);
   });
 });
 

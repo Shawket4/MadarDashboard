@@ -155,7 +155,7 @@ export function SettingsPage() {
           <CardHeader>
             <CardTitle className="text-base">{t("inventory.settings.varianceThreshold", "Stock-count variance tolerance")}</CardTitle>
             <CardDescription>
-              {t("inventory.settings.varianceThresholdHint", "A counted item is flagged when its difference from book stock is at least this percent. Flagged items need a reason before a count can be finalized.")}
+              {t("inventory.settings.varianceThresholdHint", "A counted item is flagged when it is short of book stock by at least this percent. An item counted above book stock is flagged only at double or more. Flagged items need a reason before a count can be finalized.")}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
