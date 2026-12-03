@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { CategoryDialog } from "./category-dialog";
+import { CategoryPicture } from "./category-picture";
 import { CategoryReorderList } from "./category-reorder-list";
 import { AddonDialog } from "./addon-dialog";
 import { AddonRecipeDialog } from "./addon-recipe-dialog";
@@ -608,7 +609,13 @@ export function MenuItemsPage() {
             getRowId={(c) => c.id}
             titleField={catTitle}
             fields={catFields}
-            renderImage={(c) => imgAssetTile(c, c.image_url, Tag)}
+            renderImage={(c) => (
+              // The picture the till shows for it: the owner's pick or upload,
+              // the automatic match, or one of its items' pictures.
+              <span className="grid size-11 place-items-center overflow-hidden rounded-[10px] bg-secondary text-muted-foreground">
+                <CategoryPicture image={c.resolved_image} className="size-full" artClassName="size-7" fallback={<Tag className="size-5" aria-hidden />} />
+              </span>
+            )}
             onCommitRow={commitCategory}
             searchText={(c) => `${c.name} ${tname(c)}`}
             urlState={tableStateFrom(filters, { q: "cq", page: "_none" })}

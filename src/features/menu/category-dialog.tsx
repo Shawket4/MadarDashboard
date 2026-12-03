@@ -20,6 +20,7 @@ import { BilingualField } from "@/components/app/bilingual-field";
 import { useCreateCategory, useUpdateCategory } from "@/data/api/generated/api";
 import type { Category } from "@/data/api/generated/models";
 import { getErrorMessage } from "@/data/api/errors";
+import { CategoryImageField } from "./category-image-field";
 import { arOf, invalidateCatalog } from "./util";
 
 interface Props {
@@ -117,6 +118,15 @@ export function CategoryDialog({ orgId, category, open, onOpenChange, onCreated 
                 )}
               />
             </div>
+            {/* The picture is its own save: a pick, an upload or a clear is
+                written as it is made, like an item's image. */}
+            {category ? (
+              <CategoryImageField orgId={orgId} category={category} />
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                {t("menu.categoryImage.afterSave", "A picture is picked automatically once the category is saved. You can change it then.")}
+              </p>
+            )}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 {t("common.cancel", "Cancel")}

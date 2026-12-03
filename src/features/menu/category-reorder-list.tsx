@@ -21,7 +21,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 
 import { Button } from "@/components/ui/button";
-import { AssetImage, assetOf } from "@/components/app/asset-image";
+import { CategoryPicture } from "./category-picture";
 import { EmptyState } from "@/components/app/empty-state";
 import { useReorderCategories } from "@/data/api/generated/api";
 import type { Category } from "@/data/api/generated/models";
@@ -161,11 +161,7 @@ function SortableCategoryRow({
       </button>
 
       <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-secondary text-muted-foreground">
-        {assetOf(category) || category.image_url ? (
-          <AssetImage asset={assetOf(category)} legacyUrl={category.image_url} sizes="64px" className="size-full object-cover" />
-        ) : (
-          <Tag className="size-4" aria-hidden />
-        )}
+        <CategoryPicture image={category.resolved_image} className="size-full" artClassName="size-6" fallback={<Tag className="size-4" aria-hidden />} />
       </span>
 
       <span className="min-w-0 flex-1 truncate text-sm font-medium">{name}</span>

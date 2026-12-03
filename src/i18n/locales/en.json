@@ -1166,7 +1166,24 @@
     },
     "priceSection": "Price",
     "needsOneSize": "An item needs at least one price.",
-    "addSizeHint": "Add a size to charge different prices for different sizes."
+    "addSizeHint": "Add a size to charge different prices for different sizes.",
+    "categoryImage": {
+      "title": "Picture",
+      "hint": "Shown on the till's category boxes.",
+      "matchedName": "Picked automatically from the name",
+      "matchedItems": "Picked automatically from the items in it",
+      "fromItem": "From an item in this category",
+      "chosen": "Chosen by you",
+      "none": "No picture yet",
+      "processing": "Your picture is being prepared…",
+      "choose": "Choose from the library",
+      "upload": "Upload your own",
+      "automatic": "Back to automatic",
+      "library": "Picture library",
+      "search": "Search pictures",
+      "noResults": "No picture matches",
+      "afterSave": "A picture is picked automatically once the category is saved. You can change it then."
+    }
   },
   "recipes": {
     "title": "Recipes",
