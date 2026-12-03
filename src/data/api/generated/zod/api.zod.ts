@@ -654,6 +654,32 @@ export const ActivateResponse = zod.object({
 })
 
 
+/**
+ * A till checks an approver's PIN against the list it caches for working
+ * offline. When that list does not know the PIN (the manager has never signed
+ * in on a till, or changed their PIN since the list was fetched) the till,
+ * if it is online, asks here instead of refusing.
+ *
+ * It IDENTIFIES and nothing more: no session is made and no token returned.
+ * Whether that person may approve the act is still the till's decision from
+ * their grants, and the server's again when the act arrives. Only a signed-in
+ * till of the branch may ask, and a wrong PIN counts against the same delay
+ * as a wrong PIN sign-in, so this is no easier to grind than the sign-in
+ * screen. A correct PIN also writes the person's offline verifier, so the
+ * till's own list knows them from its next refresh.
+ * @summary Whose PIN is this? For a manager's approval on a till.
+ */
+export const AuthApproverBody = zod.object({
+  "branch_id": zod.uuid().describe('The till\'s branch. The organization is derived from it.'),
+  "pin": zod.string().describe('The PIN the approver typed.')
+}).describe('Who a PIN belongs to, asked by a till for a manager\'s approval.')
+
+export const AuthApproverResponse = zod.object({
+  "name": zod.string(),
+  "user_id": zod.uuid()
+})
+
+
 export const AuthzKeysResponseItem = zod.object({
   "kid": zod.string(),
   "public_key": zod.string().describe('Hex-encoded 32-byte Ed25519 public key.')
@@ -2745,6 +2771,7 @@ export const ListCategoriesResponseItem = zod.object({
 }),
   "width": zod.number().nullish()
 })]).describe('Asset refs (Track B4, §11.10); null when no asset or not attached by this endpoint.')]).optional(),
+  "image_catalog_key": zod.string().nullish().describe('The kind of the built-in catalogue the shop pinned this category to\n(`PUT \/categories\/{id}\/image`); null when it pinned none.'),
   "image_url": zod.string().nullish(),
   "is_active": zod.boolean(),
   "name": zod.string(),
@@ -2752,6 +2779,14 @@ export const ListCategoriesResponseItem = zod.object({
 
 }),
   "org_id": zod.uuid(),
+  "resolved_image": zod.union([zod.null(),zod.object({
+  "catalog_key": zod.string().nullish().describe('The catalogue kind (`override_catalog`, `matched`): draw its art.'),
+  "image_hash": zod.string().nullish().describe('`override_upload` and `item`: the content hash of the picture\'s `tile`\nfile, as a till\'s asset store holds it. Absent for a picture that was\nnever through the asset pipeline (a bare URL).'),
+  "item_id": zod.uuid().nullish().describe('`item` only: the menu item whose picture this is.'),
+  "matched_by": zod.string().nullish().describe('`matched` only: `name` (the category\'s own name matched) or `items`\n(a clear majority of its items did).'),
+  "source": zod.string().describe('Why this picture: `override_catalog` (the shop picked a catalogue\nkind), `override_upload` (the shop\'s own picture), `matched` (picked\nautomatically), `item` (the picture of one of its items) or `none`.\nA client that meets a value it does not know shows no picture.'),
+  "url": zod.string().nullish().describe('Where the picture is: the catalogue art, or the signed address of the\nuploaded or item picture (its `tile` size). Absent on the till\'s feed\nrows, which carry `image_hash` instead.')
+}).describe('The picture the category shows and why (`menu::category_image`): the\nshop\'s catalogue pick, its own upload (`image`), the automatic match,\none of its items\' pictures, or none. Absent from a server older than\nthe feature.')]).optional(),
   "updated_at": zod.iso.datetime({"offset":true})
 })
 export const ListCategoriesResponse = zod.array(ListCategoriesResponseItem)
@@ -2819,6 +2854,7 @@ export const CreateCategoryResponse = zod.object({
 }),
   "width": zod.number().nullish()
 })]).describe('Asset refs (Track B4, §11.10); null when no asset or not attached by this endpoint.')]).optional(),
+  "image_catalog_key": zod.string().nullish().describe('The kind of the built-in catalogue the shop pinned this category to\n(`PUT \/categories\/{id}\/image`); null when it pinned none.'),
   "image_url": zod.string().nullish(),
   "is_active": zod.boolean(),
   "name": zod.string(),
@@ -2826,6 +2862,14 @@ export const CreateCategoryResponse = zod.object({
 
 }),
   "org_id": zod.uuid(),
+  "resolved_image": zod.union([zod.null(),zod.object({
+  "catalog_key": zod.string().nullish().describe('The catalogue kind (`override_catalog`, `matched`): draw its art.'),
+  "image_hash": zod.string().nullish().describe('`override_upload` and `item`: the content hash of the picture\'s `tile`\nfile, as a till\'s asset store holds it. Absent for a picture that was\nnever through the asset pipeline (a bare URL).'),
+  "item_id": zod.uuid().nullish().describe('`item` only: the menu item whose picture this is.'),
+  "matched_by": zod.string().nullish().describe('`matched` only: `name` (the category\'s own name matched) or `items`\n(a clear majority of its items did).'),
+  "source": zod.string().describe('Why this picture: `override_catalog` (the shop picked a catalogue\nkind), `override_upload` (the shop\'s own picture), `matched` (picked\nautomatically), `item` (the picture of one of its items) or `none`.\nA client that meets a value it does not know shows no picture.'),
+  "url": zod.string().nullish().describe('Where the picture is: the catalogue art, or the signed address of the\nuploaded or item picture (its `tile` size). Absent on the till\'s feed\nrows, which carry `image_hash` instead.')
+}).describe('The picture the category shows and why (`menu::category_image`): the\nshop\'s catalogue pick, its own upload (`image`), the automatic match,\none of its items\' pictures, or none. Absent from a server older than\nthe feature.')]).optional(),
   "updated_at": zod.iso.datetime({"offset":true})
 })
 
@@ -2888,6 +2932,7 @@ export const ReorderCategoriesResponseItem = zod.object({
 }),
   "width": zod.number().nullish()
 })]).describe('Asset refs (Track B4, §11.10); null when no asset or not attached by this endpoint.')]).optional(),
+  "image_catalog_key": zod.string().nullish().describe('The kind of the built-in catalogue the shop pinned this category to\n(`PUT \/categories\/{id}\/image`); null when it pinned none.'),
   "image_url": zod.string().nullish(),
   "is_active": zod.boolean(),
   "name": zod.string(),
@@ -2895,6 +2940,14 @@ export const ReorderCategoriesResponseItem = zod.object({
 
 }),
   "org_id": zod.uuid(),
+  "resolved_image": zod.union([zod.null(),zod.object({
+  "catalog_key": zod.string().nullish().describe('The catalogue kind (`override_catalog`, `matched`): draw its art.'),
+  "image_hash": zod.string().nullish().describe('`override_upload` and `item`: the content hash of the picture\'s `tile`\nfile, as a till\'s asset store holds it. Absent for a picture that was\nnever through the asset pipeline (a bare URL).'),
+  "item_id": zod.uuid().nullish().describe('`item` only: the menu item whose picture this is.'),
+  "matched_by": zod.string().nullish().describe('`matched` only: `name` (the category\'s own name matched) or `items`\n(a clear majority of its items did).'),
+  "source": zod.string().describe('Why this picture: `override_catalog` (the shop picked a catalogue\nkind), `override_upload` (the shop\'s own picture), `matched` (picked\nautomatically), `item` (the picture of one of its items) or `none`.\nA client that meets a value it does not know shows no picture.'),
+  "url": zod.string().nullish().describe('Where the picture is: the catalogue art, or the signed address of the\nuploaded or item picture (its `tile` size). Absent on the till\'s feed\nrows, which carry `image_hash` instead.')
+}).describe('The picture the category shows and why (`menu::category_image`): the\nshop\'s catalogue pick, its own upload (`image`), the automatic match,\none of its items\' pictures, or none. Absent from a server older than\nthe feature.')]).optional(),
   "updated_at": zod.iso.datetime({"offset":true})
 })
 export const ReorderCategoriesResponse = zod.array(ReorderCategoriesResponseItem)
@@ -2973,6 +3026,7 @@ export const UpdateCategoryResponse = zod.object({
 }),
   "width": zod.number().nullish()
 })]).describe('Asset refs (Track B4, §11.10); null when no asset or not attached by this endpoint.')]).optional(),
+  "image_catalog_key": zod.string().nullish().describe('The kind of the built-in catalogue the shop pinned this category to\n(`PUT \/categories\/{id}\/image`); null when it pinned none.'),
   "image_url": zod.string().nullish(),
   "is_active": zod.boolean(),
   "name": zod.string(),
@@ -2980,8 +3034,198 @@ export const UpdateCategoryResponse = zod.object({
 
 }),
   "org_id": zod.uuid(),
+  "resolved_image": zod.union([zod.null(),zod.object({
+  "catalog_key": zod.string().nullish().describe('The catalogue kind (`override_catalog`, `matched`): draw its art.'),
+  "image_hash": zod.string().nullish().describe('`override_upload` and `item`: the content hash of the picture\'s `tile`\nfile, as a till\'s asset store holds it. Absent for a picture that was\nnever through the asset pipeline (a bare URL).'),
+  "item_id": zod.uuid().nullish().describe('`item` only: the menu item whose picture this is.'),
+  "matched_by": zod.string().nullish().describe('`matched` only: `name` (the category\'s own name matched) or `items`\n(a clear majority of its items did).'),
+  "source": zod.string().describe('Why this picture: `override_catalog` (the shop picked a catalogue\nkind), `override_upload` (the shop\'s own picture), `matched` (picked\nautomatically), `item` (the picture of one of its items) or `none`.\nA client that meets a value it does not know shows no picture.'),
+  "url": zod.string().nullish().describe('Where the picture is: the catalogue art, or the signed address of the\nuploaded or item picture (its `tile` size). Absent on the till\'s feed\nrows, which carry `image_hash` instead.')
+}).describe('The picture the category shows and why (`menu::category_image`): the\nshop\'s catalogue pick, its own upload (`image`), the automatic match,\none of its items\' pictures, or none. Absent from a server older than\nthe feature.')]).optional(),
   "updated_at": zod.iso.datetime({"offset":true})
 })
+
+
+export const SetCategoryImageParams = zod.object({
+  "id": zod.uuid().describe('Category ID')
+})
+
+export const SetCategoryImageBody = zod.object({
+  "catalog_key": zod.string().describe('A key of the built-in catalogue (`GET \/category-images`).')
+})
+
+export const SetCategoryImageResponse = zod.object({
+  "created_at": zod.iso.datetime({"offset":true}),
+  "deleted_at": zod.iso.datetime({"offset":true}).nullish(),
+  "display_order": zod.number().describe('Drag-and-drop position (lower first); ties break on name. Set via\n`PUT \/categories\/order`.'),
+  "id": zod.uuid(),
+  "image": zod.union([zod.null(),zod.union([zod.object({
+  "group_id": zod.uuid().nullish().describe('Always null while processing.'),
+  "job_id": zod.uuid(),
+  "status": zod.string().describe('`processing`')
+}),zod.object({
+  "group_id": zod.uuid(),
+  "has_alpha": zod.boolean(),
+  "height": zod.number().nullish(),
+  "label": zod.string().nullish(),
+  "variants": zod.object({
+  "animation": zod.union([zod.null(),zod.object({
+  "bytes": zod.number(),
+  "content_hash": zod.string(),
+  "height": zod.number().nullish(),
+  "url": zod.string(),
+  "width": zod.number().nullish()
+})]).optional(),
+  "full": zod.union([zod.null(),zod.object({
+  "bytes": zod.number(),
+  "content_hash": zod.string(),
+  "height": zod.number().nullish(),
+  "url": zod.string(),
+  "width": zod.number().nullish()
+})]).optional(),
+  "original": zod.union([zod.null(),zod.object({
+  "bytes": zod.number(),
+  "content_hash": zod.string(),
+  "height": zod.number().nullish(),
+  "url": zod.string(),
+  "width": zod.number().nullish()
+})]).optional(),
+  "thumb": zod.union([zod.null(),zod.object({
+  "bytes": zod.number(),
+  "content_hash": zod.string(),
+  "height": zod.number().nullish(),
+  "url": zod.string(),
+  "width": zod.number().nullish()
+})]).optional(),
+  "tile": zod.union([zod.null(),zod.object({
+  "bytes": zod.number(),
+  "content_hash": zod.string(),
+  "height": zod.number().nullish(),
+  "url": zod.string(),
+  "width": zod.number().nullish()
+})]).optional()
+}),
+  "width": zod.number().nullish()
+})]).describe('Asset refs (Track B4, §11.10); null when no asset or not attached by this endpoint.')]).optional(),
+  "image_catalog_key": zod.string().nullish().describe('The kind of the built-in catalogue the shop pinned this category to\n(`PUT \/categories\/{id}\/image`); null when it pinned none.'),
+  "image_url": zod.string().nullish(),
+  "is_active": zod.boolean(),
+  "name": zod.string(),
+  "name_translations": zod.looseObject({
+
+}),
+  "org_id": zod.uuid(),
+  "resolved_image": zod.union([zod.null(),zod.object({
+  "catalog_key": zod.string().nullish().describe('The catalogue kind (`override_catalog`, `matched`): draw its art.'),
+  "image_hash": zod.string().nullish().describe('`override_upload` and `item`: the content hash of the picture\'s `tile`\nfile, as a till\'s asset store holds it. Absent for a picture that was\nnever through the asset pipeline (a bare URL).'),
+  "item_id": zod.uuid().nullish().describe('`item` only: the menu item whose picture this is.'),
+  "matched_by": zod.string().nullish().describe('`matched` only: `name` (the category\'s own name matched) or `items`\n(a clear majority of its items did).'),
+  "source": zod.string().describe('Why this picture: `override_catalog` (the shop picked a catalogue\nkind), `override_upload` (the shop\'s own picture), `matched` (picked\nautomatically), `item` (the picture of one of its items) or `none`.\nA client that meets a value it does not know shows no picture.'),
+  "url": zod.string().nullish().describe('Where the picture is: the catalogue art, or the signed address of the\nuploaded or item picture (its `tile` size). Absent on the till\'s feed\nrows, which carry `image_hash` instead.')
+}).describe('The picture the category shows and why (`menu::category_image`): the\nshop\'s catalogue pick, its own upload (`image`), the automatic match,\none of its items\' pictures, or none. Absent from a server older than\nthe feature.')]).optional(),
+  "updated_at": zod.iso.datetime({"offset":true})
+})
+
+
+export const ClearCategoryImageParams = zod.object({
+  "id": zod.uuid().describe('Category ID')
+})
+
+export const ClearCategoryImageResponse = zod.object({
+  "created_at": zod.iso.datetime({"offset":true}),
+  "deleted_at": zod.iso.datetime({"offset":true}).nullish(),
+  "display_order": zod.number().describe('Drag-and-drop position (lower first); ties break on name. Set via\n`PUT \/categories\/order`.'),
+  "id": zod.uuid(),
+  "image": zod.union([zod.null(),zod.union([zod.object({
+  "group_id": zod.uuid().nullish().describe('Always null while processing.'),
+  "job_id": zod.uuid(),
+  "status": zod.string().describe('`processing`')
+}),zod.object({
+  "group_id": zod.uuid(),
+  "has_alpha": zod.boolean(),
+  "height": zod.number().nullish(),
+  "label": zod.string().nullish(),
+  "variants": zod.object({
+  "animation": zod.union([zod.null(),zod.object({
+  "bytes": zod.number(),
+  "content_hash": zod.string(),
+  "height": zod.number().nullish(),
+  "url": zod.string(),
+  "width": zod.number().nullish()
+})]).optional(),
+  "full": zod.union([zod.null(),zod.object({
+  "bytes": zod.number(),
+  "content_hash": zod.string(),
+  "height": zod.number().nullish(),
+  "url": zod.string(),
+  "width": zod.number().nullish()
+})]).optional(),
+  "original": zod.union([zod.null(),zod.object({
+  "bytes": zod.number(),
+  "content_hash": zod.string(),
+  "height": zod.number().nullish(),
+  "url": zod.string(),
+  "width": zod.number().nullish()
+})]).optional(),
+  "thumb": zod.union([zod.null(),zod.object({
+  "bytes": zod.number(),
+  "content_hash": zod.string(),
+  "height": zod.number().nullish(),
+  "url": zod.string(),
+  "width": zod.number().nullish()
+})]).optional(),
+  "tile": zod.union([zod.null(),zod.object({
+  "bytes": zod.number(),
+  "content_hash": zod.string(),
+  "height": zod.number().nullish(),
+  "url": zod.string(),
+  "width": zod.number().nullish()
+})]).optional()
+}),
+  "width": zod.number().nullish()
+})]).describe('Asset refs (Track B4, §11.10); null when no asset or not attached by this endpoint.')]).optional(),
+  "image_catalog_key": zod.string().nullish().describe('The kind of the built-in catalogue the shop pinned this category to\n(`PUT \/categories\/{id}\/image`); null when it pinned none.'),
+  "image_url": zod.string().nullish(),
+  "is_active": zod.boolean(),
+  "name": zod.string(),
+  "name_translations": zod.looseObject({
+
+}),
+  "org_id": zod.uuid(),
+  "resolved_image": zod.union([zod.null(),zod.object({
+  "catalog_key": zod.string().nullish().describe('The catalogue kind (`override_catalog`, `matched`): draw its art.'),
+  "image_hash": zod.string().nullish().describe('`override_upload` and `item`: the content hash of the picture\'s `tile`\nfile, as a till\'s asset store holds it. Absent for a picture that was\nnever through the asset pipeline (a bare URL).'),
+  "item_id": zod.uuid().nullish().describe('`item` only: the menu item whose picture this is.'),
+  "matched_by": zod.string().nullish().describe('`matched` only: `name` (the category\'s own name matched) or `items`\n(a clear majority of its items did).'),
+  "source": zod.string().describe('Why this picture: `override_catalog` (the shop picked a catalogue\nkind), `override_upload` (the shop\'s own picture), `matched` (picked\nautomatically), `item` (the picture of one of its items) or `none`.\nA client that meets a value it does not know shows no picture.'),
+  "url": zod.string().nullish().describe('Where the picture is: the catalogue art, or the signed address of the\nuploaded or item picture (its `tile` size). Absent on the till\'s feed\nrows, which carry `image_hash` instead.')
+}).describe('The picture the category shows and why (`menu::category_image`): the\nshop\'s catalogue pick, its own upload (`image`), the automatic match,\none of its items\' pictures, or none. Absent from a server older than\nthe feature.')]).optional(),
+  "updated_at": zod.iso.datetime({"offset":true})
+})
+
+
+export const listCategoryImagesResponseVersionMin = 0;
+
+
+
+export const ListCategoryImagesResponse = zod.object({
+  "kinds": zod.array(zod.object({
+  "image_url": zod.string().describe('Where its art is (an SVG in one ink, meant to be tinted).'),
+  "key": zod.string().describe('Stable. What `PUT \/categories\/{id}\/image` takes.'),
+  "name": zod.string().describe('The kind\'s English name.'),
+  "name_translations": zod.looseObject({
+
+}).describe('Its name by language (`en`, `ar`).')
+}).describe('One kind of the built-in catalogue.')).describe('Every kind, in the order to list them.'),
+  "version": zod.number().min(listCategoryImagesResponseVersionMin).describe('Raised whenever a kind, its terms or its art changes.')
+}).describe('The built-in catalogue of category pictures.')
+
+
+export const GetCategoryImageArtParams = zod.object({
+  "file": zod.string().describe('`<key>.svg`, a kind of the catalogue')
+})
+
+export const GetCategoryImageArtResponse = zod.unknown()
 
 
 export const ListCombosQueryParams = zod.object({
@@ -18246,7 +18490,15 @@ export const PublicMenuResponse = zod.object({
   "name": zod.string(),
   "name_translations": zod.looseObject({
 
-})
+}),
+  "resolved_image": zod.union([zod.null(),zod.object({
+  "catalog_key": zod.string().nullish().describe('The catalogue kind (`override_catalog`, `matched`): draw its art.'),
+  "image_hash": zod.string().nullish().describe('`override_upload` and `item`: the content hash of the picture\'s `tile`\nfile, as a till\'s asset store holds it. Absent for a picture that was\nnever through the asset pipeline (a bare URL).'),
+  "item_id": zod.uuid().nullish().describe('`item` only: the menu item whose picture this is.'),
+  "matched_by": zod.string().nullish().describe('`matched` only: `name` (the category\'s own name matched) or `items`\n(a clear majority of its items did).'),
+  "source": zod.string().describe('Why this picture: `override_catalog` (the shop picked a catalogue\nkind), `override_upload` (the shop\'s own picture), `matched` (picked\nautomatically), `item` (the picture of one of its items) or `none`.\nA client that meets a value it does not know shows no picture.'),
+  "url": zod.string().nullish().describe('Where the picture is: the catalogue art, or the signed address of the\nuploaded or item picture (its `tile` size). Absent on the till\'s feed\nrows, which carry `image_hash` instead.')
+}).describe('The picture the category resolves to (`menu::category_image`): the\nshop\'s catalogue pick, its own upload (`image_url`), the automatic\nmatch, one of its items\' pictures, or none. Additive: a page that\nshows only `image_url` is unchanged.')]).optional()
 })),
   "deals": zod.array(zod.object({
   "branch_overrides": zod.array(zod.object({
@@ -19398,7 +19650,15 @@ export const PublicMenuDisplayResponse = zod.object({
   "name": zod.string(),
   "name_translations": zod.looseObject({
 
-})
+}),
+  "resolved_image": zod.union([zod.null(),zod.object({
+  "catalog_key": zod.string().nullish().describe('The catalogue kind (`override_catalog`, `matched`): draw its art.'),
+  "image_hash": zod.string().nullish().describe('`override_upload` and `item`: the content hash of the picture\'s `tile`\nfile, as a till\'s asset store holds it. Absent for a picture that was\nnever through the asset pipeline (a bare URL).'),
+  "item_id": zod.uuid().nullish().describe('`item` only: the menu item whose picture this is.'),
+  "matched_by": zod.string().nullish().describe('`matched` only: `name` (the category\'s own name matched) or `items`\n(a clear majority of its items did).'),
+  "source": zod.string().describe('Why this picture: `override_catalog` (the shop picked a catalogue\nkind), `override_upload` (the shop\'s own picture), `matched` (picked\nautomatically), `item` (the picture of one of its items) or `none`.\nA client that meets a value it does not know shows no picture.'),
+  "url": zod.string().nullish().describe('Where the picture is: the catalogue art, or the signed address of the\nuploaded or item picture (its `tile` size). Absent on the till\'s feed\nrows, which carry `image_hash` instead.')
+}).describe('The picture the category resolves to (`menu::category_image`): the\nshop\'s catalogue pick, its own upload (`image_url`), the automatic\nmatch, one of its items\' pictures, or none. Additive: a page that\nshows only `image_url` is unchanged.')]).optional()
 })).describe('In the POS\'s order.'),
   "items": zod.array(zod.object({
   "allowed_addon_ids": zod.array(zod.uuid()).describe('The item\'s add-on allowlist (empty = no restriction).'),
@@ -20080,7 +20340,15 @@ export const PublicTableMenuResponse = zod.object({
   "name": zod.string(),
   "name_translations": zod.looseObject({
 
-})
+}),
+  "resolved_image": zod.union([zod.null(),zod.object({
+  "catalog_key": zod.string().nullish().describe('The catalogue kind (`override_catalog`, `matched`): draw its art.'),
+  "image_hash": zod.string().nullish().describe('`override_upload` and `item`: the content hash of the picture\'s `tile`\nfile, as a till\'s asset store holds it. Absent for a picture that was\nnever through the asset pipeline (a bare URL).'),
+  "item_id": zod.uuid().nullish().describe('`item` only: the menu item whose picture this is.'),
+  "matched_by": zod.string().nullish().describe('`matched` only: `name` (the category\'s own name matched) or `items`\n(a clear majority of its items did).'),
+  "source": zod.string().describe('Why this picture: `override_catalog` (the shop picked a catalogue\nkind), `override_upload` (the shop\'s own picture), `matched` (picked\nautomatically), `item` (the picture of one of its items) or `none`.\nA client that meets a value it does not know shows no picture.'),
+  "url": zod.string().nullish().describe('Where the picture is: the catalogue art, or the signed address of the\nuploaded or item picture (its `tile` size). Absent on the till\'s feed\nrows, which carry `image_hash` instead.')
+}).describe('The picture the category resolves to (`menu::category_image`): the\nshop\'s catalogue pick, its own upload (`image_url`), the automatic\nmatch, one of its items\' pictures, or none. Additive: a page that\nshows only `image_url` is unchanged.')]).optional()
 })),
   "deals": zod.array(zod.object({
   "branch_overrides": zod.array(zod.object({

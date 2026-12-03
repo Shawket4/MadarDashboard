@@ -1,5 +1,6 @@
 /* eslint-disable */
 // @ts-nocheck
+import type { CategoryImage } from './categoryImage';
 import type { DeliveryMenuCategoryNameTranslations } from './deliveryMenuCategoryNameTranslations';
 
 export interface DeliveryMenuCategory {
@@ -15,4 +16,5 @@ export interface DeliveryMenuCategory {
   image_url?: string | null;
   name: string;
   name_translations: DeliveryMenuCategoryNameTranslations;
+  resolved_image?: null | CategoryImage;
 }

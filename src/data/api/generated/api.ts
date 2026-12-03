@@ -43,6 +43,8 @@ import type {
   AnalyticsOrdersParams,
   AnalyticsResponse,
   ApplyPackagingRulesResult,
+  ApproverRequest,
+  ApproverResponse,
   ArchiveIngredientRequest,
   AskSwap,
   AssetJobView,
@@ -128,6 +130,7 @@ import type {
   CatalogSyncParams,
   CatalogSyncResponse,
   Category,
+  CategoryImageCatalog,
   CategoryRouteInput,
   ChannelAddonOverride,
   ChannelAddonOverrideInput,
@@ -660,6 +663,7 @@ import type {
   SessionRow,
   SessionTokenResponse,
   SetAssignmentsRequest,
+  SetCategoryImageRequest,
   SetGrantRequest,
   SetOverrideRequest,
   SetParRequest,
@@ -2337,6 +2341,83 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getActivateMutationOptions(options), queryClient);
+    }
+
+/**
+ * A till checks an approver's PIN against the list it caches for working
+ * offline. When that list does not know the PIN (the manager has never signed
+ * in on a till, or changed their PIN since the list was fetched) the till,
+ * if it is online, asks here instead of refusing.
+ *
+ * It IDENTIFIES and nothing more: no session is made and no token returned.
+ * Whether that person may approve the act is still the till's decision from
+ * their grants, and the server's again when the act arrives. Only a signed-in
+ * till of the branch may ask, and a wrong PIN counts against the same delay
+ * as a wrong PIN sign-in, so this is no easier to grind than the sign-in
+ * screen. A correct PIN also writes the person's offline verifier, so the
+ * till's own list knows them from its next refresh.
+ * @summary Whose PIN is this? For a manager's approval on a till.
+ */
+export const authApprover = (
+    approverRequest: ApproverRequest,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<ApproverResponse>(
+      {url: `/auth/approver`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: approverRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getAuthApproverMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authApprover>>, TError,{data: ApproverRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof authApprover>>, TError,{data: ApproverRequest}, TContext> => {
+
+const mutationKey = ['authApprover'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authApprover>>, {data: ApproverRequest}> = (props) => {
+          const {data} = props ?? {};
+
+          return  authApprover(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AuthApproverMutationResult = NonNullable<Awaited<ReturnType<typeof authApprover>>>
+    export type AuthApproverMutationBody = ApproverRequest
+    export type AuthApproverMutationError = ErrorBody
+
+    /**
+ * @summary Whose PIN is this? For a manager's approval on a till.
+ */
+export const useAuthApprover = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authApprover>>, TError,{data: ApproverRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof authApprover>>,
+        TError,
+        {data: ApproverRequest},
+        TContext
+      > => {
+      return useMutation(getAuthApproverMutationOptions(options), queryClient);
     }
 
 export const authzKeys = (
@@ -7240,6 +7321,298 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getUpdateCategoryMutationOptions(options), queryClient);
     }
+
+export const setCategoryImage = (
+    id: string,
+    setCategoryImageRequest: SetCategoryImageRequest,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<Category>(
+      {url: `/categories/${id}/image`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: setCategoryImageRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getSetCategoryImageMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCategoryImage>>, TError,{id: string;data: SetCategoryImageRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof setCategoryImage>>, TError,{id: string;data: SetCategoryImageRequest}, TContext> => {
+
+const mutationKey = ['setCategoryImage'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setCategoryImage>>, {id: string;data: SetCategoryImageRequest}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  setCategoryImage(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetCategoryImageMutationResult = NonNullable<Awaited<ReturnType<typeof setCategoryImage>>>
+    export type SetCategoryImageMutationBody = SetCategoryImageRequest
+    export type SetCategoryImageMutationError = ErrorBody
+
+    export const useSetCategoryImage = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCategoryImage>>, TError,{id: string;data: SetCategoryImageRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setCategoryImage>>,
+        TError,
+        {id: string;data: SetCategoryImageRequest},
+        TContext
+      > => {
+      return useMutation(getSetCategoryImageMutationOptions(options), queryClient);
+    }
+
+export const clearCategoryImage = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<Category>(
+      {url: `/categories/${id}/image`, method: 'DELETE', signal
+    },
+      options);
+    }
+
+
+
+
+export const getClearCategoryImageMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof clearCategoryImage>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof clearCategoryImage>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['clearCategoryImage'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof clearCategoryImage>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  clearCategoryImage(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ClearCategoryImageMutationResult = NonNullable<Awaited<ReturnType<typeof clearCategoryImage>>>
+
+    export type ClearCategoryImageMutationError = ErrorBody
+
+    export const useClearCategoryImage = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof clearCategoryImage>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof clearCategoryImage>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getClearCategoryImageMutationOptions(options), queryClient);
+    }
+
+export const listCategoryImages = (
+
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<CategoryImageCatalog>(
+      {url: `/category-images`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getListCategoryImagesQueryKey = () => {
+    return [
+    `/category-images`
+    ] as const;
+    }
+
+
+export const getListCategoryImagesQueryOptions = <TData = Awaited<ReturnType<typeof listCategoryImages>>, TError = ErrorBody>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCategoryImages>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCategoryImagesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCategoryImages>>> = ({ signal }) => listCategoryImages(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCategoryImages>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListCategoryImagesQueryResult = NonNullable<Awaited<ReturnType<typeof listCategoryImages>>>
+export type ListCategoryImagesQueryError = ErrorBody
+
+
+export function useListCategoryImages<TData = Awaited<ReturnType<typeof listCategoryImages>>, TError = ErrorBody>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCategoryImages>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCategoryImages>>,
+          TError,
+          Awaited<ReturnType<typeof listCategoryImages>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListCategoryImages<TData = Awaited<ReturnType<typeof listCategoryImages>>, TError = ErrorBody>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCategoryImages>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCategoryImages>>,
+          TError,
+          Awaited<ReturnType<typeof listCategoryImages>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListCategoryImages<TData = Awaited<ReturnType<typeof listCategoryImages>>, TError = ErrorBody>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCategoryImages>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListCategoryImages<TData = Awaited<ReturnType<typeof listCategoryImages>>, TError = ErrorBody>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCategoryImages>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListCategoryImagesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCategoryImageArt = (
+    file: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<Blob>(
+      {url: `/category-images/${file}`, method: 'GET',
+        responseType: 'blob', signal
+    },
+      options);
+    }
+
+
+
+
+export const getGetCategoryImageArtQueryKey = (file: string,) => {
+    return [
+    `/category-images/${file}`
+    ] as const;
+    }
+
+
+export const getGetCategoryImageArtQueryOptions = <TData = Awaited<ReturnType<typeof getCategoryImageArt>>, TError = ErrorBody>(file: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCategoryImageArt>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCategoryImageArtQueryKey(file);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCategoryImageArt>>> = ({ signal }) => getCategoryImageArt(file, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: file !== null && file !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCategoryImageArt>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCategoryImageArtQueryResult = NonNullable<Awaited<ReturnType<typeof getCategoryImageArt>>>
+export type GetCategoryImageArtQueryError = ErrorBody
+
+
+export function useGetCategoryImageArt<TData = Awaited<ReturnType<typeof getCategoryImageArt>>, TError = ErrorBody>(
+ file: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCategoryImageArt>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCategoryImageArt>>,
+          TError,
+          Awaited<ReturnType<typeof getCategoryImageArt>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCategoryImageArt<TData = Awaited<ReturnType<typeof getCategoryImageArt>>, TError = ErrorBody>(
+ file: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCategoryImageArt>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCategoryImageArt>>,
+          TError,
+          Awaited<ReturnType<typeof getCategoryImageArt>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCategoryImageArt<TData = Awaited<ReturnType<typeof getCategoryImageArt>>, TError = ErrorBody>(
+ file: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCategoryImageArt>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetCategoryImageArt<TData = Awaited<ReturnType<typeof getCategoryImageArt>>, TError = ErrorBody>(
+ file: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCategoryImageArt>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCategoryImageArtQueryOptions(file,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const listCombos = (
     params?: ListCombosParams,

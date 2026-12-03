@@ -1,6 +1,7 @@
 /* eslint-disable */
 // @ts-nocheck
 import type { AssetGroupRef } from './assetGroupRef';
+import type { CategoryImage } from './categoryImage';
 import type { CategoryNameTranslations } from './categoryNameTranslations';
 
 export interface Category {
@@ -14,11 +15,18 @@ export interface Category {
   display_order: number;
   id: string;
   image?: null | AssetGroupRef;
+  /**
+     * The kind of the built-in catalogue the shop pinned this category to
+     * (`PUT /categories/{id}/image`); null when it pinned none.
+     * @nullable
+     */
+  image_catalog_key?: string | null;
   /** @nullable */
   image_url?: string | null;
   is_active: boolean;
   name: string;
   name_translations: CategoryNameTranslations;
   org_id: string;
+  resolved_image?: null | CategoryImage;
   updated_at: string;
 }
