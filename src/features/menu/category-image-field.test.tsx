@@ -37,9 +37,8 @@ vi.mock("@/components/app/asset-image", () => ({
   useAssetJob: (id: string | null) => ({ data: id ? job : undefined }),
 }));
 vi.mock("./util", async (orig) => ({ ...(await orig<typeof import("./util")>()), invalidateCatalog: () => invalidateCatalog() }));
-const toastError = vi.fn();
-vi.mock("@/components/ui/toast", () => ({ toast: { error: (m: string) => toastError(m), success: vi.fn() } }));
 
+const { toast } = await import("@/components/ui/toast");
 const i18n = (await import("@/i18n")).default;
 const { CategoryImageField } = await import("./category-image-field");
 
@@ -161,7 +160,7 @@ describe("choosing from the library", () => {
     show(withImage({ source: "none" }));
     fireEvent.click(screen.getByRole("button", { name: "Choose from the library" }));
     fireEvent.click(screen.getByRole("option", { name: "Coffee" }));
-    await waitFor(() => expect(toastError).toHaveBeenCalled());
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("No picture named that"));
     expect(screen.getByRole("listbox")).toBeInTheDocument();
     expect(invalidateCatalog).not.toHaveBeenCalled();
   });
