@@ -118,9 +118,9 @@ describe("the option a dose sells", () => {
 
 describe("the starting amount per size", () => {
   const rule = { min: 0, max: 20, step: 1, default: 14, unit: "g" };
-  const sm = { required: "required", whole: "whole", oneDecimal: "oneDecimal", range: "range" };
+  const sm = { required: "required", whole: "whole", oneDecimal: "oneDecimal", range: "range", startAboveMost: "startAboveMost" };
   const bySize = makeBySizeSchema(rule, sm);
-  const errs = (sizes: { label: string; amount: number | null }[]) => {
+  const errs = (sizes: { label: string; amount: number | null; most?: number | null }[]) => {
     const r = bySize.safeParse({ sizes });
     return r.success ? [] : r.error.issues.map((i) => [i.path.join("."), i.message]);
   };
@@ -145,7 +145,39 @@ describe("the starting amount per size", () => {
   it("sends only the sizes that have a value, by label", () => {
     expect(bySizeBody([{ label: "Small", amount: 14 }, { label: "12.oz", amount: null }, { label: "Large", amount: 18.5 }])).toEqual({
       by_size: { Small: 14, Large: 18.5 },
+      max_by_size: {},
     });
-    expect(bySizeBody([{ label: "Small", amount: null }])).toEqual({ by_size: {} });
+    expect(bySizeBody([{ label: "Small", amount: null }])).toEqual({ by_size: {}, max_by_size: {} });
+  });
+
+  it("a size may have a most of its own, with or without a start of its own", () => {
+    expect(errs([{ label: "Single", amount: 14, most: 15 }, { label: "Double", amount: null, most: 20 }])).toEqual([]);
+    // Starting exactly at the most is fine; an empty most is the group's max.
+    expect(errs([{ label: "Single", amount: 15, most: 15 }, { label: "Double", amount: 20, most: null }])).toEqual([]);
+  });
+
+  it("refuses a most outside the rule's range or with more places than the rule, on its own field", () => {
+    expect(errs([{ label: "Single", amount: null, most: 21 }])).toEqual([["sizes.0.most", "range"]]);
+    expect(errs([{ label: "Single", amount: null, most: -1 }])).toEqual([["sizes.0.most", "range"]]);
+    expect(errs([{ label: "Single", amount: null, most: NaN }])).toEqual([["sizes.0.most", "required"]]);
+    expect(errs([{ label: "Single", amount: 14, most: 15.5 }])).toEqual([["sizes.0.most", "whole"]]);
+    const one = makeBySizeSchema({ ...rule, step: 0.5, decimals: 1 }, sm);
+    expect(one.safeParse({ sizes: [{ label: "Single", amount: 14, most: 15.5 }] }).success).toBe(true);
+    expect(one.safeParse({ sizes: [{ label: "Single", amount: 14, most: 15.25 }] }).success).toBe(false);
+  });
+
+  it("refuses a size that starts above its most: on its start, or on the most when it starts at the default", () => {
+    expect(errs([{ label: "Single", amount: 16, most: 15 }])).toEqual([["sizes.0.amount", "startAboveMost"]]);
+    // No start of its own: it starts at the group's 14, above a most of 10.
+    expect(errs([{ label: "Single", amount: null, most: 10 }])).toEqual([["sizes.0.most", "startAboveMost"]]);
+    // A number already refused is not refused twice.
+    expect(errs([{ label: "Single", amount: 21, most: 15 }])).toEqual([["sizes.0.amount", "range"]]);
+  });
+
+  it("always sends the ceilings, holding only the sizes that have one", () => {
+    expect(bySizeBody([{ label: "Single", amount: 14, most: 15 }, { label: "Double", amount: null, most: 20 }, { label: "Triple", amount: 18, most: null }])).toEqual({
+      by_size: { Single: 14, Triple: 18 },
+      max_by_size: { Single: 15, Double: 20 },
+    });
   });
 });

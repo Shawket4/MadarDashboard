@@ -1081,7 +1081,12 @@
         "wholeOnly": "Whole numbers only.",
         "doublesUp": "This drink's own recipe also contains what this dose deducts, so it would be deducted twice. Take it out of the recipe.",
         "goToRecipe": "Go to the recipe",
-        "noOption": "This dose has no option to sell yet, so nothing is deducted. Add the one option this dose sells, and give it a recipe for one unit."
+        "noOption": "This dose has no option to sell yet, so nothing is deducted. Add the one option this dose sells, and give it a recipe for one unit.",
+        "headingBoth": "Starting amount and most per size",
+        "hintMost": "A size with no most of its own goes up to {{max}}.",
+        "most": "Up to",
+        "sizeMost": "{{size}} goes up to",
+        "startAboveMost": "Starts above the most this size may be."
       }
     },
     "groups": {
@@ -5787,6 +5792,9 @@
           "no_eligible_items": "Staff drink rung offline while no items counted as staff drinks",
           "item_not_eligible": "Staff drink rung offline on an item that doesn't count as one",
           "note_required": "Staff drink rung offline with no note saying who it was for"
+        },
+        "orders_dose": {
+          "outside_range": "A dose rung offline is outside what its size allows today. It was kept as dialled."
         }
       }
     },

@@ -166,12 +166,14 @@ export const doseOptionState = (options: { is_active: boolean }[]): "none" | "on
   return live === 0 ? "none" : live === 1 ? "one" : "many";
 };
 
-// ── Where the dial starts for each size of an item ───────────────────────────
+// ── Where the dial starts, and how far it goes, for each size of an item ─────
 
 export interface SizeAmount {
   label: string;
   /** `null` = the size starts at the group's default. */
   amount: number | null;
+  /** The most the size may be dialled to; `null` (or left out) = the group's max. */
+  most?: number | null;
 }
 
 export interface BySizeMessages {
@@ -179,25 +181,54 @@ export interface BySizeMessages {
   whole: string;
   oneDecimal: string;
   range: string;
+  /** A size starts (at its own amount, else the group's default) above its own most. */
+  startAboveMost: string;
 }
 
-/** One row per size (an array, since a size's label may hold a dot a form path would split on). */
+/**
+ * One row per size (an array, since a size's label may hold a dot a form path
+ * would split on). What the server checks, said first: a start and a most are
+ * each inside the rule's range with no more places than the rule, and a size
+ * never starts (at its own amount, else the group's default) above its most.
+ */
 export const makeBySizeSchema = (rule: DoseRule, m: BySizeMessages) => {
   const places = amountPlaces(rule);
-  return z
-    .object({ sizes: z.array(z.object({ label: z.string(), amount: numberOrNull })) })
-    .superRefine((v, ctx) => {
-      v.sizes.forEach((s, i) => {
-        if (s.amount === null) return;
-        const bad = (message: string) => ctx.addIssue({ code: "custom", path: ["sizes", i, "amount"], message });
-        if (!isNum(s.amount)) bad(m.required);
-        else if (s.amount < (rule.min ?? 0) || s.amount > rule.max) bad(m.range);
-        else if (!fits(s.amount, places)) bad(places === 0 ? m.whole : m.oneDecimal);
-      });
+  const row = z.object({ label: z.string(), amount: numberOrNull, most: numberOrNull.optional() });
+  return z.object({ sizes: z.array(row) }).superRefine((v, ctx) => {
+    v.sizes.forEach((s, i) => {
+      const bad = (field: "amount" | "most", message: string) => ctx.addIssue({ code: "custom", path: ["sizes", i, field], message });
+      /** Says what is wrong with one number; true when it holds. */
+      const holds = (field: "amount" | "most", n: number): boolean => {
+        if (!isNum(n)) bad(field, m.required);
+        else if (n < (rule.min ?? 0) || n > rule.max) bad(field, m.range);
+        else if (!fits(n, places)) bad(field, places === 0 ? m.whole : m.oneDecimal);
+        else return true;
+        return false;
+      };
+      const most = s.most ?? null;
+      const startOk = s.amount === null || holds("amount", s.amount);
+      const mostOk = most === null || holds("most", most);
+      if (most === null || !startOk || !mostOk) return;
+      // On the start when the size has one of its own; else the most is what is too low.
+      if ((s.amount ?? rule.default) > most) bad(s.amount === null ? "most" : "amount", m.startAboveMost);
     });
+  });
 };
 
-/** The `PUT /menu-items/{id}/doses/{gid}` body: only the sizes that have a value. */
+const numbersBy = (sizes: SizeAmount[], pick: (s: SizeAmount) => number | null | undefined): Record<string, number> =>
+  Object.fromEntries(
+    sizes.flatMap((s) => {
+      const n = pick(s);
+      return isNum(n) ? [[s.label, n] as const] : [];
+    }),
+  );
+
+/**
+ * The `PUT /menu-items/{id}/doses/{gid}` body: only the sizes that have a
+ * value. `max_by_size` is always sent (empty clears the stored ceilings): left
+ * out, the server would keep them.
+ */
 export const bySizeBody = (sizes: SizeAmount[]): ItemDoseInput => ({
-  by_size: Object.fromEntries(sizes.filter((s) => isNum(s.amount)).map((s) => [s.label, s.amount as number])),
+  by_size: numbersBy(sizes, (s) => s.amount),
+  max_by_size: numbersBy(sizes, (s) => s.most),
 });

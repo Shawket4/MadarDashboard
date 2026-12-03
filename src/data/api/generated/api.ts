@@ -21639,7 +21639,8 @@ export function useGetMenuItemDoses<TData = Awaited<ReturnType<typeof getMenuIte
 
 
 /**
- * @summary Where the dose starts for each size of this item.
+ * @summary Where the dose starts for each size of this item, and how far each size
+may be dialled.
  */
 export const putMenuItemDose = (
     id: string,
@@ -21692,7 +21693,8 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PutMenuItemDoseMutationError = ErrorBody
 
     /**
- * @summary Where the dose starts for each size of this item.
+ * @summary Where the dose starts for each size of this item, and how far each size
+may be dialled.
  */
 export const usePutMenuItemDose = <TError = ErrorBody,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putMenuItemDose>>, TError,{id: string;gid: string;data: ItemDoseInput}, TContext>, request?: SecondParameter<typeof customInstance>}

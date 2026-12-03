@@ -23,8 +23,18 @@ const STAFF_DRINK_DETAILS: Record<string, StatusTone> = {
   note_required: "warning",
 };
 
+/**
+ * A sale rung offline dialled a dose outside what its size is allowed today
+ * (the size's ceiling changed while the order was queued). The sale is kept as
+ * dialled; `orders.dose` names the subject, it is not a permission.
+ */
+const DOSE_DETAILS: Record<string, StatusTone> = {
+  outside_range: "warning",
+};
+
 const DETAILS: Record<string, Record<string, StatusTone>> = {
   "orders.staff_drink.record": STAFF_DRINK_DETAILS,
+  "orders.dose": DOSE_DETAILS,
 };
 
 export interface FlagCapability {

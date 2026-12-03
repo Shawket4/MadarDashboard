@@ -15,7 +15,7 @@ export interface ItemCountInput {
   /**
      * Why the count differs from book stock. One of: theft | spoilage |
      * breakage | miscount | supplier_short | transfer_error | other. Required
-     * at finalize for rows whose difference exceeds the org's threshold.
+     * at finalize for flagged rows (see `is_flagged`).
      * @nullable
      */
   variance_reason?: string | null;

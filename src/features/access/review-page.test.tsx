@@ -171,3 +171,27 @@ describe("ReviewPage — staff drink replay flags", () => {
     }
   });
 });
+
+describe("ReviewPage — a dose outside its size's range", () => {
+  const CELL = "orders.dose:outside_range";
+
+  it("says what happened in words, in the tone of something to look at", () => {
+    rows = [flag(1, { capability: CELL })];
+    const { container } = renderPage();
+    const pill = screen.getByText("A dose rung offline is outside what its size allows today. It was kept as dialled.");
+    expect(pill).toBeInTheDocument();
+    expect(container.textContent).not.toContain("access.review.details");
+    expect(screen.queryByText("Done offline without the permission")).not.toBeInTheDocument();
+  });
+
+  it("has Arabic", async () => {
+    await i18n.changeLanguage("ar");
+    try {
+      rows = [flag(1, { capability: CELL })];
+      renderPage();
+      expect(screen.getByText("جرعة سُجّلت بدون اتصال خارج ما يسمح به حجمها اليوم. تم الإبقاء عليها كما سُجّلت.")).toBeInTheDocument();
+    } finally {
+      await i18n.changeLanguage("en");
+    }
+  });
+});

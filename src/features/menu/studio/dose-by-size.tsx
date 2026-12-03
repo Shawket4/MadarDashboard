@@ -34,8 +34,10 @@ interface Values {
 const RECIPE_SECTION_ID = "studio-section-sizes";
 
 /**
- * Where a dose starts for each size of this item (Small 14 g, Large 18 g); a
- * size left empty starts at the group's default. It saves on its own, like the
+ * Where a dose starts for each size of this item (Small 14 g, Large 18 g), and
+ * the most that size may be dialled to (a single up to 15 g, a double up to
+ * 30 g); a size left empty starts at the group's default and goes up to the
+ * group's max. It saves on its own, like the
  * base and the recipe link above it: the server keeps these amounts apart from
  * the attachment, so the Studio's Save of the attached groups never touches them.
  */
@@ -59,6 +61,7 @@ export function DoseBySize({ itemId, dose, sizes, readOnly }: Props) {
           max: fmtAmount(rule.max, places),
           defaultValue: "Must be between {{min}} and {{max}}.",
         }),
+        startAboveMost: t("menu.dose.bySize.startAboveMost", "Starts above the most this size may be."),
       }),
     // The rule by value: a refetch hands back a new object that says the same thing.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -66,8 +69,9 @@ export function DoseBySize({ itemId, dose, sizes, readOnly }: Props) {
   );
 
   const stored = useMemo<Values>(
-    () => ({ sizes: sizes.map((label) => ({ label, amount: dose.by_size[label] ?? null })) }),
-    [sizes, dose.by_size],
+    // A server older than the per-size most sends none: every size goes up to the group's max.
+    () => ({ sizes: sizes.map((label) => ({ label, amount: dose.by_size[label] ?? null, most: dose.max_by_size?.[label] ?? null })) }),
+    [sizes, dose.by_size, dose.max_by_size],
   );
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: stored });
   const rows = useFieldArray({ control: form.control, name: "sizes" });
@@ -106,9 +110,10 @@ export function DoseBySize({ itemId, dose, sizes, readOnly }: Props) {
         className="mt-3 space-y-3 border-t pt-3"
       >
         <div className="space-y-0.5">
-          <p className="text-sm font-medium">{t("menu.dose.bySize.heading", "Starting amount per size")}</p>
+          <p className="text-sm font-medium">{t("menu.dose.bySize.headingBoth", "Starting amount and most per size")}</p>
           <p className="text-xs text-muted-foreground">
-            {t("menu.dose.bySize.hint", { default: withUnit(rule.default), defaultValue: "A size left empty starts at {{default}}." })}
+            {t("menu.dose.bySize.hint", { default: withUnit(rule.default), defaultValue: "A size left empty starts at {{default}}." })}{" "}
+            {t("menu.dose.bySize.hintMost", { max: withUnit(rule.max), defaultValue: "A size with no most of its own goes up to {{max}}." })}
           </p>
         </div>
 
@@ -143,44 +148,65 @@ export function DoseBySize({ itemId, dose, sizes, readOnly }: Props) {
           </div>
         ) : null}
 
-        <div className="flex flex-wrap items-start gap-3">
+        <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
           {rows.fields.map((row, i) => {
             const oneSize = row.label === ONE_SIZE;
-            const label = oneSize
-              ? t("menu.dose.bySize.oneSize", "Starts at")
-              : t("menu.dose.bySize.sizeAmount", { size: row.label, defaultValue: "{{size}} starts at" });
+            const starts = t("menu.dose.bySize.oneSize", "Starts at");
+            const upTo = t("menu.dose.bySize.most", "Up to");
+            // Each size's two numbers sit together under its name: where it starts, and the most it may be.
+            const cells = [
+              {
+                name: `sizes.${i}.amount` as const,
+                visible: starts,
+                label: oneSize ? starts : t("menu.dose.bySize.sizeAmount", { size: row.label, defaultValue: "{{size}} starts at" }),
+                empty: rule.default,
+              },
+              {
+                name: `sizes.${i}.most` as const,
+                visible: upTo,
+                label: oneSize ? upTo : t("menu.dose.bySize.sizeMost", { size: row.label, defaultValue: "{{size}} goes up to" }),
+                empty: rule.max,
+              },
+            ];
             return (
-              <FormField
-                key={row.id}
-                control={form.control}
-                name={`sizes.${i}.amount`}
-                render={({ field, fieldState }) => (
-                  <FormItem className="w-32">
-                    <FormLabel className="text-xs text-muted-foreground">{oneSize ? label : row.label}</FormLabel>
-                    <FormControl>
-                      {/* One place is always typeable: 17.5 in a whole-number dose is refused in words, never rounded away. */}
-                      <NumberField
-                        aria-label={label}
-                        value={field.value}
-                        onChange={field.onChange}
-                        onBlur={field.onBlur}
-                        min={min}
-                        max={rule.max}
-                        step={rule.step ?? 1}
-                        decimals={1}
-                        minDecimals={places}
-                        allowEmpty
-                        emptyLabel={fmtAmount(rule.default, places)}
-                        suffix={unit || undefined}
-                        unitWord={unit || undefined}
-                        disabled={readOnly}
-                        invalid={!!fieldState.error}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              <div key={row.id} role="group" aria-label={oneSize ? undefined : row.label} className="space-y-1.5">
+                {oneSize ? null : <p className="text-xs font-medium">{row.label}</p>}
+                <div className="flex items-start gap-2">
+                  {cells.map((cell) => (
+                    <FormField
+                      key={cell.name}
+                      control={form.control}
+                      name={cell.name}
+                      render={({ field, fieldState }) => (
+                        <FormItem className="w-28">
+                          <FormLabel className="text-xs text-muted-foreground">{cell.visible}</FormLabel>
+                          <FormControl>
+                            {/* One place is always typeable: 17.5 in a whole-number dose is refused in words, never rounded away. */}
+                            <NumberField
+                              aria-label={cell.label}
+                              value={field.value ?? null}
+                              onChange={field.onChange}
+                              onBlur={field.onBlur}
+                              min={min}
+                              max={rule.max}
+                              step={rule.step ?? 1}
+                              decimals={1}
+                              minDecimals={places}
+                              allowEmpty
+                              emptyLabel={fmtAmount(cell.empty, places)}
+                              suffix={unit || undefined}
+                              unitWord={unit || undefined}
+                              disabled={readOnly}
+                              invalid={!!fieldState.error}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  ))}
+                </div>
+              </div>
             );
           })}
         </div>

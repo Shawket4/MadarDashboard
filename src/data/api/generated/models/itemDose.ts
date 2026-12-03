@@ -2,6 +2,7 @@
 // @ts-nocheck
 import type { GroupAmount } from './groupAmount';
 import type { ItemDoseBySize } from './itemDoseBySize';
+import type { ItemDoseMaxBySize } from './itemDoseMaxBySize';
 
 /**
  * One dose of an item.
@@ -20,6 +21,12 @@ export interface ItemDose {
   doubles_up: boolean;
   group_id: string;
   group_name: string;
+  /**
+     * The most a size may be dialled to, by the size's label, where it has
+     * a ceiling of its own under the rule's `max`. A size not named goes up
+     * to the rule's `max`.
+     */
+  max_by_size: ItemDoseMaxBySize;
   /**
      * The option the dose sells: one unit of it is what one unit of the dose
      * deducts. Absent when the group has no live option yet (nothing can be

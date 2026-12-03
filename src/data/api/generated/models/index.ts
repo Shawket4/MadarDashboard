@@ -493,6 +493,8 @@ export * from './itemDose';
 export * from './itemDoseBySize';
 export * from './itemDoseInput';
 export * from './itemDoseInputBySize';
+export * from './itemDoseInputMaxBySize';
+export * from './itemDoseMaxBySize';
 export * from './itemOptionInput';
 export * from './itemOptionOut';
 export * from './itemRoute';

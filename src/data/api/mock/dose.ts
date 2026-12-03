@@ -77,6 +77,8 @@ const groups: GroupOut[] = [
 /** Which items offer which groups, and each dose group's starting amount per size there. */
 const attached: Record<string, string[]> = { mi_latte: ["grp_dose", "grp_extras"], mi_espresso: ["grp_dose"] };
 const bySize = new Map<string, Record<string, number>>([["mi_latte:grp_dose", { Regular: 16, Large: 20.5 }]]);
+/** The most each size may be dialled to there, where it has a ceiling of its own. */
+const maxBySize = new Map<string, Record<string, number>>([["mi_latte:grp_dose", { Regular: 18 }]]);
 
 const find = (gid: string) => groups.find((g) => g.id === gid);
 const fits = (n: number, places: number) => Math.abs(n * 10 ** places - Math.round(n * 10 ** places)) < 1e-6;
@@ -130,6 +132,7 @@ const dosesOf = (itemId: string): ItemDose[] =>
         option_name: sells?.name ?? null,
         rule: g.amount,
         by_size: bySize.get(`${itemId}:${gid}`) ?? {},
+        max_by_size: maxBySize.get(`${itemId}:${gid}`) ?? {},
         // Every seeded drink's own recipe holds its coffee.
         doubles_up: !!sells,
       },
@@ -179,6 +182,9 @@ export const doseHandlers = [
     for (const [key, amounts] of bySize) {
       if (key.endsWith(`:${g.id}`)) bySize.set(key, Object.fromEntries(Object.entries(amounts).filter(([, n]) => inRule(n, rule))));
     }
+    for (const [key, ceilings] of maxBySize) {
+      if (key.endsWith(`:${g.id}`)) maxBySize.set(key, Object.fromEntries(Object.entries(ceilings).filter(([, n]) => inRule(n, rule))));
+    }
     return HttpResponse.json(rule);
   }),
   http.delete("*/modifier-groups/:gid/amount", ({ params }) => {
@@ -186,6 +192,7 @@ export const doseHandlers = [
     if (!g) return notFound();
     g.amount = null;
     for (const key of [...bySize.keys()]) if (key.endsWith(`:${g.id}`)) bySize.delete(key);
+    for (const key of [...maxBySize.keys()]) if (key.endsWith(`:${g.id}`)) maxBySize.delete(key);
     return new HttpResponse(null, { status: 204 });
   }),
   http.patch("*/modifier-groups/:gid", async ({ params, request }) => {
@@ -206,10 +213,17 @@ export const doseHandlers = [
     const itemId = String(params.id);
     const g = find(String(params.gid));
     if (!g?.amount || !(attached[itemId] ?? []).includes(g.id)) return refuse(400, "DOSE_GROUP_NOT_ON_ITEM", "This is not a dose group of this item");
-    const body = (await request.json()) as { by_size: Record<string, number> };
+    const body = (await request.json()) as { by_size: Record<string, number>; max_by_size?: Record<string, number> | null };
     const rule = g.amount;
-    if (!Object.values(body.by_size).every((n) => inRule(n, rule))) return refuse(400, "DOSE_RULE_INVALID", "An amount is outside the dose's range");
-    bySize.set(`${itemId}:${g.id}`, body.by_size);
+    const key = `${itemId}:${g.id}`;
+    // Left out, the stored ceilings stay; sent, they are replaced.
+    const ceilings = body.max_by_size ?? maxBySize.get(key) ?? {};
+    if (![...Object.values(body.by_size), ...Object.values(ceilings)].every((n) => inRule(n, rule)))
+      return refuse(400, "DOSE_RULE_INVALID", "An amount is outside the dose's range");
+    if (Object.entries(ceilings).some(([size, most]) => (body.by_size[size] ?? rule.default) > most))
+      return refuse(400, "DOSE_RULE_INVALID", "A size starts above the most it may be");
+    bySize.set(key, body.by_size);
+    maxBySize.set(key, ceilings);
     return HttpResponse.json(dosesOf(itemId));
   }),
 ];

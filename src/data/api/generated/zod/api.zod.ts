@@ -6817,7 +6817,7 @@ export const GetInventorySettingsParams = zod.object({
 })
 
 export const GetInventorySettingsResponse = zod.object({
-  "stocktake_variance_threshold_pct": zod.number().describe('Stock-count variance tolerance (percent). A counted row whose |difference|\nis at least this percent of book stock is flagged and needs a reason.')
+  "stocktake_variance_threshold_pct": zod.number().describe('Stock-count variance tolerance (percent). A row counted short of book\nstock by at least this percent is flagged and needs a reason. A row\ncounted above book stock is flagged only at double the book or more.')
 })
 
 
@@ -6830,7 +6830,7 @@ export const UpdateInventorySettingsBody = zod.object({
 })
 
 export const UpdateInventorySettingsResponse = zod.object({
-  "stocktake_variance_threshold_pct": zod.number().describe('Stock-count variance tolerance (percent). A counted row whose |difference|\nis at least this percent of book stock is flagged and needs a reason.')
+  "stocktake_variance_threshold_pct": zod.number().describe('Stock-count variance tolerance (percent). A row counted short of book\nstock by at least this percent is flagged and needs a reason. A row\ncounted above book stock is flagged only at double the book or more.')
 })
 
 
@@ -13574,6 +13574,7 @@ export const GetMenuItemDosesResponseItem = zod.object({
   "doubles_up": zod.boolean().describe('The drink\'s own recipe already holds an ingredient of the kind the\ndose deducts (its coffee): selling a dose would deduct it twice. Take\nit out of the recipe.'),
   "group_id": zod.uuid(),
   "group_name": zod.string(),
+  "max_by_size": zod.record(zod.string(), zod.number()).describe('The most a size may be dialled to, by the size\'s label, where it has\na ceiling of its own under the rule\'s `max`. A size not named goes up\nto the rule\'s `max`.'),
   "option_id": zod.uuid().nullish().describe('The option the dose sells: one unit of it is what one unit of the dose\ndeducts. Absent when the group has no live option yet (nothing can be\nsold or deducted until it has one with a recipe).'),
   "option_name": zod.string().nullish(),
   "rule": zod.object({
@@ -13589,7 +13590,8 @@ export const GetMenuItemDosesResponse = zod.array(GetMenuItemDosesResponseItem)
 
 
 /**
- * @summary Where the dose starts for each size of this item.
+ * @summary Where the dose starts for each size of this item, and how far each size
+may be dialled.
  */
 export const PutMenuItemDoseParams = zod.object({
   "id": zod.uuid().describe('Menu item id'),
@@ -13597,7 +13599,8 @@ export const PutMenuItemDoseParams = zod.object({
 })
 
 export const PutMenuItemDoseBody = zod.object({
-  "by_size": zod.record(zod.string(), zod.number()).describe('The starting amount for each size, by the size\'s label. A size left\nout starts at the group\'s default. Replaces what was stored.')
+  "by_size": zod.record(zod.string(), zod.number()).describe('The starting amount for each size, by the size\'s label. A size left\nout starts at the group\'s default. Replaces what was stored.'),
+  "max_by_size": zod.record(zod.string(), zod.number()).nullish().describe('The most each size may be dialled to, by the size\'s label, inside the\ngroup\'s range. A size left out goes up to the group\'s `max`. Replaces\nwhat was stored; LEFT OUT altogether (an editor that predates it),\nthe stored ceilings stay. A size\'s starting amount (its own, else the\ngroup\'s default) must not be above it.')
 })
 
 export const putMenuItemDoseResponseRuleDecimalsMin = 0;
@@ -13609,6 +13612,7 @@ export const PutMenuItemDoseResponseItem = zod.object({
   "doubles_up": zod.boolean().describe('The drink\'s own recipe already holds an ingredient of the kind the\ndose deducts (its coffee): selling a dose would deduct it twice. Take\nit out of the recipe.'),
   "group_id": zod.uuid(),
   "group_name": zod.string(),
+  "max_by_size": zod.record(zod.string(), zod.number()).describe('The most a size may be dialled to, by the size\'s label, where it has\na ceiling of its own under the rule\'s `max`. A size not named goes up\nto the rule\'s `max`.'),
   "option_id": zod.uuid().nullish().describe('The option the dose sells: one unit of it is what one unit of the dose\ndeducts. Absent when the group has no live option yet (nothing can be\nsold or deducted until it has one with a recipe).'),
   "option_name": zod.string().nullish(),
   "rule": zod.object({
@@ -28200,7 +28204,7 @@ export const CreateStocktakeResponse = zod.object({
   "variance": zod.number().nullish().describe('counted − book; `null` until counted.'),
   "variance_reason": zod.string().nullish().describe('theft | spoilage | breakage | miscount | supplier_short | transfer_error | other.')
 })),
-  "variance_threshold_pct": zod.number().describe('Org tolerance: a counted row whose |difference| is >= this percent of\nbook stock (or that appears-from \/ vanishes-to zero) is flagged and\nrequires a `variance_reason` before the count can be finalized.')
+  "variance_threshold_pct": zod.number().describe('Org tolerance: a row counted SHORT of book stock by at least this\npercent is flagged and requires a `variance_reason` before the count\ncan be finalized. A row counted above book stock is flagged only at\ndouble the book or more, whatever this is.')
 }))
 
 
@@ -28246,7 +28250,7 @@ export const GetStocktakeResponse = zod.object({
   "variance": zod.number().nullish().describe('counted − book; `null` until counted.'),
   "variance_reason": zod.string().nullish().describe('theft | spoilage | breakage | miscount | supplier_short | transfer_error | other.')
 })),
-  "variance_threshold_pct": zod.number().describe('Org tolerance: a counted row whose |difference| is >= this percent of\nbook stock (or that appears-from \/ vanishes-to zero) is flagged and\nrequires a `variance_reason` before the count can be finalized.')
+  "variance_threshold_pct": zod.number().describe('Org tolerance: a row counted SHORT of book stock by at least this\npercent is flagged and requires a `variance_reason` before the count\ncan be finalized. A row counted above book stock is flagged only at\ndouble the book or more, whatever this is.')
 }))
 
 
@@ -28317,7 +28321,7 @@ export const FinalizeStocktakeResponse = zod.object({
   "variance": zod.number().nullish().describe('counted − book; `null` until counted.'),
   "variance_reason": zod.string().nullish().describe('theft | spoilage | breakage | miscount | supplier_short | transfer_error | other.')
 })),
-  "variance_threshold_pct": zod.number().describe('Org tolerance: a counted row whose |difference| is >= this percent of\nbook stock (or that appears-from \/ vanishes-to zero) is flagged and\nrequires a `variance_reason` before the count can be finalized.')
+  "variance_threshold_pct": zod.number().describe('Org tolerance: a row counted SHORT of book stock by at least this\npercent is flagged and requires a `variance_reason` before the count\ncan be finalized. A row counted above book stock is flagged only at\ndouble the book or more, whatever this is.')
 }))
 
 
@@ -28330,7 +28334,7 @@ export const UpsertItemsBody = zod.object({
   "counted_qty": zod.number().nullable().describe('The figure counted. `null` un-counts the line: its figure, reason and\ncounter are cleared and finalize treats it as not counted. Required\n(omitting it is refused), so no client un-counts by accident.'),
   "note": zod.string().nullish(),
   "org_ingredient_id": zod.uuid(),
-  "variance_reason": zod.string().nullish().describe('Why the count differs from book stock. One of: theft | spoilage |\nbreakage | miscount | supplier_short | transfer_error | other. Required\nat finalize for rows whose difference exceeds the org\'s threshold.')
+  "variance_reason": zod.string().nullish().describe('Why the count differs from book stock. One of: theft | spoilage |\nbreakage | miscount | supplier_short | transfer_error | other. Required\nat finalize for flagged rows (see `is_flagged`).')
 }))
 })
 
@@ -28372,7 +28376,7 @@ export const UpsertItemsResponse = zod.object({
   "variance": zod.number().nullish().describe('counted − book; `null` until counted.'),
   "variance_reason": zod.string().nullish().describe('theft | spoilage | breakage | miscount | supplier_short | transfer_error | other.')
 })),
-  "variance_threshold_pct": zod.number().describe('Org tolerance: a counted row whose |difference| is >= this percent of\nbook stock (or that appears-from \/ vanishes-to zero) is flagged and\nrequires a `variance_reason` before the count can be finalized.')
+  "variance_threshold_pct": zod.number().describe('Org tolerance: a row counted SHORT of book stock by at least this\npercent is flagged and requires a `variance_reason` before the count\ncan be finalized. A row counted above book stock is flagged only at\ndouble the book or more, whatever this is.')
 }))
 
 
@@ -28387,7 +28391,7 @@ export const VarianceReportResponse = zod.object({
   "category_name": zod.string(),
   "counted_qty": zod.number().nullish(),
   "ingredient_name": zod.string(),
-  "is_flagged": zod.boolean().describe('True when |difference| exceeds the org threshold (or appears\/vanishes from zero).'),
+  "is_flagged": zod.boolean().describe('True when the row is short by the org threshold or more, or counted at\ndouble its book stock or more. A smaller surplus is not flagged.'),
   "opening_qty": zod.number().describe('Book stock when the count opened.'),
   "org_ingredient_id": zod.uuid(),
   "unit": zod.string(),

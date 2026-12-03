@@ -8,7 +8,10 @@ export interface VarianceRow {
   /** @nullable */
   counted_qty?: number | null;
   ingredient_name: string;
-  /** True when |difference| exceeds the org threshold (or appears/vanishes from zero). */
+  /**
+     * True when the row is short by the org threshold or more, or counted at
+     * double its book stock or more. A smaller surplus is not flagged.
+     */
   is_flagged: boolean;
   /** Book stock when the count opened. */
   opening_qty: number;
