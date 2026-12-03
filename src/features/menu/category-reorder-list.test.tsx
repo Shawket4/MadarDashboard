@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -30,6 +31,22 @@ describe("CategoryReorderList", () => {
     const downButtons = screen.getAllByLabelText("Move down");
     downButtons[0].click();
     expect(mutate).toHaveBeenCalledWith({ data: { org_id: "org-1", ordered_ids: ["c-2", "c-1"] } });
+  });
+
+  it("shows each category's resolved picture, and its own picture when the server sends none", () => {
+    const rows = [
+      { ...CATEGORIES[0], resolved_image: { source: "matched", catalog_key: "drinks", url: "https://api.test/category-images/drinks.svg?v=1" } },
+      // A server from before the feature: no resolved_image, the category's own picture.
+      { ...CATEGORIES[1], image_url: "https://api.test/uploads/food.webp" },
+    ];
+    // The older-server picture is an AssetImage, which reads the query client.
+    const { container } = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <CategoryReorderList orgId="org-1" categories={rows as never} />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByTestId("category-picture-art").style.maskImage).toContain("/category-images/drinks.svg");
+    expect(container.querySelector('img[src="https://api.test/uploads/food.webp"]')).not.toBeNull();
   });
 
   it("shows an empty state with no categories", () => {

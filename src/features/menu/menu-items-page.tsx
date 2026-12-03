@@ -609,13 +609,18 @@ export function MenuItemsPage() {
             getRowId={(c) => c.id}
             titleField={catTitle}
             fields={catFields}
-            renderImage={(c) => (
+            renderImage={(c) =>
               // The picture the till shows for it: the owner's pick or upload,
-              // the automatic match, or one of its items' pictures.
-              <span className="grid size-11 place-items-center overflow-hidden rounded-[10px] bg-secondary text-muted-foreground">
-                <CategoryPicture image={c.resolved_image} className="size-full" artClassName="size-7" fallback={<Tag className="size-5" aria-hidden />} />
-              </span>
-            )}
+              // the automatic match, or one of its items' pictures. A server
+              // from before the feature sends none: its own picture, as before.
+              c.resolved_image ? (
+                <span className="grid size-11 place-items-center overflow-hidden rounded-[10px] bg-secondary text-muted-foreground">
+                  <CategoryPicture image={c.resolved_image} className="size-full" artClassName="size-7" fallback={<Tag className="size-5" aria-hidden />} />
+                </span>
+              ) : (
+                imgAssetTile(c, c.image_url, Tag)
+              )
+            }
             onCommitRow={commitCategory}
             searchText={(c) => `${c.name} ${tname(c)}`}
             urlState={tableStateFrom(filters, { q: "cq", page: "_none" })}
