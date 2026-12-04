@@ -181,6 +181,34 @@ export function entitlements(plan) {
 }
 
 /**
+ * The positions of `items` in the order a reader in `locale` sees the
+ * menu: by category (`category_order`'s order of `categories`), then
+ * the name they read, by code point, then `id`. An item with no
+ * category, or whose category is not in `categories` or is switched off
+ * there (`is_active: false`), comes after the rest. Pass the API's items
+ * and categories as they are (other fields are ignored; leave deleted
+ * categories out) and read the items back with
+ * `order.map((i) => items[i])`.
+ * @param {OrderItem[]} items
+ * @param {OrderCategory[]} categories
+ * @param {string} locale
+ * @returns {number[]}
+ */
+export function item_order(items, categories, locale) {
+    const ptr0 = passArrayJsValueToWasm0(items, wasm.__wbindgen_malloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ptr1 = passArrayJsValueToWasm0(categories, wasm.__wbindgen_malloc);
+    const len1 = WASM_VECTOR_LEN;
+    const ptr2 = passStringToWasm0(locale, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len2 = WASM_VECTOR_LEN;
+    const ret = wasm.item_order(ptr0, len0, ptr1, len1, ptr2, len2);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return takeFromExternrefTable0(ret[0]);
+}
+
+/**
  * The card for `balance` against `next_reward_cost`.
  * @param {number} balance
  * @param {number} next_reward_cost

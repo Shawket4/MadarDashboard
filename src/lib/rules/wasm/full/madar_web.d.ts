@@ -16,6 +16,12 @@ export interface OrderCategory {
      * Missing or `null` is 0.
      */
     display_order?: number;
+    /**
+     * `false` is a category switched off: it keeps its position among the
+     * categories ([`category_order`] does not read this), but its items
+     * hold no place under it ([`item_order`]). Missing or `null` is on.
+     */
+    is_active?: boolean;
 }
 
 /**
@@ -52,6 +58,71 @@ export interface GroupView {
      * then, so a view without one is byte-for-byte what it always was.
      */
     amount?: AmountView;
+}
+
+/**
+ * A combined category as a till shows it.
+ */
+export interface CombinedShown {
+    id: string;
+    /**
+     * Its name as the reader sees it.
+     */
+    name: string;
+    /**
+     * What it opens: never empty.
+     */
+    sections: CombinedSection[];
+    picture: CombinedPicture;
+}
+
+/**
+ * A combined category as the API sends it (`/combined-categories`, and the
+ * list a till's `branch_settings` row carries). Other fields are ignored.
+ */
+export interface CombinedCategoryIn {
+    id: string;
+    name: string;
+    /**
+     * `{ "ar": "…", … }`; missing or `null` is none.
+     */
+    name_translations?: Record<string, unknown> | null;
+    /**
+     * Missing or `null`: the whole organisation's. Set: it exists at that
+     * branch only.
+     */
+    branch_id?: string;
+    /**
+     * Missing or `null` is 0.
+     */
+    display_order?: number;
+    /**
+     * The member categories, in the manager's order.
+     */
+    category_ids?: string[];
+    /**
+     * The branches whose tills do not show this (an organisation's one only).
+     */
+    hidden_branch_ids?: string[];
+    /**
+     * The manager's pick from the catalogue of category pictures, if any.
+     */
+    image_catalog_key?: string;
+}
+
+/**
+ * A combined category's picture.
+ */
+export interface CombinedPicture {
+    source: CombinedPictureSource;
+    /**
+     * The catalogue kind to draw (`override_catalog`, `matched`).
+     */
+    catalog_key: string | undefined;
+    /**
+     * The member category whose picture this is (`category`).
+     */
+    category_id: string | undefined;
 }
 
 /**
@@ -206,6 +277,27 @@ export interface LoyaltyCard {
 }
 
 /**
+ * A menu category as the reader holds it: what the rule reads of it.
+ */
+export interface CombinedMenuCategory {
+    id: string;
+    name: string;
+    name_translations?: Record<string, unknown> | null;
+    /**
+     * Missing or `null` is on.
+     */
+    is_active?: boolean;
+    /**
+     * Set (to anything): the category is deleted.
+     */
+    deleted_at?: string;
+    /**
+     * Whether the reader has a picture for it (missing is no).
+     */
+    has_picture?: boolean;
+}
+
+/**
  * A menu item and the options a line of it may pick.
  */
 export interface CatalogView {
@@ -215,6 +307,48 @@ export interface CatalogView {
      * harmless; a picked id that is not here is [`crate::PriceError::UnknownOption`].
      */
     options?: OptionView[];
+}
+
+/**
+ * A menu item as the API sends it (`/menu-items`, the public menu): the
+ * fields the rule reads. Other fields are ignored.
+ * (In TypeScript: `OrderItem`.)
+ */
+export interface OrderItem {
+    id: string;
+    name: string;
+    /**
+     * `{ "ar": "…", … }`; missing or `null` is none.
+     */
+    name_translations?: Record<string, unknown> | null;
+    /**
+     * Missing or `null` is no category.
+     */
+    category_id?: string;
+}
+
+/**
+ * A menu item as the reader holds it: what the rule reads of it.
+ */
+export interface CombinedMenuItem {
+    id: string;
+    /**
+     * The item's one real category.
+     */
+    category_id?: string;
+    /**
+     * Missing or `null` is on.
+     */
+    is_active?: boolean;
+    /**
+     * Whether the reader can sell it where it stands (a branch's or a
+     * channel's availability). Missing or `null` is yes.
+     */
+    available?: boolean;
+    /**
+     * Set (to anything): the item is deleted.
+     */
+    deleted_at?: string;
 }
 
 /**
@@ -391,6 +525,39 @@ export interface SizeView {
 export type Feature = "basira" | "bookings" | "branding" | "dawam" | "floor" | "inventory" | "kitchen" | "loyalty" | "online";
 
 /**
+ * A unit's state and its history, oldest first.
+ */
+export interface Folded {
+    state: State;
+    history: Entry[];
+}
+
+/**
+ * A unit's state: what [`fold`] gives.
+ */
+export interface State {
+    step: Step;
+    /**
+     * When the wait began: paid, fired or accepted. Epoch milliseconds.
+     */
+    started_at: number;
+    /**
+     * When the kitchen finished it, while that still stands (a recall clears
+     * it). Kept after the hand over, for the speed report.
+     */
+    ready_at: number | null;
+    /**
+     * When it left the queue: handed over, closed at till close or
+     * cancelled. `None` while it is open.
+     */
+    done_at: number | null;
+    /**
+     * Who handed it over (or cancelled it), when a person did.
+     */
+    done_by: string | null;
+}
+
+/**
  * An allowed transfer action: the side that takes it, the capability
  * it needs (its key) and the status it leads to.
  */
@@ -416,6 +583,46 @@ export interface LocalParts {
     date: string;
     hour: number;
     minute: number;
+}
+
+/**
+ * An online order in the flow's words.
+ */
+export interface OnlineView {
+    state: State;
+    /**
+     * It is `out_for_delivery`: shown as ready, with "on the way" beside it.
+     */
+    on_the_way: boolean;
+}
+
+/**
+ * An online order, as its own row has it.
+ */
+export interface OnlineOrder {
+    /**
+     * `delivery_orders.status`.
+     */
+    status: string;
+    /**
+     * When it was placed. Epoch milliseconds, like every instant here.
+     */
+    created_at: number;
+    /**
+     * When it first left `received`. Rows from before this was recorded have
+     * none: the wait is then counted from the oldest step time they carry.
+     */
+    accepted_at: number | null;
+    confirmed_at: number | null;
+    preparing_at: number | null;
+    ready_at: number | null;
+    out_for_delivery_at: number | null;
+    delivered_at: number | null;
+    cancelled_at: number | null;
+    /**
+     * Who charged it at the door (the picked person, else the till's).
+     */
+    delivered_by: string | null;
 }
 
 /**
@@ -488,6 +695,23 @@ export interface OptionalView {
 }
 
 /**
+ * Everything a pager draws (madar-paging `View`). `window` holds page
+ * numbers, and `0` for a gap.
+ */
+export interface PagingView {
+    page: number;
+    size: number;
+    page_count: number | null;
+    last_page: number;
+    from: number;
+    to: number;
+    total: number | null;
+    has_prev: boolean;
+    has_next: boolean;
+    window: number[];
+}
+
+/**
  * How one line arrived.
  */
 export type Arrival = "exact" | "short" | "over";
@@ -508,6 +732,46 @@ export interface SwapTarget {
      * Family key: two choices with the same key cannot share a line.
      */
     family: string;
+}
+
+/**
+ * One entry of the till's category row.
+ */
+export interface CategoryRowEntry {
+    kind: CategoryRowKind;
+    id: string;
+}
+
+/**
+ * One event of a unit. `close_all` and `till_close` are recorded once (on the
+ * bill, on the branch) and handed to the fold of every unit they cover.
+ */
+export interface Event {
+    /**
+     * The event's id (a UUID as text): the client mints it, so a replayed tap
+     * is the same event. It also breaks ties between two events at the same
+     * millisecond.
+     */
+    id: string;
+    action: FlowAction;
+    /**
+     * When it HAPPENED, epoch milliseconds (the till's clock for a tap made
+     * offline), not when it arrived.
+     */
+    at: number;
+    /**
+     * Who did it (a user id), when a person did.
+     */
+    by: string | null;
+    source: Source;
+}
+
+/**
+ * One hour of the day (0 to 23, the branch's own clock).
+ */
+export interface HourGroup {
+    hour: number;
+    figures: Figures;
 }
 
 /**
@@ -545,10 +809,62 @@ export interface ReplenishInput {
 }
 
 /**
+ * One kind of unit.
+ */
+export interface KindGroup {
+    kind: Kind;
+    figures: Figures;
+}
+
+/**
  * One line of a cart: a menu item (`{ "item": … }`) or a combo
  * (`{ "combo": … }`).
  */
 export type CartLineShape = { item: LineShape } | { combo: ComboShape };
+
+/**
+ * One line of a grouping.
+ */
+export interface Group {
+    /**
+     * A branch id, or a user id (`None`: handed over by nobody recorded).
+     */
+    key: string | null;
+    figures: Figures;
+}
+
+/**
+ * One line of a unit's history: an event, and whether it changed anything.
+ */
+export interface Entry {
+    event: Event;
+    /**
+     * False for an event that found nothing to do (a second tap, a kitchen
+     * bump after the hand over).
+     */
+    applied: boolean;
+    /**
+     * The step the unit was at after this event.
+     */
+    step: Step;
+}
+
+/**
+ * One member category of a combined category as it is laid out: its heading
+ * and its items.
+ */
+export interface CombinedSection {
+    category_id: string;
+    /**
+     * The heading: the category's name as the reader sees it.
+     */
+    name: string;
+    /**
+     * The items under it, in the order the reader's menu lists them. Never
+     * empty.
+     */
+    item_ids: string[];
+}
 
 /**
  * One menu item, priced for one branch.
@@ -816,6 +1132,21 @@ export interface RecipeLine {
 }
 
 /**
+ * One row of a management list.
+ */
+export interface CombinedListed {
+    /**
+     * The position of the combined category in the list that was passed.
+     */
+    index: number;
+    /**
+     * Whether the branch asked about hides it (never for a branch's own, and
+     * never when no branch was named).
+     */
+    hidden: boolean;
+}
+
+/**
  * One rung of the late ladder as the Rules page holds it: inclusive at
  * both ends, `to_minutes` `null` for the open top rung.
  */
@@ -863,6 +1194,19 @@ export interface SlotView {
 }
 
 /**
+ * One unit, as the report needs it.
+ */
+export interface Row {
+    branch_id: string;
+    kind: Kind;
+    step: Step;
+    started_at: number;
+    ready_at: number | null;
+    done_at: number | null;
+    done_by: string | null;
+}
+
+/**
  * One window, as the `sale_windows` row and the feed carry it.
  */
 export interface Window {
@@ -900,6 +1244,39 @@ export interface SoldDose {
      */
     ticks: number;
     decimals: number;
+}
+
+/**
+ * The figures of one group of units.
+ */
+export interface Figures {
+    /**
+     * Units handed over: the ones the times are of.
+     */
+    handed_over: number;
+    /**
+     * Average seconds from start to hand over; `None` with nothing timed.
+     */
+    avg_seconds: number | null;
+    median_seconds: number | null;
+    p90_seconds: number | null;
+    /**
+     * Average seconds from start to the kitchen's "ready", over the timed
+     * units that had one; `None` where nothing set ready.
+     */
+    avg_ready_seconds: number | null;
+    /**
+     * Timed units that took longer than the branch's threshold.
+     */
+    late: number;
+    /**
+     * Units still open when the last till closed. Not timed.
+     */
+    closed_at_till_close: number;
+    /**
+     * Units still in the queue. Not timed.
+     */
+    open: number;
 }
 
 /**
@@ -948,6 +1325,30 @@ export interface UnitRefusal {
 }
 
 /**
+ * The whole report.
+ */
+export interface Report {
+    total: Figures;
+    /**
+     * One line per branch that has a unit, in branch id order.
+     */
+    by_branch: Group[];
+    /**
+     * One line per hour that has a unit, earliest first.
+     */
+    by_hour: HourGroup[];
+    /**
+     * One line per person who handed something over, most units first (then
+     * by id; nobody recorded comes last).
+     */
+    by_person: Group[];
+    /**
+     * One line per kind that has a unit: counter, round, online.
+     */
+    by_kind: KindGroup[];
+}
+
+/**
  * What a plan switches on.
  */
 export interface Entitlements {
@@ -983,6 +1384,21 @@ export interface ChoiceView {
 }
 
 /**
+ * What a unit is.
+ */
+export type Kind = "counter" | "round" | "online";
+
+/**
+ * What an entry of the till's category row is.
+ */
+export type CategoryRowKind = "combined" | "category";
+
+/**
+ * What happened to a unit.
+ */
+export type FlowAction = "ready" | "unready" | "hand_over" | "close_all" | "reopen" | "till_close" | "cancel";
+
+/**
  * What someone hired on a day earns in their first pay period.
  */
 export interface FirstPay {
@@ -997,6 +1413,22 @@ export interface FirstPay {
     days: number;
     period_days: number;
     piastres: number;
+}
+
+/**
+ * What the report needs to know of a branch.
+ */
+export interface Branch {
+    branch_id: string;
+    /**
+     * The branch's late threshold; `None` is the default.
+     */
+    late_after_minutes: number | null;
+    /**
+     * The branch's effective zone (an IANA name); `None` or an unknown name
+     * is the default zone.
+     */
+    zone: string | null;
 }
 
 /**
@@ -1021,10 +1453,25 @@ export interface TillInput {
 }
 
 /**
+ * Where a combined category's picture comes from.
+ */
+export type CombinedPictureSource = "override_catalog" | "matched" | "category" | "none";
+
+/**
  * Where a food cost (cost ÷ price) sits; the margin badge uses the same
  * cut-offs.
  */
 export type Band = "good" | "fair" | "poor";
+
+/**
+ * Where a unit stands.
+ */
+export type Step = "preparing" | "ready" | "handed_over" | "closed_at_till_close" | "cancelled";
+
+/**
+ * Where an event came from.
+ */
+export type Source = "till" | "kitchen" | "dashboard" | "system";
 
 /**
  * Whose location the caller must work at to take an action.
@@ -1138,9 +1585,34 @@ export function cart_subtotal(lines: CartLineShape[]): number;
 export function category_order(categories: OrderCategory[], locale: string): number[];
 
 /**
+ * The till's category row: the shown combined categories first, then
+ * every real category in the order given.
+ */
+export function category_row(shown: CombinedShown[], category_ids: string[]): CategoryRowEntry[];
+
+/**
  * One received line, judged (a note of only whitespace is no note).
  */
 export function check_receive_line(qty_sent: number, qty_received: number, note?: string | null): LineCheck | ReceiveRefusal;
+
+/**
+ * The combined categories a manager lists, in order: with no `branch`
+ * the organisation's own; with one, the organisation's (each flagged
+ * `hidden` when that branch hides it) and then the branch's own.
+ * `index` is the position in `all`: read them back with
+ * `listed.map((l) => all[l.index])`.
+ */
+export function combined_listed(all: CombinedCategoryIn[], branch: string | null | undefined, locale: string): CombinedListed[];
+
+/**
+ * What the tills of `branch` (none: a branch with no setup of its own)
+ * show for these combined categories, in order: each with its name for
+ * a reader in `locale`, its member categories as headed sections (the
+ * manager's order; a member that is off, deleted or has nothing to sell
+ * is left out) and its picture. One with nothing to sell is not shown.
+ * Pass the API's categories and items as they are.
+ */
+export function combined_shown(all: CombinedCategoryIn[], branch: string | null | undefined, categories: CombinedMenuCategory[], items: CombinedMenuItem[], locale: string): CombinedShown[];
 
 /**
  * What one unit of a pick adds to the combo's price, from the public
@@ -1209,15 +1681,98 @@ export function estimate_line_total(cost_per_stock_unit: number | null | undefin
 export function first_pay(monthly: number, hire_date: string, start_day: number): FirstPay;
 
 /**
+ * A unit's state and history from every event it has, whatever order
+ * they are given in (madar-flow `flow::fold`). Instants are epoch ms.
+ */
+export function flow_fold(started_at: number, events: Event[]): Folded;
+
+/**
+ * An online order read as a flow unit, or `null` when it is not in the
+ * flow (not accepted yet, or rejected).
+ */
+export function flow_from_online(order: OnlineOrder): OnlineView | null;
+
+/**
+ * Whether a unit is late: waiting (or it took) longer than the branch's
+ * threshold. A cancelled unit never is.
+ */
+export function flow_is_late(state: State, now: number, setting?: number | null): boolean;
+
+/**
+ * The late threshold in force, in minutes: the branch's own, or the
+ * default when it has none.
+ */
+export function flow_late_after_minutes(setting?: number | null): number;
+
+/**
+ * What a branch may set its late threshold to: `[default, min, max]`
+ * minutes.
+ */
+export function flow_late_bounds(): [number, number, number];
+
+/**
+ * Whether a list offers "reopen" on this unit now (handed over within
+ * the last half hour; never an online order).
+ */
+export function flow_may_reopen(kind: Kind, state: State, now: number): boolean;
+
+/**
+ * The speed report over unit rows (madar-flow `speed::report`).
+ */
+export function flow_speed_report(rows: Row[], branches: Branch[]): Report;
+
+/**
+ * What one tap on a unit does (`hand_over`), or `null` when a tap does
+ * nothing here: a finished unit, or an online order (it has its own
+ * screen).
+ */
+export function flow_tap(kind: Kind, step: Step): FlowAction | null;
+
+/**
+ * The path of the public tracking page for a receipt's token.
+ */
+export function flow_track_path(token: string): string;
+
+/**
+ * How long a unit has waited, in ms: to `done_at` when it has left the
+ * queue, else to `now`.
+ */
+export function flow_waited_ms(started_at: number, done_at: number | null | undefined, now: number): number;
+
+/**
  * The food-cost band of `cost` against `price`; `null` unless `price > 0`.
  */
 export function food_cost_band(cost: number, price: number): Band | null;
+
+/**
+ * Whether an export of `rows` rows is large: confirmed first, never
+ * refused. A count that is no whole number is not.
+ */
+export function is_large_export(rows: number): boolean;
 
 /**
  * Whether a counted row needs a reason: short by at least `pct` % of the
  * book, or at least double it.
  */
 export function is_variance_flagged(book: number, counted: number, pct: number): boolean;
+
+/**
+ * The positions of `items` in the order a reader in `locale` sees the
+ * menu: by category (`category_order`'s order of `categories`), then
+ * the name they read, by code point, then `id`. An item with no
+ * category, or whose category is not in `categories` or is switched off
+ * there (`is_active: false`), comes after the rest. Pass the API's items
+ * and categories as they are (other fields are ignored; leave deleted
+ * categories out) and read the items back with
+ * `order.map((i) => items[i])`.
+ */
+export function item_order(items: OrderItem[], categories: OrderCategory[], locale: string): number[];
+
+/**
+ * The row count from which an export is large (the dashboards ask
+ * before starting it).
+ */
+export function large_export_rows(): number;
 
 /**
  * What a rung costs in piastres for a monthly `salary`, `working_days` a
@@ -1264,6 +1819,41 @@ export function margin(price: number, cost: number): number | null;
  * for an option not in the view.
  */
 export function option_charge(view: CatalogView, size_label: string | null | undefined, option_id: string): number | null;
+
+/**
+ * Rows per page where nobody chose: 25.
+ */
+export function paging_default_size(): number;
+
+/**
+ * What was typed into "Go to page", clamped into `1..=last_page`;
+ * `undefined` when it is not a whole number (rejected).
+ */
+export function paging_go_to(typed: string, last_page: number): number | undefined;
+
+/**
+ * A stored or requested size as an allowed one (anything else is the
+ * default).
+ */
+export function paging_normalize_size(requested: number): number;
+
+/**
+ * The page that keeps the first visible row on screen when the size
+ * changes.
+ */
+export function paging_resize(page: number, old_size: number, new_size: number): number;
+
+/**
+ * The rows-per-page choices, the same on every list.
+ */
+export function paging_sizes(): Uint32Array;
+
+/**
+ * The pager for a list. `total` is the row count of the whole filtered
+ * list, or `null`/`undefined` when the list cannot know it; then `shown`
+ * (rows on this page) and `has_more` (rows exist past it) stand in.
+ */
+export function paging_view(page: number, size: number, total: number | null | undefined, shown: number, has_more: boolean, slots: number): PagingView;
 
 /**
  * The pay window `[start, end]` (inclusive dates) holding `day`;
@@ -1396,7 +1986,10 @@ export interface InitOutput {
     readonly cart_line_unit: (a: any) => [number, number, number];
     readonly cart_subtotal: (a: number, b: number) => [number, number, number];
     readonly category_order: (a: number, b: number, c: number, d: number) => [number, number, number];
+    readonly category_row: (a: number, b: number, c: number, d: number) => [number, number, number];
     readonly check_receive_line: (a: number, b: number, c: number, d: number) => [number, number, number];
+    readonly combined_listed: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number];
+    readonly combined_shown: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number, number];
     readonly combo_choice_extra: (a: any, b: number, c: number) => [number, number, number];
     readonly combo_choice_for: (a: any, b: number, c: number, d: number, e: number) => [number, number, number];
     readonly combo_extras: (a: number, b: number) => [number, number, number];
@@ -1408,8 +2001,21 @@ export interface InitOutput {
     readonly entitlements: (a: number, b: number) => [number, number, number];
     readonly estimate_line_total: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number];
     readonly first_pay: (a: number, b: number, c: number, d: number) => [number, number, number];
+    readonly flow_fold: (a: number, b: number, c: number) => [number, number, number];
+    readonly flow_from_online: (a: any) => [number, number, number];
+    readonly flow_is_late: (a: any, b: number, c: number) => [number, number, number];
+    readonly flow_late_after_minutes: (a: number) => number;
+    readonly flow_late_bounds: () => [number, number, number];
+    readonly flow_may_reopen: (a: any, b: any, c: number) => [number, number, number];
+    readonly flow_speed_report: (a: number, b: number, c: number, d: number) => [number, number, number];
+    readonly flow_tap: (a: any, b: any) => [number, number, number];
+    readonly flow_track_path: (a: number, b: number) => [number, number, number, number];
+    readonly flow_waited_ms: (a: number, b: number, c: number, d: number) => [number, number, number];
     readonly food_cost_band: (a: number, b: number) => [number, number, number];
+    readonly is_large_export: (a: number) => number;
     readonly is_variance_flagged: (a: number, b: number, c: number) => number;
+    readonly item_order: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number];
+    readonly large_export_rows: () => number;
     readonly late_deduction_piastres: (a: any, b: number, c: number, d: number) => [number, number, number];
     readonly line_cost: (a: number, b: number) => number;
     readonly local_instant: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number];
@@ -1418,6 +2024,12 @@ export interface InitOutput {
     readonly loyalty_stamps: (a: number, b: number) => [number, number, number];
     readonly margin: (a: number, b: number) => [number, number, number];
     readonly option_charge: (a: any, b: number, c: number, d: number, e: number) => [number, number, number];
+    readonly paging_default_size: () => number;
+    readonly paging_go_to: (a: number, b: number, c: number) => number;
+    readonly paging_normalize_size: (a: number) => number;
+    readonly paging_resize: (a: number, b: number, c: number) => number;
+    readonly paging_sizes: () => [number, number];
+    readonly paging_view: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number];
     readonly pay_period: (a: number, b: number, c: number) => [number, number, number];
     readonly phone_canonical: (a: number, b: number) => [number, number, number];
     readonly price_line: (a: any, b: any) => [number, number, number];

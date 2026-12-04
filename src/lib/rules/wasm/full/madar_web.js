@@ -146,6 +146,25 @@ export function category_order(categories, locale) {
 }
 
 /**
+ * The till's category row: the shown combined categories first, then
+ * every real category in the order given.
+ * @param {CombinedShown[]} shown
+ * @param {string[]} category_ids
+ * @returns {CategoryRowEntry[]}
+ */
+export function category_row(shown, category_ids) {
+    const ptr0 = passArrayJsValueToWasm0(shown, wasm.__wbindgen_malloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ptr1 = passArrayJsValueToWasm0(category_ids, wasm.__wbindgen_malloc);
+    const len1 = WASM_VECTOR_LEN;
+    const ret = wasm.category_row(ptr0, len0, ptr1, len1);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return takeFromExternrefTable0(ret[0]);
+}
+
+/**
  * One received line, judged (a note of only whitespace is no note).
  * @param {number} qty_sent
  * @param {number} qty_received
@@ -156,6 +175,63 @@ export function check_receive_line(qty_sent, qty_received, note) {
     var ptr0 = isLikeNone(note) ? 0 : passStringToWasm0(note, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
     var len0 = WASM_VECTOR_LEN;
     const ret = wasm.check_receive_line(qty_sent, qty_received, ptr0, len0);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return takeFromExternrefTable0(ret[0]);
+}
+
+/**
+ * The combined categories a manager lists, in order: with no `branch`
+ * the organisation's own; with one, the organisation's (each flagged
+ * `hidden` when that branch hides it) and then the branch's own.
+ * `index` is the position in `all`: read them back with
+ * `listed.map((l) => all[l.index])`.
+ * @param {CombinedCategoryIn[]} all
+ * @param {string | null | undefined} branch
+ * @param {string} locale
+ * @returns {CombinedListed[]}
+ */
+export function combined_listed(all, branch, locale) {
+    const ptr0 = passArrayJsValueToWasm0(all, wasm.__wbindgen_malloc);
+    const len0 = WASM_VECTOR_LEN;
+    var ptr1 = isLikeNone(branch) ? 0 : passStringToWasm0(branch, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    var len1 = WASM_VECTOR_LEN;
+    const ptr2 = passStringToWasm0(locale, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len2 = WASM_VECTOR_LEN;
+    const ret = wasm.combined_listed(ptr0, len0, ptr1, len1, ptr2, len2);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return takeFromExternrefTable0(ret[0]);
+}
+
+/**
+ * What the tills of `branch` (none: a branch with no setup of its own)
+ * show for these combined categories, in order: each with its name for
+ * a reader in `locale`, its member categories as headed sections (the
+ * manager's order; a member that is off, deleted or has nothing to sell
+ * is left out) and its picture. One with nothing to sell is not shown.
+ * Pass the API's categories and items as they are.
+ * @param {CombinedCategoryIn[]} all
+ * @param {string | null | undefined} branch
+ * @param {CombinedMenuCategory[]} categories
+ * @param {CombinedMenuItem[]} items
+ * @param {string} locale
+ * @returns {CombinedShown[]}
+ */
+export function combined_shown(all, branch, categories, items, locale) {
+    const ptr0 = passArrayJsValueToWasm0(all, wasm.__wbindgen_malloc);
+    const len0 = WASM_VECTOR_LEN;
+    var ptr1 = isLikeNone(branch) ? 0 : passStringToWasm0(branch, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    var len1 = WASM_VECTOR_LEN;
+    const ptr2 = passArrayJsValueToWasm0(categories, wasm.__wbindgen_malloc);
+    const len2 = WASM_VECTOR_LEN;
+    const ptr3 = passArrayJsValueToWasm0(items, wasm.__wbindgen_malloc);
+    const len3 = WASM_VECTOR_LEN;
+    const ptr4 = passStringToWasm0(locale, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len4 = WASM_VECTOR_LEN;
+    const ret = wasm.combined_shown(ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4);
     if (ret[2]) {
         throw takeFromExternrefTable0(ret[1]);
     }
@@ -367,6 +443,169 @@ export function first_pay(monthly, hire_date, start_day) {
 }
 
 /**
+ * A unit's state and history from every event it has, whatever order
+ * they are given in (madar-flow `flow::fold`). Instants are epoch ms.
+ * @param {number} started_at
+ * @param {Event[]} events
+ * @returns {Folded}
+ */
+export function flow_fold(started_at, events) {
+    const ptr0 = passArrayJsValueToWasm0(events, wasm.__wbindgen_malloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.flow_fold(started_at, ptr0, len0);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return takeFromExternrefTable0(ret[0]);
+}
+
+/**
+ * An online order read as a flow unit, or `null` when it is not in the
+ * flow (not accepted yet, or rejected).
+ * @param {OnlineOrder} order
+ * @returns {OnlineView | null}
+ */
+export function flow_from_online(order) {
+    const ret = wasm.flow_from_online(order);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return takeFromExternrefTable0(ret[0]);
+}
+
+/**
+ * Whether a unit is late: waiting (or it took) longer than the branch's
+ * threshold. A cancelled unit never is.
+ * @param {State} state
+ * @param {number} now
+ * @param {number | null} [setting]
+ * @returns {boolean}
+ */
+export function flow_is_late(state, now, setting) {
+    const ret = wasm.flow_is_late(state, now, isLikeNone(setting) ? Number.MAX_SAFE_INTEGER : (setting) >> 0);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return ret[0] !== 0;
+}
+
+/**
+ * The late threshold in force, in minutes: the branch's own, or the
+ * default when it has none.
+ * @param {number | null} [setting]
+ * @returns {number}
+ */
+export function flow_late_after_minutes(setting) {
+    const ret = wasm.flow_late_after_minutes(isLikeNone(setting) ? Number.MAX_SAFE_INTEGER : (setting) >> 0);
+    return ret;
+}
+
+/**
+ * What a branch may set its late threshold to: `[default, min, max]`
+ * minutes.
+ * @returns {[number, number, number]}
+ */
+export function flow_late_bounds() {
+    const ret = wasm.flow_late_bounds();
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return takeFromExternrefTable0(ret[0]);
+}
+
+/**
+ * Whether a list offers "reopen" on this unit now (handed over within
+ * the last half hour; never an online order).
+ * @param {Kind} kind
+ * @param {State} state
+ * @param {number} now
+ * @returns {boolean}
+ */
+export function flow_may_reopen(kind, state, now) {
+    const ret = wasm.flow_may_reopen(kind, state, now);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return ret[0] !== 0;
+}
+
+/**
+ * The speed report over unit rows (madar-flow `speed::report`).
+ * @param {Row[]} rows
+ * @param {Branch[]} branches
+ * @returns {Report}
+ */
+export function flow_speed_report(rows, branches) {
+    const ptr0 = passArrayJsValueToWasm0(rows, wasm.__wbindgen_malloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ptr1 = passArrayJsValueToWasm0(branches, wasm.__wbindgen_malloc);
+    const len1 = WASM_VECTOR_LEN;
+    const ret = wasm.flow_speed_report(ptr0, len0, ptr1, len1);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return takeFromExternrefTable0(ret[0]);
+}
+
+/**
+ * What one tap on a unit does (`hand_over`), or `null` when a tap does
+ * nothing here: a finished unit, or an online order (it has its own
+ * screen).
+ * @param {Kind} kind
+ * @param {Step} step
+ * @returns {FlowAction | null}
+ */
+export function flow_tap(kind, step) {
+    const ret = wasm.flow_tap(kind, step);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return takeFromExternrefTable0(ret[0]);
+}
+
+/**
+ * The path of the public tracking page for a receipt's token.
+ * @param {string} token
+ * @returns {string}
+ */
+export function flow_track_path(token) {
+    let deferred3_0;
+    let deferred3_1;
+    try {
+        const ptr0 = passStringToWasm0(token, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.flow_track_path(ptr0, len0);
+        var ptr2 = ret[0];
+        var len2 = ret[1];
+        if (ret[3]) {
+            ptr2 = 0; len2 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred3_0 = ptr2;
+        deferred3_1 = len2;
+        return getStringFromWasm0(ptr2, len2);
+    } finally {
+        wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
+    }
+}
+
+/**
+ * How long a unit has waited, in ms: to `done_at` when it has left the
+ * queue, else to `now`.
+ * @param {number} started_at
+ * @param {number | null | undefined} done_at
+ * @param {number} now
+ * @returns {number}
+ */
+export function flow_waited_ms(started_at, done_at, now) {
+    const ret = wasm.flow_waited_ms(started_at, !isLikeNone(done_at), isLikeNone(done_at) ? 0 : done_at, now);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return ret[0];
+}
+
+/**
  * The food-cost band of `cost` against `price`; `null` unless `price > 0`.
  * @param {number} cost
  * @param {number} price
@@ -381,6 +620,17 @@ export function food_cost_band(cost, price) {
 }
 
 /**
+ * Whether an export of `rows` rows is large: confirmed first, never
+ * refused. A count that is no whole number is not.
+ * @param {number} rows
+ * @returns {boolean}
+ */
+export function is_large_export(rows) {
+    const ret = wasm.is_large_export(rows);
+    return ret !== 0;
+}
+
+/**
  * Whether a counted row needs a reason: short by at least `pct` % of the
  * book, or at least double it.
  * @param {number} book
@@ -391,6 +641,44 @@ export function food_cost_band(cost, price) {
 export function is_variance_flagged(book, counted, pct) {
     const ret = wasm.is_variance_flagged(book, counted, pct);
     return ret !== 0;
+}
+
+/**
+ * The positions of `items` in the order a reader in `locale` sees the
+ * menu: by category (`category_order`'s order of `categories`), then
+ * the name they read, by code point, then `id`. An item with no
+ * category, or whose category is not in `categories` or is switched off
+ * there (`is_active: false`), comes after the rest. Pass the API's items
+ * and categories as they are (other fields are ignored; leave deleted
+ * categories out) and read the items back with
+ * `order.map((i) => items[i])`.
+ * @param {OrderItem[]} items
+ * @param {OrderCategory[]} categories
+ * @param {string} locale
+ * @returns {number[]}
+ */
+export function item_order(items, categories, locale) {
+    const ptr0 = passArrayJsValueToWasm0(items, wasm.__wbindgen_malloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ptr1 = passArrayJsValueToWasm0(categories, wasm.__wbindgen_malloc);
+    const len1 = WASM_VECTOR_LEN;
+    const ptr2 = passStringToWasm0(locale, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len2 = WASM_VECTOR_LEN;
+    const ret = wasm.item_order(ptr0, len0, ptr1, len1, ptr2, len2);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return takeFromExternrefTable0(ret[0]);
+}
+
+/**
+ * The row count from which an export is large (the dashboards ask
+ * before starting it).
+ * @returns {number}
+ */
+export function large_export_rows() {
+    const ret = wasm.large_export_rows();
+    return ret >>> 0;
 }
 
 /**
@@ -517,6 +805,84 @@ export function option_charge(view, size_label, option_id) {
     const ptr1 = passStringToWasm0(option_id, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
     const len1 = WASM_VECTOR_LEN;
     const ret = wasm.option_charge(view, ptr0, len0, ptr1, len1);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return takeFromExternrefTable0(ret[0]);
+}
+
+/**
+ * Rows per page where nobody chose: 25.
+ * @returns {number}
+ */
+export function paging_default_size() {
+    const ret = wasm.paging_default_size();
+    return ret >>> 0;
+}
+
+/**
+ * What was typed into "Go to page", clamped into `1..=last_page`;
+ * `undefined` when it is not a whole number (rejected).
+ * @param {string} typed
+ * @param {number} last_page
+ * @returns {number | undefined}
+ */
+export function paging_go_to(typed, last_page) {
+    const ptr0 = passStringToWasm0(typed, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.paging_go_to(ptr0, len0, last_page);
+    return ret === Number.MAX_SAFE_INTEGER ? undefined : ret;
+}
+
+/**
+ * A stored or requested size as an allowed one (anything else is the
+ * default).
+ * @param {number} requested
+ * @returns {number}
+ */
+export function paging_normalize_size(requested) {
+    const ret = wasm.paging_normalize_size(requested);
+    return ret >>> 0;
+}
+
+/**
+ * The page that keeps the first visible row on screen when the size
+ * changes.
+ * @param {number} page
+ * @param {number} old_size
+ * @param {number} new_size
+ * @returns {number}
+ */
+export function paging_resize(page, old_size, new_size) {
+    const ret = wasm.paging_resize(page, old_size, new_size);
+    return ret >>> 0;
+}
+
+/**
+ * The rows-per-page choices, the same on every list.
+ * @returns {Uint32Array}
+ */
+export function paging_sizes() {
+    const ret = wasm.paging_sizes();
+    var v1 = getArrayU32FromWasm0(ret[0], ret[1]).slice();
+    wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+    return v1;
+}
+
+/**
+ * The pager for a list. `total` is the row count of the whole filtered
+ * list, or `null`/`undefined` when the list cannot know it; then `shown`
+ * (rows on this page) and `has_more` (rows exist past it) stand in.
+ * @param {number} page
+ * @param {number} size
+ * @param {number | null | undefined} total
+ * @param {number} shown
+ * @param {boolean} has_more
+ * @param {number} slots
+ * @returns {PagingView}
+ */
+export function paging_view(page, size, total, shown, has_more, slots) {
+    const ret = wasm.paging_view(page, size, !isLikeNone(total), isLikeNone(total) ? 0 : total, shown, has_more, slots);
     if (ret[2]) {
         throw takeFromExternrefTable0(ret[1]);
     }
@@ -1178,6 +1544,11 @@ function getArrayJsValueFromWasm0(ptr, len) {
     return result;
 }
 
+function getArrayU32FromWasm0(ptr, len) {
+    ptr = ptr >>> 0;
+    return getUint32ArrayMemory0().subarray(ptr / 4, ptr / 4 + len);
+}
+
 function getArrayU8FromWasm0(ptr, len) {
     ptr = ptr >>> 0;
     return getUint8ArrayMemory0().subarray(ptr / 1, ptr / 1 + len);
@@ -1193,6 +1564,14 @@ function getDataViewMemory0() {
 
 function getStringFromWasm0(ptr, len) {
     return decodeText(ptr >>> 0, len);
+}
+
+let cachedUint32ArrayMemory0 = null;
+function getUint32ArrayMemory0() {
+    if (cachedUint32ArrayMemory0 === null || cachedUint32ArrayMemory0.byteLength === 0) {
+        cachedUint32ArrayMemory0 = new Uint32Array(wasm.memory.buffer);
+    }
+    return cachedUint32ArrayMemory0;
 }
 
 let cachedUint8ArrayMemory0 = null;
@@ -1304,6 +1683,7 @@ function __wbg_finalize_init(instance, module) {
     wasm = instance.exports;
     wasmModule = module;
     cachedDataViewMemory0 = null;
+    cachedUint32ArrayMemory0 = null;
     cachedUint8ArrayMemory0 = null;
     wasm.__wbindgen_start();
     return wasm;

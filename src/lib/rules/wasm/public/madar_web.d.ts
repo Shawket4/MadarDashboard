@@ -16,6 +16,12 @@ export interface OrderCategory {
      * Missing or `null` is 0.
      */
     display_order?: number;
+    /**
+     * `false` is a category switched off: it keeps its position among the
+     * categories ([`category_order`] does not read this), but its items
+     * hold no place under it ([`item_order`]). Missing or `null` is on.
+     */
+    is_active?: boolean;
 }
 
 /**
@@ -52,6 +58,71 @@ export interface GroupView {
      * then, so a view without one is byte-for-byte what it always was.
      */
     amount?: AmountView;
+}
+
+/**
+ * A combined category as a till shows it.
+ */
+export interface CombinedShown {
+    id: string;
+    /**
+     * Its name as the reader sees it.
+     */
+    name: string;
+    /**
+     * What it opens: never empty.
+     */
+    sections: CombinedSection[];
+    picture: CombinedPicture;
+}
+
+/**
+ * A combined category as the API sends it (`/combined-categories`, and the
+ * list a till's `branch_settings` row carries). Other fields are ignored.
+ */
+export interface CombinedCategoryIn {
+    id: string;
+    name: string;
+    /**
+     * `{ "ar": "…", … }`; missing or `null` is none.
+     */
+    name_translations?: Record<string, unknown> | null;
+    /**
+     * Missing or `null`: the whole organisation's. Set: it exists at that
+     * branch only.
+     */
+    branch_id?: string;
+    /**
+     * Missing or `null` is 0.
+     */
+    display_order?: number;
+    /**
+     * The member categories, in the manager's order.
+     */
+    category_ids?: string[];
+    /**
+     * The branches whose tills do not show this (an organisation's one only).
+     */
+    hidden_branch_ids?: string[];
+    /**
+     * The manager's pick from the catalogue of category pictures, if any.
+     */
+    image_catalog_key?: string;
+}
+
+/**
+ * A combined category's picture.
+ */
+export interface CombinedPicture {
+    source: CombinedPictureSource;
+    /**
+     * The catalogue kind to draw (`override_catalog`, `matched`).
+     */
+    catalog_key: string | undefined;
+    /**
+     * The member category whose picture this is (`category`).
+     */
+    category_id: string | undefined;
 }
 
 /**
@@ -206,6 +277,27 @@ export interface LoyaltyCard {
 }
 
 /**
+ * A menu category as the reader holds it: what the rule reads of it.
+ */
+export interface CombinedMenuCategory {
+    id: string;
+    name: string;
+    name_translations?: Record<string, unknown> | null;
+    /**
+     * Missing or `null` is on.
+     */
+    is_active?: boolean;
+    /**
+     * Set (to anything): the category is deleted.
+     */
+    deleted_at?: string;
+    /**
+     * Whether the reader has a picture for it (missing is no).
+     */
+    has_picture?: boolean;
+}
+
+/**
  * A menu item and the options a line of it may pick.
  */
 export interface CatalogView {
@@ -215,6 +307,48 @@ export interface CatalogView {
      * harmless; a picked id that is not here is [`crate::PriceError::UnknownOption`].
      */
     options?: OptionView[];
+}
+
+/**
+ * A menu item as the API sends it (`/menu-items`, the public menu): the
+ * fields the rule reads. Other fields are ignored.
+ * (In TypeScript: `OrderItem`.)
+ */
+export interface OrderItem {
+    id: string;
+    name: string;
+    /**
+     * `{ "ar": "…", … }`; missing or `null` is none.
+     */
+    name_translations?: Record<string, unknown> | null;
+    /**
+     * Missing or `null` is no category.
+     */
+    category_id?: string;
+}
+
+/**
+ * A menu item as the reader holds it: what the rule reads of it.
+ */
+export interface CombinedMenuItem {
+    id: string;
+    /**
+     * The item's one real category.
+     */
+    category_id?: string;
+    /**
+     * Missing or `null` is on.
+     */
+    is_active?: boolean;
+    /**
+     * Whether the reader can sell it where it stands (a branch's or a
+     * channel's availability). Missing or `null` is yes.
+     */
+    available?: boolean;
+    /**
+     * Set (to anything): the item is deleted.
+     */
+    deleted_at?: string;
 }
 
 /**
@@ -455,6 +589,14 @@ export interface SwapTarget {
 }
 
 /**
+ * One entry of the till's category row.
+ */
+export interface CategoryRowEntry {
+    kind: CategoryRowKind;
+    id: string;
+}
+
+/**
  * One ingredient line of an option (`addon_item_ingredients`).
  */
 export interface IngredientLine {
@@ -468,6 +610,23 @@ export interface IngredientLine {
  * (`{ "combo": … }`).
  */
 export type CartLineShape = { item: LineShape } | { combo: ComboShape };
+
+/**
+ * One member category of a combined category as it is laid out: its heading
+ * and its items.
+ */
+export interface CombinedSection {
+    category_id: string;
+    /**
+     * The heading: the category's name as the reader sees it.
+     */
+    name: string;
+    /**
+     * The items under it, in the order the reader's menu lists them. Never
+     * empty.
+     */
+    item_ids: string[];
+}
 
 /**
  * One menu item, priced for one branch.
@@ -735,6 +894,21 @@ export interface RecipeLine {
 }
 
 /**
+ * One row of a management list.
+ */
+export interface CombinedListed {
+    /**
+     * The position of the combined category in the list that was passed.
+     */
+    index: number;
+    /**
+     * Whether the branch asked about hides it (never for a branch's own, and
+     * never when no branch was named).
+     */
+    hidden: boolean;
+}
+
+/**
  * One size of a [`MenuChoice`].
  */
 export interface MenuSize {
@@ -872,6 +1046,16 @@ export interface ChoiceView {
 }
 
 /**
+ * What an entry of the till's category row is.
+ */
+export type CategoryRowKind = "combined" | "category";
+
+/**
+ * Where a combined category's picture comes from.
+ */
+export type CombinedPictureSource = "override_catalog" | "matched" | "category" | "none";
+
+/**
  * Where a food cost (cost ÷ price) sits; the margin badge uses the same
  * cut-offs.
  */
@@ -965,6 +1149,18 @@ export function combo_quote(combo: ComboView, picks: PickIn[], n: number): Combo
 export function entitlements(plan: string): Entitlements;
 
 /**
+ * The positions of `items` in the order a reader in `locale` sees the
+ * menu: by category (`category_order`'s order of `categories`), then
+ * the name they read, by code point, then `id`. An item with no
+ * category, or whose category is not in `categories` or is switched off
+ * there (`is_active: false`), comes after the rest. Pass the API's items
+ * and categories as they are (other fields are ignored; leave deleted
+ * categories out) and read the items back with
+ * `order.map((i) => items[i])`.
+ */
+export function item_order(items: OrderItem[], categories: OrderCategory[], locale: string): number[];
+
+/**
  * The card for `balance` against `next_reward_cost`.
  */
 export function loyalty_card(balance: number, next_reward_cost: number): LoyaltyCard;
@@ -1024,6 +1220,7 @@ export interface InitOutput {
     readonly combo_extras: (a: number, b: number) => [number, number, number];
     readonly combo_quote: (a: any, b: number, c: number, d: number) => [number, number, number];
     readonly entitlements: (a: number, b: number) => [number, number, number];
+    readonly item_order: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number];
     readonly loyalty_card: (a: number, b: number) => [number, number, number];
     readonly loyalty_stamps: (a: number, b: number) => [number, number, number];
     readonly option_charge: (a: any, b: number, c: number, d: number, e: number) => [number, number, number];
