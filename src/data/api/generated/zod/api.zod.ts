@@ -3228,6 +3228,161 @@ export const GetCategoryImageArtParams = zod.object({
 export const GetCategoryImageArtResponse = zod.unknown()
 
 
+export const ListCombinedCategoriesQueryParams = zod.object({
+  "org_id": zod.uuid()
+})
+
+export const ListCombinedCategoriesResponseItem = zod.object({
+  "branch_id": zod.uuid().nullish().describe('Null: the whole organization\'s, shown at every branch that does not\nhide it. Set: it exists at that branch only.'),
+  "category_ids": zod.array(zod.uuid()).describe('The member categories, in the manager\'s order. Deleted categories are\nleft out; one that is switched off stays listed and is not shown.'),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "display_order": zod.number().describe('The manager\'s order within its scope (lower first); ties break on the\nname, then the id. The organization\'s come before a branch\'s own.'),
+  "hidden_branch_ids": zod.array(zod.uuid()).describe('The branches whose tills do not show this (an organization\'s only).'),
+  "id": zod.uuid(),
+  "image_catalog_key": zod.string().nullish().describe('The manager\'s pick from the built-in catalogue of category pictures\n(`GET \/category-images`); null when none is picked: the till then\ndraws the kind its name matches, else a member category\'s picture.'),
+  "name": zod.string(),
+  "name_translations": zod.looseObject({
+
+}),
+  "org_id": zod.uuid(),
+  "updated_at": zod.iso.datetime({"offset":true})
+}).describe('A combined category as a manager set it.')
+export const ListCombinedCategoriesResponse = zod.array(ListCombinedCategoriesResponseItem)
+
+
+export const CreateCombinedCategoryBody = zod.object({
+  "branch_id": zod.uuid().nullish().describe('Omit for the organization\'s; name a branch for one of its own.'),
+  "category_ids": zod.array(zod.uuid()).optional().describe('The member categories, in order.'),
+  "image_catalog_key": zod.string().nullish().describe('A key of the built-in catalogue of category pictures, if one is picked.'),
+  "name": zod.string(),
+  "name_translations": zod.looseObject({
+
+}).nullish(),
+  "org_id": zod.uuid()
+})
+
+export const CreateCombinedCategoryResponse = zod.object({
+  "branch_id": zod.uuid().nullish().describe('Null: the whole organization\'s, shown at every branch that does not\nhide it. Set: it exists at that branch only.'),
+  "category_ids": zod.array(zod.uuid()).describe('The member categories, in the manager\'s order. Deleted categories are\nleft out; one that is switched off stays listed and is not shown.'),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "display_order": zod.number().describe('The manager\'s order within its scope (lower first); ties break on the\nname, then the id. The organization\'s come before a branch\'s own.'),
+  "hidden_branch_ids": zod.array(zod.uuid()).describe('The branches whose tills do not show this (an organization\'s only).'),
+  "id": zod.uuid(),
+  "image_catalog_key": zod.string().nullish().describe('The manager\'s pick from the built-in catalogue of category pictures\n(`GET \/category-images`); null when none is picked: the till then\ndraws the kind its name matches, else a member category\'s picture.'),
+  "name": zod.string(),
+  "name_translations": zod.looseObject({
+
+}),
+  "org_id": zod.uuid(),
+  "updated_at": zod.iso.datetime({"offset":true})
+}).describe('A combined category as a manager set it.')
+
+
+export const ReorderCombinedCategoriesBody = zod.object({
+  "branch_id": zod.uuid().nullish().describe('Omit to order the organization\'s; name a branch to order its own.'),
+  "ordered_ids": zod.array(zod.uuid()).describe('Every combined category of that scope, in the wanted order.'),
+  "org_id": zod.uuid()
+})
+
+export const ReorderCombinedCategoriesResponseItem = zod.object({
+  "branch_id": zod.uuid().nullish().describe('Null: the whole organization\'s, shown at every branch that does not\nhide it. Set: it exists at that branch only.'),
+  "category_ids": zod.array(zod.uuid()).describe('The member categories, in the manager\'s order. Deleted categories are\nleft out; one that is switched off stays listed and is not shown.'),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "display_order": zod.number().describe('The manager\'s order within its scope (lower first); ties break on the\nname, then the id. The organization\'s come before a branch\'s own.'),
+  "hidden_branch_ids": zod.array(zod.uuid()).describe('The branches whose tills do not show this (an organization\'s only).'),
+  "id": zod.uuid(),
+  "image_catalog_key": zod.string().nullish().describe('The manager\'s pick from the built-in catalogue of category pictures\n(`GET \/category-images`); null when none is picked: the till then\ndraws the kind its name matches, else a member category\'s picture.'),
+  "name": zod.string(),
+  "name_translations": zod.looseObject({
+
+}),
+  "org_id": zod.uuid(),
+  "updated_at": zod.iso.datetime({"offset":true})
+}).describe('A combined category as a manager set it.')
+export const ReorderCombinedCategoriesResponse = zod.array(ReorderCombinedCategoriesResponseItem)
+
+
+export const DeleteCombinedCategoryParams = zod.object({
+  "id": zod.uuid().describe('Combined category ID')
+})
+
+export const DeleteCombinedCategoryResponse = zod.void()
+
+
+export const UpdateCombinedCategoryParams = zod.object({
+  "id": zod.uuid().describe('Combined category ID')
+})
+
+export const UpdateCombinedCategoryBody = zod.object({
+  "category_ids": zod.array(zod.uuid()).nullish().describe('The whole member list, in order (it replaces the old one).'),
+  "image_catalog_key": zod.string().nullish().describe('A catalogue key picks a picture; `null` goes back to the automatic one.'),
+  "name": zod.string().nullish(),
+  "name_translations": zod.looseObject({
+
+}).nullish()
+})
+
+export const UpdateCombinedCategoryResponse = zod.object({
+  "branch_id": zod.uuid().nullish().describe('Null: the whole organization\'s, shown at every branch that does not\nhide it. Set: it exists at that branch only.'),
+  "category_ids": zod.array(zod.uuid()).describe('The member categories, in the manager\'s order. Deleted categories are\nleft out; one that is switched off stays listed and is not shown.'),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "display_order": zod.number().describe('The manager\'s order within its scope (lower first); ties break on the\nname, then the id. The organization\'s come before a branch\'s own.'),
+  "hidden_branch_ids": zod.array(zod.uuid()).describe('The branches whose tills do not show this (an organization\'s only).'),
+  "id": zod.uuid(),
+  "image_catalog_key": zod.string().nullish().describe('The manager\'s pick from the built-in catalogue of category pictures\n(`GET \/category-images`); null when none is picked: the till then\ndraws the kind its name matches, else a member category\'s picture.'),
+  "name": zod.string(),
+  "name_translations": zod.looseObject({
+
+}),
+  "org_id": zod.uuid(),
+  "updated_at": zod.iso.datetime({"offset":true})
+}).describe('A combined category as a manager set it.')
+
+
+export const HideCombinedCategoryParams = zod.object({
+  "id": zod.uuid().describe('Combined category ID (one of the organization\'s)'),
+  "branch_id": zod.uuid().describe('The branch whose tills stop showing it')
+})
+
+export const HideCombinedCategoryResponse = zod.object({
+  "branch_id": zod.uuid().nullish().describe('Null: the whole organization\'s, shown at every branch that does not\nhide it. Set: it exists at that branch only.'),
+  "category_ids": zod.array(zod.uuid()).describe('The member categories, in the manager\'s order. Deleted categories are\nleft out; one that is switched off stays listed and is not shown.'),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "display_order": zod.number().describe('The manager\'s order within its scope (lower first); ties break on the\nname, then the id. The organization\'s come before a branch\'s own.'),
+  "hidden_branch_ids": zod.array(zod.uuid()).describe('The branches whose tills do not show this (an organization\'s only).'),
+  "id": zod.uuid(),
+  "image_catalog_key": zod.string().nullish().describe('The manager\'s pick from the built-in catalogue of category pictures\n(`GET \/category-images`); null when none is picked: the till then\ndraws the kind its name matches, else a member category\'s picture.'),
+  "name": zod.string(),
+  "name_translations": zod.looseObject({
+
+}),
+  "org_id": zod.uuid(),
+  "updated_at": zod.iso.datetime({"offset":true})
+}).describe('A combined category as a manager set it.')
+
+
+export const ShowCombinedCategoryParams = zod.object({
+  "id": zod.uuid().describe('Combined category ID (one of the organization\'s)'),
+  "branch_id": zod.uuid().describe('The branch whose tills show it again')
+})
+
+export const ShowCombinedCategoryResponse = zod.object({
+  "branch_id": zod.uuid().nullish().describe('Null: the whole organization\'s, shown at every branch that does not\nhide it. Set: it exists at that branch only.'),
+  "category_ids": zod.array(zod.uuid()).describe('The member categories, in the manager\'s order. Deleted categories are\nleft out; one that is switched off stays listed and is not shown.'),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "display_order": zod.number().describe('The manager\'s order within its scope (lower first); ties break on the\nname, then the id. The organization\'s come before a branch\'s own.'),
+  "hidden_branch_ids": zod.array(zod.uuid()).describe('The branches whose tills do not show this (an organization\'s only).'),
+  "id": zod.uuid(),
+  "image_catalog_key": zod.string().nullish().describe('The manager\'s pick from the built-in catalogue of category pictures\n(`GET \/category-images`); null when none is picked: the till then\ndraws the kind its name matches, else a member category\'s picture.'),
+  "name": zod.string(),
+  "name_translations": zod.looseObject({
+
+}),
+  "org_id": zod.uuid(),
+  "updated_at": zod.iso.datetime({"offset":true})
+}).describe('A combined category as a manager set it.')
+
+
 export const ListCombosQueryParams = zod.object({
   "q": zod.string().optional().describe('Name search (EN or AR).'),
   "category_id": zod.uuid().optional(),
