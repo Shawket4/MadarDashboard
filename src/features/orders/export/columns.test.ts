@@ -122,4 +122,10 @@ describe("the Teller column in the orders export (TELLER_PICK)", () => {
     expect(teller().accessor(sale({ sold_by: null, sold_by_name: null }))).toBe("Mona Adel");
     expect(teller().accessor(sale({}))).toBe("Mona Adel");
   });
+
+  it("names everyone a split sale is shared between, largest share first", () => {
+    const share = (person: string, name: string) => ({ person, name, units: 1, subtotal: 0, discount: 0, tax: 0, service_charge: 0, delivery_fee: 0, total: 0, tip: 0, refunded: 0 });
+    const shared = sale({ sold_by: "u-karim", sold_by_name: "Karim Saleh", serve_shares: [share("u-karim", "Karim Saleh"), share("u-sara", "Sara Ali")] });
+    expect(teller().accessor(shared)).toBe("Karim Saleh, Sara Ali");
+  });
 });

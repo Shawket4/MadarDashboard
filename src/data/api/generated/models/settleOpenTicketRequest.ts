@@ -4,6 +4,7 @@ import type { LoyaltyGiftInput } from './loyaltyGiftInput';
 import type { LoyaltyRedemptionInput } from './loyaltyRedemptionInput';
 import type { PaymentSplitInput } from './paymentSplitInput';
 import type { ReplayApproval } from './replayApproval';
+import type { ServeSplitInput } from './serveSplitInput';
 
 export interface SettleOpenTicketRequest {
   /** @nullable */
@@ -89,6 +90,7 @@ export interface SettleOpenTicketRequest {
      * @nullable
      */
   payment_splits?: PaymentSplitInput[] | null;
+  serve_split?: null | ServeSplitInput;
   /**
      * When the bill was paid, as the till says. An offline settle replayed
      * later keeps its real time — it becomes the order's `created_at` and the

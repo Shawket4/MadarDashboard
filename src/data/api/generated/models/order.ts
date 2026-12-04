@@ -1,6 +1,7 @@
 /* eslint-disable */
 // @ts-nocheck
 import type { PaymentLeg } from './paymentLeg';
+import type { ServeShare } from './serveShare';
 
 export interface Order {
   /** @nullable */
@@ -181,6 +182,14 @@ export interface Order {
      * flagging something.
      */
   price_flagged?: boolean;
+  /**
+     * A sale split across the people who served it: each person's part of
+     * every figure, which add up to the order's own (`orders::serve_split`).
+     * `sold_by` is then the person with the largest share. Absent on every
+     * sale that is not split. Additive.
+     * @nullable
+     */
+  serve_shares?: ServeShare[] | null;
   /**
      * The service charge on this bill; `0` where the branch charges none.
      * Its own field, and its own receipt line: a charge the customer did not
