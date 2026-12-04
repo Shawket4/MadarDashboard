@@ -73,4 +73,29 @@ describe("PreviewPanel", () => {
     expect(screen.queryByText("one_size")).not.toBeInTheDocument();
     expect(screen.queryByText("Size")).not.toBeInTheDocument();
   });
+
+  it("a dose group is dialled as an amount, never ticked", async () => {
+    const dose = {
+      group_id: "g-dose", group_name: "Coffee dose", option_id: "coffee", option_name: "Coffee",
+      rule: { min: 0, max: 30, step: 0.5, default: 7, decimals: 1, unit: "g" },
+      by_size: { Can: 3.5 }, max_by_size: { Can: 15 }, doubles_up: false,
+    };
+    customInstance.mockImplementation((req: { url: string }) => Promise.resolve(req.url.endsWith("/doses") ? [dose] : response));
+    const dosed = {
+      ...(studio as object),
+      modifier_groups: [
+        {
+          attachment_id: "d", group_id: "g-dose", is_required: false, min: 0, max: 1, name: "Coffee dose", name_translations: null,
+          selection_type: "single", sort: 1,
+          options: [{ id: "coffee", name: "Coffee", price: 0, included: true, is_active: true, is_default: false, recipe: [], cost_incomplete: false }],
+        },
+      ],
+    } as never;
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<QueryClientProvider client={qc}><PreviewPanel studio={dosed} /></QueryClientProvider>);
+    expect(await screen.findByLabelText("Coffee dose: amount", {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(await screen.findByText("Starts at 3.5 g, up to 15.0 g for this size.", {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Coffee" })).not.toBeInTheDocument();
+    customInstance.mockResolvedValue(response);
+  });
 });

@@ -6264,7 +6264,9 @@
         "swap": "swap",
         "option": "option",
         "packaging": "packaging"
-      }
+      },
+      "doseAmount": "{{name}}: amount",
+      "doseRange": "Starts at {{start}} {{unit}}, up to {{max}} {{unit}} for this size."
     }
   },
   "staffPool": {

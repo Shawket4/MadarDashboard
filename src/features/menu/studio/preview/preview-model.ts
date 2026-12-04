@@ -1,4 +1,4 @@
-import type { StudioAggregate } from "@/data/api/generated/models";
+import type { ItemDose, StudioAggregate } from "@/data/api/generated/models";
 import type { PreviewRequest } from "@/data/api/generated/models";
 
 /** `PreviewRequest.service_mode` values the server accepts (typed as a plain string in the spec). */
@@ -31,9 +31,46 @@ export interface PreviewSelection {
   optionals: string[];
   service: ServiceMode;
   quantity: number;
+  /** Dose option id → the amount dialled. Absent = not touched (the size's start applies). */
+  doses: Record<string, number>;
 }
 
-export const EMPTY_SELECTION: PreviewSelection = { size: null, picks: {}, optionals: [], service: "takeaway", quantity: 1 };
+export const EMPTY_SELECTION: PreviewSelection = { size: null, picks: {}, optionals: [], service: "takeaway", quantity: 1, doses: {} };
+
+/** A dose group as the preview dials it for one size: the till's wheel, as a number field. */
+export interface PreviewDial {
+  groupId: string;
+  optionId: string;
+  min: number;
+  /** The size's own ceiling, else the group's. */
+  max: number;
+  step: number;
+  /** Where the wheel starts for the size: its own amount, else the group's default. */
+  start: number;
+  places: number;
+  unit: string;
+}
+
+/** The item's doses for `size`, by group id. A dose with no option to sell has no dial. */
+export const toPreviewDials = (doses: ItemDose[], size: string | null | undefined): Record<string, PreviewDial> =>
+  Object.fromEntries(
+    doses.flatMap((d) => {
+      if (!d.option_id) return [];
+      const max = Math.min((size ? d.max_by_size?.[size] : undefined) ?? d.rule.max, d.rule.max);
+      const start = Math.min((size ? d.by_size[size] : undefined) ?? d.rule.default, max);
+      const dial: PreviewDial = {
+        groupId: d.group_id,
+        optionId: d.option_id,
+        min: d.rule.min ?? 0,
+        max,
+        step: d.rule.step ?? 1,
+        start,
+        places: d.rule.decimals ?? 0,
+        unit: d.rule.unit?.trim() || "",
+      };
+      return [[d.group_id, dial] as const];
+    }),
+  );
 
 /** Offered, active options of each attached group, in the order the POS shows them. */
 export const toPreviewGroups = (s: StudioAggregate): PreviewGroup[] =>
@@ -81,12 +118,21 @@ export function toPreviewBody(
   sel: PreviewSelection,
   groups: PreviewGroup[],
   defaults: Record<string, string>,
+  dials: Record<string, PreviewDial> = {},
 ): PreviewRequest {
-  const option_ids = [...groups.flatMap((g) => pickedIn(sel, g.id, defaults)), ...sel.optionals];
+  // A dose is dialled, never ticked: its option travels in `doses` with its
+  // amount, and only once someone has dialled it. Untouched, the server makes
+  // the drink at the size's start, as it does for a sale that says nothing.
+  const option_ids = [...groups.filter((g) => !dials[g.id]).flatMap((g) => pickedIn(sel, g.id, defaults)), ...sel.optionals];
+  const doses = Object.values(dials).flatMap((d) => {
+    const amount = sel.doses[d.optionId];
+    return typeof amount === "number" && Number.isFinite(amount) ? [{ option_id: d.optionId, amount: Math.min(amount, d.max) }] : [];
+  });
   return {
     ...(sel.size ? { size_label: sel.size } : {}),
     option_ids,
     quantity: Math.max(1, Math.floor(sel.quantity) || 1),
     service_mode: sel.service,
+    ...(doses.length > 0 ? { doses } : {}),
   };
 }

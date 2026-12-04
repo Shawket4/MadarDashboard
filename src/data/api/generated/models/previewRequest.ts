@@ -1,5 +1,6 @@
 /* eslint-disable */
 // @ts-nocheck
+import type { PreviewDose } from './previewDose';
 
 export interface PreviewRequest {
   /**
@@ -7,6 +8,12 @@ export interface PreviewRequest {
      * @nullable
      */
   branch_id?: string | null;
+  /**
+     * The doses dialled: a dose group's option and the amount, as a teller
+     * would dial it (held to the size's range like a sale). A dose not named
+     * is made at the size's starting amount, as a sale that says nothing is.
+     */
+  doses?: PreviewDose[];
   /** Chosen modifier options, including item-private optional-field ids. */
   option_ids?: string[];
   quantity?: number;

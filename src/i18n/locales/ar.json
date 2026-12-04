@@ -6461,7 +6461,9 @@
         "swap": "استبدال",
         "option": "اختيار",
         "packaging": "تغليف"
-      }
+      },
+      "doseAmount": "{{name}}: الكمية",
+      "doseRange": "يبدأ من {{start}} {{unit}} ويصل إلى {{max}} {{unit}} لهذا الحجم."
     }
   },
   "staffPool": {

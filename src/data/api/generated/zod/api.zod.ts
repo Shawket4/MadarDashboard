@@ -14150,6 +14150,10 @@ export const PreviewMenuItemParams = zod.object({
 
 export const PreviewMenuItemBody = zod.object({
   "branch_id": zod.uuid().nullish().describe('Price and cost as at this branch; absent = catalogue \/ org-level cost.'),
+  "doses": zod.array(zod.object({
+  "amount": zod.number().describe('The amount, in the numbers a person reads (17.5).'),
+  "option_id": zod.uuid().describe('The option the dose group sells (`ItemDose.option_id`).')
+}).describe('One dialled dose of a preview.')).optional().describe('The doses dialled: a dose group\'s option and the amount, as a teller\nwould dial it (held to the size\'s range like a sale). A dose not named\nis made at the size\'s starting amount, as a sale that says nothing is.'),
   "option_ids": zod.array(zod.uuid()).optional().describe('Chosen modifier options, including item-private optional-field ids.'),
   "quantity": zod.number().optional(),
   "service_mode": zod.string().nullish().describe('`takeaway` (default) | `dine_in`.'),

@@ -12,7 +12,9 @@ import { getErrorMessage } from "@/data/api/errors";
 import { fmtMoney, fmtNumber, fmtPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { previewMenuItem } from "@/data/api/generated/api";
+import { previewMenuItem, useGetMenuItemDoses } from "@/data/api/generated/api";
+import { NumberField } from "@/components/inputs";
+import { fmtAmount } from "@/features/menu/groups/dose";
 import { ONE_SIZE } from "@/features/menu/util";
 import type { PreviewRequest, PreviewResponse } from "@/data/api/generated/models";
 import {
@@ -21,6 +23,7 @@ import {
   type ServiceMode,
   pickedIn,
   toPreviewBody,
+  toPreviewDials,
   toPreviewGroups,
   toggleOptional,
   togglePick,
@@ -95,10 +98,21 @@ export function PreviewPanel({ studio }: { studio: StudioAggregate }) {
   );
   const optionals = useMemo(() => studio.options.filter((o) => o.is_active), [studio.options]);
 
-  const body = useMemo(() => toPreviewBody(sel, groups, defaults), [sel, groups, defaults]);
+  // The item's doses: a dose group is dialled in an amount, as on the till,
+  // inside the range of the size being previewed.
+  const dosesQ = useGetMenuItemDoses(studio.id, { query: { enabled: !!studio.id } });
+  const [resolvedSize, setResolvedSize] = useState<string | null>(null);
+  const dials = useMemo(
+    () => toPreviewDials(Array.isArray(dosesQ.data) ? dosesQ.data : [], sel.size ?? resolvedSize),
+    [dosesQ.data, sel.size, resolvedSize],
+  );
+
+  const body = useMemo(() => toPreviewBody(sel, groups, defaults, dials), [sel, groups, defaults, dials]);
   const debounced = useDebounced(body, DEBOUNCE_MS);
   const q = useMenuItemPreview(studio.id, debounced);
   const data = q.data;
+  const dataSize = data?.size_label ?? null;
+  useEffect(() => setResolvedSize(dataSize), [dataSize]);
 
   useEffect(() => {
     if (!data) return;
@@ -124,6 +138,47 @@ export function PreviewPanel({ studio }: { studio: StudioAggregate }) {
           </Row>
         ) : null}
         {groups.map((g) => {
+          const dial = dials[g.id];
+          if (dial) {
+            const label = t("modeling.preview.doseAmount", { name: g.name, defaultValue: "{{name}}: amount" });
+            return (
+              <Row key={g.id} label={g.name}>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="w-32">
+                    <NumberField
+                      aria-label={label}
+                      value={sel.doses[dial.optionId] ?? null}
+                      onChange={(n) =>
+                        setSel((x) => {
+                          const doses = { ...x.doses };
+                          if (n === null) delete doses[dial.optionId];
+                          else doses[dial.optionId] = n;
+                          return { ...x, doses };
+                        })
+                      }
+                      min={dial.min}
+                      max={dial.max}
+                      step={dial.step}
+                      decimals={dial.places}
+                      minDecimals={dial.places}
+                      allowEmpty
+                      emptyLabel={fmtAmount(dial.start, dial.places)}
+                      suffix={dial.unit || undefined}
+                      unitWord={dial.unit || undefined}
+                    />
+                  </div>
+                  <span className="text-xs text-muted-foreground">
+                    {t("modeling.preview.doseRange", {
+                      start: fmtAmount(dial.start, dial.places),
+                      max: fmtAmount(dial.max, dial.places),
+                      unit: dial.unit,
+                      defaultValue: "Starts at {{start}} {{unit}}, up to {{max}} {{unit}} for this size.",
+                    })}
+                  </span>
+                </div>
+              </Row>
+            );
+          }
           const picked = pickedIn(sel, g.id, defaults);
           return (
             <Row key={g.id} label={g.name} required={g.required}>

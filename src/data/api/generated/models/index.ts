@@ -837,6 +837,7 @@ export * from './previewAddonInput';
 export * from './previewBalance';
 export * from './previewCost';
 export * from './previewDeduction';
+export * from './previewDose';
 export * from './previewIngredient';
 export * from './previewOptionPrice';
 export * from './previewPrice';

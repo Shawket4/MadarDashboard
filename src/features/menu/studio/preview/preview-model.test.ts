@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { EMPTY_SELECTION, toPreviewBody, toggleOptional, togglePick, type PreviewGroup } from "./preview-model";
+import { EMPTY_SELECTION, toPreviewBody, toPreviewDials, toggleOptional, togglePick, type PreviewGroup } from "./preview-model";
 
 const milk: PreviewGroup = {
   id: "g-milk",
@@ -62,5 +62,38 @@ describe("preview selection → request body", () => {
     let sel = togglePick(EMPTY_SELECTION, capped, "shot", {});
     sel = togglePick(sel, capped, "caramel", {});
     expect(toPreviewBody(sel, [capped], {}).option_ids).toEqual(["shot"]);
+  });
+});
+
+describe("the dose in the preview", () => {
+  const dose = {
+    group_id: "g-dose",
+    group_name: "Coffee dose",
+    option_id: "coffee",
+    option_name: "Coffee",
+    rule: { min: 0, max: 30, step: 0.5, default: 7, decimals: 1, unit: "g" },
+    by_size: { Single: 3.5 },
+    max_by_size: { Single: 15 },
+    doubles_up: false,
+  } as never;
+  const group = { id: "g-dose", name: "Coffee dose", single: true, required: false, max: 1, options: [{ id: "coffee", name: "Coffee", price: 0 }] };
+
+  it("dials inside the size's own range and starts at the size's amount", () => {
+    expect(toPreviewDials([dose], "Single")["g-dose"]).toMatchObject({ optionId: "coffee", min: 0, max: 15, start: 3.5, step: 0.5, places: 1, unit: "g" });
+    expect(toPreviewDials([dose], "Double")["g-dose"]).toMatchObject({ max: 30, start: 7 });
+    expect(toPreviewDials([dose], null)["g-dose"]).toMatchObject({ max: 30, start: 7 });
+    expect(toPreviewDials([{ ...(dose as object), option_id: null } as never], "Single")).toEqual({});
+  });
+
+  it("sends a dialled dose with its amount, and nothing for one nobody touched", () => {
+    const dials = toPreviewDials([dose], "Single");
+    const untouched = toPreviewBody({ ...EMPTY_SELECTION, size: "Single" }, [group], {}, dials);
+    expect(untouched.option_ids).toEqual([]);
+    expect(untouched.doses).toBeUndefined();
+    const dialled = toPreviewBody({ ...EMPTY_SELECTION, size: "Single", doses: { coffee: 12.5 } }, [group], {}, dials);
+    expect(dialled.option_ids).toEqual([]);
+    expect(dialled.doses).toEqual([{ option_id: "coffee", amount: 12.5 }]);
+    // Carried over from a bigger size: held to this size's ceiling.
+    expect(toPreviewBody({ ...EMPTY_SELECTION, size: "Single", doses: { coffee: 22 } }, [group], {}, dials).doses).toEqual([{ option_id: "coffee", amount: 15 }]);
   });
 });

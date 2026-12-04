@@ -148,6 +148,15 @@ export interface Selection {
      * server does; the till never sends one twice.
      */
     optionals?: string[];
+    /**
+     * The line was ALREADY MADE: a sale rung offline and replayed now. A
+     * dose it dialled stands as dialled, even where the shop's range has
+     * since moved under it ([`crate::dose::apply`]); the drink was poured,
+     * and holding the record to today's ceiling would only misstate it.
+     * [`crate::dose::outside`] says which doses that was, for the owner's
+     * review. Never set for a line being rung now.
+     */
+    as_dialled?: boolean;
 }
 
 /**
@@ -826,11 +835,17 @@ export interface MenuSize {
 }
 
 /**
- * One size's starting amount.
+ * One size's starting amount, and its own ceiling where it has one.
  */
 export interface SizeAmount {
     label: string;
     amount: number;
+    /**
+     * The most this size may be dialled to, where it is less than the
+     * group's `max` (a single takes up to 15 g, a double up to 30). Absent:
+     * the group's.
+     */
+    max?: number;
 }
 
 /**
