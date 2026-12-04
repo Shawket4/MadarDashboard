@@ -127,11 +127,13 @@ export const NAV: NavGroup[] = [
     fallback: "Sell",
     entries: [
       { caps: [Cap.ordersRead], module: "pos", to: "/orders", labelKey: "nav.orders", fallback: "Orders", icon: Receipt },
-      // The order flow's live view: paid orders not handed over yet, per branch.
-      { caps: [Cap.ordersRead], module: "pos", to: "/order-flow", labelKey: "nav.orderFlow", fallback: "In progress", icon: ClipboardList },
       { caps: [Cap.floorLayoutRead], module: "pos", feature: "floor", to: "/floor", labelKey: "nav.floor", fallback: "Floor", icon: Armchair },
       { caps: [Cap.bookingsRead], module: "pos", feature: "bookings", to: "/bookings", labelKey: "nav.bookings", fallback: "Bookings", icon: CalendarClock },
       { caps: [Cap.tillRead], module: "pos", to: "/tills", labelKey: "nav.tills", fallback: "Tills", icon: Wallet },
+      // The order flow's live view: paid orders not handed over yet, per branch.
+      // After Tills: a group shows its first four entries and folds the rest,
+      // and the four people already use stay where they are.
+      { caps: [Cap.ordersRead], module: "pos", to: "/order-flow", labelKey: "nav.orderFlow", fallback: "In progress", icon: ClipboardList },
       { caps: [Cap.customersView], module: "pos", to: "/customers", labelKey: "nav.customers", fallback: "Customers", icon: Contact },
     ],
   },
