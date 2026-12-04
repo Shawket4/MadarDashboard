@@ -24,7 +24,7 @@ import { ItemCustomizer } from "./item-customizer";
 import { ComboCustomizer } from "./combo-customizer";
 import { isCombo } from "../combo";
 import { itemBasePrice } from "../utils";
-import { inMenuOrder } from "../menu-order";
+import { inItemOrder, inMenuOrder } from "../menu-order";
 import { useHeaderHeight } from "@/features/public-shell/use-header-height";
 
 interface MenuStepProps {
@@ -568,9 +568,11 @@ function buildGroups(menu: CatalogMenu | undefined, lang: string, query: string)
     item.name.toLowerCase().includes(q) ||
     (item.description ?? "").toLowerCase().includes(q);
 
+  // The menu's order in the reader's language: by category, then A to Z by
+  // the name they read (the server's order is the English reader's).
   const byCat = new Map<string, DeliveryMenuItem[]>();
   const uncategorized: DeliveryMenuItem[] = [];
-  for (const item of menu.items) {
+  for (const item of inItemOrder(menu.items, menu.categories, lang)) {
     if (!match(item)) continue;
     if (item.category_id) {
       const list = byCat.get(item.category_id) ?? [];

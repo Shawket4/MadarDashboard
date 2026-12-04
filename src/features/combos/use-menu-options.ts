@@ -15,6 +15,7 @@ import { useOrgId } from "@/hooks/use-org-id";
 import { getTranslatedName } from "@/lib/translation";
 
 import { ONE_SIZE } from "@/features/menu/util";
+import { inItemOrder } from "@/features/public-ordering/menu-order";
 import { isSelling } from "@/lib/selling";
 
 export interface SizeOption {
@@ -64,10 +65,14 @@ export function useMenuOptions(enabled = true): MenuOptions {
   const branchesQ = useListBranches({ org_id: orgId }, { query: { enabled: on, staleTime: 5 * 60_000 } });
 
   return useMemo(() => {
-    const full = (itemsQ.data ?? []) as MenuItemFull[];
-    const items: ItemOption[] = full
-      .filter((m) => (m as Kinded).kind !== "combo" && !m.deleted_at)
-      .map((m) => {
+    // The menu's order for this reader: by category, then A to Z by the name
+    // they read (madar-shared's rule; the server's order is the English one).
+    const full = inItemOrder(
+      ((itemsQ.data ?? []) as MenuItemFull[]).filter((m) => (m as Kinded).kind !== "combo" && !m.deleted_at),
+      catsQ.data ?? [],
+      lang,
+    );
+    const items: ItemOption[] = full.map((m) => {
         const rows = (m.all_sizes?.length ? m.all_sizes : m.sizes) ?? [];
         const sizes = rows
           .filter((s) => s.is_active !== false)
@@ -80,8 +85,7 @@ export function useMenuOptions(enabled = true): MenuOptions {
           is_active: m.is_active,
           sizes: sizes.length ? sizes : [{ label: ONE_SIZE, price: m.base_price }],
         };
-      })
-      .sort((a, b) => a.name.localeCompare(b.name, lang));
+      });
     const byId = new Map(items.map((i) => [i.id, i]));
     const categories = (catsQ.data ?? []).map((c) => ({ id: c.id, name: getTranslatedName(c, lang) }));
     const catById = new Map(categories.map((c) => [c.id, c.name]));

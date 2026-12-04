@@ -15,6 +15,7 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { useListMenuItems } from "@/data/api/generated/api";
+import { useInMenuOrder } from "@/features/menu/use-in-menu-order";
 import { useOrgId } from "@/hooks/use-org-id";
 
 const storageKey = (orgId: string) => `madar.excluded-line-items.${orgId}`;
@@ -76,13 +77,15 @@ export function ExcludeItemsControl({
   // Lazy: the menu list only loads once the popover is opened.
   const q = useListMenuItems({ org_id: orgId ?? "" }, { query: { enabled: !!orgId && open } });
 
+  // In the menu's order for this reader: by category, then A to Z.
+  const items = useInMenuOrder(q.data, open);
   const options = React.useMemo(
     () =>
-      (q.data ?? []).map((m) => ({
+      items.map((m) => ({
         value: m.id,
         label: getTranslatedName({ name: m.name, name_translations: m.name_translations }, i18n.language),
       })),
-    [q.data, i18n.language],
+    [items, i18n.language],
   );
 
   const toggle = (id: string) =>
