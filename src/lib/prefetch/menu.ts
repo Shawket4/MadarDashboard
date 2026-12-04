@@ -1,4 +1,5 @@
 import { prefetchCombos, prefetchMenuOptions } from "@/features/combos/queries";
+import { prefetchCombinedCategories } from "@/features/menu/combined/queries";
 import { packagingItemsParams, prefetchMenuItems, prefetchPricing } from "@/features/menu/queries";
 import {
   getListBasesQueryOptions,
@@ -15,6 +16,7 @@ import type { RoutePrefetchMap } from "@/lib/route-prefetch";
 /** Sidebar/palette intent prefetch for the menu area: route → its mount-time queries. */
 export const routes: RoutePrefetchMap = {
   "/menu/items": prefetchMenuItems,
+  "/menu/combined": prefetchCombinedCategories,
   "/menu/groups": (qc, { orgId }) => {
     // Each group's usage count is one query per group id, known only once the list resolves.
     if (orgId) void qc.prefetchQuery(getListGroupsQueryOptions({ org_id: orgId, include_inactive: true }));
