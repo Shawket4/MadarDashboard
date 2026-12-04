@@ -188,7 +188,7 @@ describe("ExportButton, a large export", () => {
 
   it("below the threshold there is no dialog: one click exports", async () => {
     const onExport = vi.fn().mockResolvedValue(undefined);
-    render(<ExportButton onExport={onExport} rowCount={9_999} />);
+    render(<ExportButton onExport={onExport} rowCount={4_999} />);
     await exportVia();
     await waitFor(() => expect(onExport).toHaveBeenCalledTimes(1));
     expect(screen.queryByText("Export anyway")).not.toBeInTheDocument();
@@ -204,10 +204,10 @@ describe("ExportButton, a large export", () => {
 
   it("at the threshold it asks: the row count, that it may take a while, and to narrow the filters", async () => {
     const onExport = vi.fn().mockResolvedValue(undefined);
-    render(<ExportButton onExport={onExport} rowCount={10_000} />);
+    render(<ExportButton onExport={onExport} rowCount={5_000} />);
     await exportVia();
-    const dialog = await screen.findByRole("dialog", { name: "Export 10,000 rows?" });
-    expect(dialog).toHaveTextContent("This export has 10,000 rows and may take a while.");
+    const dialog = await screen.findByRole("dialog", { name: "Export 5,000 rows?" });
+    expect(dialog).toHaveTextContent("This export has 5,000 rows and may take a while.");
     expect(dialog).toHaveTextContent("Narrow the filters (dates, branch) for a smaller file.");
     // Nothing has started.
     expect(onExport).not.toHaveBeenCalled();
@@ -223,6 +223,25 @@ describe("ExportButton, a large export", () => {
     expect(written[0]).toHaveLength(48_200);
     expect(written[0][48_199]).toBe(48_199);
     await waitFor(() => expect(screen.queryByText("Export anyway")).not.toBeInTheDocument());
+  });
+
+  it("no row cap: an export far above the old 50,000 ceiling asks once, then writes every row", async () => {
+    const written: number[][] = [];
+    const onExport = vi.fn(async () => void written.push(await fetchAllPages(walk(120_500))));
+    render(<ExportButton onExport={onExport} rowCount={120_500} />);
+    await exportVia();
+    // The dialog is the only prompt: one question, no refusal, nothing else to answer.
+    const dialog = await screen.findByRole("dialog", { name: "Export 120,500 rows?" });
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Export anyway" }));
+    await waitFor(() => expect(written).toHaveLength(1), { timeout: 10_000 });
+    expect(written[0]).toHaveLength(120_500);
+    expect(written[0][120_499]).toBe(120_499);
+    expect(new Set(written[0]).size).toBe(120_500);
+    expect(onExport).toHaveBeenCalledTimes(1);
+    expect(shakes.every((n) => n === 0)).toBe(true);
+    expect(toast.error).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
   it("“Change filters” closes it and exports nothing; so does Escape", async () => {

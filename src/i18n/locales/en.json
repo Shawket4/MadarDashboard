@@ -2436,7 +2436,9 @@
     "nothingToExport": "Nothing to export",
     "generated": "Generated",
     "totals": "TOTALS",
-    "generatingPdf": "Generating PDF…"
+    "generatingPdf": "Generating PDF…",
+    "doneSheets": "Exported {{rows}} rows on {{sheets}} sheets: one Excel sheet holds {{max}} rows.",
+    "donePdfParts": "Exported {{rows}} rows as {{files}} PDF files: one PDF holds {{max}} rows."
   },
   "errors": {
     "sessionExpired": "Your session has expired. Please sign in again.",
@@ -5552,7 +5554,6 @@
     }
   },
   "export": {
-    "tooLarge": "That is about {{rows}} rows, and a spreadsheet built in the browser tops out around {{max}}. Narrow the dates or the branch and try again.",
     "preparing": "Gathering every row that matches your filters…",
     "large": {
       "title": "Export {{rows}} rows?",

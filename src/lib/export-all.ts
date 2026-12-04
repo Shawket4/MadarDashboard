@@ -20,25 +20,22 @@
  * panel); while a walk runs, the panel shows its progress and can cancel it
  * (`ExportRun`).
  *
- * ## The ceiling is not negotiable, it is arithmetic
+ * ## No row cap (owner, 2026-12-04)
  *
- * ExcelJS builds the workbook in this tab. Somewhere in the tens of thousands
- * of rows that tab stops responding and shortly after it dies — and it dies
- * AFTER the user has waited through the whole download, which is the worst
- * possible moment to find out. So there is a hard stop, and hitting it is a
- * refusal BEFORE the work rather than a crash after it. "Narrow the range" is a
- * thing a person can act on; a hung tab is not.
+ * "The exports should be all with a warning popup, not flat out capped." An
+ * export is never refused, stopped early or cut short because of how many
+ * rows it has: the large-export confirmation is the only gate, and after
+ * "Export anyway" every row is written, however many there are. (Until then a
+ * walk above 50,000 rows was refused here.) What keeps a very large export
+ * workable instead: the walk reports its progress and can be cancelled, it
+ * waits out the server's pacing rather than failing (`RATE_WAIT`), the file is
+ * built in slices that let the tab breathe (`exportBreath`), a workbook sheet
+ * past Excel's 1,048,576 rows continues on further sheets (`lib/excel`), and
+ * a CSV has no limit at all. The rows are held in memory once, as they
+ * arrived; nothing here copies them.
  */
 import { useSyncExternalStore } from "react";
-
-import i18n from "@/i18n";
-import { fmtNumber } from "@/lib/format";
-
-/**
- * The most rows one file may carry. Roughly a 5–10 MB workbook and under a
- * minute of work in the tab; past it, neither of those stays true.
- */
-const EXPORT_ROW_CEILING = 50_000;
+import { AxiosError } from "axios";
 
 /**
  * How many rows to ask for per request while walking.
@@ -52,25 +49,10 @@ const PAGE = 500;
  * Marks a read as part of an export, so the API counts it as one.
  *
  * An export is dozens of requests for one file. The backend throttles the
- * INTENT rather than the requests — five files a minute — which only works if
+ * INTENT rather than the requests — ten files a minute — which only works if
  * the intent is declared. Pass this as the generated client's second argument.
  */
 export const EXPORT_REQUEST = { headers: { "X-Madar-Export": "1" } } as const;
-
-/** Raised when a dataset is too large to build in a browser tab. */
-class ExportTooLargeError extends Error {
-  constructor(public readonly rows: number) {
-    super(
-      i18n.t("export.tooLarge", {
-        rows: fmtNumber(rows),
-        max: fmtNumber(EXPORT_ROW_CEILING),
-        defaultValue:
-          "That is about {{rows}} rows, and a spreadsheet built in the browser tops out around {{max}}. Narrow the dates or the branch and try again.",
-      }),
-    );
-    this.name = "ExportTooLargeError";
-  }
-}
 
 /** Raised inside a walk the person cancelled: nothing is saved, and it is not a failure. */
 export class ExportCancelled extends Error {
@@ -145,12 +127,66 @@ export const useExportProgress = (run: ExportRun | null): ExportProgress | null 
   useSyncExternalStore(run ? run.subscribe : noSubscribe, run ? run.progress : noProgress, run ? run.progress : noProgress);
 
 /**
+ * The server pacing a long walk. Past an export's free pages (MadarRust
+ * `rate_limit` `EXPORT_MAX_PAGES`) each page is an ordinary request, and when
+ * the person's general allowance is spent the answer is a 429 `RATE_LIMITED`
+ * with `Retry-After`: the walk waits that long and asks again, so a very large
+ * export finishes slower rather than failing. Only that 429: "too many exports
+ * in a minute" (`EXPORT_RATE_LIMITED`) is the throttle on separate exports and
+ * stays a refusal.
+ */
+export const RATE_WAIT = {
+  /** Waited when the answer names no `Retry-After` (a proxy stripped it). */
+  fallbackMs: 2_000,
+  /** The longest single wait. */
+  maxMs: 30_000,
+  /** Waits in a row on ONE page before the walk gives up and reports the 429. */
+  tries: 20,
+};
+
+/** How long a 429 from the general limiter asks the walk to wait; `null` for anything else. */
+export const rateWaitMs = (e: unknown): number | null => {
+  if (!(e instanceof AxiosError) || e.response?.status !== 429) return null;
+  const code = (e.response.data as { code?: unknown } | undefined)?.code;
+  if (code === "EXPORT_RATE_LIMITED") return null;
+  const header: unknown = e.response.headers?.["retry-after"];
+  const seconds = Number(header);
+  const ms = header != null && header !== "" && Number.isFinite(seconds) && seconds >= 0 ? seconds * 1000 : RATE_WAIT.fallbackMs;
+  return Math.min(Math.max(ms, 250), RATE_WAIT.maxMs);
+};
+
+/** Wait `ms`, waking at once when the run is cancelled. */
+const pause = (ms: number, run: ExportRun | null): Promise<void> =>
+  new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      stop?.();
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    const stop = run?.subscribe(() => {
+      if (run.cancelled) done();
+    });
+  });
+
+/**
+ * A pause in a long piece of in-tab work (building a file of many rows): the
+ * tab paints, a click on Cancel lands, and a cancelled export stops here.
+ * Callers await it every few thousand rows, never per row.
+ */
+export async function exportBreath(): Promise<void> {
+  const run = current;
+  await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  if (run?.cancelled) throw new ExportCancelled();
+}
+
+/**
  * Walk a paged endpoint to the end, honouring whatever filters the caller bakes
  * into `page`.
  *
  * `page` receives an offset and a limit and returns that slice, plus the total
- * where the endpoint reports one — which lets the refusal happen on the FIRST
- * request rather than after twenty of them.
+ * where the endpoint reports one (the walk's progress reads "of N" with it).
+ * There is no row cap: the walk ends when the endpoint has no more rows.
  */
 export async function fetchAllPages<T>(
   page: (offset: number, limit: number) => Promise<{ rows: T[]; total?: number }>,
@@ -161,12 +197,22 @@ export async function fetchAllPages<T>(
 
   for (;;) {
     if (run?.cancelled) throw new ExportCancelled();
-    const { rows, total } = await page(offset, PAGE);
-    if (run?.cancelled) throw new ExportCancelled();
-    if (total !== undefined && total > EXPORT_ROW_CEILING) {
-      throw new ExportTooLargeError(total);
+    let answer: { rows: T[]; total?: number };
+    for (let waits = 0; ; waits++) {
+      try {
+        answer = await page(offset, PAGE);
+        break;
+      } catch (e) {
+        const wait = rateWaitMs(e);
+        if (wait === null || waits >= RATE_WAIT.tries) throw e;
+        await pause(wait, run);
+        if (run?.cancelled) throw new ExportCancelled();
+      }
     }
-    out.push(...rows);
+    const { rows, total } = answer;
+    if (run?.cancelled) throw new ExportCancelled();
+    // A loop, not `push(...rows)`: a page of any size, with no argument limit.
+    for (const row of rows) out.push(row);
     run?.report(out.length, total);
 
     // Stop on an EMPTY page, never on a short one, and advance by what
@@ -179,7 +225,6 @@ export async function fetchAllPages<T>(
     // clamp should cost an extra request, not the data.
     if (rows.length === 0) break;
     if (total !== undefined && out.length >= total) break;
-    if (out.length > EXPORT_ROW_CEILING) throw new ExportTooLargeError(out.length);
     offset += rows.length;
   }
   return out;

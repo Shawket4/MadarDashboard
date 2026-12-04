@@ -1,6 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { AxiosError, AxiosHeaders } from "axios";
 
-import { EXPORT_REQUEST, ExportCancelled, ExportRun, fetchAllPages, runExport } from "./export-all";
+import { EXPORT_REQUEST, ExportCancelled, ExportRun, RATE_WAIT, exportBreath, fetchAllPages, rateWaitMs, runExport } from "./export-all";
 
 /** An endpoint over `total` rows that clamps `limit` to `cap`, as the server's do. */
 const endpoint = (total: number, cap: number, withTotal: boolean) =>
@@ -41,10 +42,18 @@ describe("fetchAllPages: an export is every row matching the filters", () => {
     expect(page.mock.calls.length).toBeGreaterThan(10);
   });
 
-  it("refuses past the tab's ceiling before the work, on the first page's total", async () => {
-    const page = endpoint(50_001, 500, true);
-    await expect(fetchAllPages(page)).rejects.toThrow(/50,000/);
-    expect(page).toHaveBeenCalledTimes(1);
+  it("has no row cap: an export above the old 50,000 ceiling completes with every row", async () => {
+    // Counted by the endpoint (the old refusal read the first page's total)…
+    const counted = endpoint(50_001, 500, true);
+    const rows = await fetchAllPages(counted);
+    expect(rows).toHaveLength(50_001);
+    expect(rows[50_000]).toBe(50_000);
+    // …and uncounted, clamped to 200 a request: 1,253 requests, every row once.
+    const blind = endpoint(250_400, 200, false);
+    const all = await fetchAllPages(blind);
+    expect(all).toHaveLength(250_400);
+    expect(new Set(all).size).toBe(250_400);
+    expect(blind).toHaveBeenCalledTimes(1_253);
   });
 
   it("marks its reads as one export", () => {
@@ -86,5 +95,104 @@ describe("an export in flight", () => {
 
   it("a walk outside any run still works (no panel, no progress)", async () => {
     expect(await fetchAllPages(endpoint(3, 500, true))).toEqual([0, 1, 2]);
+  });
+});
+
+/** The API's 429, as axios raises it. */
+const tooMany = (code: string | undefined, retryAfter?: string) => {
+  const headers = new AxiosHeaders(retryAfter === undefined ? {} : { "retry-after": retryAfter });
+  return new AxiosError("Too many requests", "ERR_BAD_REQUEST", undefined, undefined, {
+    status: 429,
+    statusText: "Too Many Requests",
+    headers,
+    config: { headers: new AxiosHeaders() },
+    data: code ? { code, error: "slow down" } : {},
+  });
+};
+
+describe("a long walk paced by the server", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("reads how long the general limiter asks it to wait", () => {
+    expect(rateWaitMs(tooMany("RATE_LIMITED", "3"))).toBe(3_000);
+    // No header (a proxy stripped it, or CORS hid it): the fallback.
+    expect(rateWaitMs(tooMany("RATE_LIMITED"))).toBe(RATE_WAIT.fallbackMs);
+    expect(rateWaitMs(tooMany("RATE_LIMITED", "0"))).toBe(250);
+    expect(rateWaitMs(tooMany("RATE_LIMITED", "900"))).toBe(RATE_WAIT.maxMs);
+    // Too many separate exports in a minute stays a refusal; so does anything that is not a 429.
+    expect(rateWaitMs(tooMany("EXPORT_RATE_LIMITED", "3"))).toBeNull();
+    expect(rateWaitMs(new Error("boom"))).toBeNull();
+  });
+
+  it("waits out a 429 and asks for the same page again: every row arrives, none twice", async () => {
+    vi.useFakeTimers();
+    const serve = endpoint(2_300, 500, true);
+    let refusals = 0;
+    const page = vi.fn(async (offset: number, limit: number) => {
+      // The third page is refused four times before it is served.
+      if (offset === 1_000 && refusals < 4) {
+        refusals += 1;
+        throw tooMany("RATE_LIMITED", "2");
+      }
+      return serve(offset, limit);
+    });
+    const walk = fetchAllPages(page);
+    await vi.advanceTimersByTimeAsync(10_000);
+    const rows = await walk;
+    expect(rows).toHaveLength(2_300);
+    expect(new Set(rows).size).toBe(2_300);
+    expect(refusals).toBe(4);
+    expect(page.mock.calls.map((c) => c[0])).toEqual([0, 500, 1_000, 1_000, 1_000, 1_000, 1_000, 1_500, 2_000]);
+  });
+
+  it("“too many exports this minute” is still a refusal, at once", async () => {
+    const page = vi.fn(async () => {
+      throw tooMany("EXPORT_RATE_LIMITED");
+    });
+    await expect(fetchAllPages(page)).rejects.toMatchObject({ response: { status: 429 } });
+    expect(page).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives up on a page the server never serves, with the server's answer", async () => {
+    vi.useFakeTimers();
+    const page = vi.fn(async () => {
+      throw tooMany("RATE_LIMITED", "1");
+    });
+    const walk = fetchAllPages(page);
+    const failed = expect(walk).rejects.toMatchObject({ response: { status: 429 } });
+    await vi.advanceTimersByTimeAsync(RATE_WAIT.tries * 1_000 + 1_000);
+    await failed;
+    expect(page).toHaveBeenCalledTimes(RATE_WAIT.tries + 1);
+  });
+
+  it("Cancel during a wait stops the walk at once", async () => {
+    vi.useFakeTimers();
+    const run = new ExportRun();
+    const page = vi.fn(async () => {
+      throw tooMany("RATE_LIMITED", "30");
+    });
+    const walk = runExport(run, () => fetchAllPages(page));
+    const cancelled = expect(walk).rejects.toBeInstanceOf(ExportCancelled);
+    await vi.advanceTimersByTimeAsync(100);
+    run.cancel();
+    await vi.advanceTimersByTimeAsync(0);
+    await cancelled;
+    expect(page).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("building a long file", () => {
+  it("a breath lets a cancelled export stop", async () => {
+    const run = new ExportRun();
+    await expect(
+      runExport(run, async () => {
+        await exportBreath();
+        run.cancel();
+        await exportBreath();
+        throw new Error("built past a cancel");
+      }),
+    ).rejects.toBeInstanceOf(ExportCancelled);
+    // Outside any run it is only a pause.
+    await expect(exportBreath()).resolves.toBeUndefined();
   });
 });
