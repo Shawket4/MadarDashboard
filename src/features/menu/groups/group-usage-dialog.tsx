@@ -38,10 +38,9 @@ interface Props {
 export function GroupUsageDialog({ orgId, group, uses, open, onOpenChange, readOnly = false }: Props) {
   const { t } = useTranslation();
   const itemsQ = useListMenuItems({ org_id: orgId }, { query: { enabled: open } });
-  const items = useMemo(
-    () => [...(itemsQ.data ?? [])].filter((i) => !i.deleted_at).sort((a, b) => a.name.localeCompare(b.name)),
-    [itemsQ.data],
-  );
+  // As the server lists the menu: by category, then A to Z by the name this
+  // dialog shows (the stored one). No sort here.
+  const items = useMemo(() => (itemsQ.data ?? []).filter((i) => !i.deleted_at), [itemsQ.data]);
   const usedIds = useMemo(() => new Set(uses.map((u) => u.item_id)), [uses]);
   const useById = useMemo(() => new Map(uses.map((u) => [u.item_id, u])), [uses]);
   const [picked, setPicked] = useState<Set<string>>(new Set());

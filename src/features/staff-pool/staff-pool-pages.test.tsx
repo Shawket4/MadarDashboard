@@ -100,6 +100,8 @@ vi.mock("@/data/api/generated/api", () => ({
     { id: "item-a", name: "Latte", name_translations: null },
     { id: "item-b", name: "Iced tea", name_translations: null },
   ]),
+  // The item picker lists the menu in its order (by category, then A to Z).
+  useListCategories: hook("categories", () => []),
 }));
 
 // The real sheet pulls half the app behind it; what this page owes it is the
