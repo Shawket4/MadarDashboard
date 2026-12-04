@@ -47,6 +47,14 @@ interface Props {
   onOpenChange: (o: boolean) => void;
 }
 
+// The order flow's late threshold as madar-shared's `madar-flow` defines it
+// (`late::{MIN,MAX,DEFAULT}_LATE_AFTER_MINUTES`). The server enforces the range;
+// replace these with `rules.flow_late_bounds()` once the vendored wasm carries
+// the flow rules (the first madar-shared tag with madar-flow).
+const ORDER_FLOW_LATE_MIN = 1;
+const ORDER_FLOW_LATE_MAX = 240;
+const ORDER_FLOW_LATE_DEFAULT = 10;
+
 export function BranchDialog({ orgId, branch, defaultKind = "branch", open, onOpenChange }: Props) {
   const { t } = useTranslation();
   const editing = !!branch;
@@ -81,6 +89,17 @@ export function BranchDialog({ orgId, branch, defaultKind = "branch", open, onOp
         standard_float: z.coerce.number<number>().min(0).optional(),
         // Tills ask who is serving before payment and record them as the order's `sold_by` (attribution only).
         pick_teller_at_checkout: z.boolean(),
+        // The order flow (paid, preparing, ready, handed over): the branch's
+        // switch, the receipt's tracking QR (its own switch under it) and the
+        // minutes before a waiting order shows as late. Blank minutes = the
+        // default. The server (madar-flow's `late` rule) is the authority on
+        // the range; these bounds only say so before the round trip.
+        order_flow_enabled: z.boolean(),
+        order_flow_receipt_qr: z.boolean(),
+        order_flow_late_minutes: z.preprocess(
+          (v) => (v === "" || v == null ? undefined : v),
+          z.coerce.number<number>().int().min(ORDER_FLOW_LATE_MIN).max(ORDER_FLOW_LATE_MAX).optional(),
+        ),
       }),
     [t],
   );
@@ -95,9 +114,11 @@ export function BranchDialog({ orgId, branch, defaultKind = "branch", open, onOp
       tax_override: false, tax_rate: 0, tax_inclusive: false,
       service_charge_rate: 0, service_charge_taxable: true,
       old_bill_hours: 3, standard_float: undefined, pick_teller_at_checkout: false,
+      order_flow_enabled: false, order_flow_receipt_qr: false, order_flow_late_minutes: undefined,
     },
   });
   const printerBrand = form.watch("printer_brand");
+  const orderFlowOn = form.watch("order_flow_enabled");
   const taxOverride = form.watch("tax_override");
   // A warehouse holds stock and never sells: no till, printer or tax settings.
   const isWarehouse = form.watch("kind") === "warehouse";
@@ -136,6 +157,9 @@ export function BranchDialog({ orgId, branch, defaultKind = "branch", open, onOp
         old_bill_hours: branch?.old_bill_hours ?? 3,
         standard_float: branch?.standard_float == null ? undefined : piastresToEgp(branch.standard_float),
         pick_teller_at_checkout: branch?.pick_teller_at_checkout ?? false,
+        order_flow_enabled: branch?.order_flow_enabled ?? false,
+        order_flow_receipt_qr: branch?.order_flow_receipt_qr ?? false,
+        order_flow_late_minutes: branch?.order_flow_late_minutes ?? undefined,
       });
     }
   }, [open, branch, defaultKind, form]);
@@ -161,10 +185,14 @@ export function BranchDialog({ orgId, branch, defaultKind = "branch", open, onOp
       service_charge_rate: v.tax_override ? percentToFraction(v.service_charge_rate) : null,
       service_charge_taxable: v.tax_override ? v.service_charge_taxable : null,
     };
-    const tills: Pick<UpdateBranchRequest, "old_bill_hours" | "standard_float" | "pick_teller_at_checkout"> = {
+    const tills: Pick<UpdateBranchRequest, "old_bill_hours" | "standard_float" | "pick_teller_at_checkout" | "order_flow_enabled" | "order_flow_receipt_qr" | "order_flow_late_minutes"> = {
       old_bill_hours: v.old_bill_hours,
       standard_float: v.standard_float == null || Number.isNaN(v.standard_float) ? null : egpToPiastres(v.standard_float),
       pick_teller_at_checkout: v.pick_teller_at_checkout,
+      order_flow_enabled: v.order_flow_enabled,
+      order_flow_receipt_qr: v.order_flow_receipt_qr,
+      // An explicit null returns the branch to the default; blank means that.
+      order_flow_late_minutes: v.order_flow_late_minutes == null || Number.isNaN(v.order_flow_late_minutes) ? null : v.order_flow_late_minutes,
     };
     setBusy(true);
     try {
@@ -258,6 +286,46 @@ export function BranchDialog({ orgId, branch, defaultKind = "branch", open, onOp
                   </FormDescription>
                 </FormItem>
               )} />
+            )}
+            {isWarehouse ? null : (
+              <div className="rounded-lg bg-muted p-3 space-y-3">
+                <FormField control={form.control} name="order_flow_enabled" render={({ field }) => (
+                  <FormItem>
+                    <div className="flex items-center justify-between gap-4">
+                      <FormLabel className="font-normal">{t("branches.orderFlow", "Track orders until they are handed over")}</FormLabel>
+                      <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl>
+                    </div>
+                    <FormDescription className="text-xs">
+                      {t("branches.orderFlowHint", "Every paid order stays on the till until someone hands it over, so none is forgotten in a rush. Tills on POS 0.21 or newer show it.")}
+                    </FormDescription>
+                  </FormItem>
+                )} />
+                {orderFlowOn ? (
+                  <>
+                    <FormField control={form.control} name="order_flow_receipt_qr" render={({ field }) => (
+                      <FormItem>
+                        <div className="flex items-center justify-between gap-4">
+                          <FormLabel className="font-normal">{t("branches.orderFlowQr", "Print a tracking QR on the receipt")}</FormLabel>
+                          <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl>
+                        </div>
+                        <FormDescription className="text-xs">
+                          {t("branches.orderFlowQrHint", "The customer scans it to see when the order is ready. It works for a sale rung offline too.")}
+                        </FormDescription>
+                      </FormItem>
+                    )} />
+                    <FormField control={form.control} name="order_flow_late_minutes" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="font-normal">{t("branches.orderFlowLate", "Show an order as late after (minutes)")}</FormLabel>
+                        <FormControl><Input type="number" min={ORDER_FLOW_LATE_MIN} max={ORDER_FLOW_LATE_MAX} step={1} placeholder={String(ORDER_FLOW_LATE_DEFAULT)} {...field} value={(field.value as number | undefined) ?? ""} /></FormControl>
+                        <FormDescription className="text-xs">
+                          {t("branches.orderFlowLateHint", "Leave it blank for {{minutes}} minutes.", { minutes: ORDER_FLOW_LATE_DEFAULT })}
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+                  </>
+                ) : null}
+              </div>
             )}
             <FormField control={form.control} name="address" render={({ field }) => (
               <FormItem><FormLabel>{t("branches.address", "Address")}</FormLabel><FormControl><Input {...field} value={field.value ?? ""} /></FormControl><FormMessage /></FormItem>
