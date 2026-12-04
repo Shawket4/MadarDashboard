@@ -276,6 +276,17 @@ describe("OrderDetailSheet — a sale split across the people who served it", ()
     expect(tip.indexOf("Karim Saleh")).toBeLessThan(tip.indexOf("Sara Ali"));
   });
 
+  it("a line that went its own way says Dine in or Pickup; the others say nothing", () => {
+    order = {
+      ...splitOrder,
+      serve_shares: null,
+      items: [{ ...line("li-1", "Latte", 3), service_mode: "dine_in" }, line("li-2", "Mocha", 1)],
+    } as never;
+    mount();
+    const all = Array.from(document.body.querySelectorAll("[data-service-mode='dine_in']"));
+    expect(all.map((n) => n.textContent)).toEqual(["Dine in"]);
+  });
+
   it("a sale one person served shows neither", () => {
     order = { ...splitOrder, serve_shares: null, items: [line("li-1", "Latte", 3), line("li-2", "Mocha", 1)] } as never;
     mount();

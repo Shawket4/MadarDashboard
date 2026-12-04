@@ -36,6 +36,7 @@ import type { ComboLineFields } from "@/features/combos/types";
 import { dealsOf, orderDealsTotal, orderRows } from "@/features/combos/order-lines";
 import { ComboHeaderRow, ComboPartNote, DealLineNote } from "@/features/combos/combo-order-lines";
 import { orderRewards } from "./reward-lines";
+import { ServiceModeBadge } from "./service-mode-badge";
 import { serviceModeOf } from "./service-mode";
 import { sellerName, servedByText, signedInOther, tipShares } from "./seller";
 import { OrderStatusBadge } from "./order-status-badge";
@@ -397,6 +398,11 @@ export function OrderDetailSheet({ orderId, open, onOpenChange, onVoid, onSwitch
                                 <p data-testid="line-served-by" className="text-xs text-muted-foreground">
                                   {t("orders.servedBy", "Served by")} <bdi>{servedByText(it.served_by)}</bdi>
                                 </p>
+                              ) : null}
+                              {it.service_mode ? (
+                                // A line that went a different way from its order
+                                // (the server sends it only then).
+                                <ServiceModeBadge order={it} className="text-xs text-muted-foreground" />
                               ) : null}
                               {row.part ? <ComboPartNote line={it} lang={lang} /> : <DealLineNote line={it} deals={deals} lang={lang} />}
 
