@@ -4,6 +4,12 @@ import type { DeliveryOrderCart } from './deliveryOrderCart';
 
 export interface DeliveryOrder {
   /**
+     * When the order first left `received` (set once). The order flow
+     * measures the wait from here. Additive.
+     * @nullable
+     */
+  accepted_at?: string | null;
+  /**
      * The saved address it was sent to, when it was saved.
      * @nullable
      */

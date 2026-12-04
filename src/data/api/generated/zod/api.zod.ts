@@ -2137,6 +2137,8 @@ export const ListBranchesQueryParams = zod.object({
 
 export const listBranchesResponseOldBillHoursMax = 168;
 
+export const listBranchesResponseOrderFlowLateMinutesMax = 240;
+
 export const listBranchesResponseStandardFloatMin = 0;
 
 
@@ -2153,6 +2155,9 @@ export const ListBranchesResponseItem = zod.object({
   "longitude": zod.number().nullish().describe('WGS-84 longitude for geofenced branch resolution.'),
   "name": zod.string(),
   "old_bill_hours": zod.number().min(1).max(listBranchesResponseOldBillHoursMax).describe('A bill left open longer than this many hours is flagged as OLD (till\nopen notice, close warning, Z report). 1..168, default 3.'),
+  "order_flow_enabled": zod.boolean().optional().describe('The order flow (paid, preparing, ready, handed over) is on at this\nbranch: sales and fired rounds are tracked until handed over. Off by\ndefault; while off the branch behaves exactly as before. Additive.'),
+  "order_flow_late_minutes": zod.number().min(1).max(listBranchesResponseOrderFlowLateMinutesMax).nullish().describe('Minutes an order may wait before it shows as late. `null` = the\ndefault (10). Additive.'),
+  "order_flow_receipt_qr": zod.boolean().optional().describe('Print the order\'s tracking QR on the receipt. Its own switch, read\nonly while `order_flow_enabled` is on. Additive.'),
   "org_id": zod.uuid(),
   "org_logo_url": zod.string().nullish().describe('Convenience field — populated from the parent org\'s `logo_url`.'),
   "org_receipt_footer": zod.string().nullish().describe('Convenience field — the parent org\'s receipt footer text (dashboard\norg settings). `None` → the POS prints its default footer.'),
@@ -2190,6 +2195,8 @@ export const CreateBranchBody = zod.object({
 
 export const createBranchResponseOldBillHoursMax = 168;
 
+export const createBranchResponseOrderFlowLateMinutesMax = 240;
+
 export const createBranchResponseStandardFloatMin = 0;
 
 
@@ -2206,6 +2213,9 @@ export const CreateBranchResponse = zod.object({
   "longitude": zod.number().nullish().describe('WGS-84 longitude for geofenced branch resolution.'),
   "name": zod.string(),
   "old_bill_hours": zod.number().min(1).max(createBranchResponseOldBillHoursMax).describe('A bill left open longer than this many hours is flagged as OLD (till\nopen notice, close warning, Z report). 1..168, default 3.'),
+  "order_flow_enabled": zod.boolean().optional().describe('The order flow (paid, preparing, ready, handed over) is on at this\nbranch: sales and fired rounds are tracked until handed over. Off by\ndefault; while off the branch behaves exactly as before. Additive.'),
+  "order_flow_late_minutes": zod.number().min(1).max(createBranchResponseOrderFlowLateMinutesMax).nullish().describe('Minutes an order may wait before it shows as late. `null` = the\ndefault (10). Additive.'),
+  "order_flow_receipt_qr": zod.boolean().optional().describe('Print the order\'s tracking QR on the receipt. Its own switch, read\nonly while `order_flow_enabled` is on. Additive.'),
   "org_id": zod.uuid(),
   "org_logo_url": zod.string().nullish().describe('Convenience field — populated from the parent org\'s `logo_url`.'),
   "org_receipt_footer": zod.string().nullish().describe('Convenience field — the parent org\'s receipt footer text (dashboard\norg settings). `None` → the POS prints its default footer.'),
@@ -2231,6 +2241,8 @@ export const GetBranchParams = zod.object({
 
 export const getBranchResponseOldBillHoursMax = 168;
 
+export const getBranchResponseOrderFlowLateMinutesMax = 240;
+
 export const getBranchResponseStandardFloatMin = 0;
 
 
@@ -2247,6 +2259,9 @@ export const GetBranchResponse = zod.object({
   "longitude": zod.number().nullish().describe('WGS-84 longitude for geofenced branch resolution.'),
   "name": zod.string(),
   "old_bill_hours": zod.number().min(1).max(getBranchResponseOldBillHoursMax).describe('A bill left open longer than this many hours is flagged as OLD (till\nopen notice, close warning, Z report). 1..168, default 3.'),
+  "order_flow_enabled": zod.boolean().optional().describe('The order flow (paid, preparing, ready, handed over) is on at this\nbranch: sales and fired rounds are tracked until handed over. Off by\ndefault; while off the branch behaves exactly as before. Additive.'),
+  "order_flow_late_minutes": zod.number().min(1).max(getBranchResponseOrderFlowLateMinutesMax).nullish().describe('Minutes an order may wait before it shows as late. `null` = the\ndefault (10). Additive.'),
+  "order_flow_receipt_qr": zod.boolean().optional().describe('Print the order\'s tracking QR on the receipt. Its own switch, read\nonly while `order_flow_enabled` is on. Additive.'),
   "org_id": zod.uuid(),
   "org_logo_url": zod.string().nullish().describe('Convenience field — populated from the parent org\'s `logo_url`.'),
   "org_receipt_footer": zod.string().nullish().describe('Convenience field — the parent org\'s receipt footer text (dashboard\norg settings). `None` → the POS prints its default footer.'),
@@ -2272,6 +2287,8 @@ export const UpdateBranchParams = zod.object({
 
 export const updateBranchBodyOldBillHoursMax = 168;
 
+export const updateBranchBodyOrderFlowLateMinutesMax = 240;
+
 export const updateBranchBodyStandardFloatMin = 0;
 
 
@@ -2285,6 +2302,9 @@ export const UpdateBranchBody = zod.object({
   "longitude": zod.number().nullish(),
   "name": zod.string().nullish(),
   "old_bill_hours": zod.number().min(1).max(updateBranchBodyOldBillHoursMax).nullish().describe('Hours after which an open bill counts as old (1..168).'),
+  "order_flow_enabled": zod.boolean().nullish().describe('The order flow\'s switch (see [`Branch`]). Absent (or `null`) leaves it\nas it is. Turning it off closes what is still waiting.'),
+  "order_flow_late_minutes": zod.number().min(1).max(updateBranchBodyOrderFlowLateMinutesMax).nullish().describe('Minutes before a waiting order shows as late, 1..240. Explicit `null`\nreturns the branch to the default; absent leaves it as it is.'),
+  "order_flow_receipt_qr": zod.boolean().nullish().describe('The receipt\'s tracking QR. Absent (or `null`) leaves it as it is.'),
   "phone": zod.string().nullish(),
   "pick_teller_at_checkout": zod.boolean().nullish().describe('Ask who is serving at checkout (see [`Branch`]). Absent (or `null`)\nleaves it as it is.'),
   "printer_brand": zod.union([zod.null(),zod.enum(['star', 'epson'])]).optional(),
@@ -2300,6 +2320,8 @@ export const UpdateBranchBody = zod.object({
 }).describe('PATCH-style update. Fields fall into three categories:\n\n- \*\*Absent\*\* from JSON → keep existing value.\n- \*\*Present as `null`\*\* (only the `printer_\*` fields) → clear the column.\n- \*\*Present as a value\*\* → set to that value.\n\nOpenAPI cannot express the absent-vs-null distinction cleanly, so all\nfields are documented as optional and nullable. Clients targeting this\nendpoint should send only the fields they want to change.')
 
 export const updateBranchResponseOldBillHoursMax = 168;
+
+export const updateBranchResponseOrderFlowLateMinutesMax = 240;
 
 export const updateBranchResponseStandardFloatMin = 0;
 
@@ -2317,6 +2339,9 @@ export const UpdateBranchResponse = zod.object({
   "longitude": zod.number().nullish().describe('WGS-84 longitude for geofenced branch resolution.'),
   "name": zod.string(),
   "old_bill_hours": zod.number().min(1).max(updateBranchResponseOldBillHoursMax).describe('A bill left open longer than this many hours is flagged as OLD (till\nopen notice, close warning, Z report). 1..168, default 3.'),
+  "order_flow_enabled": zod.boolean().optional().describe('The order flow (paid, preparing, ready, handed over) is on at this\nbranch: sales and fired rounds are tracked until handed over. Off by\ndefault; while off the branch behaves exactly as before. Additive.'),
+  "order_flow_late_minutes": zod.number().min(1).max(updateBranchResponseOrderFlowLateMinutesMax).nullish().describe('Minutes an order may wait before it shows as late. `null` = the\ndefault (10). Additive.'),
+  "order_flow_receipt_qr": zod.boolean().optional().describe('Print the order\'s tracking QR on the receipt. Its own switch, read\nonly while `order_flow_enabled` is on. Additive.'),
   "org_id": zod.uuid(),
   "org_logo_url": zod.string().nullish().describe('Convenience field — populated from the parent org\'s `logo_url`.'),
   "org_receipt_footer": zod.string().nullish().describe('Convenience field — the parent org\'s receipt footer text (dashboard\norg settings). `None` → the POS prints its default footer.'),
@@ -2353,6 +2378,8 @@ export const PatchBranchParams = zod.object({
 
 export const patchBranchBodyOldBillHoursMax = 168;
 
+export const patchBranchBodyOrderFlowLateMinutesMax = 240;
+
 export const patchBranchBodyStandardFloatMin = 0;
 
 
@@ -2366,6 +2393,9 @@ export const PatchBranchBody = zod.object({
   "longitude": zod.number().nullish(),
   "name": zod.string().nullish(),
   "old_bill_hours": zod.number().min(1).max(patchBranchBodyOldBillHoursMax).nullish().describe('Hours after which an open bill counts as old (1..168).'),
+  "order_flow_enabled": zod.boolean().nullish().describe('The order flow\'s switch (see [`Branch`]). Absent (or `null`) leaves it\nas it is. Turning it off closes what is still waiting.'),
+  "order_flow_late_minutes": zod.number().min(1).max(patchBranchBodyOrderFlowLateMinutesMax).nullish().describe('Minutes before a waiting order shows as late, 1..240. Explicit `null`\nreturns the branch to the default; absent leaves it as it is.'),
+  "order_flow_receipt_qr": zod.boolean().nullish().describe('The receipt\'s tracking QR. Absent (or `null`) leaves it as it is.'),
   "phone": zod.string().nullish(),
   "pick_teller_at_checkout": zod.boolean().nullish().describe('Ask who is serving at checkout (see [`Branch`]). Absent (or `null`)\nleaves it as it is.'),
   "printer_brand": zod.union([zod.null(),zod.enum(['star', 'epson'])]).optional(),
@@ -2381,6 +2411,8 @@ export const PatchBranchBody = zod.object({
 }).describe('PATCH-style update. Fields fall into three categories:\n\n- \*\*Absent\*\* from JSON → keep existing value.\n- \*\*Present as `null`\*\* (only the `printer_\*` fields) → clear the column.\n- \*\*Present as a value\*\* → set to that value.\n\nOpenAPI cannot express the absent-vs-null distinction cleanly, so all\nfields are documented as optional and nullable. Clients targeting this\nendpoint should send only the fields they want to change.')
 
 export const patchBranchResponseOldBillHoursMax = 168;
+
+export const patchBranchResponseOrderFlowLateMinutesMax = 240;
 
 export const patchBranchResponseStandardFloatMin = 0;
 
@@ -2398,6 +2430,9 @@ export const PatchBranchResponse = zod.object({
   "longitude": zod.number().nullish().describe('WGS-84 longitude for geofenced branch resolution.'),
   "name": zod.string(),
   "old_bill_hours": zod.number().min(1).max(patchBranchResponseOldBillHoursMax).describe('A bill left open longer than this many hours is flagged as OLD (till\nopen notice, close warning, Z report). 1..168, default 3.'),
+  "order_flow_enabled": zod.boolean().optional().describe('The order flow (paid, preparing, ready, handed over) is on at this\nbranch: sales and fired rounds are tracked until handed over. Off by\ndefault; while off the branch behaves exactly as before. Additive.'),
+  "order_flow_late_minutes": zod.number().min(1).max(patchBranchResponseOrderFlowLateMinutesMax).nullish().describe('Minutes an order may wait before it shows as late. `null` = the\ndefault (10). Additive.'),
+  "order_flow_receipt_qr": zod.boolean().optional().describe('Print the order\'s tracking QR on the receipt. Its own switch, read\nonly while `order_flow_enabled` is on. Additive.'),
   "org_id": zod.uuid(),
   "org_logo_url": zod.string().nullish().describe('Convenience field — populated from the parent org\'s `logo_url`.'),
   "org_receipt_footer": zod.string().nullish().describe('Convenience field — the parent org\'s receipt footer text (dashboard\norg settings). `None` → the POS prints its default footer.'),
@@ -4350,6 +4385,7 @@ export const ListDeliveryOrdersQueryParams = zod.object({
 })
 
 export const ListDeliveryOrdersResponseItem = zod.object({
+  "accepted_at": zod.iso.datetime({"offset":true}).nullish().describe('When the order first left `received` (set once). The order flow\nmeasures the wait from here. Additive.'),
   "address_id": zod.uuid().nullish().describe('The saved address it was sent to, when it was saved.'),
   "address_line": zod.string().nullish(),
   "branch_id": zod.uuid(),
@@ -4414,6 +4450,7 @@ export const GetDeliveryOrderParams = zod.object({
 })
 
 export const GetDeliveryOrderResponse = zod.object({
+  "accepted_at": zod.iso.datetime({"offset":true}).nullish().describe('When the order first left `received` (set once). The order flow\nmeasures the wait from here. Additive.'),
   "address_id": zod.uuid().nullish().describe('The saved address it was sent to, when it was saved.'),
   "address_line": zod.string().nullish(),
   "branch_id": zod.uuid(),
@@ -4482,6 +4519,7 @@ export const CancelDeliveryOrderBody = zod.object({
 })
 
 export const CancelDeliveryOrderResponse = zod.object({
+  "accepted_at": zod.iso.datetime({"offset":true}).nullish().describe('When the order first left `received` (set once). The order flow\nmeasures the wait from here. Additive.'),
   "address_id": zod.uuid().nullish().describe('The saved address it was sent to, when it was saved.'),
   "address_line": zod.string().nullish(),
   "branch_id": zod.uuid(),
@@ -4552,6 +4590,7 @@ export const FinalizeDeliveryOrderBody = zod.object({
 
 export const FinalizeDeliveryOrderResponse = zod.object({
   "delivery_order": zod.object({
+  "accepted_at": zod.iso.datetime({"offset":true}).nullish().describe('When the order first left `received` (set once). The order flow\nmeasures the wait from here. Additive.'),
   "address_id": zod.uuid().nullish().describe('The saved address it was sent to, when it was saved.'),
   "address_line": zod.string().nullish(),
   "branch_id": zod.uuid(),
@@ -4623,6 +4662,7 @@ export const SetPrepTimeBody = zod.object({
 })
 
 export const SetPrepTimeResponse = zod.object({
+  "accepted_at": zod.iso.datetime({"offset":true}).nullish().describe('When the order first left `received` (set once). The order flow\nmeasures the wait from here. Additive.'),
   "address_id": zod.uuid().nullish().describe('The saved address it was sent to, when it was saved.'),
   "address_line": zod.string().nullish(),
   "branch_id": zod.uuid(),
@@ -4722,6 +4762,7 @@ export const SetStatusBody = zod.object({
 })
 
 export const SetStatusResponse = zod.object({
+  "accepted_at": zod.iso.datetime({"offset":true}).nullish().describe('When the order first left `received` (set once). The order flow\nmeasures the wait from here. Additive.'),
   "address_id": zod.uuid().nullish().describe('The saved address it was sent to, when it was saved.'),
   "address_line": zod.string().nullish(),
   "branch_id": zod.uuid(),
@@ -15929,6 +15970,137 @@ export const VoidOpenTicketResponse = zod.object({
 export const PublicOpenapiResponse = zod.unknown()
 
 
+/**
+ * Needs `orders.create` at the branch, or `tickets.edit` (a waiter). Never
+ * refused for state: a tap that changes nothing answers 200 with no units.
+ * @summary Tap an order: hand it over, undo that, or close every round of a bill.
+ */
+export const OrderFlowTapBody = zod.object({
+  "action": zod.string(),
+  "at": zod.iso.datetime({"offset":true}).nullish(),
+  "branch_id": zod.uuid(),
+  "event_id": zod.uuid(),
+  "track_token": zod.uuid().nullish(),
+  "unit_id": zod.uuid().nullish()
+}).describe('The live route\'s body: the tap and the branch it was made at.')
+
+export const OrderFlowTapResponse = zod.object({
+  "units": zod.array(zod.object({
+  "branch_id": zod.uuid(),
+  "customer_name": zod.string().nullish(),
+  "delivery_order_id": zod.uuid().nullish(),
+  "done_at": zod.iso.datetime({"offset":true}).nullish(),
+  "done_by": zod.uuid().nullish(),
+  "done_by_name": zod.string().nullish(),
+  "id": zod.uuid().describe('The unit\'s id (derived from the till\'s key). For an online order: the\ndelivery order\'s id.'),
+  "kind": zod.string().describe('`counter` (a counter sale), `round` (one fired round of a dine-in bill)\nor `online` (a pickup or delivery order, read from its own steps).'),
+  "late": zod.boolean().describe('Waiting longer than the branch\'s threshold (madar-flow\'s `late` rule),\nas of the answer\'s time.'),
+  "on_the_way": zod.boolean().describe('An online order that has left for delivery (shown as ready).'),
+  "open_ticket_id": zod.uuid().nullish(),
+  "order_id": zod.uuid().nullish(),
+  "order_number": zod.number().nullish(),
+  "order_ref": zod.string().nullish(),
+  "ready_at": zod.iso.datetime({"offset":true}).nullish(),
+  "round_id": zod.uuid().nullish(),
+  "round_number": zod.number().nullish(),
+  "started_at": zod.iso.datetime({"offset":true}),
+  "step": zod.string().describe('`preparing`, `ready`, `handed_over`, `closed_at_till_close`, `cancelled`.'),
+  "table_label": zod.string().nullish(),
+  "track_token": zod.uuid().nullish().describe('The receipt\'s tracking token; also what groups the rounds of one bill\n(\"close all\" names it). Absent for an online order.'),
+  "updated_at": zod.iso.datetime({"offset":true})
+}).describe('One thing a customer waits for, in the flow\'s words.'))
+}).describe('The units the tap moved, as they stand now. Empty when it changed nothing\n(already done, not applicable, or its unit has not arrived yet): that is\nnot an error.')
+
+
+/**
+ * @summary A branch's orders not yet handed over (the dashboards' live view; the till
+reads the same rows from its feed, type `order_flow`).
+ */
+export const OrderFlowLiveQueryParams = zod.object({
+  "branch_id": zod.uuid()
+})
+
+export const OrderFlowLiveResponse = zod.object({
+  "branch_id": zod.uuid(),
+  "enabled": zod.boolean().describe('The branch\'s switch. Off: `units` is empty.'),
+  "late_after_minutes": zod.number().describe('Minutes before a waiting unit shows as late (the branch\'s setting, or\nthe default).'),
+  "now": zod.iso.datetime({"offset":true}).describe('The server\'s clock for this answer: waits are measured against it.'),
+  "receipt_qr": zod.boolean().describe('Print the tracking QR on the receipt (read only while `enabled`).'),
+  "units": zod.array(zod.object({
+  "branch_id": zod.uuid(),
+  "customer_name": zod.string().nullish(),
+  "delivery_order_id": zod.uuid().nullish(),
+  "done_at": zod.iso.datetime({"offset":true}).nullish(),
+  "done_by": zod.uuid().nullish(),
+  "done_by_name": zod.string().nullish(),
+  "id": zod.uuid().describe('The unit\'s id (derived from the till\'s key). For an online order: the\ndelivery order\'s id.'),
+  "kind": zod.string().describe('`counter` (a counter sale), `round` (one fired round of a dine-in bill)\nor `online` (a pickup or delivery order, read from its own steps).'),
+  "late": zod.boolean().describe('Waiting longer than the branch\'s threshold (madar-flow\'s `late` rule),\nas of the answer\'s time.'),
+  "on_the_way": zod.boolean().describe('An online order that has left for delivery (shown as ready).'),
+  "open_ticket_id": zod.uuid().nullish(),
+  "order_id": zod.uuid().nullish(),
+  "order_number": zod.number().nullish(),
+  "order_ref": zod.string().nullish(),
+  "ready_at": zod.iso.datetime({"offset":true}).nullish(),
+  "round_id": zod.uuid().nullish(),
+  "round_number": zod.number().nullish(),
+  "started_at": zod.iso.datetime({"offset":true}),
+  "step": zod.string().describe('`preparing`, `ready`, `handed_over`, `closed_at_till_close`, `cancelled`.'),
+  "table_label": zod.string().nullish(),
+  "track_token": zod.uuid().nullish().describe('The receipt\'s tracking token; also what groups the rounds of one bill\n(\"close all\" names it). Absent for an online order.'),
+  "updated_at": zod.iso.datetime({"offset":true})
+}).describe('One thing a customer waits for, in the flow\'s words.')).describe('Not yet handed over, oldest first: counter sales, dine-in rounds and\nonline orders.')
+}).describe('A branch\'s orders in progress.')
+
+
+/**
+ * @summary The steps of one sale, with times and who tapped.
+ */
+export const OrderFlowOrderStepsParams = zod.object({
+  "order_id": zod.uuid().describe('Order ID')
+})
+
+export const OrderFlowOrderStepsResponse = zod.object({
+  "order_id": zod.uuid(),
+  "units": zod.array(zod.object({
+  "history": zod.array(zod.object({
+  "action": zod.string().describe('`ready`, `unready`, `hand_over`, `close_all`, `reopen`, `till_close`,\n`cancel`.'),
+  "applied": zod.boolean().describe('Whether it changed the unit. An event that did not (a second tap, a\nclose that found nothing open) stays in the history, unapplied.'),
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid().nullish(),
+  "by_name": zod.string().nullish(),
+  "id": zod.uuid(),
+  "source": zod.string().describe('`till`, `kitchen`, `dashboard`, `system`.'),
+  "step": zod.string().describe('The unit\'s step after this event.')
+}).describe('One event in a unit\'s history, in the order the fold applied them.')).describe('Empty for an online order: its steps are the unit\'s own times.'),
+  "unit": zod.object({
+  "branch_id": zod.uuid(),
+  "customer_name": zod.string().nullish(),
+  "delivery_order_id": zod.uuid().nullish(),
+  "done_at": zod.iso.datetime({"offset":true}).nullish(),
+  "done_by": zod.uuid().nullish(),
+  "done_by_name": zod.string().nullish(),
+  "id": zod.uuid().describe('The unit\'s id (derived from the till\'s key). For an online order: the\ndelivery order\'s id.'),
+  "kind": zod.string().describe('`counter` (a counter sale), `round` (one fired round of a dine-in bill)\nor `online` (a pickup or delivery order, read from its own steps).'),
+  "late": zod.boolean().describe('Waiting longer than the branch\'s threshold (madar-flow\'s `late` rule),\nas of the answer\'s time.'),
+  "on_the_way": zod.boolean().describe('An online order that has left for delivery (shown as ready).'),
+  "open_ticket_id": zod.uuid().nullish(),
+  "order_id": zod.uuid().nullish(),
+  "order_number": zod.number().nullish(),
+  "order_ref": zod.string().nullish(),
+  "ready_at": zod.iso.datetime({"offset":true}).nullish(),
+  "round_id": zod.uuid().nullish(),
+  "round_number": zod.number().nullish(),
+  "started_at": zod.iso.datetime({"offset":true}),
+  "step": zod.string().describe('`preparing`, `ready`, `handed_over`, `closed_at_till_close`, `cancelled`.'),
+  "table_label": zod.string().nullish(),
+  "track_token": zod.uuid().nullish().describe('The receipt\'s tracking token; also what groups the rounds of one bill\n(\"close all\" names it). Absent for an online order.'),
+  "updated_at": zod.iso.datetime({"offset":true})
+}).describe('One thing a customer waits for, in the flow\'s words.')
+}))
+}).describe('The flow of one sale: its unit (a counter sale), the rounds of its bill (a\ndine-in sale) or its online order. Empty when the sale never entered the\nflow (the branch\'s switch was off).')
+
+
 export const ListOrdersQueryParams = zod.object({
   "branch_id": zod.uuid().optional(),
   "till_id": zod.uuid().optional(),
@@ -18716,6 +18888,7 @@ export const CreateDeliveryOrderBody = zod.object({
 })
 
 export const CreateDeliveryOrderResponse = zod.object({
+  "accepted_at": zod.iso.datetime({"offset":true}).nullish().describe('When the order first left `received` (set once). The order flow\nmeasures the wait from here. Additive.'),
   "address_id": zod.uuid().nullish().describe('The saved address it was sent to, when it was saved.'),
   "address_line": zod.string().nullish(),
   "branch_id": zod.uuid(),
@@ -19754,6 +19927,37 @@ export const PublicMenuDisplayResponse = zod.object({
   "title_ar": zod.string().nullish(),
   "title_en": zod.string().nullish()
 }).describe('Everything the menu-without-prices page shows, in one request.')
+
+
+/**
+ * The token is on the receipt and names nothing else. 404 for a token that
+ * was never issued.
+ * @summary The order a receipt's tracking QR points at: its steps, for the customer.
+ */
+export const OrderFlowTrackParams = zod.object({
+  "token": zod.uuid().describe('The receipt\'s tracking token')
+})
+
+export const OrderFlowTrackResponse = zod.object({
+  "branch_name": zod.string(),
+  "now": zod.iso.datetime({"offset":true}).describe('The server\'s clock for this answer.'),
+  "order_number": zod.number().nullish(),
+  "order_ref": zod.string().nullish(),
+  "shop_name": zod.string(),
+  "units": zod.array(zod.object({
+  "done_at": zod.iso.datetime({"offset":true}).nullish(),
+  "items": zod.array(zod.object({
+  "name": zod.string(),
+  "quantity": zod.number(),
+  "size_label": zod.string().nullish()
+})),
+  "kind": zod.string().describe('`counter` or `round`.'),
+  "ready_at": zod.iso.datetime({"offset":true}).nullish(),
+  "round_number": zod.number().nullish(),
+  "started_at": zod.iso.datetime({"offset":true}),
+  "step": zod.string().describe('`preparing`, `ready`, `handed_over`, `closed_at_till_close`, `cancelled`.')
+})).describe('The order\'s units, oldest first (one for a counter sale; one per fired\nround for a dine-in bill).')
+}).describe('What a receipt\'s tracking page shows. Nothing personal: no customer name,\nno phone, no prices, nobody\'s name.')
 
 
 /**
@@ -22223,6 +22427,128 @@ export const ComboMixResponse = zod.object({
 })),
   "to": zod.iso.date()
 }).describe('What customers picked in each slot of one combo.')
+
+
+/**
+ * @summary How long orders take from paid to handed over, by branch, hour and person,
+and how many ran late or were closed at till close.
+ */
+export const OrderFlowSpeedReportQueryParams = zod.object({
+  "from": zod.iso.date().describe('First branch-local day, `YYYY-MM-DD` (inclusive).'),
+  "to": zod.iso.date().describe('Last branch-local day, `YYYY-MM-DD` (inclusive).'),
+  "branch_id": zod.uuid().optional().describe('One branch. Absent: every branch the caller may read.')
+})
+
+export const orderFlowSpeedReportResponseByBranchItemFiguresClosedAtTillCloseMin = 0;
+
+export const orderFlowSpeedReportResponseByBranchItemFiguresHandedOverMin = 0;
+
+export const orderFlowSpeedReportResponseByBranchItemFiguresLateMin = 0;
+
+export const orderFlowSpeedReportResponseByBranchItemFiguresOpenMin = 0;
+
+export const orderFlowSpeedReportResponseByHourItemFiguresClosedAtTillCloseMin = 0;
+
+export const orderFlowSpeedReportResponseByHourItemFiguresHandedOverMin = 0;
+
+export const orderFlowSpeedReportResponseByHourItemFiguresLateMin = 0;
+
+export const orderFlowSpeedReportResponseByHourItemFiguresOpenMin = 0;
+
+export const orderFlowSpeedReportResponseByHourItemHourMin = 0;
+
+export const orderFlowSpeedReportResponseByKindItemFiguresClosedAtTillCloseMin = 0;
+
+export const orderFlowSpeedReportResponseByKindItemFiguresHandedOverMin = 0;
+
+export const orderFlowSpeedReportResponseByKindItemFiguresLateMin = 0;
+
+export const orderFlowSpeedReportResponseByKindItemFiguresOpenMin = 0;
+
+export const orderFlowSpeedReportResponseByPersonItemFiguresClosedAtTillCloseMin = 0;
+
+export const orderFlowSpeedReportResponseByPersonItemFiguresHandedOverMin = 0;
+
+export const orderFlowSpeedReportResponseByPersonItemFiguresLateMin = 0;
+
+export const orderFlowSpeedReportResponseByPersonItemFiguresOpenMin = 0;
+
+export const orderFlowSpeedReportResponseTotalClosedAtTillCloseMin = 0;
+
+export const orderFlowSpeedReportResponseTotalHandedOverMin = 0;
+
+export const orderFlowSpeedReportResponseTotalLateMin = 0;
+
+export const orderFlowSpeedReportResponseTotalOpenMin = 0;
+
+
+
+export const OrderFlowSpeedReportResponse = zod.object({
+  "by_branch": zod.array(zod.object({
+  "figures": zod.object({
+  "avg_ready_seconds": zod.number().nullish().describe('Start to ready, where something set ready.'),
+  "avg_seconds": zod.number().nullish(),
+  "closed_at_till_close": zod.number().min(orderFlowSpeedReportResponseByBranchItemFiguresClosedAtTillCloseMin).describe('Nobody tapped them; the last till\'s close closed them. Not timed.'),
+  "handed_over": zod.number().min(orderFlowSpeedReportResponseByBranchItemFiguresHandedOverMin).describe('Units handed over: the only ones that are timed.'),
+  "late": zod.number().min(orderFlowSpeedReportResponseByBranchItemFiguresLateMin).describe('Handed over after the branch\'s late threshold.'),
+  "median_seconds": zod.number().nullish(),
+  "open": zod.number().min(orderFlowSpeedReportResponseByBranchItemFiguresOpenMin).describe('Still waiting.'),
+  "p90_seconds": zod.number().nullish()
+}).describe('The figures of one group (madar-flow `speed::Figures`). Times run from the\nunit\'s start (payment, fire time or acceptance) to the hand over.'),
+  "key": zod.string().nullish().describe('The branch\'s or the person\'s id. Absent in \"by person\": nobody is named\non the hand over (an online order).'),
+  "name": zod.string().nullish().describe('The branch\'s or the person\'s name.')
+})),
+  "by_hour": zod.array(zod.object({
+  "figures": zod.object({
+  "avg_ready_seconds": zod.number().nullish().describe('Start to ready, where something set ready.'),
+  "avg_seconds": zod.number().nullish(),
+  "closed_at_till_close": zod.number().min(orderFlowSpeedReportResponseByHourItemFiguresClosedAtTillCloseMin).describe('Nobody tapped them; the last till\'s close closed them. Not timed.'),
+  "handed_over": zod.number().min(orderFlowSpeedReportResponseByHourItemFiguresHandedOverMin).describe('Units handed over: the only ones that are timed.'),
+  "late": zod.number().min(orderFlowSpeedReportResponseByHourItemFiguresLateMin).describe('Handed over after the branch\'s late threshold.'),
+  "median_seconds": zod.number().nullish(),
+  "open": zod.number().min(orderFlowSpeedReportResponseByHourItemFiguresOpenMin).describe('Still waiting.'),
+  "p90_seconds": zod.number().nullish()
+}).describe('The figures of one group (madar-flow `speed::Figures`). Times run from the\nunit\'s start (payment, fire time or acceptance) to the hand over.'),
+  "hour": zod.number().min(orderFlowSpeedReportResponseByHourItemHourMin).describe('The hour the unit started in, on the branch\'s own clock (0-23).')
+})),
+  "by_kind": zod.array(zod.object({
+  "figures": zod.object({
+  "avg_ready_seconds": zod.number().nullish().describe('Start to ready, where something set ready.'),
+  "avg_seconds": zod.number().nullish(),
+  "closed_at_till_close": zod.number().min(orderFlowSpeedReportResponseByKindItemFiguresClosedAtTillCloseMin).describe('Nobody tapped them; the last till\'s close closed them. Not timed.'),
+  "handed_over": zod.number().min(orderFlowSpeedReportResponseByKindItemFiguresHandedOverMin).describe('Units handed over: the only ones that are timed.'),
+  "late": zod.number().min(orderFlowSpeedReportResponseByKindItemFiguresLateMin).describe('Handed over after the branch\'s late threshold.'),
+  "median_seconds": zod.number().nullish(),
+  "open": zod.number().min(orderFlowSpeedReportResponseByKindItemFiguresOpenMin).describe('Still waiting.'),
+  "p90_seconds": zod.number().nullish()
+}).describe('The figures of one group (madar-flow `speed::Figures`). Times run from the\nunit\'s start (payment, fire time or acceptance) to the hand over.'),
+  "kind": zod.string().describe('`counter`, `round` or `online`.')
+})),
+  "by_person": zod.array(zod.object({
+  "figures": zod.object({
+  "avg_ready_seconds": zod.number().nullish().describe('Start to ready, where something set ready.'),
+  "avg_seconds": zod.number().nullish(),
+  "closed_at_till_close": zod.number().min(orderFlowSpeedReportResponseByPersonItemFiguresClosedAtTillCloseMin).describe('Nobody tapped them; the last till\'s close closed them. Not timed.'),
+  "handed_over": zod.number().min(orderFlowSpeedReportResponseByPersonItemFiguresHandedOverMin).describe('Units handed over: the only ones that are timed.'),
+  "late": zod.number().min(orderFlowSpeedReportResponseByPersonItemFiguresLateMin).describe('Handed over after the branch\'s late threshold.'),
+  "median_seconds": zod.number().nullish(),
+  "open": zod.number().min(orderFlowSpeedReportResponseByPersonItemFiguresOpenMin).describe('Still waiting.'),
+  "p90_seconds": zod.number().nullish()
+}).describe('The figures of one group (madar-flow `speed::Figures`). Times run from the\nunit\'s start (payment, fire time or acceptance) to the hand over.'),
+  "key": zod.string().nullish().describe('The branch\'s or the person\'s id. Absent in \"by person\": nobody is named\non the hand over (an online order).'),
+  "name": zod.string().nullish().describe('The branch\'s or the person\'s name.')
+})),
+  "total": zod.object({
+  "avg_ready_seconds": zod.number().nullish().describe('Start to ready, where something set ready.'),
+  "avg_seconds": zod.number().nullish(),
+  "closed_at_till_close": zod.number().min(orderFlowSpeedReportResponseTotalClosedAtTillCloseMin).describe('Nobody tapped them; the last till\'s close closed them. Not timed.'),
+  "handed_over": zod.number().min(orderFlowSpeedReportResponseTotalHandedOverMin).describe('Units handed over: the only ones that are timed.'),
+  "late": zod.number().min(orderFlowSpeedReportResponseTotalLateMin).describe('Handed over after the branch\'s late threshold.'),
+  "median_seconds": zod.number().nullish(),
+  "open": zod.number().min(orderFlowSpeedReportResponseTotalOpenMin).describe('Still waiting.'),
+  "p90_seconds": zod.number().nullish()
+}).describe('The figures of one group (madar-flow `speed::Figures`). Times run from the\nunit\'s start (payment, fire time or acceptance) to the hand over.')
+}).describe('The speed report (madar-flow `speed::report`). Cancelled units (a void, a\nfull refund) are left out of every figure.')
 
 
 export const AttendanceCorrectionsAuditParams = zod.object({

@@ -41,6 +41,25 @@ export interface Branch {
      * @maximum 168
      */
   old_bill_hours: number;
+  /**
+     * The order flow (paid, preparing, ready, handed over) is on at this
+     * branch: sales and fired rounds are tracked until handed over. Off by
+     * default; while off the branch behaves exactly as before. Additive.
+     */
+  order_flow_enabled?: boolean;
+  /**
+     * Minutes an order may wait before it shows as late. `null` = the
+     * default (10). Additive.
+     * @minimum 1
+     * @maximum 240
+     * @nullable
+     */
+  order_flow_late_minutes?: number | null;
+  /**
+     * Print the order's tracking QR on the receipt. Its own switch, read
+     * only while `order_flow_enabled` is on. Additive.
+     */
+  order_flow_receipt_qr?: boolean;
   org_id: string;
   /**
      * Convenience field — populated from the parent org's `logo_url`.
