@@ -16,6 +16,11 @@ export interface FlowTrack {
   order_ref?: string | null;
   shop_name: string;
   /**
+     * The branch's effective time zone (IANA name): the page shows every
+     * time on the shop's clock, never the phone's.
+     */
+  timezone: string;
+  /**
      * The order's units, oldest first (one for a counter sale; one per fired
      * round for a dine-in bill).
      */

@@ -19944,6 +19944,7 @@ export const OrderFlowTrackResponse = zod.object({
   "order_number": zod.number().nullish(),
   "order_ref": zod.string().nullish(),
   "shop_name": zod.string(),
+  "timezone": zod.string().describe('The branch\'s effective time zone (IANA name): the page shows every\ntime on the shop\'s clock, never the phone\'s.'),
   "units": zod.array(zod.object({
   "done_at": zod.iso.datetime({"offset":true}).nullish(),
   "items": zod.array(zod.object({
