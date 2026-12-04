@@ -3728,6 +3728,24 @@
       "closedPrompt": "We're closed right now — ordering reopens when we're back.",
       "orderNow": "Order now",
       "pickBranch": "Pick a branch to see its menu"
+    },
+    "flowTrack": {
+      "pendingTitle": "Your order is on its way to us",
+      "pendingBody": "If you have just paid, it will appear here in a moment. This page updates by itself.",
+      "headline": {
+        "ready": "Your order is ready",
+        "preparing": "Your order is being prepared",
+        "cancelled": "This order was cancelled",
+        "done": "Your order was handed over"
+      },
+      "round": "Round {{n}}",
+      "cancelled": "Cancelled",
+      "closed": "Closed for the day. Ask at the counter if you have not received it.",
+      "step": {
+        "preparing": "Preparing",
+        "ready": "Ready",
+        "handed_over": "Handed over"
+      }
     }
   },
   "deliveryTimeline": {

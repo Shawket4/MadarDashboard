@@ -75,6 +75,7 @@ import { PublicOrderingPage } from "@/features/public-ordering/public-ordering-p
 import { TableOrderingPage } from "@/features/public-ordering/table-ordering-page";
 import { useHostOrg } from "@/features/public-shell/use-brand";
 import { ScanToOrder } from "@/features/public-ordering/scan-to-order";
+import { FlowTrackingPage } from "@/features/order-tracking/flow-tracking-page";
 import { OrderTrackingPage } from "@/features/order-tracking/tracking-page";
 import { OrderNowPage } from "@/features/public-ordering/order-now/order-now-page";
 
@@ -141,6 +142,17 @@ const trackRoute = createRoute({
     const { id } = trackRoute.useParams();
     const { est } = trackRoute.useSearch();
     return <OrderTrackingPage id={id} estimate={est ?? null} />;
+  },
+});
+
+// The address a receipt's order-tracking QR holds (the order flow). The fixed
+// `o` segment ranks above `/track/$id`, the online order's own tracking page.
+const flowTrackRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/track/o/$token",
+  component: function FlowTrack() {
+    const { token } = flowTrackRoute.useParams();
+    return <FlowTrackingPage token={token} />;
   },
 });
 
@@ -230,6 +242,7 @@ const branchRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   indexRoute,
   menuRoute,
+  flowTrackRoute,
   trackRoute,
   nowRoute,
   orderCompatRoute,
