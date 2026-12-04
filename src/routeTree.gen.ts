@@ -92,6 +92,7 @@ import { Route as AppMenuItemsRouteImport } from './routes/_app/menu/items'
 import { Route as AppMenuGroupsRouteImport } from './routes/_app/menu/groups'
 import { Route as AppMenuDealsRouteImport } from './routes/_app/menu/deals'
 import { Route as AppMenuCombosRouteImport } from './routes/_app/menu/combos'
+import { Route as AppMenuCombinedRouteImport } from './routes/_app/menu/combined'
 import { Route as AppMenuBasesRouteImport } from './routes/_app/menu/bases'
 import { Route as AppKitchenStationsRouteImport } from './routes/_app/kitchen/stations'
 import { Route as AppKitchenRoutingRouteImport } from './routes/_app/kitchen/routing'
@@ -539,6 +540,11 @@ const AppMenuCombosRoute = AppMenuCombosRouteImport.update({
   path: '/combos',
   getParentRoute: () => AppMenuRouteRoute,
 } as any)
+const AppMenuCombinedRoute = AppMenuCombinedRouteImport.update({
+  id: '/combined',
+  path: '/combined',
+  getParentRoute: () => AppMenuRouteRoute,
+} as any)
 const AppMenuBasesRoute = AppMenuBasesRouteImport.update({
   id: '/bases',
   path: '/bases',
@@ -736,6 +742,7 @@ export interface FileRoutesByFullPath {
   '/kitchen/routing': typeof AppKitchenRoutingRoute
   '/kitchen/stations': typeof AppKitchenStationsRoute
   '/menu/bases': typeof AppMenuBasesRoute
+  '/menu/combined': typeof AppMenuCombinedRoute
   '/menu/combos': typeof AppMenuCombosRoute
   '/menu/deals': typeof AppMenuDealsRoute
   '/menu/groups': typeof AppMenuGroupsRoute
@@ -842,6 +849,7 @@ export interface FileRoutesByTo {
   '/kitchen/routing': typeof AppKitchenRoutingRoute
   '/kitchen/stations': typeof AppKitchenStationsRoute
   '/menu/bases': typeof AppMenuBasesRoute
+  '/menu/combined': typeof AppMenuCombinedRoute
   '/menu/combos': typeof AppMenuCombosRoute
   '/menu/deals': typeof AppMenuDealsRoute
   '/menu/groups': typeof AppMenuGroupsRoute
@@ -956,6 +964,7 @@ export interface FileRoutesById {
   '/_app/kitchen/routing': typeof AppKitchenRoutingRoute
   '/_app/kitchen/stations': typeof AppKitchenStationsRoute
   '/_app/menu/bases': typeof AppMenuBasesRoute
+  '/_app/menu/combined': typeof AppMenuCombinedRoute
   '/_app/menu/combos': typeof AppMenuCombosRoute
   '/_app/menu/deals': typeof AppMenuDealsRoute
   '/_app/menu/groups': typeof AppMenuGroupsRoute
@@ -1070,6 +1079,7 @@ export interface FileRouteTypes {
     | '/kitchen/routing'
     | '/kitchen/stations'
     | '/menu/bases'
+    | '/menu/combined'
     | '/menu/combos'
     | '/menu/deals'
     | '/menu/groups'
@@ -1176,6 +1186,7 @@ export interface FileRouteTypes {
     | '/kitchen/routing'
     | '/kitchen/stations'
     | '/menu/bases'
+    | '/menu/combined'
     | '/menu/combos'
     | '/menu/deals'
     | '/menu/groups'
@@ -1289,6 +1300,7 @@ export interface FileRouteTypes {
     | '/_app/kitchen/routing'
     | '/_app/kitchen/stations'
     | '/_app/menu/bases'
+    | '/_app/menu/combined'
     | '/_app/menu/combos'
     | '/_app/menu/deals'
     | '/_app/menu/groups'
@@ -1942,6 +1954,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMenuCombosRouteImport
       parentRoute: typeof AppMenuRouteRoute
     }
+    '/_app/menu/combined': {
+      id: '/_app/menu/combined'
+      path: '/combined'
+      fullPath: '/menu/combined'
+      preLoaderRoute: typeof AppMenuCombinedRouteImport
+      parentRoute: typeof AppMenuRouteRoute
+    }
     '/_app/menu/bases': {
       id: '/_app/menu/bases'
       path: '/bases'
@@ -2207,6 +2226,7 @@ const AppInventoryRouteRouteWithChildren =
 
 interface AppMenuRouteRouteChildren {
   AppMenuBasesRoute: typeof AppMenuBasesRoute
+  AppMenuCombinedRoute: typeof AppMenuCombinedRoute
   AppMenuCombosRoute: typeof AppMenuCombosRoute
   AppMenuDealsRoute: typeof AppMenuDealsRoute
   AppMenuGroupsRoute: typeof AppMenuGroupsRoute
@@ -2222,6 +2242,7 @@ interface AppMenuRouteRouteChildren {
 
 const AppMenuRouteRouteChildren: AppMenuRouteRouteChildren = {
   AppMenuBasesRoute: AppMenuBasesRoute,
+  AppMenuCombinedRoute: AppMenuCombinedRoute,
   AppMenuCombosRoute: AppMenuCombosRoute,
   AppMenuDealsRoute: AppMenuDealsRoute,
   AppMenuGroupsRoute: AppMenuGroupsRoute,
