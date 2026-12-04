@@ -408,7 +408,6 @@ export function BookingsPage() {
             getRowId={(b) => b.id}
             onRowClick={(b) => (isActive(b) ? openEdit(b) : undefined)}
             onRowPrefetch={(b) => (isActive(b) ? prefetchBookingDialog(queryClient, branchId, b) : undefined)}
-            pageSize={50}
             hideViewOptions
             emptyState={
               <EmptyState

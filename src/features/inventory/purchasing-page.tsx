@@ -344,7 +344,7 @@ export function PurchasingPage() {
         title={t("inventory.purchasing.title", "Purchasing")}
         actions={
           <>
-            <ExportButton onExport={handleExport} loading={exporting} disabled={tab === "orders" ? !(orders.data?.length) : !(suppliers.data?.length)} />
+            <ExportButton onExport={handleExport} rowCount={tab === "orders" ? orders.data?.length : suppliers.data?.length} loading={exporting} disabled={tab === "orders" ? !(orders.data?.length) : !(suppliers.data?.length)} />
             {tab === "orders" ? (
               <Button onClick={() => setPoDialogOpen(true)} disabled={!branchId}>
                 <PlusCircle className="size-4" />
@@ -436,7 +436,6 @@ export function PurchasingPage() {
                     columns={reorderColumns}
                     data={suggestion.lines}
                     getRowId={(l) => l.org_ingredient_id}
-                    pageSize={50}
                     hideViewOptions
                   />
                 </section>

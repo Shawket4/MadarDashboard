@@ -23,7 +23,8 @@ import { getGetLoyaltyMemberQueryOptions } from "@/data/api/generated/api";
 import type { CrmMember, MemberSort } from "@/data/api/generated/models";
 import { useAuthz } from "@/data/authz/use-authz";
 import { keepScope } from "@/data/scope/list-search";
-import { paginationFrom, useListFilters, useSearchInput } from "@/data/scope/use-list-filters";
+import { pagingFrom, useListFilters, useSearchInput } from "@/data/scope/use-list-filters";
+import { usePaging } from "@/hooks/use-paging";
 import { unitLabel } from "@/features/loyalty/shared/util";
 import { fmtDate, fmtNumber } from "@/lib/format";
 import { useWarmRoute } from "@/lib/prefetch/nav-context";
@@ -31,7 +32,7 @@ import { useWarmRoute } from "@/lib/prefetch/nav-context";
 import { rewardsAccess } from "../access";
 import { AudienceBuilder } from "../audience/audience-builder";
 import { useAudienceValid } from "../audience/use-audience-valid";
-import { MEMBERS_PAGE, membersBody, membersQueryOptions, parseRules, rulesParam } from "../queries";
+import { membersBody, membersQueryOptions, parseRules, rulesParam } from "../queries";
 import { rewardsMembersSearch } from "../search";
 import { useTrackNames } from "../use-track-names";
 
@@ -63,10 +64,11 @@ function MembersBody() {
   const { tracks, mode, unit: stampUnit } = useTrackNames();
   const rules = useMemo(() => parseRules(v.rules), [v.rules]);
   const valid = useAudienceValid(rules, tracks.length);
-  const body = useMemo(() => membersBody(v), [v]);
+  // The server pages (limit / offset, with a total): the list's page and rows per page.
+  const paging = usePaging({ url: pagingFrom(filters) });
+  const body = useMemo(() => membersBody(v, paging.size), [v, paging.size]);
   // An invalid segment is never sent: the server would refuse it.
   const list = useQuery({ ...membersQueryOptions(body), enabled: valid, placeholderData: keepPreviousData });
-  const { pagination, onPaginationChange } = paginationFrom(filters, MEMBERS_PAGE);
   const total = list.data?.total ?? 0;
   const unit = stampUnit ?? (mode === "points" ? "points" : "order");
 
@@ -241,10 +243,7 @@ function MembersBody() {
           onRowClick={(r) => void navigate(memberTarget(r.id) as never)}
           onRowPrefetch={(r) => (warmRoute ? warmRoute(memberTarget(r.id)) : void qc.prefetchQuery(getGetLoyaltyMemberQueryOptions(r.id)))}
           hideViewOptions
-          manualPagination
-          pageCount={Math.ceil(total / MEMBERS_PAGE)}
-          pagination={pagination}
-          onPaginationChange={onPaginationChange}
+          serverPaging={{ ...paging, total: list.data?.total }}
           emptyState={
             <EmptyState
               icon={Users}

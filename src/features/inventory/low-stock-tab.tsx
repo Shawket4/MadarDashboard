@@ -92,8 +92,7 @@ export function LowStockTab({ orgId, branchId }: { orgId: string; branchId: stri
       error={q.error}
       onRetry={() => void q.refetch()}
       getRowId={(r) => `${r.branch_id}-${r.org_ingredient_id}`}
-      pageSize={50}
-      toolbar={<ExportButton size="sm" onExport={handleExport} loading={exporting} disabled={rows.length === 0} />}
+      toolbar={<ExportButton size="sm" onExport={handleExport} rowCount={rows.length} loading={exporting} disabled={rows.length === 0} />}
       emptyState={<EmptyState title={t("inventory.today.noLowStock", "Nothing below its reorder point")} />}
     />
   );

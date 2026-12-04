@@ -222,7 +222,7 @@ export function ItemsPage() {
         description={t("inventory.catalog.subtitle", "The organization's catalog. Every branch counts from this list.")}
         actions={
           <>
-            <ExportButton onExport={handleExport} loading={exporting} disabled={!rows.length} />
+            <ExportButton onExport={handleExport} rowCount={rows.length} loading={exporting} disabled={!rows.length} />
             <Button onClick={openCreate}>
               <PackagePlus className="size-4" />
               {t("inventory.catalog.newItem", "New ingredient")}

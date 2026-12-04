@@ -180,7 +180,6 @@ export function DevicesTable({
       getRowId={(d) => d.id}
       onRowClick={onEdit}
       hideViewOptions
-      pageSize={20}
       rowActions={(d) => (
         <Button variant="ghost" size="icon-sm" aria-label={t("common.edit", "Edit")} onClick={() => onEdit(d)}>
           <Pencil className="size-4" />
@@ -349,7 +348,6 @@ export function ClientVersionsTable({
       getRowId={(c) => `${c.device_id ?? ""}|${c.client ?? ""}|${c.first_seen_at}`}
       toolbar={toolbar}
       hideViewOptions
-      pageSize={20}
       emptyState={
         legacyOnly ? (
           <EmptyState

@@ -1,9 +1,12 @@
 import * as React from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronLeft, ChevronRight, ClipboardPaste, MoreHorizontal, Plus, Search, X } from "lucide-react";
+import { ClipboardPaste, MoreHorizontal, Plus, Search, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { useSearchInput, type DataTableUrlState } from "@/data/scope/use-list-filters";
+import { usePaging, type Paging } from "@/hooks/use-paging";
+import { pagingView } from "@/lib/paging";
+import { Pager, pagerShows } from "@/components/app/pager";
 import { egpToPiastres, fmtMoney } from "@/lib/format";
 import { normalize } from "@/lib/normalize";
 import { Button } from "@/components/ui/button";
@@ -279,19 +282,19 @@ export interface EditableCardGridProps<T> {
   pasteColumns?: PasteColumnSpec[];
   isLoading?: boolean;
   emptyState?: React.ReactNode;
-  /** Cards per page (client-side pagination). */
-  pageSize?: number;
-  /** Controlled (server-side) pagination — when set, the grid does not slice rows. */
-  page?: number;
-  pageCount?: number;
-  onPageChange?: (page: number) => void;
+  /**
+   * The server pages: `rows` is ONE page. Pass the list's `usePaging()` with
+   * the endpoint's `total` (as `DataTable`'s `serverPaging`). Without it the
+   * grid pages the rows it is given, at the device's rows per page.
+   */
+  serverPaging?: Paging & { total?: number | null; hasMore?: boolean };
   /** Controlled (server-side) search — when set, the grid does not filter rows. */
   searchValue?: string;
   onSearchChange?: (value: string) => void;
   /** Hover/focus a card to warm its detail query (predictive prefetch). */
   onRowPrefetch?: (row: T) => void;
-  /** Hover/focus the "next page" control to prefetch the following page. */
-  onPrefetchNext?: () => void;
+  /** Warm a page's read on intent (the pager's Next and numbers). */
+  onPrefetchPage?: (page: number) => void;
   /** Client-side search + page in the URL: `tableStateFrom(filters, …)`. */
   urlState?: DataTableUrlState;
 }
@@ -360,21 +363,20 @@ function EditableCardItem<T>({
 
 export function EditableCardGrid<T>(props: EditableCardGridProps<T>) {
   const { t } = useTranslation();
-  const { rows, getRowId, searchText, searchPlaceholder, toolbar, onAdd, addLabel, onExport, bulkActions, onPasteRows, pasteValidate, pasteColumns, titleField, fields, isLoading, emptyState, pageSize = 24, page: pageProp, pageCount: pageCountProp, onPageChange, searchValue, onSearchChange } = props;
+  const { rows, getRowId, searchText, searchPlaceholder, toolbar, onAdd, addLabel, onExport, bulkActions, onPasteRows, pasteValidate, pasteColumns, titleField, fields, isLoading, emptyState, serverPaging, searchValue, onSearchChange } = props;
   const [selected, setSelected] = React.useState<Set<string>>(new Set());
   // With `urlState` the box and the page live in the URL (useListFilters).
   const urlState = props.urlState;
   const [internalSearch, setInternalSearch] = useSearchInput(urlState?.search ?? "", urlState?.onSearchChange ?? noop);
-  const [localPage, setLocalPage] = React.useState(0);
   const [pasteOpen, setPasteOpen] = React.useState(false);
 
   const searchControlled = onSearchChange != null;
   const search = searchControlled ? (searchValue ?? "") : internalSearch;
   const setSearch = searchControlled ? onSearchChange : setInternalSearch;
-  const serverMode = onPageChange != null;
-  const pageInUrl = !serverMode && urlState?.pageIndex !== undefined && !!urlState.onPageIndexChange;
-  const internalPage = pageInUrl ? urlState!.pageIndex! : localPage;
-  const setInternalPage = (p: number) => (pageInUrl ? urlState!.onPageIndexChange!(p) : setLocalPage(p));
+  const serverMode = serverPaging != null;
+  const pageInUrl = !serverMode && !!urlState?.paging;
+  const ownPaging = usePaging({ url: serverMode ? undefined : urlState?.paging });
+  const paging = serverPaging ?? ownPaging;
 
   React.useEffect(() => {
     setSelected((prev) => {
@@ -390,17 +392,25 @@ export function EditableCardGrid<T>(props: EditableCardGridProps<T>) {
     return rows.filter((r) => normalize(searchText(r)).includes(q));
   }, [rows, search, searchText, serverMode]);
 
-  const pageCount = serverMode ? Math.max(1, pageCountProp ?? 1) : Math.max(1, Math.ceil(filtered.length / pageSize));
-  const safePage = serverMode ? Math.max(0, pageProp ?? 0) : Math.min(internalPage, pageCount - 1);
-  const paged = serverMode ? rows : filtered.slice(safePage * pageSize, safePage * pageSize + pageSize);
-  const goToPage = (p: number) => (serverMode ? onPageChange(p) : setInternalPage(p));
+  // The shared pager's view (madar-paging): the server's page, or one page cut here.
+  const view = serverPaging
+    ? pagingView({ page: paging.page, size: paging.size, total: serverPaging.total, shown: rows.length, hasMore: serverPaging.hasMore })
+    : pagingView({ page: paging.page, size: paging.size, total: filtered.length });
+  const paged = serverMode ? rows : filtered.slice(view.from > 0 ? view.from - 1 : 0, view.to);
   // A new search starts at page 1 (URL-bound pages are reset by the filter hook).
+  const { setPage } = paging;
   const searchSeen = React.useRef(internalSearch);
   React.useEffect(() => {
     if (searchSeen.current === internalSearch) return;
     searchSeen.current = internalSearch;
-    if (!serverMode && !pageInUrl) setLocalPage(0);
-  }, [internalSearch, serverMode, pageInUrl]);
+    if (!serverMode && !pageInUrl) setPage(1);
+  }, [internalSearch, serverMode, pageInUrl, setPage]);
+  // A page past the end (rows were deleted, an old link): the last real page, written back.
+  const settled = !isLoading && rows.length > 0 && (serverPaging ? serverPaging.total != null : true);
+  const writesBack = pageInUrl || serverMode;
+  React.useEffect(() => {
+    if (writesBack && settled && paging.page !== view.page) setPage(view.page);
+  }, [writesBack, settled, paging.page, view.page, setPage]);
 
   const clear = () => setSelected(new Set());
   const selectedRows = rows.filter((r) => selected.has(getRowId(r)));
@@ -472,28 +482,8 @@ export function EditableCardGrid<T>(props: EditableCardGridProps<T>) {
         </div>
       )}
 
-      {!isLoading && pageCount > 1 ? (
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-sm text-muted-foreground tabular">
-            {t("common.page", { current: safePage + 1, total: pageCount, defaultValue: `Page ${safePage + 1} of ${pageCount}` })}
-          </p>
-          <div className="flex gap-2">
-            <Button variant="outline" size="icon-sm" disabled={safePage === 0} onClick={() => goToPage(safePage - 1)} aria-label={t("common.previous", "Previous")}>
-              <ChevronLeft className="size-4 rtl:rotate-180" />
-            </Button>
-            <Button
-              variant="outline"
-              size="icon-sm"
-              disabled={safePage >= pageCount - 1}
-              onClick={() => goToPage(safePage + 1)}
-              onMouseEnter={() => props.onPrefetchNext?.()}
-              onFocus={() => props.onPrefetchNext?.()}
-              aria-label={t("common.next", "Next")}
-            >
-              <ChevronRight className="size-4 rtl:rotate-180" />
-            </Button>
-          </div>
-        </div>
+      {!isLoading && pagerShows(view) ? (
+        <Pager view={view} onPageChange={setPage} onSizeChange={paging.setSize} onPrefetchPage={props.onPrefetchPage} />
       ) : null}
 
       {pasteOpen ? <PasteDialog open={pasteOpen} onClose={() => setPasteOpen(false)} fields={pasteFields} onPasteRows={onPasteRows} pasteValidate={pasteValidate} /> : null}

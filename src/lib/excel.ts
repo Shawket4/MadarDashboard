@@ -11,10 +11,11 @@ import { rules } from "@/lib/rules";
 import { toast } from "@/components/ui/toast";
 import i18n from "@/i18n";
 import { getErrorMessage } from "@/data/api/errors";
-import { toCsv } from "@/lib/csv";
+import { csvHead, csvRows } from "@/lib/csv";
 import { downloadBlob } from "@/lib/download";
 import { businessDate, fmtDate, fmtDateTimeFull, fmtMoney, fmtNumber, fmtPercent, getActiveTz } from "@/lib/format";
 import { type ExportPick, getExportFormat } from "@/lib/export-format";
+import { ExportCancelled, exportBreath } from "@/lib/export-all";
 import { renderPdf } from "@/data/api/generated/api";
 import type { PrintBlock, PrintDoc, PrintSheet } from "@/data/api/generated/models";
 
@@ -107,6 +108,122 @@ export interface ExcelBlockSheet {
 export type AnySheet = ExcelSheet<Record<string, unknown>> | ExcelBlockSheet;
 
 export const isBlockSheet = (s: AnySheet): s is ExcelBlockSheet => (s as ExcelBlockSheet).kind === "blocks";
+
+// ── No export is cut short: what each format holds, and how more is carried ──
+//
+// An export has no row cap (owner, 2026-12-04). Two formats have a hard limit
+// of their own; neither loses a row, and the done toast says what happened:
+// - an Excel sheet holds 1,048,576 rows: a longer sheet continues on further
+//   sheets of the same workbook ("Orders", "Orders (2)", …), each with the
+//   header and its own totals (`sheetParts`);
+// - the PDF printer lays out 10,000 rows a document (MadarRust
+//   `exports/pdf.rs` `MAX_ROWS`): a longer PDF is saved as several files
+//   ("…-part-1-of-3.pdf"), every table continued with its header (`pdfParts`).
+// A CSV has no limit.
+
+/** Excel's own limit: the rows of one sheet. */
+export const EXCEL_MAX_ROWS = 1_048_576;
+
+/** Rows above the data on a flat sheet: the banner, and the header on row 7. */
+const HEAD_ROWS = 7;
+
+/** Data rows one flat sheet can carry (its totals row takes one). */
+export const sheetCapacity = (sheet: { totals?: boolean }): number => EXCEL_MAX_ROWS - HEAD_ROWS - (sheet.totals ? 1 : 0);
+
+/** A sheet's name on its `part`-th sheet: itself, then "Name (2)", "Name (3)", inside Excel's 31 characters. */
+const partName = (name: string, part: number): string => {
+  if (part === 1) return name;
+  const suffix = ` (${part})`;
+  return `${cleanSheetName(name).slice(0, 31 - suffix.length)}${suffix}`;
+};
+
+/**
+ * A flat sheet as the sheets Excel can hold it on: itself when it fits, else
+ * its rows in order across as many sheets as they need. No row is dropped.
+ */
+export const sheetParts = <T,>(sheet: ExcelSheet<T>, capacity: number = sheetCapacity(sheet)): ExcelSheet<T>[] => {
+  if (sheet.rows.length <= capacity) return [sheet];
+  const parts = Math.ceil(sheet.rows.length / capacity);
+  return Array.from({ length: parts }, (_, i) => ({
+    ...sheet,
+    name: partName(sheet.name, i + 1),
+    rows: sheet.rows.slice(i * capacity, (i + 1) * capacity),
+  }));
+};
+
+/** The rows one PDF document may carry, as the printer counts them (MadarRust `exports/pdf.rs` `MAX_ROWS`). */
+export const PDF_MAX_ROWS = 10_000;
+
+/** What a block costs of a document's rows, by the printer's count: a band is 1, a table its rows, footer rows and header. */
+const blockRows = (b: PrintBlock): number => (b.kind === "group" ? 1 : (b.rows?.length ?? 0) + (b.footer?.length ?? 0) + 1);
+
+/**
+ * A document as the files the printer can lay out: itself when it fits, else
+ * its sheets and tables in order across several documents of at most `max`
+ * rows each, named "…-part-N-of-M". A table that does not fit continues in the
+ * next file under the same header; its footer and totals stay with its last
+ * rows. No row is dropped.
+ */
+export const pdfParts = (doc: PrintDoc, max: number = PDF_MAX_ROWS): PrintDoc[] => {
+  const all = doc.sheets.reduce((n, s) => n + s.blocks.reduce((m, b) => m + blockRows(b), 0), 0);
+  if (all <= max) return [doc];
+  const files: PrintSheet[][] = [[]];
+  let room = max;
+  const next = () => {
+    files.push([]);
+    room = max;
+  };
+  for (const sheet of doc.sheets) {
+    // The sheet's head opens it in every file it reaches.
+    let open: PrintSheet | null = null;
+    const put = (block: PrintBlock) => {
+      if (!open) {
+        open = { ...sheet, blocks: [] };
+        files[files.length - 1].push(open);
+      }
+      open.blocks.push(block);
+      room -= blockRows(block);
+    };
+    for (const block of sheet.blocks) {
+      if (blockRows(block) <= room) {
+        put(block);
+        continue;
+      }
+      if (block.kind === "group" || blockRows(block) <= max) {
+        // It fits a file of its own: start one rather than cut it.
+        next();
+        open = null;
+        put(block);
+        continue;
+      }
+      // A table longer than a file: its rows run on, file after file.
+      const rows = block.rows ?? [];
+      const tail = (block.footer?.length ?? 0) + 1;
+      let at = 0;
+      while (at < rows.length) {
+        // Too little room for the header and a row: the next file.
+        if (room < 2) {
+          next();
+          open = null;
+        }
+        const left = rows.length - at;
+        const last = left + tail <= room;
+        const take = last ? left : Math.min(left, room - 1);
+        put({ ...block, rows: rows.slice(at, at + take), footer: last ? block.footer : [], totals: last ? block.totals : null });
+        at += take;
+        if (!last && at < rows.length) {
+          next();
+          open = null;
+        }
+      }
+    }
+  }
+  const kept = files.filter((f) => f.length > 0);
+  return kept.map((sheets, i) => ({ ...doc, filename: `${doc.filename}-part-${i + 1}-of-${kept.length}`, sheets }));
+};
+
+/** Rows between two pauses while a file is built (`exportBreath`). */
+const BREATH_ROWS = 5_000;
 
 /** What a sheet holds, for "nothing to export" and the done toast: rows, or tables. */
 const sheetSize = (s: AnySheet): number =>
@@ -336,13 +453,13 @@ function drawHead(
   ws.getRow(6).height = 6;
 }
 
-function buildSheet(
+async function buildSheet(
   wb: ExcelJSNS.Workbook,
   sheet: ExcelSheet<Record<string, unknown>>,
   meta: string | undefined,
   logoId: number | undefined,
   logoExt: { width: number; height: number },
-): void {
+): Promise<void> {
   const ws = wb.addWorksheet(cleanSheetName(sheet.name), {
     pageSetup: { fitToPage: true, fitToWidth: 1, orientation: "landscape" },
     views: [{ state: "frozen", ySplit: 7 }],
@@ -364,20 +481,28 @@ function buildSheet(
     cell.alignment = { horizontal: "center", vertical: "middle" };
   });
 
-  // Data rows
+  // Data rows. The look is the same few objects on every cell (never
+  // changed after), not three new ones per cell: a sheet of a million rows is
+  // ten million cells.
   const dataStart = 8;
-  sheet.rows.forEach((row, idx) => {
+  const font: Partial<ExcelJSNS.Font> = { name: EXPORT_FONT, size: 10, color: { argb: PALETTE.text } };
+  const fills: ExcelJSNS.Fill[] = [PALETTE.zebra, PALETTE.white].map((argb) => ({ type: "pattern", pattern: "solid", fgColor: { argb } }));
+  const alignment: Partial<ExcelJSNS.Alignment> = { vertical: "middle", horizontal: "center" };
+  const formats = sheet.columns.map((c) => numFmt(c.type));
+  for (let idx = 0; idx < sheet.rows.length; idx++) {
+    // A long sheet lets the tab paint and Cancel land between slices.
+    if (idx > 0 && idx % BREATH_ROWS === 0) await exportBreath();
+    const row = sheet.rows[idx];
     const r = ws.addRow(sheet.columns.map((c) => coerce(c.accessor(row), c.type)));
     r.height = 20;
     r.eachCell({ includeEmpty: true }, (cell, colNum) => {
-      const def = sheet.columns[colNum - 1];
-      cell.font = { name: EXPORT_FONT, size: 10, color: { argb: PALETTE.text } };
-      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: idx % 2 === 0 ? PALETTE.zebra : PALETTE.white } };
-      cell.alignment = { vertical: "middle", horizontal: "center" };
-      const fmt = numFmt(def?.type);
+      cell.font = font;
+      cell.fill = fills[idx % 2];
+      cell.alignment = alignment;
+      const fmt = formats[colNum - 1];
       if (fmt) cell.numFmt = fmt;
     });
-  });
+  }
 
   // Totals
   if (sheet.totals && sheet.rows.length > 0) {
@@ -660,14 +785,31 @@ async function savePdf(config: ExcelConfig): Promise<void> {
   }
   const toastId = toast.loading(t("excel.generatingPdf", "Generating PDF…"));
   try {
-    const doc = toPrintDoc(config);
-    const pdf = await renderPdf(doc);
-    downloadBlob(new Blob([pdf], { type: "application/pdf" }), `${doc.filename}.pdf`);
+    // A document past what the printer lays out goes out as several files, in order: no row is left out.
+    const docs = pdfParts(toPrintDoc(config));
+    for (const doc of docs) {
+      const pdf = await renderPdf(doc);
+      downloadBlob(new Blob([pdf], { type: "application/pdf" }), `${doc.filename}.pdf`);
+      await exportBreath();
+    }
     const total = config.sheets.reduce((s, sh) => s + sheetSize(sh), 0);
-    toast.success(config.doneMessage ?? t("excel.done", { count: total, defaultValue: `Exported ${total} rows` }), {
-      id: toastId,
-    });
+    toast.success(
+      docs.length > 1
+        ? t("excel.donePdfParts", {
+            rows: fmtNumber(total),
+            files: fmtNumber(docs.length),
+            max: fmtNumber(PDF_MAX_ROWS),
+            defaultValue: "Exported {{rows}} rows as {{files}} PDF files: one PDF holds {{max}} rows.",
+          })
+        : (config.doneMessage ?? t("excel.done", { count: total, defaultValue: `Exported ${total} rows` })),
+      { id: toastId },
+    );
   } catch (err) {
+    // Cancelled between files: not a failure (the panel says so).
+    if (err instanceof ExportCancelled) {
+      toast.dismiss(toastId);
+      throw err;
+    }
     console.error("PDF export failed", err);
     // The server's own words when it refused (a document too large to print).
     toast.error(getErrorMessage(err) || t("excel.failed", "Export failed"), { id: toastId });
@@ -716,7 +858,14 @@ async function saveCsv(config: ExcelConfig, pick?: ExportPick): Promise<void> {
     toast.error(t("excel.nothingToExport", "Nothing to export"));
     return;
   }
-  const blob = new Blob([toCsv(sheet, getActiveTz())], { type: "text/csv;charset=utf-8" });
+  // Written in slices (a Blob of parts), never one string the size of the file.
+  const tz = getActiveTz();
+  const parts = [csvHead(sheet)];
+  for (let at = 0; at < sheet.rows.length; at += BREATH_ROWS) {
+    if (at > 0) await exportBreath();
+    parts.push(csvRows(sheet, tz, at, at + BREATH_ROWS));
+  }
+  const blob = new Blob(parts, { type: "text/csv;charset=utf-8" });
   downloadBlob(blob, `${one.filename}-${businessDate()}.csv`); // the shop's today, not UTC's
   toast.success(config.doneMessage ?? t("excel.done", { count: sheet.rows.length, defaultValue: `Exported ${sheet.rows.length} rows` }));
 }
@@ -765,10 +914,21 @@ async function saveWorkbook(config: ExcelConfig): Promise<void> {
       logoExt = { width: logo.width, height: logo.height };
     }
 
+    // A sheet past Excel's row limit continues on further sheets: no row is left out.
+    let sheetCount = 0;
+    let continued = false;
     for (const sheet of config.sheets) {
-      if (isBlockSheet(sheet)) buildBlockSheet(wb, sheet, config.meta, logoId, logoExt);
-      else buildSheet(wb, sheet, config.meta, logoId, logoExt);
+      if (isBlockSheet(sheet)) {
+        buildBlockSheet(wb, sheet, config.meta, logoId, logoExt);
+        sheetCount += 1;
+        continue;
+      }
+      const parts = sheetParts(sheet);
+      continued ||= parts.length > 1;
+      sheetCount += parts.length;
+      for (const part of parts) await buildSheet(wb, part, config.meta, logoId, logoExt);
     }
+    await exportBreath();
 
     const buffer = await wb.xlsx.writeBuffer();
     const blob = new Blob([buffer], {
@@ -777,10 +937,23 @@ async function saveWorkbook(config: ExcelConfig): Promise<void> {
     downloadBlob(blob, `${config.filename}-${businessDate()}.xlsx`); // the shop's today, not UTC's
 
     const total = config.sheets.reduce((s, sh) => s + sheetSize(sh), 0);
-    toast.success(config.doneMessage ?? t("excel.done", { count: total, defaultValue: `Exported ${total} rows` }), {
-      id: toastId,
-    });
+    toast.success(
+      continued
+        ? t("excel.doneSheets", {
+            rows: fmtNumber(total),
+            sheets: fmtNumber(sheetCount),
+            max: fmtNumber(EXCEL_MAX_ROWS),
+            defaultValue: "Exported {{rows}} rows on {{sheets}} sheets: one Excel sheet holds {{max}} rows.",
+          })
+        : (config.doneMessage ?? t("excel.done", { count: total, defaultValue: `Exported ${total} rows` })),
+      { id: toastId },
+    );
   } catch (err) {
+    // Cancelled while the file was being built: not a failure (the panel says so).
+    if (err instanceof ExportCancelled) {
+      toast.dismiss(toastId);
+      throw err;
+    }
     console.error("Excel export failed", err);
     toast.error(t("excel.failed", "Export failed"), { id: toastId });
     // Rethrown so the Export button shakes; the toast above is the only one.
@@ -798,8 +971,11 @@ class ExportFailed extends Error {
 
 /**
  * The one toast for a failed export, in every export handler's catch: a fetch
- * that failed gets its message; a workbook that failed was already toasted.
+ * that failed gets its message; a workbook that failed was already toasted; a
+ * cancelled one gets none here.
  */
 export function toastExportError(e: unknown) {
+  // A cancelled export is not a failure: the panel says it was cancelled.
+  if (e instanceof ExportCancelled) return;
   if (!(e instanceof ExportFailed)) toast.error(getErrorMessage(e));
 }

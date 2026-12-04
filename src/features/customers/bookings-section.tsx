@@ -6,7 +6,7 @@
  * Read-only. A row opens the booking on the Bookings page (that branch, that
  * day) for someone who may read bookings; for anyone else it is a plain row.
  */
-import { useState } from "react";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "@tanstack/react-router";
 import { CalendarClock } from "lucide-react";
@@ -24,26 +24,36 @@ import { useOrgId } from "@/hooks/use-org-id";
 import { fmtDateTime, fmtNumber } from "@/lib/format";
 import { Stagger } from "@/lib/motion";
 
-import { CUSTOMER_BOOKINGS_PAGE } from "./queries";
-import { keepWhilePaging } from "@/data/api/keep-while-paging";
+import { CUSTOMER_BOOKINGS_MAX, customerBookingsParams } from "./queries";
+import { PAGED_BY_OFFSET, keepWhilePaging } from "@/data/api/keep-while-paging";
+import { Pager, pagerShows } from "@/components/app/pager";
+import { usePaging } from "@/hooks/use-paging";
+import { cutPage, pagingView } from "@/lib/paging";
 import { useNavIntent } from "@/lib/prefetch/nav-context";
-
-const PAGE = CUSTOMER_BOOKINGS_PAGE;
 
 export function BookingsSection({ customerId }: { customerId: string }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const canOpenBooking = useAuthz().can(Cap.bookingsRead);
   const orgId = useOrgId();
-  const [limit, setLimit] = useState(PAGE);
-  // "More" keeps the rows on screen; another person shows the skeleton, never the last one's bookings.
-  const params = { limit, offset: 0 };
+  // The server pages (limit / offset, no total): the shared pager, starting over for another person.
+  const paging = usePaging({ resetKey: customerId });
+  // Paging keeps the rows on screen; another person shows the skeleton, never the last one's bookings.
+  const params = customerBookingsParams(paging.page, paging.size);
   const q = useListCustomerBookings(customerId, params, {
-    query: { placeholderData: keepWhilePaging(getListCustomerBookingsQueryKey(customerId, params), "limit") },
+    query: { placeholderData: keepWhilePaging(getListCustomerBookingsQueryKey(customerId, params), PAGED_BY_OFFSET) },
   });
   const branches = useListBranches({ org_id: orgId ?? "" }, { query: { enabled: !!orgId } });
   const branchName = (id: string) => branches.data?.find((b) => b.id === id)?.name ?? "—";
-  const rows = q.data ?? [];
+  const { rows, hasMore } = cutPage(q.data, paging.size, CUSTOMER_BOOKINGS_MAX);
+  const pager = pagingView({ page: paging.page, size: paging.size, shown: rows.length, hasMore });
+  // A page past the end (the list ended exactly on the last full page, or a
+  // booking was removed): back to the last page that holds rows.
+  const pastTheEnd = q.isSuccess && !q.isPlaceholderData && rows.length === 0 && paging.page > 1;
+  const { setPage, page } = paging;
+  useEffect(() => {
+    if (pastTheEnd) setPage(page - 1);
+  }, [pastTheEnd, page, setPage]);
 
   const bookingOf = (b: BookingView) => ({
     to: "/bookings",
@@ -96,11 +106,7 @@ export function BookingsSection({ customerId }: { customerId: string }) {
             ))}
           </ul>
           </Stagger>
-          {rows.length >= limit ? (
-            <Button variant="outline" size="sm" loading={q.isFetching} onClick={() => setLimit((n) => n + PAGE)}>
-              {t("customers.bookings.more", "Show more")}
-            </Button>
-          ) : null}
+          {pagerShows(pager) ? <Pager view={pager} onPageChange={paging.setPage} onSizeChange={paging.setSize} /> : null}
         </>
       )}
     </section>

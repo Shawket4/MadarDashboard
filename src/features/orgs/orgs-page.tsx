@@ -153,7 +153,7 @@ function OrgsContent() {
       <PageHeader
         title={t("orgs.title", "Organizations")}
         description={t("orgs.subtitle", "Manage all coffee brands and franchises")}
-        actions={<><ExportButton onExport={handleExport} loading={exporting} disabled={!orgs.length} /><Button onClick={() => update({ edit: "new" })}><Plus className="size-4" /> {t("common.new", "New")}</Button></>}
+        actions={<><ExportButton onExport={handleExport} rowCount={orgs.length} loading={exporting} disabled={!orgs.length} /><Button onClick={() => update({ edit: "new" })}><Plus className="size-4" /> {t("common.new", "New")}</Button></>}
       />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label={t("common.total", "Total")} value={orgs.length} loading={list.isLoading} />

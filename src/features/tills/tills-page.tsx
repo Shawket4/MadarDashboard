@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -29,6 +29,7 @@ import { useAuthz } from "@/data/authz/use-authz";
 import { Cap } from "@/generated/capabilities";
 import { useScope } from "@/data/scope/use-scope";
 import { useExportLogo } from "@/hooks/use-export-logo";
+import { usePaging, type Paging } from "@/hooks/use-paging";
 import { exportFile, type ExcelColumn, toastExportError } from "@/lib/excel";
 import { EXPORT_REQUEST, fetchAllPages } from "@/lib/export-all";
 import { fmtDateTime, fmtDuration, fmtMoney, fmtMoneySigned } from "@/lib/format";
@@ -51,7 +52,6 @@ import { DisagreementBadge, FlagBadge, TillStatusBadge, VerificationBadge } from
 import { TillReportSheet } from "./till-report-sheet";
 import {
   TILLS_OPTIONS_WINDOW,
-  TILLS_PAGE_SIZE,
   prefetchTillReport,
   tillsExportParams,
   tillsFlaggedParams,
@@ -72,6 +72,7 @@ export function validateTillsSearch(s: Record<string, unknown>): TillsSearch {
   const bool = (v: unknown) => v === true || v === "true" || v === "1" || undefined;
   const status = str(s.status);
   const page = Number(s.page);
+  const size = Number(s.size);
   return {
     report: str(s.report),
     status: STATUSES.includes(status as TillStatus) ? (status as TillStatus) : undefined,
@@ -80,6 +81,7 @@ export function validateTillsSearch(s: Record<string, unknown>): TillsSearch {
     flagged: bool(s.flagged),
     today: bool(s.today),
     page: Number.isInteger(page) && page > 1 ? page : undefined,
+    size: Number.isInteger(size) && size > 0 ? size : undefined,
   };
 }
 
@@ -107,25 +109,26 @@ export function TillsPage() {
   const billsNotice = useOpenBillsNotice(branchId);
   // One builder for the page AND the sidebar prefetch (queries.ts). The server
   // pages: `?page=` is the server's page, never a slice of a full download.
-  const tills = useListTills(scopeBranchId, tillsListParams(search));
+  // The list's page and rows per page (the shared pager's), in the URL.
+  const paging = usePaging({
+    url: {
+      page: search.page ?? 1,
+      size: search.size ?? 0,
+      set: ({ page, size }) => setSearch({ page: page > 1 ? page : undefined, ...(size ? { size } : {}) }),
+    },
+  });
+  const tills = useListTills(scopeBranchId, tillsListParams(search, paging.size));
   // The Flagged KPI counts every page under the filters (the response's total).
   // Only a branch shows KPIs; "All branches" never reads the count.
   const flagged = useListTills(branchId ? scopeBranchId : null, tillsFlaggedParams(search));
   // The teller/device menus: the latest tills, not the page on screen.
   const recent = useListTills(scopeBranchId, tillsOptionsParams());
-  const page = search.page ?? 1;
   const totalPages = tills.data?.total_pages ?? 0;
   // A filter change starts again at page 1; the report sheet keeps the page.
   const setFilters = (patch: Partial<TillsSearch>) => setSearch({ ...patch, page: undefined });
-  const setPage = (p: number) => setSearch({ page: p > 1 ? p : undefined });
-  // A page past the end (tills deleted meanwhile): the last real page.
-  const pastEnd = !!tills.data && !tills.isPlaceholderData && page > 1 && page > totalPages;
-  useEffect(() => {
-    if (pastEnd) setSearch({ page: totalPages > 1 ? totalPages : undefined });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pastEnd, totalPages]);
-  const prefetchNext = () => {
-    if (scopeBranchId && page < totalPages) void queryClient.prefetchQuery(getListTillsQueryOptions(scopeBranchId, tillsListParams({ ...search, page: page + 1 })));
+  // A page past the end (tills deleted meanwhile) is the last real page: the table writes it back.
+  const prefetchPage = (page: number) => {
+    if (scopeBranchId && page >= 1 && page <= totalPages) void queryClient.prefetchQuery(getListTillsQueryOptions(scopeBranchId, tillsListParams({ ...search, page }, paging.size)));
   };
 
   const forceClose = useForceCloseTill();
@@ -275,7 +278,7 @@ export function TillsPage() {
         subtitle={t("tills.subtitle", "Each teller's sales session and cash drawer")}
         actions={
           <>
-            <ExportButton onExport={handleExport} loading={exporting} disabled={!tills.data?.total} />
+            <ExportButton onExport={handleExport} rowCount={tills.data?.total} loading={exporting} disabled={!tills.data?.total} />
             {branchId && !myOpen ? (
               <Button onClick={() => setOpenDialog(true)}>
                 <PlusCircle className="size-4" />
@@ -301,7 +304,7 @@ export function TillsPage() {
           showBranch={isAllBranches}
           onOpenReport={setReportId}
           renderActions={actions}
-          paging={{ pageIndex: page - 1, pageCount: totalPages, onPageIndexChange: (i) => setPage(i + 1), onPrefetchNext: prefetchNext }}
+          paging={{ ...paging, total: tills.isPlaceholderData ? undefined : tills.data?.total, onPrefetchPage: prefetchPage }}
         />
       </section>
 
@@ -486,8 +489,8 @@ export function TillsTable({
   showBranch?: boolean;
   onOpenReport: (id: string) => void;
   renderActions?: (t: Till) => React.ReactNode;
-  /** The server's paging: `tills` is that one page. */
-  paging?: { pageIndex: number; pageCount: number; onPageIndexChange: (i: number) => void; onPrefetchNext?: () => void };
+  /** The server's paging: `tills` is that one page (the list's `usePaging()` and the endpoint's total). */
+  paging?: Paging & { total?: number | null; onPrefetchPage?: (page: number) => void };
 }) {
   const { t } = useTranslation();
   const columns = useMemo<ColumnDef<Till>[]>(
@@ -572,16 +575,8 @@ export function TillsTable({
       getRowId={(s) => s.id}
       rowActions={renderActions}
       hideViewOptions
-      pageSize={TILLS_PAGE_SIZE}
-      {...(paging
-        ? {
-            manualPagination: true,
-            pageCount: paging.pageCount,
-            pagination: { pageIndex: paging.pageIndex, pageSize: TILLS_PAGE_SIZE },
-            onPaginationChange: (u) => paging.onPageIndexChange((typeof u === "function" ? u({ pageIndex: paging.pageIndex, pageSize: TILLS_PAGE_SIZE }) : u).pageIndex),
-            onPrefetchNext: paging.onPrefetchNext,
-          }
-        : {})}
+      serverPaging={paging}
+      onPrefetchPage={paging?.onPrefetchPage}
       emptyState={
         <EmptyState
           icon={Clock}

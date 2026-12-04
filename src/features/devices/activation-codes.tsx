@@ -127,7 +127,6 @@ export function ActivationCodesSection({ branchId }: { branchId: string }) {
         onRetry={() => void codes.refetch()}
         getRowId={(c) => c.id}
         hideViewOptions
-        pageSize={10}
         rowActions={(c) =>
           c.state === "free" ? (
             <Button variant="ghost" size="sm" onClick={() => void onRevoke(c)}>

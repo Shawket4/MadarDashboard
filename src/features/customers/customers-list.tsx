@@ -15,7 +15,7 @@ import { Star, Users, Wallet } from "lucide-react";
 
 import { EmptyState } from "@/components/app/empty-state";
 import { ExportButton } from "@/components/app/export-button";
-import { ListCount, PeopleList } from "@/components/app/people-list";
+import { PeopleList } from "@/components/app/people-list";
 import { StatusPill } from "@/components/app/status-pill";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -37,10 +37,11 @@ import { GoogleObjectDialog } from "@/features/loyalty/admin/members/google-obje
 import { currencyLabel, modeOf } from "@/features/loyalty/shared/util";
 import { OrderDetailSheet } from "@/features/orders/order-detail-sheet";
 import { useExportLogo } from "@/hooks/use-export-logo";
-import { useSearchInput, type ListFilters } from "@/data/scope/use-list-filters";
+import { pagingFrom, useSearchInput, type ListFilters } from "@/data/scope/use-list-filters";
 import { ClearFiltersButton } from "@/components/app/clear-filters-button";
 import type { customersSearch } from "./search";
-import { useLoadMore } from "@/hooks/use-load-more";
+import { usePaging } from "@/hooks/use-paging";
+import { cutPage } from "@/lib/paging";
 import { exportFile, type ExcelColumn, toastExportError } from "@/lib/excel";
 import { EXPORT_REQUEST, fetchAllPages } from "@/lib/export-all";
 import { fmtDate, fmtMoney, fmtNumber } from "@/lib/format";
@@ -49,8 +50,8 @@ import { formatPhoneDisplay } from "@/lib/phone";
 import { peopleAccess, peopleSource } from "./access";
 import { CustomerDetailSheet } from "./customer-detail-sheet";
 import { customersListParams, prefetchCustomer } from "./queries";
-import { keepWhilePaging } from "@/data/api/keep-while-paging";
-import { LIMIT_MAX, MEMBERS_LIMIT_MAX, PAGE_SIZE, SOURCES, isSource, rowOfCustomer, rowOfMember, type CustomerSource, type PersonRow } from "./util";
+import { PAGED_BY_OFFSET, keepWhilePaging } from "@/data/api/keep-while-paging";
+import { SOURCES, isSource, rowOfCustomer, rowOfMember, type CustomerSource, type PersonRow } from "./util";
 
 const ALL = "all";
 
@@ -104,31 +105,30 @@ export function CustomersList({
   const member = membersOnly || onlyMembers ? true : undefined;
   const memberFilters = { ...(branchId ? { branch_id: branchId } : {}), ...(q ? { q } : {}) };
 
-  // "Load more" widens the window from the top; a new search or filter starts over.
-  const more = useLoadMore({
-    resetKey: `${q}|${member ?? ""}|${from ?? ""}`,
-    pageSize: PAGE_SIZE,
-    max: fromCustomers ? LIMIT_MAX : MEMBERS_LIMIT_MAX,
-  });
-  // One builder for the list AND the sidebar prefetch (queries.ts). "Load more"
+  // The server pages (limit / offset): the page is in the URL with the
+  // filters when the page passes them, and a new search or filter starts over.
+  const paging = usePaging({ url: filters ? pagingFrom(filters) : undefined, resetKey: `${q}|${member ?? ""}|${from ?? ""}` });
+  // One builder for the list AND the sidebar prefetch (queries.ts). Paging
   // keeps the rows on screen; a new search or filter shows the skeletons.
-  const customerParams = customersListParams({ q, member, from }, more.limit);
+  const customerParams = customersListParams({ q, member, from }, paging.page, paging.size);
   const { limit: _limit, offset: _offset, ...customerFilters } = customerParams;
-  const memberParams = { ...memberFilters, limit: more.limit };
+  const memberParams = { ...memberFilters, limit: paging.size, offset: (paging.page - 1) * paging.size };
   const customers = useListCustomers(customerParams, {
-    query: { enabled: fromCustomers, placeholderData: keepWhilePaging(getListCustomersQueryKey(customerParams), "limit") },
+    query: { enabled: fromCustomers, placeholderData: keepWhilePaging(getListCustomersQueryKey(customerParams), PAGED_BY_OFFSET) },
   });
   const members = useListLoyaltyMembers(memberParams, {
-    query: { enabled: source === "members", placeholderData: keepWhilePaging(getListLoyaltyMembersQueryKey(memberParams), "limit") },
+    query: { enabled: source === "members", placeholderData: keepWhilePaging(getListLoyaltyMembersQueryKey(memberParams), PAGED_BY_OFFSET) },
   });
   const list = fromCustomers ? customers : members;
 
+  // The customers endpoint counts nothing: one row past the page says more follow.
+  const customersPage = useMemo(() => cutPage(customers.data, paging.size), [customers.data, paging.size]);
   const rows = useMemo<PersonRow[]>(
     () =>
       fromCustomers
-        ? (customers.data ?? []).map((c) => rowOfCustomer(c, mode))
+        ? customersPage.rows.map((c) => rowOfCustomer(c, mode))
         : (members.data?.members ?? []).map(rowOfMember),
-    [fromCustomers, customers.data, members.data, mode],
+    [fromCustomers, customersPage, members.data, mode],
   );
   const total = fromCustomers ? undefined : members.data?.total;
 
@@ -371,14 +371,7 @@ export function CustomersList({
             </>
           ) : undefined
         }
-        actions={<ExportButton onExport={handleExport} loading={exporting} disabled={rows.length === 0} className="shrink-0" />}
-        footer={
-          total !== undefined && total > rows.length ? (
-            <ListCount>
-              {t("loyalty.showingOf", { defaultValue: "Showing {{shown}} of {{total}}", shown: rows.length, total })}
-            </ListCount>
-          ) : null
-        }
+        actions={<ExportButton onExport={handleExport} rowCount={total} loading={exporting} disabled={rows.length === 0} className="shrink-0" />}
         columns={columns}
         data={rows}
         loading={list.isLoading}
@@ -389,7 +382,7 @@ export function CustomersList({
         onRowPrefetch={(r) => prefetchCustomer(queryClient, r.id, { access, orgId, branchId, isMember: r.isMember })}
         selectedRowId={openId}
         hideViewOptions
-        loadMore={more.props(rows.length, list.isFetching)}
+        serverPaging={{ ...paging, ...(fromCustomers ? { hasMore: customersPage.hasMore } : { total }) }}
         rowActions={
           // Platform only: it reads Madar's plumbing out of Google in Google's
           // own vocabulary. The endpoint refuses everyone else too.

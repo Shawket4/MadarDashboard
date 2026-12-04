@@ -16432,6 +16432,12 @@ export const CreateOrderResponse = zod.object({
 }))
 
 
+export const exportOrdersQueryLimitMax = 2000;
+
+export const exportOrdersQueryOffsetMin = 0;
+
+
+
 export const ExportOrdersQueryParams = zod.object({
   "branch_id": zod.uuid().optional(),
   "till_id": zod.uuid().optional(),
@@ -16440,7 +16446,11 @@ export const ExportOrdersQueryParams = zod.object({
   "payment_method": zod.string().optional(),
   "status": zod.string().optional(),
   "from": zod.iso.datetime({"offset":true}).optional(),
-  "to": zod.iso.datetime({"offset":true}).optional()
+  "to": zod.iso.datetime({"offset":true}).optional(),
+  "order_type": zod.string().optional().describe('Filter by order origin: \"dine_in\" or \"delivery\" (as the orders list).\nThe dashboards always sent the list\'s filter here; until 2026-12-04 it\nwas ignored and a list filtered to delivery exported every order.'),
+  "channel": zod.string().optional().describe('Filter delivery orders by channel: \"in_mall\" or \"outside\" (as the list).'),
+  "limit": zod.number().min(1).max(exportOrdersQueryLimitMax).optional().describe('Read the export a page at a time: at most this many orders (1 to\n[`EXPORT_ORDERS_MAX_PAGE`]; more is clamped), newest first. Absent, the\nanswer is every matching order in one body, as it always was. `total`\nand `summary` describe the whole export on every page;\n`ingredient_costs` covers the orders of the page it comes with.'),
+  "offset": zod.number().min(exportOrdersQueryOffsetMin).optional().describe('Orders to skip before the page (with `limit`; default 0).')
 })
 
 export const ExportOrdersResponse = zod.object({

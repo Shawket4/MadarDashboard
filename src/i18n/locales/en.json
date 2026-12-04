@@ -123,6 +123,14 @@
     "listSeparator": ", ",
     "atMostChars": "At most {{n}} characters",
     "exportMenu": "Export",
+    "pager": {
+      "label": "Pagination",
+      "rowsPerPage": "Rows per page",
+      "range": "{{range}} of {{total}}",
+      "pageOnly": "Page {{page}}",
+      "goTo": "Go to page",
+      "goToInvalid": "Enter a page number"
+    },
     "exportFormat": {
       "label": "Format",
       "excel": "Excel",
@@ -2429,7 +2437,9 @@
     "nothingToExport": "Nothing to export",
     "generated": "Generated",
     "totals": "TOTALS",
-    "generatingPdf": "Generating PDF…"
+    "generatingPdf": "Generating PDF…",
+    "doneSheets": "Exported {{rows}} rows on {{sheets}} sheets: one Excel sheet holds {{max}} rows.",
+    "donePdfParts": "Exported {{rows}} rows as {{files}} PDF files: one PDF holds {{max}} rows."
   },
   "errors": {
     "sessionExpired": "Your session has expired. Please sign in again.",
@@ -5545,8 +5555,20 @@
     }
   },
   "export": {
-    "tooLarge": "That is about {{rows}} rows, and a spreadsheet built in the browser tops out around {{max}}. Narrow the dates or the branch and try again.",
-    "preparing": "Gathering every row that matches your filters…"
+    "preparing": "Gathering every row that matches your filters…",
+    "large": {
+      "title": "Export {{rows}} rows?",
+      "body": "This export has {{rows}} rows and may take a while.",
+      "narrow": "Narrow the filters (dates, branch) for a smaller file.",
+      "confirm": "Export anyway",
+      "cancel": "Change filters"
+    },
+    "progress": {
+      "rows": "{{rows}} rows so far",
+      "rowsOf": "{{rows}} of {{total}} rows",
+      "cancel": "Cancel export",
+      "cancelled": "Export cancelled. Nothing was saved."
+    }
   },
   "table": {
     "basket": "Basket",

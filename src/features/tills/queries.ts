@@ -10,6 +10,7 @@ import {
 } from "@/data/api/generated/api";
 import { ALL_BRANCHES_ID } from "@/data/scope/use-scope";
 import { businessDate, cairoDateISO, dateParts } from "@/lib/format";
+import { listPageSize } from "@/lib/paging";
 import type { PrefetchCtx } from "@/lib/route-prefetch";
 import { cleanParams, openTillsQueryOptions, tillReportQueryOptions, type ListTillsParams, type TillStatus } from "./api";
 
@@ -21,10 +22,9 @@ export interface TillsFilters {
   flagged?: boolean;
   today?: boolean;
   page?: number;
+  /** Rows per page named by the link (`?size=50`); absent = the device's choice (`lib/paging`). */
+  size?: number;
 }
-
-/** Rows per page of "All tills"; the server pages (`page`/`per_page`), never the table. */
-export const TILLS_PAGE_SIZE = 20;
 
 /**
  * How many of the latest tills the teller/device filter menus are read from.
@@ -55,8 +55,8 @@ function tillsFilterParams(f: TillsFilters): ListTillsParams {
  * prefetch: one server page. Always sends `page`/`per_page`; without them the
  * endpoint returns every till the branch ever had (the old-client contract).
  */
-export function tillsListParams(f: TillsFilters): ListTillsParams | undefined {
-  return cleanParams({ ...tillsFilterParams(f), page: Math.max(1, f.page ?? 1), per_page: TILLS_PAGE_SIZE });
+export function tillsListParams(f: TillsFilters, size: number = listPageSize(f)): ListTillsParams | undefined {
+  return cleanParams({ ...tillsFilterParams(f), page: Math.max(1, f.page ?? 1), per_page: size });
 }
 
 /**

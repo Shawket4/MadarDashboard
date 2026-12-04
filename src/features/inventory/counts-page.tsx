@@ -182,7 +182,7 @@ export function CountsPage() {
         description={t("inventory.stocktakes.subtitle", "Count the shelf; everything else follows from the count.")}
         actions={
           <>
-            <ExportButton onExport={handleExport} loading={exporting} disabled={!history.length} />
+            <ExportButton onExport={handleExport} rowCount={history.length} loading={exporting} disabled={!history.length} />
             {branchId && !openCount ? (
               <Button onClick={openScopeDialog}>
                 <PlusCircle className="size-4" />

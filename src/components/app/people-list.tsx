@@ -4,7 +4,7 @@
  * it. Both pages draw this; when they become one page it is this one.
  *
  * It owns no data and no state: search comes from `useListSearch`, paging from
- * `useLoadMore` (or the footer), rows from the caller's query.
+ * the caller's `usePaging` (the table's shared pager), rows from the caller's query.
  */
 import type { ComponentProps, ReactNode } from "react";
 

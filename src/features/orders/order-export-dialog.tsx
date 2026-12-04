@@ -16,13 +16,15 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
-import { ExportFormatPicker, SheetPicker, useSheetPick } from "@/components/app/export-button";
+import { ExportFormatPicker, LargeExportDialog, SheetPicker, useSheetPick } from "@/components/app/export-button";
 
 import { exportOrders, useGetBranch } from "@/data/api/generated/api";
 import type { ExportOrdersParams } from "@/data/api/generated/models";
 import { useExportLogo } from "@/hooks/use-export-logo";
 import { exportFile, toastExportError } from "@/lib/excel";
-import { EXPORT_REQUEST } from "@/lib/export-all";
+import { EXPORT_REQUEST, ExportCancelled, ExportRun, fetchAllPages, runExport, useExportProgress } from "@/lib/export-all";
+import { fmtNumber } from "@/lib/format";
+import { isLargeExport } from "@/lib/paging";
 import { useExportFormat } from "@/lib/export-format";
 import { Presence } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -99,7 +101,13 @@ export function OrderExportDialog({ open, onOpenChange, filters, totalApprox = 0
   const toggleGrain = (g: Grain) =>
     setGrains((prev) => (prev.includes(g) ? prev.filter((x) => x !== g) : [...prev, g]));
 
-  const handleExport = async () => {
+  // A large export asks first (madar-paging `is_large_export`); it is never refused.
+  const [asking, setAsking] = useState(false);
+  // The export in flight: its progress, and the handle Cancel stops it with.
+  const [run, setRun] = useState<ExportRun | null>(null);
+  const progress = useExportProgress(run);
+
+  const handleExport = () => {
     if (!filters.branch_id) {
       toast.error(t("ordersExport.selectBranchError", "Please select a branch first"));
       return;
@@ -108,10 +116,30 @@ export function OrderExportDialog({ open, onOpenChange, filters, totalApprox = 0
       toast.error(t("ordersExport.noGrainsSelected", "Select at least one sheet to export"));
       return;
     }
+    if (isLargeExport(totalApprox)) setAsking(true);
+    else void runOrdersExport();
+  };
+
+  const runOrdersExport = async () => {
+    const next = new ExportRun();
+    setRun(next);
     setBusy(true);
     try {
-      const res = await exportOrders(mergedFilters, EXPORT_REQUEST);
-      if (!res.data || res.data.length === 0) {
+      await runExport(next, async () => {
+      // Every matching order, read a page at a time (`limit` / `offset`): no
+      // row cap, progress as it goes, and Cancel stops it at the next page. A
+      // backend from before the paged export answers everything on the first
+      // request, which ends the walk the same way.
+      const seen = new Set<string>();
+      const orders = (
+        await fetchAllPages(async (offset, limit) => {
+          const res = await exportOrders({ ...mergedFilters, limit, offset }, EXPORT_REQUEST);
+          return { rows: res.data ?? [], total: res.total };
+        })
+        // An order rung up mid-walk shifts the pages by one: never twice in the file.
+      ).filter((o) => (seen.has(o.id) ? false : (seen.add(o.id), true)));
+      const res = { data: orders };
+      if (res.data.length === 0) {
         toast.error(t("ordersExport.noOrders", "No orders to export"));
         return;
       }
@@ -134,9 +162,13 @@ export function OrderExportDialog({ open, onOpenChange, filters, totalApprox = 0
         sheet.pick,
       );
       onOpenChange(false);
+      });
     } catch (e) {
-      toastExportError(e);
+      // Cancelled by the person: nothing is saved, and it is not a failure.
+      if (e instanceof ExportCancelled) toast.info(t("export.progress.cancelled", "Export cancelled. Nothing was saved."));
+      else toastExportError(e);
     } finally {
+      setRun((r) => (r === next ? null : r));
       setBusy(false);
     }
   };
@@ -298,11 +330,23 @@ export function OrderExportDialog({ open, onOpenChange, filters, totalApprox = 0
         </div>
 
         <div className="flex flex-col gap-3 border-t p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-          <p className="text-xs text-muted-foreground">{t("ordersExport.rowEstimate", { count: totalApprox, defaultValue: `~${totalApprox} rows` })}</p>
+          <p className="text-xs text-muted-foreground tabular-nums" aria-live="polite">
+            {busy && progress
+              ? progress.total !== undefined
+                ? t("export.progress.rowsOf", { rows: fmtNumber(progress.rows), total: fmtNumber(progress.total), defaultValue: "{{rows}} of {{total}} rows" })
+                : t("export.progress.rows", { rows: fmtNumber(progress.rows), defaultValue: "{{rows}} rows so far" })
+              : t("ordersExport.rowEstimate", { count: totalApprox, defaultValue: `~${totalApprox} rows` })}
+          </p>
           <div className="flex gap-2">
-            <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
-              {t("common.cancel", "Cancel")}
-            </Button>
+            {busy ? (
+              <Button variant="outline" onClick={() => run?.cancel()}>
+                {t("export.progress.cancel", "Cancel export")}
+              </Button>
+            ) : (
+              <Button variant="outline" onClick={() => onOpenChange(false)}>
+                {t("common.cancel", "Cancel")}
+              </Button>
+            )}
             <Button onClick={handleExport} loading={busy} disabled={grains.length === 0 || !filters.branch_id}>
               {t("common.exportFormat.download", {
                 format:
@@ -317,6 +361,14 @@ export function OrderExportDialog({ open, onOpenChange, filters, totalApprox = 0
           </div>
         </div>
       </SheetContent>
+      <LargeExportDialog
+        rows={asking ? totalApprox : null}
+        onCancel={() => setAsking(false)}
+        onConfirm={() => {
+          setAsking(false);
+          void runOrdersExport();
+        }}
+      />
     </Sheet>
   );
 }

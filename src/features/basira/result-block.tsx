@@ -256,7 +256,6 @@ function TableView({ block }: { block: ResultBlock }) {
       columns={columns}
       data={block.rows as Record<string, unknown>[]}
       hideViewOptions
-      pageSize={25}
     />
   );
 }

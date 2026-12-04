@@ -10,11 +10,6 @@ import type { CreateCustomerRequest, Customer, MemberView, UpdateCustomerRequest
 
 export const NAME_MAX = 120;
 export const NOTES_MAX = 2000;
-export const PAGE_SIZE = 50;
-/** The server clamps `limit` to 500. */
-export const LIMIT_MAX = 500;
-/** …and the loyalty members endpoint clamps it to 200. */
-export const MEMBERS_LIMIT_MAX = 200;
 
 export const customerSchema = z.object({
   name: z

@@ -84,11 +84,21 @@ export const csvValue = (raw: unknown, type: ColumnType | undefined, tz: string)
   }
 };
 
+type Flat = ExcelSheet<Record<string, unknown>>;
+
+/** The mark and the header row. */
+export const csvHead = (sheet: Flat): string => `${CSV_BOM}${sheet.columns.map((c) => csvField(c.header)).join(",")}\r\n`;
+
+/** Rows `from` up to `to` (exclusive), each ended by its CRLF. */
+export const csvRows = (sheet: Flat, tz: string, from: number, to: number): string => {
+  let out = "";
+  const end = Math.min(to, sheet.rows.length);
+  for (let i = from; i < end; i++) {
+    const row = sheet.rows[i];
+    out += `${sheet.columns.map((c) => csvValue(c.accessor(row), c.type, tz)).join(",")}\r\n`;
+  }
+  return out;
+};
+
 /** The whole file: the mark, the header, the rows. */
-export const toCsv = (sheet: ExcelSheet<Record<string, unknown>>, tz: string): string =>
-  CSV_BOM +
-  [
-    sheet.columns.map((c) => csvField(c.header)).join(","),
-    ...sheet.rows.map((row) => sheet.columns.map((c) => csvValue(c.accessor(row), c.type, tz)).join(",")),
-  ].join("\r\n") +
-  "\r\n";
+export const toCsv = (sheet: Flat, tz: string): string => csvHead(sheet) + csvRows(sheet, tz, 0, sheet.rows.length);

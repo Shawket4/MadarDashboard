@@ -5,10 +5,9 @@ import { getBranchDeliverySalesQueryOptions, getListOrdersQueryOptions } from "@
 import type { ListOrdersParams } from "@/data/api/generated/models";
 import type { ListValues } from "@/data/scope/list-search";
 import { ALL_BRANCHES_ID } from "@/data/scope/use-scope";
+import { listPageSize } from "@/lib/paging";
 import type { PrefetchCtx } from "@/lib/route-prefetch";
 import { ordersSearch } from "./search";
-
-export const ORDERS_PAGE_SIZE = 20;
 
 type OrdersValues = ListValues<typeof ordersSearch.spec>;
 
@@ -20,6 +19,8 @@ export function ordersListParams(
   scope: { branchId: string | null; from: string | null; to: string | null },
   f: OrdersValues,
   excludedItems: string[],
+  // Rows per page: the page passes its pager's; the prefetch reads the same rule (`?size=`, else the device's).
+  size: number = listPageSize(f),
 ): ListOrdersParams {
   return {
     branch_id: scope.branchId ?? undefined,
@@ -35,7 +36,7 @@ export function ordersListParams(
     exclude_items: excludeItemsParam(excludedItems),
     till_id: f.till || undefined,
     page: f.page,
-    per_page: ORDERS_PAGE_SIZE,
+    per_page: size,
   };
 }
 

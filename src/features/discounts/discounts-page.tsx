@@ -143,7 +143,7 @@ export function DiscountsPage() {
         subtitle={t("discounts.subtitle", "Percentage and fixed-amount discounts")}
         actions={
           <>
-            <ExportButton onExport={handleExport} loading={exporting} disabled={!discounts.length} />
+            <ExportButton onExport={handleExport} rowCount={discounts.length} loading={exporting} disabled={!discounts.length} />
             <Button onClick={() => update({ edit: "new" })}><Plus className="size-4" /> {t("discounts.new", "New discount")}</Button>
           </>
         }

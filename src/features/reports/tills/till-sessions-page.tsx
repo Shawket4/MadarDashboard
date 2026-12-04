@@ -285,6 +285,7 @@ export function TillSessionsPage() {
             <ExportButton
               size="sm"
               onExport={runExport}
+              rowCount={rows.length}
               loading={exporting}
               disabled={rows.length === 0}
             />
@@ -308,7 +309,6 @@ export function TillSessionsPage() {
             error={loadError}
             onRetry={onRetry}
             getRowId={(r) => r.till_id}
-            pageSize={50}
             searchPlaceholder={t("reports.tills.search", "Search branch or user")}
             urlState={tableStateFrom(filters)}
             emptyState={

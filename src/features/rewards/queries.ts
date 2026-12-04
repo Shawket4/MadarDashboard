@@ -26,6 +26,7 @@ import type { MembersQueryRequest, MyAuthz, Rule } from "@/data/api/generated/mo
 import { useAuthStore } from "@/data/stores/auth.store";
 import { programParams } from "@/features/loyalty/admin/queries";
 import { Cap, type Capability } from "@/generated/capabilities";
+import { listPageSize } from "@/lib/paging";
 import type { PrefetchCtx, RoutePrefetchMap } from "@/lib/route-prefetch";
 
 import { rewardsMembersSearch, rewardsProgrammeSearch } from "./search";
@@ -51,9 +52,6 @@ export const RECENT_BROADCASTS = { limit: 3 } as const;
 /** The notifications log. */
 export const BROADCAST_LOG = { limit: 50 } as const;
 
-/** Members table page size. */
-export const MEMBERS_PAGE = 50;
-
 /** The segment in the URL (`?rules=` JSON) as rules; anything malformed reads as no segment. */
 export function parseRules(raw: string): Rule[] {
   if (!raw) return [];
@@ -67,15 +65,19 @@ export function parseRules(raw: string): Rule[] {
 export const rulesParam = (rules: Rule[]): string => (rules.length ? JSON.stringify(rules) : "");
 
 /** The members table's request body, from its URL state. */
-export function membersBody(v: { q: string; rules: string; sort: MembersQueryRequest["sort"]; asc: boolean; page: number }): MembersQueryRequest {
+export function membersBody(
+  v: { q: string; rules: string; sort: MembersQueryRequest["sort"]; asc: boolean; page: number },
+  // Rows per page: the page passes its pager's; the prefetch reads the same rule (`?size=`, else the device's).
+  size: number = listPageSize(v),
+): MembersQueryRequest {
   const rules = parseRules(v.rules);
   return {
     q: v.q.trim() || null,
     audience: { rules },
     sort: v.sort,
     desc: !v.asc,
-    limit: MEMBERS_PAGE,
-    offset: (v.page - 1) * MEMBERS_PAGE,
+    limit: size,
+    offset: (v.page - 1) * size,
   };
 }
 

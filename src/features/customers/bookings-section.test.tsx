@@ -38,6 +38,7 @@ const i18n = (await import("@/i18n")).default;
 await i18n.changeLanguage("en");
 const { BookingsSection } = await import("./bookings-section");
 const { serviceDateOf } = await import("@/features/bookings/util");
+const { setPageSize } = await import("@/lib/paging");
 
 const answer = (data: BookingView[] | undefined, over: Record<string, unknown> = {}) =>
   useListCustomerBookings.mockImplementation(() => ({ data, isLoading: false, isError: false, isFetching: false, error: null, refetch: vi.fn(), ...over }));
@@ -53,7 +54,8 @@ describe("BookingsSection", () => {
     answer([booking({}), booking({ id: "bk-2", branch_id: "b-2", party_size: 2, status: "no_show" })]);
     render(<BookingsSection customerId="c-1" />);
     expect(useListCustomerBookings.mock.calls[0][0]).toBe("c-1");
-    expect(useListCustomerBookings.mock.calls[0][1]).toEqual({ limit: 10, offset: 0 });
+    // One page at the device's rows per page, and one row to know whether more follow.
+    expect(useListCustomerBookings.mock.calls[0][1]).toEqual({ limit: 26, offset: 0 });
     const rows = screen.getAllByTestId("customer-booking");
     expect(rows).toHaveLength(2);
     expect(within(rows[0]).getByText(/Party of 4/)).toBeInTheDocument();
@@ -87,11 +89,43 @@ describe("BookingsSection", () => {
     expect(arg.search({ preset: "7d" })).toEqual({ preset: "7d", branchId: "b-2", date: serviceDateOf(b.starts_at), booking: "bk-1" });
   });
 
-  it("a full page offers more, and asks for a longer window", async () => {
-    answer(Array.from({ length: 10 }, (_, i) => booking({ id: `bk-${i}` })));
+  it("more than a page: the shared pager asks the server for the next one (no Show more)", async () => {
+    setPageSize(10);
+    // 11 rows back for a page of 10: a next page exists.
+    answer(Array.from({ length: 11 }, (_, i) => booking({ id: `bk-${i}` })));
     render(<BookingsSection customerId="c-1" />);
-    await userEvent.click(screen.getByRole("button", { name: "Show more" }));
-    expect(useListCustomerBookings.mock.calls.at(-1)?.[1]).toEqual({ limit: 20, offset: 0 });
+    expect(useListCustomerBookings.mock.calls[0][1]).toEqual({ limit: 11, offset: 0 });
+    expect(screen.getAllByTestId("customer-booking")).toHaveLength(10);
+    expect(screen.queryByRole("button", { name: "Show more" })).not.toBeInTheDocument();
+    const pager = screen.getByRole("navigation", { name: "Pagination" });
+    await userEvent.click(within(pager).getByRole("button", { name: "Next" }));
+    expect(useListCustomerBookings.mock.calls.at(-1)?.[1]).toEqual({ limit: 11, offset: 10 });
+    setPageSize(25);
+  });
+
+  it("200 a page: the endpoint answers 200 at most, so a full page offers the next, and an empty one steps back", async () => {
+    setPageSize(200);
+    // The 201st row cannot be asked for: exactly 200 back means more may follow.
+    useListCustomerBookings.mockImplementation((_id: string, p: { offset: number }) => ({
+      data: p.offset === 0 ? Array.from({ length: 200 }, (_, i) => booking({ id: `bk-${i}` })) : [],
+      isLoading: false, isError: false, isSuccess: true, isPlaceholderData: false, isFetching: false, error: null, refetch: vi.fn(),
+    }));
+    render(<BookingsSection customerId="c-1" />);
+    expect(useListCustomerBookings.mock.calls[0][1]).toEqual({ limit: 200, offset: 0 });
+    expect(screen.getAllByTestId("customer-booking")).toHaveLength(200);
+    const pager = screen.getByRole("navigation", { name: "Pagination" });
+    await userEvent.click(within(pager).getByRole("button", { name: "Next" }));
+    // Page 2 was asked for, came back empty (the list ended at 200), and the section is back on page 1.
+    expect(useListCustomerBookings.mock.calls.some((c) => (c[1] as { offset: number }).offset === 200)).toBe(true);
+    expect(useListCustomerBookings.mock.calls.at(-1)?.[1]).toEqual({ limit: 200, offset: 0 });
+    expect(screen.getAllByTestId("customer-booking")).toHaveLength(200);
+    setPageSize(25);
+  });
+
+  it("a short list carries no pager", () => {
+    answer([booking({})]);
+    render(<BookingsSection customerId="c-1" />);
+    expect(screen.queryByRole("navigation", { name: "Pagination" })).not.toBeInTheDocument();
   });
 
   it("a failed read says why and offers a retry", () => {

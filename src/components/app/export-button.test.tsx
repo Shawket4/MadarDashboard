@@ -168,3 +168,160 @@ describe("ExportButton", () => {
     await waitFor(() => expect(recipes).toHaveBeenLastCalledWith({ sheet: 1 }));
   });
 });
+
+// ── A large export asks first and never refuses; a running one shows progress and cancels ──
+
+import { screen } from "@testing-library/react";
+import i18n from "@/i18n";
+import { ExportCancelled, fetchAllPages } from "@/lib/export-all";
+
+/** An endpoint over `total` rows, 500 a request, as `fetchAllPages` walks it. */
+const walk = (total: number) => (offset: number, limit: number) =>
+  Promise.resolve({ rows: Array.from({ length: Math.max(0, Math.min(limit, total - offset)) }, (_, i) => offset + i), total });
+
+describe("ExportButton, a large export", () => {
+  beforeEach(() => {
+    shakes.length = 0;
+    setExportFormat("xlsx");
+    vi.mocked(toast.info).mockClear();
+  });
+
+  it("below the threshold there is no dialog: one click exports", async () => {
+    const onExport = vi.fn().mockResolvedValue(undefined);
+    render(<ExportButton onExport={onExport} rowCount={4_999} />);
+    await exportVia();
+    await waitFor(() => expect(onExport).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText("Export anyway")).not.toBeInTheDocument();
+  });
+
+  it("an unknown count starts at once, with no dialog", async () => {
+    const onExport = vi.fn().mockResolvedValue(undefined);
+    render(<ExportButton onExport={onExport} />);
+    await exportVia();
+    await waitFor(() => expect(onExport).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText("Export anyway")).not.toBeInTheDocument();
+  });
+
+  it("at the threshold it asks: the row count, that it may take a while, and to narrow the filters", async () => {
+    const onExport = vi.fn().mockResolvedValue(undefined);
+    render(<ExportButton onExport={onExport} rowCount={5_000} />);
+    await exportVia();
+    const dialog = await screen.findByRole("dialog", { name: "Export 5,000 rows?" });
+    expect(dialog).toHaveTextContent("This export has 5,000 rows and may take a while.");
+    expect(dialog).toHaveTextContent("Narrow the filters (dates, branch) for a smaller file.");
+    // Nothing has started.
+    expect(onExport).not.toHaveBeenCalled();
+  });
+
+  it("“Export anyway” writes every row", async () => {
+    const written: number[][] = [];
+    const onExport = async () => void written.push(await fetchAllPages(walk(48_200)));
+    render(<ExportButton onExport={onExport} rowCount={48_200} />);
+    await exportVia();
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Export 48,200 rows?" })).getByRole("button", { name: "Export anyway" }));
+    await waitFor(() => expect(written).toHaveLength(1));
+    expect(written[0]).toHaveLength(48_200);
+    expect(written[0][48_199]).toBe(48_199);
+    await waitFor(() => expect(screen.queryByText("Export anyway")).not.toBeInTheDocument());
+  });
+
+  it("no row cap: an export far above the old 50,000 ceiling asks once, then writes every row", async () => {
+    const written: number[][] = [];
+    const onExport = vi.fn(async () => void written.push(await fetchAllPages(walk(120_500))));
+    render(<ExportButton onExport={onExport} rowCount={120_500} />);
+    await exportVia();
+    // The dialog is the only prompt: one question, no refusal, nothing else to answer.
+    const dialog = await screen.findByRole("dialog", { name: "Export 120,500 rows?" });
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Export anyway" }));
+    await waitFor(() => expect(written).toHaveLength(1), { timeout: 10_000 });
+    expect(written[0]).toHaveLength(120_500);
+    expect(written[0][120_499]).toBe(120_499);
+    expect(new Set(written[0]).size).toBe(120_500);
+    expect(onExport).toHaveBeenCalledTimes(1);
+    expect(shakes.every((n) => n === 0)).toBe(true);
+    expect(toast.error).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("“Change filters” closes it and exports nothing; so does Escape", async () => {
+    const onExport = vi.fn().mockResolvedValue(undefined);
+    render(<ExportButton onExport={onExport} rowCount={48_200} />);
+    await exportVia();
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Export 48,200 rows?" })).getByRole("button", { name: "Change filters" }));
+    await waitFor(() => expect(screen.queryByText("Export anyway")).not.toBeInTheDocument());
+    await exportVia();
+    fireEvent.keyDown(await screen.findByRole("dialog", { name: "Export 48,200 rows?" }), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByText("Export anyway")).not.toBeInTheDocument());
+    expect(onExport).not.toHaveBeenCalled();
+    expect(shakes.every((n) => n === 0)).toBe(true);
+  });
+
+  it("asks in Arabic too", async () => {
+    await i18n.changeLanguage("ar");
+    try {
+      const onExport = vi.fn().mockResolvedValue(undefined);
+      render(<ExportButton onExport={onExport} rowCount={48_200} />);
+      const panel = await openExportPanel(/تصدير/);
+      fireEvent.click(within(panel).getByRole("button", { name: /^تنزيل/ }));
+      const dialog = await screen.findByRole("dialog", { name: "تصدير 48,200 صف؟" });
+      expect(dialog).toHaveTextContent("ضيّق عوامل التصفية (التواريخ، الفرع) للحصول على ملف أصغر.");
+      fireEvent.click(within(dialog).getByRole("button", { name: "تصدير على أي حال" }));
+      await waitFor(() => expect(onExport).toHaveBeenCalledTimes(1));
+    } finally {
+      await i18n.changeLanguage("en");
+    }
+  });
+
+  it("the file picked in the panel carries its own count", async () => {
+    const page = vi.fn().mockResolvedValue(undefined);
+    const big = vi.fn().mockResolvedValue(undefined);
+    render(<ExportButton onExport={page} rowCount={12} fileLabel="Menu" more={[{ key: "book", label: "Recipe book", onExport: big, rowCount: 20_000 }]} />);
+    await exportVia({ file: "Recipe book" });
+    expect(await screen.findByRole("dialog", { name: "Export 20,000 rows?" })).toBeInTheDocument();
+    expect(big).not.toHaveBeenCalled();
+  });
+});
+
+describe("ExportButton, an export in flight", () => {
+  beforeEach(() => {
+    shakes.length = 0;
+    vi.mocked(toast.info).mockClear();
+    vi.mocked(toast.error).mockClear();
+  });
+
+  it("shows the rows gathered, and Cancel stops the walk with nothing saved", async () => {
+    // A walk that waits for the test between pages.
+    let release: (() => void) | undefined;
+    const gate = () => new Promise<void>((r) => (release = r));
+    const saved = vi.fn();
+    const onExport = async () => {
+      try {
+        const rows = await fetchAllPages(async (offset, limit) => {
+          await gate();
+          return walk(5_000)(offset, limit);
+        });
+        saved(rows);
+      } catch (e) {
+        toastExportError(e);
+        throw e;
+      }
+    };
+    render(<ExportButton onExport={onExport} />);
+    await exportVia();
+    // Cancel is offered as soon as the export runs.
+    const cancel = await screen.findByRole("button", { name: "Cancel export" });
+    await waitFor(() => expect(release).toBeDefined());
+    release!();
+    expect(await screen.findByText("500 of 5,000 rows")).toBeInTheDocument();
+    fireEvent.click(cancel);
+    release!();
+    await waitFor(() => expect(toast.info).toHaveBeenCalledWith("Export cancelled. Nothing was saved."));
+    expect(saved).not.toHaveBeenCalled();
+    // Not a failure: no error toast, no shake, and the button is back.
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(shakes.every((n) => n === 0)).toBe(true);
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Cancel export" })).not.toBeInTheDocument());
+    expect(new ExportCancelled().name).toBe("ExportCancelled");
+  });
+});

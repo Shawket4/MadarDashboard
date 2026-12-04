@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import type { StockTransfer, TransferDifferenceRow, TransferLineInput } from "@/data/api/generated/models";
 import { getListTransfersQueryKey, listTransfers, useListBranches, useListTransfers, useTransferDifferences, useTransferLocations } from "@/data/api/generated/api";
 import { keepWhilePaging } from "@/data/api/keep-while-paging";
-import { useLoadMore } from "@/hooks/use-load-more";
+import { useRowWindow } from "@/hooks/use-paging";
 import { useAuthz, useAuthzAt } from "@/data/authz/use-authz";
 import { Cap } from "@/generated/capabilities";
 import { useExportLogo } from "@/hooks/use-export-logo";
@@ -68,11 +68,12 @@ export function TransfersPage() {
   const selling = useMemo(() => (locations.data ?? []).filter((b) => b.kind === "branch"), [locations.data]);
   const canCreateHere = useAuthzAt(here?.id).can(Cap.inventoryTransfersCreate);
 
-  // Same params as the sidebar prefetch (./queries.ts): a "Load more" window
-  // from the newest (the endpoint's default silently stopped at 100).
-  const more = useLoadMore({
+  // Same params as the sidebar prefetch (./queries.ts): a window of rows from
+  // the newest, paged and sorted here (the endpoint's default silently stopped
+  // at 100); paging past it widens it.
+  const more = useRowWindow({
     resetKey: `${scopeBranchId}|${filters.values.tab}|${filters.values.dir}`,
-    pageSize: TRANSFERS_WINDOW,
+    step: TRANSFERS_WINDOW,
     max: TRANSFERS_WINDOW_MAX,
   });
   const transfersParams = transfersListParams(filters.values, more.limit);
@@ -162,8 +163,10 @@ export function TransfersPage() {
   const handleExport = async () => {
     setExporting(true);
     try {
+      // The list's own filters (direction, status tab), every row of them: never the window on screen.
+      const { direction, status } = transfersListParams(filters.values);
       const rows = await fetchAllPages<StockTransfer>(async (offset, limit) => ({
-        rows: await listTransfers(scopeBranchId, { direction: dir === "all" ? undefined : dir, status, limit, offset }, EXPORT_REQUEST),
+        rows: await listTransfers(scopeBranchId, { direction, status, limit, offset }, EXPORT_REQUEST),
       }));
       // One row per line: a spreadsheet wants quantities it can sum.
       const flat = rows.flatMap((tr) => tr.lines.map((l) => ({ tr, l })));
@@ -263,9 +266,9 @@ export function TransfersPage() {
           onRetry={() => void transfers.refetch()}
           getRowId={(tr) => tr.id}
           onRowClick={(tr) => { setOpenedSnapshot(tr); setOpenId(tr.id); }}
-          // Sort stays in the URL; the window replaces pages.
-          urlState={{ ...tableStateFrom(filters), pageIndex: undefined, onPageIndexChange: undefined }}
-          loadMore={more.props(transfers.data?.length ?? 0, transfers.isFetching)}
+          // Sort and page stay in the URL; the table pages the window it holds.
+          urlState={tableStateFrom(filters)}
+          more={more.more(transfers.data?.length ?? 0, transfers.isFetching)}
           emptyState={<EmptyState icon={ArrowLeftRight} title={t("inventory.transfers.noTransfers", "No transfers found")} />}
         />
       )}

@@ -194,7 +194,6 @@ export function ReviewPage() {
         onRetry={() => void flags.refetch()}
         getRowId={(f) => String(f.id)}
         hideViewOptions
-        pageSize={20}
         toolbar={
           <>
             <Label className="flex h-9 items-center gap-2 rounded-[10px] border bg-card px-3 text-sm font-normal">
