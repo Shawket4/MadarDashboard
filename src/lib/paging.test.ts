@@ -48,9 +48,9 @@ describe("the paging rule, through the wasm", () => {
     for (const junk of ["", "abc", "2.5", "-3", "1,240"]) expect(goToPage(junk, 50)).toBeNull();
   });
 
-  it("an export of 10,000 rows or more is large", () => {
-    expect(isLargeExport(9_999)).toBe(false);
-    expect(isLargeExport(10_000)).toBe(true);
+  it("an export of 5,000 rows or more is large", () => {
+    expect(isLargeExport(4_999)).toBe(false);
+    expect(isLargeExport(5_000)).toBe(true);
     expect(isLargeExport(48_200)).toBe(true);
   });
 });
