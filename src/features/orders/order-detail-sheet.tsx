@@ -36,7 +36,7 @@ import { dealsOf, orderDealsTotal, orderRows } from "@/features/combos/order-lin
 import { ComboHeaderRow, ComboPartNote, DealLineNote } from "@/features/combos/combo-order-lines";
 import { orderRewards } from "./reward-lines";
 import { serviceModeOf } from "./service-mode";
-import { sellerName, signedInOther } from "./seller";
+import { sellerName, servedByText, signedInOther, tipShares } from "./seller";
 import { OrderStatusBadge } from "./order-status-badge";
 import { addonNormalTotal, orderStaffComp, staffDrinkLine } from "./staff-drink-lines";
 import { ONE_SIZE } from "@/features/menu/util";
@@ -386,6 +386,14 @@ export function OrderDetailSheet({ orderId, open, onOpenChange, onVoid, onSwitch
                               <p className="text-xs text-muted-foreground tabular">
                                 <bdi>× {fmtNumber(it.quantity)} · {fmtMoney(it.unit_price)}</bdi>
                               </p>
+                              {servedByText(it.served_by) ? (
+                                // A sale split across the people who served it: who
+                                // served this line, and how many units each when it
+                                // was divided.
+                                <p data-testid="line-served-by" className="text-xs text-muted-foreground">
+                                  {t("orders.servedBy", "Served by")} <bdi>{servedByText(it.served_by)}</bdi>
+                                </p>
+                              ) : null}
                               {row.part ? <ComboPartNote line={it} lang={lang} /> : <DealLineNote line={it} deals={deals} lang={lang} />}
 
                               {it.addons.length > 0 ? (
@@ -544,6 +552,17 @@ export function OrderDetailSheet({ orderId, open, onOpenChange, onVoid, onSwitch
                   ) : null}
                   {order.tax_amount > 0 ? <SummaryLine label={t("orders.tax", "Tax")} value={fmtMoney(order.tax_amount)} /> : null}
                   {order.tip_amount ? <SummaryLine label={t("orders.tip", "Tip")} value={fmtMoney(order.tip_amount)} /> : null}
+                  {order.tip_amount && tipShares(order).length > 0 ? (
+                    // The tip of a sale split across people, by person.
+                    <p data-testid="tip-split" className="pb-1 text-xs text-muted-foreground tabular">
+                      {tipShares(order).map((p, i) => (
+                        <span key={p.person}>
+                          {i > 0 ? " · " : ""}
+                          <bdi>{p.name}</bdi> {fmtMoney(p.tip)}
+                        </span>
+                      ))}
+                    </p>
+                  ) : null}
                   {order.delivery_fee > 0 ? (
                     <SummaryLine label={t("orders.deliveryFee", "Delivery fee")} value={fmtMoney(order.delivery_fee)} />
                   ) : null}

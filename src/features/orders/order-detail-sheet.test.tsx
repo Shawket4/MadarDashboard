@@ -204,3 +204,81 @@ describe("OrderDetailSheet — who sold it (TELLER_PICK)", () => {
     expect(screen.queryByText("Started by")).not.toBeInTheDocument();
   });
 });
+
+describe("OrderDetailSheet — a sale split across the people who served it", () => {
+  const rowValue = (label: string) => screen.getByText(label, { selector: "span" }).nextElementSibling?.textContent;
+  const line = (id: string, name: string, quantity: number, served_by?: unknown) => ({
+    id,
+    order_id: "o-1",
+    item_name: name,
+    name_translations: {},
+    size_label: null,
+    quantity,
+    unit_price: 4500,
+    line_total: 4500 * quantity,
+    addons: [],
+    optionals: [],
+    ...(served_by ? { served_by } : {}),
+  });
+  const share = (person: string, name: string, units: number, total: number, tip: number) => ({
+    person,
+    name,
+    units,
+    subtotal: total,
+    discount: 0,
+    tax: 0,
+    service_charge: 0,
+    delivery_fee: 0,
+    total,
+    tip,
+    refunded: 0,
+  });
+  const splitOrder = {
+    ...baseOrder,
+    teller_id: "u-mona",
+    teller_name: "Mona Adel",
+    sold_by: "u-karim",
+    sold_by_name: "Karim Saleh",
+    subtotal: 18000,
+    total_amount: 18000,
+    tip_amount: 1000,
+    serve_shares: [share("u-karim", "Karim Saleh", 3, 13500, 700), share("u-sara", "Sara Ali", 1, 4500, 300)],
+    items: [
+      line("li-1", "Latte", 3, [
+        { person: "u-karim", name: "Karim Saleh", units: 2 },
+        { person: "u-sara", name: "Sara Ali", units: 1 },
+      ]),
+      line("li-2", "Mocha", 1, [{ person: "u-karim", name: "Karim Saleh", units: 1 }]),
+    ],
+  };
+
+  beforeEach(() => {
+    held = [];
+  });
+
+  it("names everyone as the Teller, and each line says who served it (units where divided)", () => {
+    order = splitOrder as never;
+    mount();
+    expect(rowValue("Teller")).toBe("Karim Saleh, Sara Ali");
+    expect(rowValue("Signed in")).toBe("Mona Adel");
+    const lines = screen.getAllByTestId("line-served-by").map((n) => n.textContent);
+    expect(lines).toEqual(["Served by Karim Saleh 2 · Sara Ali 1", "Served by Karim Saleh"]);
+  });
+
+  it("shows the tip by person under the tip", () => {
+    order = splitOrder as never;
+    mount();
+    const tip = screen.getByTestId("tip-split").textContent ?? "";
+    expect(tip).toContain("Karim Saleh");
+    expect(tip).toContain("Sara Ali");
+    expect(tip.indexOf("Karim Saleh")).toBeLessThan(tip.indexOf("Sara Ali"));
+  });
+
+  it("a sale one person served shows neither", () => {
+    order = { ...splitOrder, serve_shares: null, items: [line("li-1", "Latte", 3), line("li-2", "Mocha", 1)] } as never;
+    mount();
+    expect(rowValue("Teller")).toBe("Karim Saleh");
+    expect(screen.queryByTestId("line-served-by")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("tip-split")).not.toBeInTheDocument();
+  });
+});
