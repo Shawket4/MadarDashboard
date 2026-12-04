@@ -203,7 +203,7 @@ export function CategoryImageField({ orgId, category }: { orgId: string; categor
 }
 
 /** The built-in library: a search box over a grid of every kind. */
-function CategoryImageLibrary({
+export function CategoryImageLibrary({
   lang,
   selectedKey,
   busy,

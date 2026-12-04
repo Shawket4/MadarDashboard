@@ -109,6 +109,8 @@ const SAMPLE: [string, Record<string, unknown>, string[]?][] = [
   ["/reports/operations", { ...scoped, tab: "items" }],
   ["/reports/financial", { ...scoped, tab: "revenue" }],
   ["/menu/items", scoped],
+  ["/menu/combined", scoped],
+  ["/menu/combined", { preset: "today" }],
   ["/menu/items/$itemId", scoped, ["/menu-items/m1", "/menu-items/m1/doses", "/menu-items", "/categories", "/modifier-groups", "/combos", "/recipe-bases"]],
   ["/inventory/today", scoped],
   ["/staff/employees", scoped],

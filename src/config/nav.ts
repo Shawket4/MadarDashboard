@@ -17,6 +17,7 @@ import {
   CalendarClock,
   CalendarRange,
   ClipboardList,
+  Combine,
   Tablet,
   Coins,
   CupSoda,
@@ -148,6 +149,8 @@ export const NAV: NavGroup[] = [
         basePath: "/menu",
         children: [
           { caps: [Cap.menuItemsRead], module: "pos", to: "/menu/items", labelKey: "nav.items", fallback: "Items", icon: CupSoda },
+          // POS selling shortcuts over the categories: read and written with the categories' own capabilities.
+          { caps: [Cap.menuCategoriesRead], module: "pos", to: "/menu/combined", labelKey: "nav.combinedCategories", fallback: "Combined categories", icon: Combine },
           { caps: [Cap.menuItemsRead], module: "pos", to: "/menu/groups", labelKey: "nav.choiceGroups", fallback: "Choice groups", icon: ListChecks },
           // Combos are menu items (kind combo) and deals are rules over the cart;
           // both are read with menu.items.read and written with their own capability.

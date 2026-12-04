@@ -149,6 +149,7 @@ import type {
   CloseTillRequest,
   CloseTillResponse,
   CloseTransferRequest,
+  CombinedCategory,
   CombinedItemSalesRow,
   Combo,
   ComboEconomics,
@@ -179,6 +180,7 @@ import type {
   CreateBranchRequest,
   CreateCatalogItemRequest,
   CreateCategoryRequest,
+  CreateCombinedCategoryRequest,
   CreateCredentialRequest,
   CreateCustomerRequest,
   CreateDecisionParams,
@@ -375,6 +377,7 @@ import type {
   ListChannelOverridesParams,
   ListClientVersionsParams,
   ListCodesParams,
+  ListCombinedCategoriesParams,
   ListCombosParams,
   ListConversationsParams,
   ListCustomerBookingsParams,
@@ -632,6 +635,7 @@ import type {
   RenameConversationRequest,
   RenameRoleRequest,
   ReorderCategoriesRequest,
+  ReorderCombinedCategoriesRequest,
   ReorderSuggestion,
   ReplaceIdentityRequest,
   ReplaceIdentityResponse,
@@ -762,6 +766,7 @@ import type {
   UpdateBranchRequest,
   UpdateCatalogItemRequest,
   UpdateCategoryRequest,
+  UpdateCombinedCategoryRequest,
   UpdateCustomerRequest,
   UpdateDeviceRequest,
   UpdateDiscountRequest,
@@ -7621,6 +7626,445 @@ export function useGetCategoryImageArt<TData = Awaited<ReturnType<typeof getCate
 
 
 
+
+export const listCombinedCategories = (
+    params: ListCombinedCategoriesParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<CombinedCategory[]>(
+      {url: `/combined-categories`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getListCombinedCategoriesQueryKey = (params?: ListCombinedCategoriesParams,) => {
+    return [
+    `/combined-categories`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListCombinedCategoriesQueryOptions = <TData = Awaited<ReturnType<typeof listCombinedCategories>>, TError = ErrorBody>(params: ListCombinedCategoriesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCombinedCategories>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCombinedCategoriesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCombinedCategories>>> = ({ signal }) => listCombinedCategories(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCombinedCategories>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListCombinedCategoriesQueryResult = NonNullable<Awaited<ReturnType<typeof listCombinedCategories>>>
+export type ListCombinedCategoriesQueryError = ErrorBody
+
+
+export function useListCombinedCategories<TData = Awaited<ReturnType<typeof listCombinedCategories>>, TError = ErrorBody>(
+ params: ListCombinedCategoriesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCombinedCategories>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCombinedCategories>>,
+          TError,
+          Awaited<ReturnType<typeof listCombinedCategories>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListCombinedCategories<TData = Awaited<ReturnType<typeof listCombinedCategories>>, TError = ErrorBody>(
+ params: ListCombinedCategoriesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCombinedCategories>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCombinedCategories>>,
+          TError,
+          Awaited<ReturnType<typeof listCombinedCategories>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListCombinedCategories<TData = Awaited<ReturnType<typeof listCombinedCategories>>, TError = ErrorBody>(
+ params: ListCombinedCategoriesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCombinedCategories>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListCombinedCategories<TData = Awaited<ReturnType<typeof listCombinedCategories>>, TError = ErrorBody>(
+ params: ListCombinedCategoriesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCombinedCategories>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListCombinedCategoriesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const createCombinedCategory = (
+    createCombinedCategoryRequest: CreateCombinedCategoryRequest,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<CombinedCategory>(
+      {url: `/combined-categories`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: createCombinedCategoryRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getCreateCombinedCategoryMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCombinedCategory>>, TError,{data: CreateCombinedCategoryRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof createCombinedCategory>>, TError,{data: CreateCombinedCategoryRequest}, TContext> => {
+
+const mutationKey = ['createCombinedCategory'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createCombinedCategory>>, {data: CreateCombinedCategoryRequest}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createCombinedCategory(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateCombinedCategoryMutationResult = NonNullable<Awaited<ReturnType<typeof createCombinedCategory>>>
+    export type CreateCombinedCategoryMutationBody = CreateCombinedCategoryRequest
+    export type CreateCombinedCategoryMutationError = ErrorBody
+
+    export const useCreateCombinedCategory = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCombinedCategory>>, TError,{data: CreateCombinedCategoryRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createCombinedCategory>>,
+        TError,
+        {data: CreateCombinedCategoryRequest},
+        TContext
+      > => {
+      return useMutation(getCreateCombinedCategoryMutationOptions(options), queryClient);
+    }
+
+export const reorderCombinedCategories = (
+    reorderCombinedCategoriesRequest: ReorderCombinedCategoriesRequest,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<CombinedCategory[]>(
+      {url: `/combined-categories/order`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: reorderCombinedCategoriesRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getReorderCombinedCategoriesMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reorderCombinedCategories>>, TError,{data: ReorderCombinedCategoriesRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof reorderCombinedCategories>>, TError,{data: ReorderCombinedCategoriesRequest}, TContext> => {
+
+const mutationKey = ['reorderCombinedCategories'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reorderCombinedCategories>>, {data: ReorderCombinedCategoriesRequest}> = (props) => {
+          const {data} = props ?? {};
+
+          return  reorderCombinedCategories(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReorderCombinedCategoriesMutationResult = NonNullable<Awaited<ReturnType<typeof reorderCombinedCategories>>>
+    export type ReorderCombinedCategoriesMutationBody = ReorderCombinedCategoriesRequest
+    export type ReorderCombinedCategoriesMutationError = ErrorBody
+
+    export const useReorderCombinedCategories = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reorderCombinedCategories>>, TError,{data: ReorderCombinedCategoriesRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reorderCombinedCategories>>,
+        TError,
+        {data: ReorderCombinedCategoriesRequest},
+        TContext
+      > => {
+      return useMutation(getReorderCombinedCategoriesMutationOptions(options), queryClient);
+    }
+
+export const deleteCombinedCategory = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<void>(
+      {url: `/combined-categories/${id}`, method: 'DELETE', signal
+    },
+      options);
+    }
+
+
+
+
+export const getDeleteCombinedCategoryMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCombinedCategory>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteCombinedCategory>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['deleteCombinedCategory'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteCombinedCategory>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteCombinedCategory(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteCombinedCategoryMutationResult = NonNullable<Awaited<ReturnType<typeof deleteCombinedCategory>>>
+
+    export type DeleteCombinedCategoryMutationError = ErrorBody
+
+    export const useDeleteCombinedCategory = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCombinedCategory>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteCombinedCategory>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getDeleteCombinedCategoryMutationOptions(options), queryClient);
+    }
+
+export const updateCombinedCategory = (
+    id: string,
+    updateCombinedCategoryRequest: UpdateCombinedCategoryRequest,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<CombinedCategory>(
+      {url: `/combined-categories/${id}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: updateCombinedCategoryRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getUpdateCombinedCategoryMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCombinedCategory>>, TError,{id: string;data: UpdateCombinedCategoryRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateCombinedCategory>>, TError,{id: string;data: UpdateCombinedCategoryRequest}, TContext> => {
+
+const mutationKey = ['updateCombinedCategory'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateCombinedCategory>>, {id: string;data: UpdateCombinedCategoryRequest}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateCombinedCategory(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateCombinedCategoryMutationResult = NonNullable<Awaited<ReturnType<typeof updateCombinedCategory>>>
+    export type UpdateCombinedCategoryMutationBody = UpdateCombinedCategoryRequest
+    export type UpdateCombinedCategoryMutationError = ErrorBody
+
+    export const useUpdateCombinedCategory = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCombinedCategory>>, TError,{id: string;data: UpdateCombinedCategoryRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateCombinedCategory>>,
+        TError,
+        {id: string;data: UpdateCombinedCategoryRequest},
+        TContext
+      > => {
+      return useMutation(getUpdateCombinedCategoryMutationOptions(options), queryClient);
+    }
+
+export const hideCombinedCategory = (
+    id: string,
+    branchId: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<CombinedCategory>(
+      {url: `/combined-categories/${id}/hidden-branches/${branchId}`, method: 'PUT', signal
+    },
+      options);
+    }
+
+
+
+
+export const getHideCombinedCategoryMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof hideCombinedCategory>>, TError,{id: string;branchId: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof hideCombinedCategory>>, TError,{id: string;branchId: string}, TContext> => {
+
+const mutationKey = ['hideCombinedCategory'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof hideCombinedCategory>>, {id: string;branchId: string}> = (props) => {
+          const {id,branchId} = props ?? {};
+
+          return  hideCombinedCategory(id,branchId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type HideCombinedCategoryMutationResult = NonNullable<Awaited<ReturnType<typeof hideCombinedCategory>>>
+
+    export type HideCombinedCategoryMutationError = ErrorBody
+
+    export const useHideCombinedCategory = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof hideCombinedCategory>>, TError,{id: string;branchId: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof hideCombinedCategory>>,
+        TError,
+        {id: string;branchId: string},
+        TContext
+      > => {
+      return useMutation(getHideCombinedCategoryMutationOptions(options), queryClient);
+    }
+
+export const showCombinedCategory = (
+    id: string,
+    branchId: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<CombinedCategory>(
+      {url: `/combined-categories/${id}/hidden-branches/${branchId}`, method: 'DELETE', signal
+    },
+      options);
+    }
+
+
+
+
+export const getShowCombinedCategoryMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof showCombinedCategory>>, TError,{id: string;branchId: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof showCombinedCategory>>, TError,{id: string;branchId: string}, TContext> => {
+
+const mutationKey = ['showCombinedCategory'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof showCombinedCategory>>, {id: string;branchId: string}> = (props) => {
+          const {id,branchId} = props ?? {};
+
+          return  showCombinedCategory(id,branchId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ShowCombinedCategoryMutationResult = NonNullable<Awaited<ReturnType<typeof showCombinedCategory>>>
+
+    export type ShowCombinedCategoryMutationError = ErrorBody
+
+    export const useShowCombinedCategory = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof showCombinedCategory>>, TError,{id: string;branchId: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof showCombinedCategory>>,
+        TError,
+        {id: string;branchId: string},
+        TContext
+      > => {
+      return useMutation(getShowCombinedCategoryMutationOptions(options), queryClient);
+    }
 
 export const listCombos = (
     params?: ListCombosParams,
