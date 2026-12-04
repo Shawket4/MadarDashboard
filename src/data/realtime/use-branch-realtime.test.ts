@@ -58,7 +58,7 @@ describe("realtime gating by plan", () => {
   });
 
   it("the poll covers everything an event invalidates", () => {
-    const events = ["booking.created", "floor.x", "table.x", "transfer.x", "ticket.table_changed", "ticket.fired", "delivery.new", "kitchen.x", "till.opened", "payment_methods.availability_changed", "branch.settings_changed", "branch.plan_changed"];
+    const events = ["booking.created", "floor.x", "table.x", "transfer.x", "ticket.table_changed", "ticket.fired", "delivery.new", "kitchen.x", "order_flow.changed", "till.opened", "payment_methods.availability_changed", "branch.settings_changed", "branch.plan_changed"];
     for (const e of events) for (const p of invalidationsFor(e)) expect(POLL_PREFIXES).toContain(p);
   });
 });

@@ -45,6 +45,7 @@ import {
   UserRound,
   Users,
   UtensilsCrossed,
+  Timer,
 } from "lucide-react";
 import type { Authz } from "@/data/authz/use-authz";
 import { Cap, type Capability } from "@/generated/capabilities";
@@ -126,6 +127,8 @@ export const NAV: NavGroup[] = [
     fallback: "Sell",
     entries: [
       { caps: [Cap.ordersRead], module: "pos", to: "/orders", labelKey: "nav.orders", fallback: "Orders", icon: Receipt },
+      // The order flow's live view: paid orders not handed over yet, per branch.
+      { caps: [Cap.ordersRead], module: "pos", to: "/order-flow", labelKey: "nav.orderFlow", fallback: "In progress", icon: ClipboardList },
       { caps: [Cap.floorLayoutRead], module: "pos", feature: "floor", to: "/floor", labelKey: "nav.floor", fallback: "Floor", icon: Armchair },
       { caps: [Cap.bookingsRead], module: "pos", feature: "bookings", to: "/bookings", labelKey: "nav.bookings", fallback: "Bookings", icon: CalendarClock },
       { caps: [Cap.tillRead], module: "pos", to: "/tills", labelKey: "nav.tills", fallback: "Tills", icon: Wallet },
@@ -206,6 +209,8 @@ export const NAV: NavGroup[] = [
       // Every drawer at the branch, with its variance: till.read.branch. The route
       // answers plain till.read too, but only with the caller's own sessions.
       { caps: [Cap.tillReadBranch], module: "pos", to: "/reports/tills", labelKey: "nav.reportsTills", fallback: "Tills", icon: Wallet },
+      // Paid to handed over, by branch, hour and person (the order flow): reports.read.
+      { caps: [Cap.reportsRead], module: "pos", to: "/reports/order-flow", labelKey: "nav.reportsOrderFlow", fallback: "Order speed", icon: Timer },
     ],
   },
   {

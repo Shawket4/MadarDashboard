@@ -1,3 +1,4 @@
+import { OrderFlowSteps } from "@/features/order-flow/order-flow-steps";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Ban, Bike, Check, CupSoda, Info, MapPin, Store, X } from "lucide-react";
@@ -337,6 +338,9 @@ export function OrderDetailSheet({ orderId, open, onOpenChange, onVoid, onSwitch
               ) : null}
 
               {deliveryOrder ? <DeliveryTimeline order={deliveryOrder} /> : null}
+
+              {/* The order flow's steps (paid, preparing, ready, handed over); nothing when the sale was never tracked. */}
+              {orderId ? <OrderFlowSteps orderId={orderId} enabled={open} /> : null}
 
               {items.length > 0 ? (
                 <Card className="py-0 shadow-none">

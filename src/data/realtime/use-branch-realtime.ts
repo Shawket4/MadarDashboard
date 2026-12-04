@@ -28,7 +28,7 @@ import { parseSseFrames } from "./sse";
 const RETRY_MS = [1_000, 2_000, 5_000, 10_000, 30_000] as const;
 
 /** Topics the dashboard consumes; the server intersects with permissions. */
-const TOPICS = "floor,tickets,bookings,delivery,tills,kitchen";
+const TOPICS = "floor,tickets,bookings,delivery,tills,kitchen,orders";
 
 type Listener = (event: string, data: string) => void;
 const listeners = new Set<Listener>();
@@ -51,6 +51,8 @@ export function invalidationsFor(event: string): string[] {
   if (event.startsWith("ticket.")) return ["/open-tickets", "/floor"];
   if (event.startsWith("delivery.")) return ["/delivery-orders"];
   if (event.startsWith("kitchen.")) return ["/kitchen"];
+  // The order flow: a unit moved (a tap, the kitchen's last bump, a till close).
+  if (event.startsWith("order_flow.")) return ["/order-flow"];
   if (event.startsWith("till.")) return ["/tills", "/reports"];
   if (event === "payment_methods.availability_changed") return ["/payment-methods"];
   if (event === "branch.settings_changed") return ["/branches"];
@@ -66,7 +68,7 @@ export function invalidationsFor(event: string): string[] {
 export const POLL_INTERVAL_MS = 60_000;
 export const POLL_PREFIXES = [
   "/floor", "/bookings", "/open-tickets", "/delivery-orders", "/kitchen",
-  "/tills", "/reports", "/payment-methods", "/branches", "/branch-plan",
+  "/tills", "/reports", "/payment-methods", "/branches", "/branch-plan", "/order-flow",
 ] as const;
 
 /** Whether the plan in scope opens the stream. An unknown plan reads as Paid. */

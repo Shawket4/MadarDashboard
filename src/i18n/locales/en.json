@@ -242,7 +242,9 @@
     "rewardsCard": "Card design",
     "rewardsNotifications": "Notifications",
     "rewardsAutomations": "Automations",
-    "rewardsOpen": "Rewards by Madar"
+    "rewardsOpen": "Rewards by Madar",
+    "orderFlow": "In progress",
+    "reportsOrderFlow": "Order speed"
   },
   "auth": {
     "welcome": "Welcome back",
@@ -8862,6 +8864,82 @@
       "pitch": "Your regulars, on a card in their phone.",
       "pitchSub": "Stamps and points, the card's design, and messages that land on it.",
       "sameAccount": "One account with the Madar dashboard."
+    }
+  },
+  "orderFlow": {
+    "title": "Orders in progress",
+    "noAccess": "Your account can't see orders. The owner can give you access.",
+    "subtitleIdle": "Paid orders not handed over yet",
+    "subtitle": "{{waiting}} waiting, {{late}} late (late after {{minutes}} min)",
+    "pickBranch": "Select a branch in the top bar to see its orders in progress",
+    "off": "Order tracking is off at this branch",
+    "offHint": "Turn it on in Branches: open the branch and switch on \"Track orders until they are handed over\".",
+    "empty": "Nothing waiting",
+    "emptyHint": "Every paid order has been handed over.",
+    "minutes": "{{n}} min",
+    "late": "Late",
+    "round": "Round {{n}}",
+    "duration": "{{m}} min {{s}} s",
+    "col": {
+      "order": "Order",
+      "kind": "Type",
+      "customer": "Customer",
+      "step": "Step",
+      "since": "Since",
+      "waiting": "Waiting"
+    },
+    "kind": {
+      "counter": "Counter",
+      "round": "Dine-in",
+      "online": "Online"
+    },
+    "step": {
+      "preparing": "Preparing",
+      "ready": "Ready",
+      "on_the_way": "On the way",
+      "handed_over": "Handed over",
+      "closed_at_till_close": "Closed at till close",
+      "cancelled": "Cancelled"
+    },
+    "action": {
+      "ready": "Marked ready",
+      "unready": "Taken back to preparing",
+      "hand_over": "Handed over",
+      "close_all": "Handed over with the whole bill",
+      "reopen": "Hand over undone",
+      "till_close": "Closed at till close",
+      "cancel": "Cancelled"
+    },
+    "source": {
+      "till": "Till",
+      "kitchen": "Kitchen",
+      "dashboard": "Dashboard",
+      "system": "System"
+    },
+    "steps": {
+      "title": "Order flow",
+      "paid": "Paid",
+      "fired": "Fired",
+      "accepted": "Accepted",
+      "noEffect": "no effect"
+    },
+    "speed": {
+      "title": "Order speed",
+      "subtitle": "From paid to handed over. Voided and fully refunded orders are left out.",
+      "handedOver": "Handed over",
+      "avg": "Average",
+      "median": "Median",
+      "p90": "9 in 10 within",
+      "late": "Late",
+      "closed": "Closed at till close",
+      "nobody": "Nobody named",
+      "byBranch": "By branch",
+      "byPerson": "By person",
+      "byHour": "By hour",
+      "byKind": "By type",
+      "empty": "No tracked orders in this period",
+      "emptyHint": "Orders are timed at branches where order tracking is on.",
+      "emptySection": "Nothing here in this period"
     }
   }
 }

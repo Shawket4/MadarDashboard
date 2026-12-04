@@ -16,6 +16,8 @@ let delivery: Record<string, unknown> | undefined;
 const useGetCustomer = vi.fn();
 
 vi.mock("@/data/api/generated/api", () => ({
+  // The order flow's steps: this sale was never tracked.
+  useOrderFlowOrderSteps: () => ({ data: undefined }),
   useGetOrder: () => ({ data: order, isLoading: false }),
   useListCatalog: () => ({ data: [] }),
   useGetDeliveryOrder: () => ({ data: delivery }),
