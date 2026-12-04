@@ -21,4 +21,11 @@ export type OrderItemFull = OrderItem & ({
      * sits on the header line. Absent on every other line. Additive.
      */
   served_by?: ServedBy[];
+  /**
+     * This line's own `takeaway` / `dine_in`, when it differs from the
+     * order's `service_mode`. Absent ⇒ as the order says. On a combo it sits
+     * on the header line. Additive.
+     * @nullable
+     */
+  service_mode?: string | null;
 });

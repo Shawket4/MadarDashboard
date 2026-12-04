@@ -15578,6 +15578,7 @@ export const CreateOpenTicketBody = zod.object({
   "notes": zod.string().nullish(),
   "optional_field_ids": zod.array(zod.uuid()).optional(),
   "quantity": zod.number(),
+  "service_mode": zod.string().nullish().describe('Where THIS line is going, when it differs from the cart:\n`\"takeaway\"` or `\"dine_in\"`. Absent (or anything else) ⇒ as the order\'s\n`service_mode` says. Same single effect: no packaging comes off stock\nfor a dine-in line. Additive; older tills omit it.'),
   "size_label": zod.string().nullish(),
   "staff_drink": zod.union([zod.null(),zod.object({
   "comp_minor": zod.number().nullish().describe('What the TILL comped on this line (whole line, minor units). Read ONLY\nwhen a queued offline sale is replayed; live, the server prices the comp\nand this is ignored.'),
@@ -15814,6 +15815,7 @@ export const AddRoundBody = zod.object({
   "notes": zod.string().nullish(),
   "optional_field_ids": zod.array(zod.uuid()).optional(),
   "quantity": zod.number(),
+  "service_mode": zod.string().nullish().describe('Where THIS line is going, when it differs from the cart:\n`\"takeaway\"` or `\"dine_in\"`. Absent (or anything else) ⇒ as the order\'s\n`service_mode` says. Same single effect: no packaging comes off stock\nfor a dine-in line. Additive; older tills omit it.'),
   "size_label": zod.string().nullish(),
   "staff_drink": zod.union([zod.null(),zod.object({
   "comp_minor": zod.number().nullish().describe('What the TILL comped on this line (whole line, minor units). Read ONLY\nwhen a queued offline sale is replayed; live, the server prices the comp\nand this is ignored.'),
@@ -16501,6 +16503,7 @@ export const CreateOrderBody = zod.object({
   "notes": zod.string().nullish(),
   "optional_field_ids": zod.array(zod.uuid()).optional(),
   "quantity": zod.number(),
+  "service_mode": zod.string().nullish().describe('Where THIS line is going, when it differs from the cart:\n`\"takeaway\"` or `\"dine_in\"`. Absent (or anything else) ⇒ as the order\'s\n`service_mode` says. Same single effect: no packaging comes off stock\nfor a dine-in line. Additive; older tills omit it.'),
   "size_label": zod.string().nullish(),
   "staff_drink": zod.union([zod.null(),zod.object({
   "comp_minor": zod.number().nullish().describe('What the TILL comped on this line (whole line, minor units). Read ONLY\nwhen a queued offline sale is replayed; live, the server prices the comp\nand this is ignored.'),
@@ -16752,7 +16755,8 @@ export const CreateOrderResponse = zod.object({
   "name": zod.string().nullish().describe('The person\'s name; `null` when they are gone.'),
   "person": zod.uuid(),
   "units": zod.number()
-}).describe('Units of a line served by one person, with their name.')).optional().describe('Who served this line\'s units, on a sale split across people\n(`orders::serve_split`): the units add up to `quantity`. On a combo it\nsits on the header line. Absent on every other line. Additive.')
+}).describe('Units of a line served by one person, with their name.')).optional().describe('Who served this line\'s units, on a sale split across people\n(`orders::serve_split`): the units add up to `quantity`. On a combo it\nsits on the header line. Absent on every other line. Additive.'),
+  "service_mode": zod.string().nullish().describe('This line\'s own `takeaway` \/ `dine_in`, when it differs from the\norder\'s `service_mode`. Absent ⇒ as the order says. On a combo it sits\non the header line. Additive.')
 }))),
   "loyalty_redemption_refused": zod.string().nullish().describe('Set only on the response to a REPLAYED sale whose rewards the points\ncould not pay for: the covered lines stayed covered, no points moved,\nthe order is flagged. The till shows this sentence to the teller.'),
   "warnings": zod.array(zod.string()).optional().describe('Non-fatal warnings raised while placing the order — currently used to\nflag ingredients that were oversold (stock driven below zero). Empty\nfor reads\/refunds.')
@@ -16939,7 +16943,8 @@ export const ExportOrdersResponse = zod.object({
   "name": zod.string().nullish().describe('The person\'s name; `null` when they are gone.'),
   "person": zod.uuid(),
   "units": zod.number()
-}).describe('Units of a line served by one person, with their name.')).optional().describe('Who served this line\'s units, on a sale split across people\n(`orders::serve_split`): the units add up to `quantity`. On a combo it\nsits on the header line. Absent on every other line. Additive.')
+}).describe('Units of a line served by one person, with their name.')).optional().describe('Who served this line\'s units, on a sale split across people\n(`orders::serve_split`): the units add up to `quantity`. On a combo it\nsits on the header line. Absent on every other line. Additive.'),
+  "service_mode": zod.string().nullish().describe('This line\'s own `takeaway` \/ `dine_in`, when it differs from the\norder\'s `service_mode`. Absent ⇒ as the order says. On a combo it sits\non the header line. Additive.')
 }))),
   "payments": zod.array(zod.object({
   "amount": zod.number(),
@@ -17185,7 +17190,8 @@ export const GetOrderResponse = zod.object({
   "name": zod.string().nullish().describe('The person\'s name; `null` when they are gone.'),
   "person": zod.uuid(),
   "units": zod.number()
-}).describe('Units of a line served by one person, with their name.')).optional().describe('Who served this line\'s units, on a sale split across people\n(`orders::serve_split`): the units add up to `quantity`. On a combo it\nsits on the header line. Absent on every other line. Additive.')
+}).describe('Units of a line served by one person, with their name.')).optional().describe('Who served this line\'s units, on a sale split across people\n(`orders::serve_split`): the units add up to `quantity`. On a combo it\nsits on the header line. Absent on every other line. Additive.'),
+  "service_mode": zod.string().nullish().describe('This line\'s own `takeaway` \/ `dine_in`, when it differs from the\norder\'s `service_mode`. Absent ⇒ as the order says. On a combo it sits\non the header line. Additive.')
 }))),
   "loyalty_redemption_refused": zod.string().nullish().describe('Set only on the response to a REPLAYED sale whose rewards the points\ncould not pay for: the covered lines stayed covered, no points moved,\nthe order is flagged. The till shows this sentence to the teller.'),
   "warnings": zod.array(zod.string()).optional().describe('Non-fatal warnings raised while placing the order — currently used to\nflag ingredients that were oversold (stock driven below zero). Empty\nfor reads\/refunds.')
@@ -18866,6 +18872,7 @@ export const PublicBranchCartQuoteBody = zod.object({
   "notes": zod.string().nullish(),
   "optional_field_ids": zod.array(zod.uuid()).optional(),
   "quantity": zod.number(),
+  "service_mode": zod.string().nullish().describe('Where THIS line is going, when it differs from the cart:\n`\"takeaway\"` or `\"dine_in\"`. Absent (or anything else) ⇒ as the order\'s\n`service_mode` says. Same single effect: no packaging comes off stock\nfor a dine-in line. Additive; older tills omit it.'),
   "size_label": zod.string().nullish(),
   "staff_drink": zod.union([zod.null(),zod.object({
   "comp_minor": zod.number().nullish().describe('What the TILL comped on this line (whole line, minor units). Read ONLY\nwhen a queued offline sale is replayed; live, the server prices the comp\nand this is ignored.'),
@@ -20654,6 +20661,7 @@ export const PublicTableOrderBody = zod.object({
   "notes": zod.string().nullish(),
   "optional_field_ids": zod.array(zod.uuid()).optional(),
   "quantity": zod.number(),
+  "service_mode": zod.string().nullish().describe('Where THIS line is going, when it differs from the cart:\n`\"takeaway\"` or `\"dine_in\"`. Absent (or anything else) ⇒ as the order\'s\n`service_mode` says. Same single effect: no packaging comes off stock\nfor a dine-in line. Additive; older tills omit it.'),
   "size_label": zod.string().nullish(),
   "staff_drink": zod.union([zod.null(),zod.object({
   "comp_minor": zod.number().nullish().describe('What the TILL comped on this line (whole line, minor units). Read ONLY\nwhen a queued offline sale is replayed; live, the server prices the comp\nand this is ignored.'),
@@ -20789,6 +20797,7 @@ export const PublicTableCartQuoteBody = zod.object({
   "notes": zod.string().nullish(),
   "optional_field_ids": zod.array(zod.uuid()).optional(),
   "quantity": zod.number(),
+  "service_mode": zod.string().nullish().describe('Where THIS line is going, when it differs from the cart:\n`\"takeaway\"` or `\"dine_in\"`. Absent (or anything else) ⇒ as the order\'s\n`service_mode` says. Same single effect: no packaging comes off stock\nfor a dine-in line. Additive; older tills omit it.'),
   "size_label": zod.string().nullish(),
   "staff_drink": zod.union([zod.null(),zod.object({
   "comp_minor": zod.number().nullish().describe('What the TILL comped on this line (whole line, minor units). Read ONLY\nwhen a queued offline sale is replayed; live, the server prices the comp\nand this is ignored.'),

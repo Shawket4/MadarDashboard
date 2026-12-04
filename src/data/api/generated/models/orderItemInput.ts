@@ -13,6 +13,14 @@ export interface OrderItemInput {
   notes?: string | null;
   optional_field_ids?: string[];
   quantity: number;
+  /**
+     * Where THIS line is going, when it differs from the cart:
+     * `"takeaway"` or `"dine_in"`. Absent (or anything else) ⇒ as the order's
+     * `service_mode` says. Same single effect: no packaging comes off stock
+     * for a dine-in line. Additive; older tills omit it.
+     * @nullable
+     */
+  service_mode?: string | null;
   /** @nullable */
   size_label?: string | null;
   staff_drink?: null | StaffDrinkLine;
