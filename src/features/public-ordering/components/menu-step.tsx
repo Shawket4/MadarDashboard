@@ -18,6 +18,7 @@ import { useGrowSignal } from "@/features/public-shell/motion";
 import i18n from "@/i18n";
 
 import type { Channel, CartLine, CatalogItem as DeliveryMenuItem, CatalogMenu } from "../types";
+import { itemVariants } from "../variants";
 import { useShowPrices } from "../price-mode";
 import { ItemCustomizer } from "./item-customizer";
 import { ComboCustomizer } from "./combo-customizer";
@@ -472,6 +473,8 @@ function MenuCard({
   const hasSizes = item.sizes.length > 0;
   const fromPrice = showPrices ? itemBasePrice(item, null) : 0;
   const description = getTranslatedDescription(item, lang);
+  // What the customer will choose between, named before the card is opened.
+  const variants = itemVariants(item, lang);
 
   const inner = (
     <>
@@ -497,6 +500,11 @@ function MenuCard({
             </span>
           ) : null}
         </span>
+        {variants.length > 0 ? (
+          <span data-testid="menu-card-variants" dir="auto" className="mt-0.5 truncate text-xs font-medium text-foreground/80">
+            {variants.join(" · ")}
+          </span>
+        ) : null}
         {description && (
           <span className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{description}</span>
         )}

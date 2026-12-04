@@ -128,6 +128,8 @@ describe("MenuDisplayPage", () => {
 
   it("shows the menu by category, with names and descriptions and no price", () => {
     wrap(<MenuDisplayPage orgId="o-1" />);
+    // The card names what there is to choose between, under the item's name.
+    expect(screen.getAllByTestId("menu-card-variants")[0]).toHaveTextContent("Regular · Large");
     expect(screen.getAllByText("Our menu").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Zamalek").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Hot drinks").length).toBeGreaterThan(0);
