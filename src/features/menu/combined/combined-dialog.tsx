@@ -160,7 +160,7 @@ export function CombinedDialog({ orgId, branchId, combined, open, onOpenChange, 
   const { isSubmitted } = form.formState;
   const setMembers = (next: string[]) => form.setValue("category_ids", next, { shouldDirty: true, shouldValidate: isSubmitted });
   const setPicture = (key: string | null) => form.setValue("image_catalog_key", key, { shouldDirty: true });
-  const itemCount = (count: number) => t("menu.combined.itemCount", { count, defaultValue: "{{count}} items" });
+  const itemCount = (sold: number) => t("menu.combined.itemCount", { count: sold, defaultValue: "{{count}} items" });
   const shownName = preview?.name ?? getTranslatedName({ name: name.trim(), name_translations: nameAr.trim() ? { ar: nameAr.trim() } : {} }, lang);
 
   return (
