@@ -122,7 +122,6 @@ export function OrderFlowPage() {
           error={q.error}
           onRetry={() => void q.refetch()}
           getRowId={(u) => u.id}
-          pageSize={50}
           hideViewOptions
           emptyState={
             <EmptyState

@@ -120,7 +120,6 @@ export function OrderFlowSpeedReportPage() {
                 error={q.error}
                 onRetry={() => void q.refetch()}
                 getRowId={(r) => r.key}
-                pageSize={50}
                 hideViewOptions
                 emptyState={<EmptyState title={t("orderFlow.speed.emptySection", "Nothing here in this period")} />}
               />
