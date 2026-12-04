@@ -22,6 +22,7 @@ import { Route as AppQrRouteImport } from './routes/_app/qr'
 import { Route as AppPermissionsRouteImport } from './routes/_app/permissions'
 import { Route as AppOrgsRouteImport } from './routes/_app/orgs'
 import { Route as AppOrdersRouteImport } from './routes/_app/orders'
+import { Route as AppOrderFlowRouteImport } from './routes/_app/order-flow'
 import { Route as AppFloorRouteImport } from './routes/_app/floor'
 import { Route as AppDiscountsRouteImport } from './routes/_app/discounts'
 import { Route as AppDevicesRouteImport } from './routes/_app/devices'
@@ -79,6 +80,7 @@ import { Route as AppReportsTillsRouteImport } from './routes/_app/reports/tills
 import { Route as AppReportsStaffPoolRouteImport } from './routes/_app/reports/staff-pool'
 import { Route as AppReportsStaffRouteImport } from './routes/_app/reports/staff'
 import { Route as AppReportsSalesRouteImport } from './routes/_app/reports/sales'
+import { Route as AppReportsOrderFlowRouteImport } from './routes/_app/reports/order-flow'
 import { Route as AppReportsLoyaltyRouteImport } from './routes/_app/reports/loyalty'
 import { Route as AppReportsLegalRouteImport } from './routes/_app/reports/legal'
 import { Route as AppReportsInventoryRouteImport } from './routes/_app/reports/inventory'
@@ -183,6 +185,11 @@ const AppOrgsRoute = AppOrgsRouteImport.update({
 const AppOrdersRoute = AppOrdersRouteImport.update({
   id: '/orders',
   path: '/orders',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppOrderFlowRoute = AppOrderFlowRouteImport.update({
+  id: '/order-flow',
+  path: '/order-flow',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppFloorRoute = AppFloorRouteImport.update({
@@ -474,6 +481,11 @@ const AppReportsSalesRoute = AppReportsSalesRouteImport.update({
   path: '/reports/sales',
   getParentRoute: () => AppRouteRoute,
 } as any)
+const AppReportsOrderFlowRoute = AppReportsOrderFlowRouteImport.update({
+  id: '/reports/order-flow',
+  path: '/reports/order-flow',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const AppReportsLoyaltyRoute = AppReportsLoyaltyRouteImport.update({
   id: '/reports/loyalty',
   path: '/reports/loyalty',
@@ -706,6 +718,7 @@ export interface FileRoutesByFullPath {
   '/devices': typeof AppDevicesRoute
   '/discounts': typeof AppDiscountsRoute
   '/floor': typeof AppFloorRoute
+  '/order-flow': typeof AppOrderFlowRoute
   '/orders': typeof AppOrdersRoute
   '/orgs': typeof AppOrgsRoute
   '/permissions': typeof AppPermissionsRoute
@@ -749,6 +762,7 @@ export interface FileRoutesByFullPath {
   '/reports/inventory': typeof AppReportsInventoryRoute
   '/reports/legal': typeof AppReportsLegalRoute
   '/reports/loyalty': typeof AppReportsLoyaltyRoute
+  '/reports/order-flow': typeof AppReportsOrderFlowRoute
   '/reports/sales': typeof AppReportsSalesRoute
   '/reports/staff': typeof AppReportsStaffRoute
   '/reports/staff-pool': typeof AppReportsStaffPoolRoute
@@ -811,6 +825,7 @@ export interface FileRoutesByTo {
   '/devices': typeof AppDevicesRoute
   '/discounts': typeof AppDiscountsRoute
   '/floor': typeof AppFloorRoute
+  '/order-flow': typeof AppOrderFlowRoute
   '/orders': typeof AppOrdersRoute
   '/orgs': typeof AppOrgsRoute
   '/permissions': typeof AppPermissionsRoute
@@ -855,6 +870,7 @@ export interface FileRoutesByTo {
   '/reports/inventory': typeof AppReportsInventoryRoute
   '/reports/legal': typeof AppReportsLegalRoute
   '/reports/loyalty': typeof AppReportsLoyaltyRoute
+  '/reports/order-flow': typeof AppReportsOrderFlowRoute
   '/reports/sales': typeof AppReportsSalesRoute
   '/reports/staff': typeof AppReportsStaffRoute
   '/reports/staff-pool': typeof AppReportsStaffPoolRoute
@@ -925,6 +941,7 @@ export interface FileRoutesById {
   '/_app/devices': typeof AppDevicesRoute
   '/_app/discounts': typeof AppDiscountsRoute
   '/_app/floor': typeof AppFloorRoute
+  '/_app/order-flow': typeof AppOrderFlowRoute
   '/_app/orders': typeof AppOrdersRoute
   '/_app/orgs': typeof AppOrgsRoute
   '/_app/permissions': typeof AppPermissionsRoute
@@ -969,6 +986,7 @@ export interface FileRoutesById {
   '/_app/reports/inventory': typeof AppReportsInventoryRoute
   '/_app/reports/legal': typeof AppReportsLegalRoute
   '/_app/reports/loyalty': typeof AppReportsLoyaltyRoute
+  '/_app/reports/order-flow': typeof AppReportsOrderFlowRoute
   '/_app/reports/sales': typeof AppReportsSalesRoute
   '/_app/reports/staff': typeof AppReportsStaffRoute
   '/_app/reports/staff-pool': typeof AppReportsStaffPoolRoute
@@ -1040,6 +1058,7 @@ export interface FileRouteTypes {
     | '/devices'
     | '/discounts'
     | '/floor'
+    | '/order-flow'
     | '/orders'
     | '/orgs'
     | '/permissions'
@@ -1083,6 +1102,7 @@ export interface FileRouteTypes {
     | '/reports/inventory'
     | '/reports/legal'
     | '/reports/loyalty'
+    | '/reports/order-flow'
     | '/reports/sales'
     | '/reports/staff'
     | '/reports/staff-pool'
@@ -1145,6 +1165,7 @@ export interface FileRouteTypes {
     | '/devices'
     | '/discounts'
     | '/floor'
+    | '/order-flow'
     | '/orders'
     | '/orgs'
     | '/permissions'
@@ -1189,6 +1210,7 @@ export interface FileRouteTypes {
     | '/reports/inventory'
     | '/reports/legal'
     | '/reports/loyalty'
+    | '/reports/order-flow'
     | '/reports/sales'
     | '/reports/staff'
     | '/reports/staff-pool'
@@ -1258,6 +1280,7 @@ export interface FileRouteTypes {
     | '/_app/devices'
     | '/_app/discounts'
     | '/_app/floor'
+    | '/_app/order-flow'
     | '/_app/orders'
     | '/_app/orgs'
     | '/_app/permissions'
@@ -1302,6 +1325,7 @@ export interface FileRouteTypes {
     | '/_app/reports/inventory'
     | '/_app/reports/legal'
     | '/_app/reports/loyalty'
+    | '/_app/reports/order-flow'
     | '/_app/reports/sales'
     | '/_app/reports/staff'
     | '/_app/reports/staff-pool'
@@ -1450,6 +1474,13 @@ declare module '@tanstack/react-router' {
       path: '/orders'
       fullPath: '/orders'
       preLoaderRoute: typeof AppOrdersRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/order-flow': {
+      id: '/_app/order-flow'
+      path: '/order-flow'
+      fullPath: '/order-flow'
+      preLoaderRoute: typeof AppOrderFlowRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/_app/floor': {
@@ -1849,6 +1880,13 @@ declare module '@tanstack/react-router' {
       path: '/reports/sales'
       fullPath: '/reports/sales'
       preLoaderRoute: typeof AppReportsSalesRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/reports/order-flow': {
+      id: '/_app/reports/order-flow'
+      path: '/reports/order-flow'
+      fullPath: '/reports/order-flow'
+      preLoaderRoute: typeof AppReportsOrderFlowRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/_app/reports/loyalty': {
@@ -2322,6 +2360,7 @@ interface AppRouteRouteChildren {
   AppDevicesRoute: typeof AppDevicesRoute
   AppDiscountsRoute: typeof AppDiscountsRoute
   AppFloorRoute: typeof AppFloorRoute
+  AppOrderFlowRoute: typeof AppOrderFlowRoute
   AppOrdersRoute: typeof AppOrdersRoute
   AppOrgsRoute: typeof AppOrgsRoute
   AppPermissionsRoute: typeof AppPermissionsRoute
@@ -2342,6 +2381,7 @@ interface AppRouteRouteChildren {
   AppReportsInventoryRoute: typeof AppReportsInventoryRoute
   AppReportsLegalRoute: typeof AppReportsLegalRoute
   AppReportsLoyaltyRoute: typeof AppReportsLoyaltyRoute
+  AppReportsOrderFlowRoute: typeof AppReportsOrderFlowRoute
   AppReportsSalesRoute: typeof AppReportsSalesRoute
   AppReportsStaffRoute: typeof AppReportsStaffRoute
   AppReportsStaffPoolRoute: typeof AppReportsStaffPoolRoute
@@ -2378,6 +2418,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppDevicesRoute: AppDevicesRoute,
   AppDiscountsRoute: AppDiscountsRoute,
   AppFloorRoute: AppFloorRoute,
+  AppOrderFlowRoute: AppOrderFlowRoute,
   AppOrdersRoute: AppOrdersRoute,
   AppOrgsRoute: AppOrgsRoute,
   AppPermissionsRoute: AppPermissionsRoute,
@@ -2398,6 +2439,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppReportsInventoryRoute: AppReportsInventoryRoute,
   AppReportsLegalRoute: AppReportsLegalRoute,
   AppReportsLoyaltyRoute: AppReportsLoyaltyRoute,
+  AppReportsOrderFlowRoute: AppReportsOrderFlowRoute,
   AppReportsSalesRoute: AppReportsSalesRoute,
   AppReportsStaffRoute: AppReportsStaffRoute,
   AppReportsStaffPoolRoute: AppReportsStaffPoolRoute,

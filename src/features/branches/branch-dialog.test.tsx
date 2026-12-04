@@ -123,6 +123,72 @@ describe("BranchDialog: ask who's serving at checkout", () => {
   });
 });
 
+describe("BranchDialog: the order flow", () => {
+  const FLOW = "Track orders until they are handed over";
+  const QR = "Print a tracking QR on the receipt";
+  const LATE = "Show an order as late after (minutes)";
+
+  it("is off by default, and its QR and threshold only show once it is on", async () => {
+    const user = userEvent.setup();
+    render(<BranchDialog orgId="o1" branch={branch({})} open onOpenChange={vi.fn()} />);
+    expect(screen.getByRole("switch", { name: FLOW })).not.toBeChecked();
+    expect(screen.queryByRole("switch", { name: QR })).toBeNull();
+    expect(screen.queryByRole("spinbutton", { name: LATE })).toBeNull();
+    await user.click(screen.getByRole("switch", { name: FLOW }));
+    expect(screen.getByRole("switch", { name: QR })).not.toBeChecked();
+    expect(screen.getByRole("spinbutton", { name: LATE })).toHaveValue(null);
+  });
+
+  it("loads a branch's own settings", () => {
+    render(
+      <BranchDialog
+        orgId="o1"
+        branch={branch({ order_flow_enabled: true, order_flow_receipt_qr: true, order_flow_late_minutes: 7 })}
+        open
+        onOpenChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("switch", { name: FLOW })).toBeChecked();
+    expect(screen.getByRole("switch", { name: QR })).toBeChecked();
+    expect(screen.getByRole("spinbutton", { name: LATE })).toHaveValue(7);
+  });
+
+  it("PATCHes the switch, the QR and the minutes; blank minutes go as null (the default)", async () => {
+    const user = userEvent.setup();
+    render(<BranchDialog orgId="o1" branch={branch({})} open onOpenChange={vi.fn()} />);
+    await user.click(screen.getByRole("switch", { name: FLOW }));
+    await user.click(screen.getByRole("switch", { name: QR }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(patchBranch).toHaveBeenCalledWith(
+        "b1",
+        expect.objectContaining({ order_flow_enabled: true, order_flow_receipt_qr: true, order_flow_late_minutes: null }),
+      ),
+    );
+  });
+
+  it("sends the minutes typed, and refuses a number outside the range before any request", async () => {
+    const user = userEvent.setup();
+    render(<BranchDialog orgId="o1" branch={branch({ order_flow_enabled: true })} open onOpenChange={vi.fn()} />);
+    const minutes = screen.getByRole("spinbutton", { name: LATE });
+    await user.type(minutes, "500");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(minutes).toBeInvalid());
+    expect(patchBranch).not.toHaveBeenCalled();
+    await user.clear(minutes);
+    await user.type(minutes, "12");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(patchBranch).toHaveBeenCalledWith("b1", expect.objectContaining({ order_flow_late_minutes: 12 })),
+    );
+  });
+
+  it("a warehouse never sells: no order flow", () => {
+    render(<BranchDialog orgId="o1" branch={branch({ kind: "warehouse" })} open onOpenChange={vi.fn()} />);
+    expect(screen.queryByRole("switch", { name: FLOW })).toBeNull();
+  });
+});
+
 describe("BranchDialog: the switch's hint", () => {
   const open = () => render(<BranchDialog orgId="o1" branch={branch({ pick_teller_at_checkout: true })} open onOpenChange={vi.fn()} />);
 

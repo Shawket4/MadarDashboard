@@ -279,6 +279,12 @@ import type {
   FinalizeResponse,
   FloorSection,
   FloorTable,
+  FlowLive,
+  FlowOrderSteps,
+  FlowSpeedReport,
+  FlowTapBody,
+  FlowTapResponse,
+  FlowTrack,
   ForceCloseRequest,
   FulfillTransferRequest,
   GetAttendanceSettingsParams,
@@ -471,6 +477,8 @@ import type {
   OptionRecipeLineInput,
   OptionalField,
   Order,
+  OrderFlowLiveParams,
+  OrderFlowSpeedReportParams,
   OrderFull,
   OrderHistorySummary,
   OrderNowContext,
@@ -24728,6 +24736,262 @@ export function usePublicOpenapi<TData = Awaited<ReturnType<typeof publicOpenapi
 
 
 
+/**
+ * Needs `orders.create` at the branch, or `tickets.edit` (a waiter). Never
+ * refused for state: a tap that changes nothing answers 200 with no units.
+ * @summary Tap an order: hand it over, undo that, or close every round of a bill.
+ */
+export const orderFlowTap = (
+    flowTapBody: FlowTapBody,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<FlowTapResponse>(
+      {url: `/order-flow/events`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: flowTapBody, signal
+    },
+      options);
+    }
+
+
+
+
+export const getOrderFlowTapMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof orderFlowTap>>, TError,{data: FlowTapBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof orderFlowTap>>, TError,{data: FlowTapBody}, TContext> => {
+
+const mutationKey = ['orderFlowTap'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof orderFlowTap>>, {data: FlowTapBody}> = (props) => {
+          const {data} = props ?? {};
+
+          return  orderFlowTap(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type OrderFlowTapMutationResult = NonNullable<Awaited<ReturnType<typeof orderFlowTap>>>
+    export type OrderFlowTapMutationBody = FlowTapBody
+    export type OrderFlowTapMutationError = ErrorBody
+
+    /**
+ * @summary Tap an order: hand it over, undo that, or close every round of a bill.
+ */
+export const useOrderFlowTap = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof orderFlowTap>>, TError,{data: FlowTapBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof orderFlowTap>>,
+        TError,
+        {data: FlowTapBody},
+        TContext
+      > => {
+      return useMutation(getOrderFlowTapMutationOptions(options), queryClient);
+    }
+
+/**
+ * @summary A branch's orders not yet handed over (the dashboards' live view; the till
+reads the same rows from its feed, type `order_flow`).
+ */
+export const orderFlowLive = (
+    params: OrderFlowLiveParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<FlowLive>(
+      {url: `/order-flow/live`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getOrderFlowLiveQueryKey = (params?: OrderFlowLiveParams,) => {
+    return [
+    `/order-flow/live`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getOrderFlowLiveQueryOptions = <TData = Awaited<ReturnType<typeof orderFlowLive>>, TError = ErrorBody>(params: OrderFlowLiveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof orderFlowLive>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getOrderFlowLiveQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof orderFlowLive>>> = ({ signal }) => orderFlowLive(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof orderFlowLive>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type OrderFlowLiveQueryResult = NonNullable<Awaited<ReturnType<typeof orderFlowLive>>>
+export type OrderFlowLiveQueryError = ErrorBody
+
+
+export function useOrderFlowLive<TData = Awaited<ReturnType<typeof orderFlowLive>>, TError = ErrorBody>(
+ params: OrderFlowLiveParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof orderFlowLive>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof orderFlowLive>>,
+          TError,
+          Awaited<ReturnType<typeof orderFlowLive>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useOrderFlowLive<TData = Awaited<ReturnType<typeof orderFlowLive>>, TError = ErrorBody>(
+ params: OrderFlowLiveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof orderFlowLive>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof orderFlowLive>>,
+          TError,
+          Awaited<ReturnType<typeof orderFlowLive>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useOrderFlowLive<TData = Awaited<ReturnType<typeof orderFlowLive>>, TError = ErrorBody>(
+ params: OrderFlowLiveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof orderFlowLive>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary A branch's orders not yet handed over (the dashboards' live view; the till
+reads the same rows from its feed, type `order_flow`).
+ */
+
+export function useOrderFlowLive<TData = Awaited<ReturnType<typeof orderFlowLive>>, TError = ErrorBody>(
+ params: OrderFlowLiveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof orderFlowLive>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getOrderFlowLiveQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+/**
+ * @summary The steps of one sale, with times and who tapped.
+ */
+export const orderFlowOrderSteps = (
+    orderId: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<FlowOrderSteps>(
+      {url: `/order-flow/orders/${orderId}`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getOrderFlowOrderStepsQueryKey = (orderId: string,) => {
+    return [
+    `/order-flow/orders/${orderId}`
+    ] as const;
+    }
+
+
+export const getOrderFlowOrderStepsQueryOptions = <TData = Awaited<ReturnType<typeof orderFlowOrderSteps>>, TError = ErrorBody>(orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof orderFlowOrderSteps>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getOrderFlowOrderStepsQueryKey(orderId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof orderFlowOrderSteps>>> = ({ signal }) => orderFlowOrderSteps(orderId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orderId !== null && orderId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof orderFlowOrderSteps>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type OrderFlowOrderStepsQueryResult = NonNullable<Awaited<ReturnType<typeof orderFlowOrderSteps>>>
+export type OrderFlowOrderStepsQueryError = ErrorBody
+
+
+export function useOrderFlowOrderSteps<TData = Awaited<ReturnType<typeof orderFlowOrderSteps>>, TError = ErrorBody>(
+ orderId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof orderFlowOrderSteps>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof orderFlowOrderSteps>>,
+          TError,
+          Awaited<ReturnType<typeof orderFlowOrderSteps>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useOrderFlowOrderSteps<TData = Awaited<ReturnType<typeof orderFlowOrderSteps>>, TError = ErrorBody>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof orderFlowOrderSteps>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof orderFlowOrderSteps>>,
+          TError,
+          Awaited<ReturnType<typeof orderFlowOrderSteps>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useOrderFlowOrderSteps<TData = Awaited<ReturnType<typeof orderFlowOrderSteps>>, TError = ErrorBody>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof orderFlowOrderSteps>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary The steps of one sale, with times and who tapped.
+ */
+
+export function useOrderFlowOrderSteps<TData = Awaited<ReturnType<typeof orderFlowOrderSteps>>, TError = ErrorBody>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof orderFlowOrderSteps>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getOrderFlowOrderStepsQueryOptions(orderId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export const listOrders = (
     params?: ListOrdersParams,
  options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
@@ -31246,6 +31510,101 @@ export function usePublicMenuDisplay<TData = Awaited<ReturnType<typeof publicMen
 
 
 /**
+ * The token is on the receipt and names nothing else. 404 for a token that
+ * was never issued.
+ * @summary The order a receipt's tracking QR points at: its steps, for the customer.
+ */
+export const orderFlowTrack = (
+    token: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<FlowTrack>(
+      {url: `/public/order-flow/${token}`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getOrderFlowTrackQueryKey = (token: string,) => {
+    return [
+    `/public/order-flow/${token}`
+    ] as const;
+    }
+
+
+export const getOrderFlowTrackQueryOptions = <TData = Awaited<ReturnType<typeof orderFlowTrack>>, TError = ErrorBody>(token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof orderFlowTrack>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getOrderFlowTrackQueryKey(token);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof orderFlowTrack>>> = ({ signal }) => orderFlowTrack(token, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: token !== null && token !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof orderFlowTrack>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type OrderFlowTrackQueryResult = NonNullable<Awaited<ReturnType<typeof orderFlowTrack>>>
+export type OrderFlowTrackQueryError = ErrorBody
+
+
+export function useOrderFlowTrack<TData = Awaited<ReturnType<typeof orderFlowTrack>>, TError = ErrorBody>(
+ token: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof orderFlowTrack>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof orderFlowTrack>>,
+          TError,
+          Awaited<ReturnType<typeof orderFlowTrack>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useOrderFlowTrack<TData = Awaited<ReturnType<typeof orderFlowTrack>>, TError = ErrorBody>(
+ token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof orderFlowTrack>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof orderFlowTrack>>,
+          TError,
+          Awaited<ReturnType<typeof orderFlowTrack>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useOrderFlowTrack<TData = Awaited<ReturnType<typeof orderFlowTrack>>, TError = ErrorBody>(
+ token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof orderFlowTrack>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary The order a receipt's tracking QR points at: its steps, for the customer.
+ */
+
+export function useOrderFlowTrack<TData = Awaited<ReturnType<typeof orderFlowTrack>>, TError = ErrorBody>(
+ token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof orderFlowTrack>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getOrderFlowTrackQueryOptions(token,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+/**
  * The card's token alone shows only a first name and a masked phone. With a `device_token` for the member's current phone it gives the full prefill and saved addresses.
  * @summary "Order now" from a wallet card: the member's last branch and channel, to prefill an order.
  */
@@ -37678,6 +38037,102 @@ export function useComboMix<TData = Awaited<ReturnType<typeof comboMix>>, TError
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getComboMixQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+/**
+ * @summary How long orders take from paid to handed over, by branch, hour and person,
+and how many ran late or were closed at till close.
+ */
+export const orderFlowSpeedReport = (
+    params: OrderFlowSpeedReportParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<FlowSpeedReport>(
+      {url: `/reports/order-flow/speed`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getOrderFlowSpeedReportQueryKey = (params?: OrderFlowSpeedReportParams,) => {
+    return [
+    `/reports/order-flow/speed`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getOrderFlowSpeedReportQueryOptions = <TData = Awaited<ReturnType<typeof orderFlowSpeedReport>>, TError = ErrorBody>(params: OrderFlowSpeedReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof orderFlowSpeedReport>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getOrderFlowSpeedReportQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof orderFlowSpeedReport>>> = ({ signal }) => orderFlowSpeedReport(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof orderFlowSpeedReport>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type OrderFlowSpeedReportQueryResult = NonNullable<Awaited<ReturnType<typeof orderFlowSpeedReport>>>
+export type OrderFlowSpeedReportQueryError = ErrorBody
+
+
+export function useOrderFlowSpeedReport<TData = Awaited<ReturnType<typeof orderFlowSpeedReport>>, TError = ErrorBody>(
+ params: OrderFlowSpeedReportParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof orderFlowSpeedReport>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof orderFlowSpeedReport>>,
+          TError,
+          Awaited<ReturnType<typeof orderFlowSpeedReport>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useOrderFlowSpeedReport<TData = Awaited<ReturnType<typeof orderFlowSpeedReport>>, TError = ErrorBody>(
+ params: OrderFlowSpeedReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof orderFlowSpeedReport>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof orderFlowSpeedReport>>,
+          TError,
+          Awaited<ReturnType<typeof orderFlowSpeedReport>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useOrderFlowSpeedReport<TData = Awaited<ReturnType<typeof orderFlowSpeedReport>>, TError = ErrorBody>(
+ params: OrderFlowSpeedReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof orderFlowSpeedReport>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary How long orders take from paid to handed over, by branch, hour and person,
+and how many ran late or were closed at till close.
+ */
+
+export function useOrderFlowSpeedReport<TData = Awaited<ReturnType<typeof orderFlowSpeedReport>>, TError = ErrorBody>(
+ params: OrderFlowSpeedReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof orderFlowSpeedReport>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getOrderFlowSpeedReportQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

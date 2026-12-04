@@ -35,6 +35,25 @@ export interface UpdateBranchRequest {
      * @nullable
      */
   old_bill_hours?: number | null;
+  /**
+     * The order flow's switch (see [`Branch`]). Absent (or `null`) leaves it
+     * as it is. Turning it off closes what is still waiting.
+     * @nullable
+     */
+  order_flow_enabled?: boolean | null;
+  /**
+     * Minutes before a waiting order shows as late, 1..240. Explicit `null`
+     * returns the branch to the default; absent leaves it as it is.
+     * @minimum 1
+     * @maximum 240
+     * @nullable
+     */
+  order_flow_late_minutes?: number | null;
+  /**
+     * The receipt's tracking QR. Absent (or `null`) leaves it as it is.
+     * @nullable
+     */
+  order_flow_receipt_qr?: boolean | null;
   /** @nullable */
   phone?: string | null;
   /**

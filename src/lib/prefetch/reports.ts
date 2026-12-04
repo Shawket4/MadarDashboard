@@ -29,6 +29,7 @@ import { prefetchInventoryReports } from "@/features/inventory/queries";
 import { prefetchProfitability, prefetchTablesInsights } from "@/features/insights/queries";
 import { bundlesReportParams, cachedAuthz, cachedModules, financialTabs, legalTabs, openTab, type LegalTab } from "@/features/reports/queries";
 import { bundlesReportSearch, financialReportsSearch, legalReportsSearch, operationsReportsSearch } from "@/features/reports/search";
+import { prefetchOrderFlowSpeed } from "@/features/order-flow/queries";
 import { prefetchStaffPoolReport, prefetchStaffPoolSettings } from "@/features/staff-pool/queries";
 import type { RoutePrefetchMap } from "@/lib/route-prefetch";
 
@@ -108,6 +109,7 @@ export const routes: RoutePrefetchMap = {
     void qc.prefetchQuery(getBundlesReportQueryOptions(bundlesReportParams({ branchId, from, to }, kind)));
   },
   "/reports/staff-pool": prefetchStaffPoolReport,
+  "/reports/order-flow": prefetchOrderFlowSpeed,
   // Every tab reads the same sessions list.
   "/reports/tills": (qc, { branchId, from, to }) => {
     void qc.prefetchQuery(getBranchTillSessionsQueryOptions(branchId ?? ALL_BRANCHES_ID, rangeOf(from, to)));

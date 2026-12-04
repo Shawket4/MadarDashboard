@@ -18,6 +18,8 @@ import { ComboHeaderRow, ComboPartNote, DealLineNote } from "@/features/combos/c
 let order: Partial<OrderFull> = {};
 
 vi.mock("@/data/api/generated/api", () => ({
+  // The order flow's steps: this sale was never tracked.
+  useOrderFlowOrderSteps: () => ({ data: undefined }),
   useGetOrder: () => ({ data: order, isLoading: false }),
   useListCatalog: () => ({ data: [] }),
   useGetDeliveryOrder: () => ({ data: undefined }),

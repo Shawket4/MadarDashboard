@@ -10,11 +10,13 @@ import {
   getListOpenTicketsQueryOptions,
   getListSectionsQueryOptions,
 } from "@/data/api/generated/api";
+import { prefetchOrderFlowLive } from "@/features/order-flow/queries";
 import type { RoutePrefetchMap } from "@/lib/route-prefetch";
 
 /** Sidebar/palette intent prefetch for the sales area: route → its mount-time queries. */
 export const routes: RoutePrefetchMap = {
   "/orders": prefetchOrders,
+  "/order-flow": prefetchOrderFlowLive,
   "/": prefetchDashboard,
   "/floor": (qc, { branchId }) => {
     if (!branchId) return;
