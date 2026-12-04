@@ -285,6 +285,7 @@ export function TillSessionsPage() {
             <ExportButton
               size="sm"
               onExport={runExport}
+              rowCount={rows.length}
               loading={exporting}
               disabled={rows.length === 0}
             />

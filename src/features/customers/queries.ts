@@ -32,8 +32,16 @@ export function customersListParams(
   return { q: f.q.trim() || undefined, member: f.member, source: f.from ?? undefined, ...pageWindow(page, size) };
 }
 
+/**
+ * The most bookings `/customers/{id}/bookings` answers in one request
+ * (MadarRust `customers/handlers.rs` `list_customer_bookings`): the largest
+ * page size itself, so at 200 a page the row that says "more follow" cannot be
+ * asked for (`lib/paging` `pageWindow`'s `max`).
+ */
+export const CUSTOMER_BOOKINGS_MAX = 200;
+
 /** A customer's bookings, one page of the sheet's Bookings section (as `customersListParams`). */
-export const customerBookingsParams = (page: number, size: number) => pageWindow(page, size);
+export const customerBookingsParams = (page: number, size: number) => pageWindow(page, size, CUSTOMER_BOOKINGS_MAX);
 
 /**
  * Hover/focus on something that opens a person: every query the customer

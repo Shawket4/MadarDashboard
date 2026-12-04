@@ -6,6 +6,7 @@
  * Read-only. A row opens the booking on the Bookings page (that branch, that
  * day) for someone who may read bookings; for anyone else it is a plain row.
  */
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "@tanstack/react-router";
 import { CalendarClock } from "lucide-react";
@@ -23,7 +24,7 @@ import { useOrgId } from "@/hooks/use-org-id";
 import { fmtDateTime, fmtNumber } from "@/lib/format";
 import { Stagger } from "@/lib/motion";
 
-import { customerBookingsParams } from "./queries";
+import { CUSTOMER_BOOKINGS_MAX, customerBookingsParams } from "./queries";
 import { PAGED_BY_OFFSET, keepWhilePaging } from "@/data/api/keep-while-paging";
 import { Pager, pagerShows } from "@/components/app/pager";
 import { usePaging } from "@/hooks/use-paging";
@@ -44,8 +45,15 @@ export function BookingsSection({ customerId }: { customerId: string }) {
   });
   const branches = useListBranches({ org_id: orgId ?? "" }, { query: { enabled: !!orgId } });
   const branchName = (id: string) => branches.data?.find((b) => b.id === id)?.name ?? "—";
-  const { rows, hasMore } = cutPage(q.data, paging.size);
+  const { rows, hasMore } = cutPage(q.data, paging.size, CUSTOMER_BOOKINGS_MAX);
   const pager = pagingView({ page: paging.page, size: paging.size, shown: rows.length, hasMore });
+  // A page past the end (the list ended exactly on the last full page, or a
+  // booking was removed): back to the last page that holds rows.
+  const pastTheEnd = q.isSuccess && !q.isPlaceholderData && rows.length === 0 && paging.page > 1;
+  const { setPage, page } = paging;
+  useEffect(() => {
+    if (pastTheEnd) setPage(page - 1);
+  }, [pastTheEnd, page, setPage]);
 
   const bookingOf = (b: BookingView) => ({
     to: "/bookings",

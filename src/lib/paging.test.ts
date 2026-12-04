@@ -85,4 +85,18 @@ describe("a limit/offset endpoint that counts nothing", () => {
     expect(cutPage(full.slice(0, 25), 25)).toEqual({ rows: full.slice(0, 25), hasMore: false });
     expect(cutPage(undefined, 25)).toEqual({ rows: [], hasMore: false });
   });
+
+  it("an endpoint that answers at most 200 rows: at 200 a page a full page means more may follow", () => {
+    // Below the clamp nothing changes: the extra row is asked for and read.
+    expect(pageWindow(2, 100, 200)).toEqual({ limit: 101, offset: 100 });
+    expect(cutPage(Array.from({ length: 100 }), 100, 200).hasMore).toBe(false);
+    expect(cutPage(Array.from({ length: 101 }), 100, 200)).toMatchObject({ hasMore: true });
+    // At the clamp the 201st row cannot be asked for: no row past 200 is ever hidden.
+    expect(pageWindow(1, 200, 200)).toEqual({ limit: 200, offset: 0 });
+    expect(pageWindow(3, 200, 200)).toEqual({ limit: 200, offset: 400 });
+    const full = Array.from({ length: 200 }, (_, i) => i);
+    expect(cutPage(full, 200, 200)).toEqual({ rows: full, hasMore: true });
+    expect(cutPage(full.slice(0, 199), 200, 200).hasMore).toBe(false);
+    expect(cutPage([], 200, 200)).toEqual({ rows: [], hasMore: false });
+  });
 });

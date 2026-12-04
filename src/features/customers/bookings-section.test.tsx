@@ -103,6 +103,25 @@ describe("BookingsSection", () => {
     setPageSize(25);
   });
 
+  it("200 a page: the endpoint answers 200 at most, so a full page offers the next, and an empty one steps back", async () => {
+    setPageSize(200);
+    // The 201st row cannot be asked for: exactly 200 back means more may follow.
+    useListCustomerBookings.mockImplementation((_id: string, p: { offset: number }) => ({
+      data: p.offset === 0 ? Array.from({ length: 200 }, (_, i) => booking({ id: `bk-${i}` })) : [],
+      isLoading: false, isError: false, isSuccess: true, isPlaceholderData: false, isFetching: false, error: null, refetch: vi.fn(),
+    }));
+    render(<BookingsSection customerId="c-1" />);
+    expect(useListCustomerBookings.mock.calls[0][1]).toEqual({ limit: 200, offset: 0 });
+    expect(screen.getAllByTestId("customer-booking")).toHaveLength(200);
+    const pager = screen.getByRole("navigation", { name: "Pagination" });
+    await userEvent.click(within(pager).getByRole("button", { name: "Next" }));
+    // Page 2 was asked for, came back empty (the list ended at 200), and the section is back on page 1.
+    expect(useListCustomerBookings.mock.calls.some((c) => (c[1] as { offset: number }).offset === 200)).toBe(true);
+    expect(useListCustomerBookings.mock.calls.at(-1)?.[1]).toEqual({ limit: 200, offset: 0 });
+    expect(screen.getAllByTestId("customer-booking")).toHaveLength(200);
+    setPageSize(25);
+  });
+
   it("a short list carries no pager", () => {
     answer([booking({})]);
     render(<BookingsSection customerId="c-1" />);

@@ -126,14 +126,27 @@ export const listPageSize = (values: object): number => {
 /**
  * One page of a limit/offset endpoint that returns no total: ask for one row
  * more than the page, so the answer says whether a next page exists.
+ *
+ * `max` is the most rows the endpoint answers in one request (its own clamp),
+ * where that is not above the largest page size: the extra row cannot be asked
+ * for there, and `cutPage` reads a full page as "more may follow" instead.
  */
-export const pageWindow = (page: number, size: number): { limit: number; offset: number } => ({
-  limit: size + 1,
+export const pageWindow = (page: number, size: number, max = Number.POSITIVE_INFINITY): { limit: number; offset: number } => ({
+  limit: Math.min(size + 1, max),
   offset: (Math.max(1, page) - 1) * size,
 });
 
-/** The page's rows out of a `pageWindow` answer, and whether more follow. */
-export const cutPage = <T,>(rows: readonly T[] | undefined, size: number): { rows: T[]; hasMore: boolean } => ({
-  rows: (rows ?? []).slice(0, size),
-  hasMore: (rows?.length ?? 0) > size,
-});
+/**
+ * The page's rows out of a `pageWindow` answer, and whether more follow: the
+ * extra row arrived. With the endpoint's `max` (as passed to `pageWindow`), a
+ * page the clamp cut short of its extra row counts a FULL page as "more may
+ * follow": the next page is then offered, and is empty when the list ended
+ * exactly there (the pager shows 0 rows and Previous; no row is ever hidden).
+ */
+export const cutPage = <T,>(rows: readonly T[] | undefined, size: number, max = Number.POSITIVE_INFINITY): { rows: T[]; hasMore: boolean } => {
+  const got = rows?.length ?? 0;
+  return {
+    rows: (rows ?? []).slice(0, size),
+    hasMore: got > size || (size + 1 > max && got >= size),
+  };
+};

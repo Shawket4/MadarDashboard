@@ -117,7 +117,7 @@ export function BranchesPage() {
       <PageHeader
         title={t("branches.title", "Branches")}
         description={t("branches.subtitle", "Manage your branch locations and printer config")}
-        actions={<><ExportButton onExport={handleExport} loading={exporting} disabled={!branches.length} /><Button variant="outline" onClick={() => update({ edit: "new-warehouse" })}><Warehouse className="size-4" /> {t("branches.newWarehouse", "New warehouse")}</Button><Button onClick={() => update({ edit: "new" })}><Plus className="size-4" /> {t("common.new", "New")}</Button></>}
+        actions={<><ExportButton onExport={handleExport} rowCount={branches.length} loading={exporting} disabled={!branches.length} /><Button variant="outline" onClick={() => update({ edit: "new-warehouse" })}><Warehouse className="size-4" /> {t("branches.newWarehouse", "New warehouse")}</Button><Button onClick={() => update({ edit: "new" })}><Plus className="size-4" /> {t("common.new", "New")}</Button></>}
       />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label={t("common.total", "Total")} value={branches.length} loading={list.isLoading} />

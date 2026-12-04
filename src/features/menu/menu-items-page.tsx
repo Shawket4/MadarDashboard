@@ -496,6 +496,8 @@ export function MenuItemsPage() {
                 <ExportButton
                   onExport={handleExport}
                   sheets={menuSheets}
+                  // The Items sheet is every item under the grid's filters: the server's count.
+                  rowCount={itemsTotal}
                   loading={exporting}
                   // Recipes are recipes.read (the plan ceiling included): the
                   // files are offered only to those who may open a recipe.

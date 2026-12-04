@@ -138,7 +138,7 @@ export function UsersPage() {
       <PageHeader
         title={t("users.title", "Users")}
         subtitle={t("users.subtitle", "Manage staff accounts and access")}
-        actions={<><ExportButton onExport={handleExport} loading={exporting} disabled={!users.length} /><Button onClick={() => update({ edit: "new" })}><Plus className="size-4" /> {t("common.new", "New")}</Button></>}
+        actions={<><ExportButton onExport={handleExport} rowCount={users.length} loading={exporting} disabled={!users.length} /><Button onClick={() => update({ edit: "new" })}><Plus className="size-4" /> {t("common.new", "New")}</Button></>}
       />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label={t("users.totalUsers", "Total Users")} value={users.length} loading={list.isLoading} />
