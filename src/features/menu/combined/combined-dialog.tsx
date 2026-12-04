@@ -132,10 +132,10 @@ export function CombinedDialog({ orgId, branchId, combined, open, onOpenChange, 
     }
   };
 
-  const name = useWatch({ control: form.control, name: "name" }) ?? "";
-  const nameAr = useWatch({ control: form.control, name: "name_ar" }) ?? "";
-  const memberIds = useWatch({ control: form.control, name: "category_ids" }) ?? [];
-  const pictureKey = useWatch({ control: form.control, name: "image_catalog_key" }) ?? null;
+  const name = useWatch({ control: form.control, name: "name" });
+  const nameAr = useWatch({ control: form.control, name: "name_ar" });
+  const memberIds = useWatch({ control: form.control, name: "category_ids" });
+  const pictureKey = useWatch({ control: form.control, name: "image_catalog_key" });
 
   const byId = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
   // The categories still to add, in the order the POS lists them.
@@ -155,7 +155,10 @@ export function CombinedDialog({ orgId, branchId, combined, open, onOpenChange, 
   );
   const sectionOf = useMemo(() => new Map((preview?.sections ?? []).map((s) => [s.category_id, s])), [preview]);
 
-  const setMembers = (next: string[]) => form.setValue("category_ids", next, { shouldDirty: true, shouldValidate: form.formState.isSubmitted });
+  // Read while rendering, so the form tells this component when it changes: after a
+  // refused save, each change to the members is checked again and the complaint goes.
+  const { isSubmitted } = form.formState;
+  const setMembers = (next: string[]) => form.setValue("category_ids", next, { shouldDirty: true, shouldValidate: isSubmitted });
   const setPicture = (key: string | null) => form.setValue("image_catalog_key", key, { shouldDirty: true });
   const itemCount = (count: number) => t("menu.combined.itemCount", { count, defaultValue: "{{count}} items" });
   const shownName = preview?.name ?? getTranslatedName({ name: name.trim(), name_translations: nameAr.trim() ? { ar: nameAr.trim() } : {} }, lang);
