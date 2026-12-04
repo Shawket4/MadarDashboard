@@ -189,7 +189,29 @@ describe("r=link: this phone is not linked", () => {
     stand = { ...stand, linked: false, name: undefined };
   });
 
-  it("proves the number by WhatsApp code, links, and says to tap again", async () => {
+  // Owner, 2026-12-04: one tap carries the whole way. The server remembered
+  // the tap that brought this phone here and rang the till once it was linked.
+  it("proves the number and says the card is on the till: no second tap", async () => {
+    linkAnswer = { linked: true, name: "Sara Adel", tap: { code: CODE, outcome: "sent" } };
+    const user = userEvent.setup();
+    mount("link");
+    await proveNumber(user);
+    expect(await heading("Your card is on the till.")).toBeInTheDocument();
+    expect(screen.getByText("Sara Adel, the cashier can see it now.")).toBeInTheDocument();
+    expect(screen.queryByText("Tap the stand again.")).not.toBeInTheDocument();
+    // Still no request to the tag's own address: the server did the ringing.
+    expect(sent("GET", `/public/loyalty/tap/${CODE}`)).toHaveLength(0);
+  });
+
+  it("the till was not connected when the phone was proved: says so", async () => {
+    linkAnswer = { linked: true, name: "Sara Adel", tap: { code: CODE, outcome: "offline" } };
+    const user = userEvent.setup();
+    mount("link");
+    await proveNumber(user);
+    expect(await heading("The till isn't connected right now.")).toBeInTheDocument();
+  });
+
+  it("with no tap waiting (it ran out) it links and says to tap again", async () => {
     const user = userEvent.setup();
     mount("link");
     expect(await heading("This phone isn't linked to a card yet.")).toBeInTheDocument();

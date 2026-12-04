@@ -215,6 +215,22 @@ function JoinFlow({
       // Whatever went wrong on the way here is over.
       toast.dismiss();
       setJoined(result);
+      // They came from a tap at the stand with no card: the server rang the
+      // till now that they have one. Say what became of it.
+      const rung = result.tap?.outcome;
+      if (rung === "sent" || rung === "waiting") {
+        toast.success(t("loyalty.tap.sentTitle", "Your card is on the till."), {
+          description: t("loyalty.tap.onTillBody", "The cashier can see it now."),
+        });
+      } else if (rung === "offline") {
+        toast.message(t("loyalty.tap.offlineTitle", "The till isn't connected right now."), {
+          description: t("loyalty.tap.offlineBody", "Show your card's code to the cashier instead."),
+        });
+      } else if (rung === "busy" || rung === "cooldown") {
+        toast.message(t("loyalty.tap.busyTitle", "The till is busy."), {
+          description: t("loyalty.tap.busyBody", "Tap again in a moment."),
+        });
+      }
     } catch (e) {
       if (e instanceof AxiosError && e.response?.status === 401) {
         clearDeviceToken(canonical);

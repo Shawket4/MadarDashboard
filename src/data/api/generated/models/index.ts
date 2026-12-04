@@ -1253,6 +1253,7 @@ export * from './voidReason';
 export * from './voidsAuditParams';
 export * from './waiterStats';
 export * from './waiterStatsReport';
+export * from './waitingTap';
 export * from './waiveDeductionRequest';
 export * from './waiversAuditParams';
 export * from './wallet';

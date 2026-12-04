@@ -1,5 +1,6 @@
 /* eslint-disable */
 // @ts-nocheck
+import type { WaitingTap } from './waitingTap';
 
 export interface TapLinkResult {
   /**
@@ -9,4 +10,5 @@ export interface TapLinkResult {
   linked: boolean;
   /** @nullable */
   name?: string | null;
+  tap?: null | WaitingTap;
 }

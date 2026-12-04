@@ -19230,7 +19230,11 @@ export const LoyaltyCardTapLinkParams = zod.object({
 
 export const LoyaltyCardTapLinkResponse = zod.object({
   "linked": zod.boolean().describe('This browser is now linked. `false`: the phone is proved but holds no\ncard at this shop yet; send them to the join page.'),
-  "name": zod.string().nullish()
+  "name": zod.string().nullish(),
+  "tap": zod.union([zod.null(),zod.object({
+  "code": zod.string().describe('The stand\'s code: the page shows `\/tapped\/{code}?r={outcome}`.'),
+  "outcome": zod.string().describe('`sent` | `waiting` | `cooldown` | `busy` | `offline`, as the tap\'s own\nredirect says them.')
+}).describe('The tap this browser made before it was linked, rung now: the page\nsays its outcome instead of asking for another tap. Absent when no tap\nwas waiting.')]).optional()
 })
 
 
@@ -19284,6 +19288,10 @@ export const LoyaltyJoinResponse = zod.object({
   "google_url": zod.string().nullish().describe('The Google Wallet save link: the signed JWT on pay.google.com\'s save path.')
 }).describe('Absent when `verify_required`.')]).optional(),
   "stamp_unit": zod.string().nullish().describe('What one stamp stands for: `order`, `item` or `stamp` (a counter\nshop); absent for points. The join info\'s rule (`earn::StampUnit`).'),
+  "tap": zod.union([zod.null(),zod.object({
+  "code": zod.string().describe('The stand\'s code: the page shows `\/tapped\/{code}?r={outcome}`.'),
+  "outcome": zod.string().describe('`sent` | `waiting` | `cooldown` | `busy` | `offline`, as the tap\'s own\nredirect says them.')
+}).describe('Tap to identify: this browser tapped a stand before it had a card, and\nthe till was rung now that it has one. The page shows the tap\'s outcome\n(`\/tapped\/{code}?r={outcome}`). Absent when no tap was waiting.')]).optional(),
   "tracks": zod.array(zod.object({
   "balance": zod.number(),
   "can_redeem": zod.boolean(),
@@ -19570,7 +19578,11 @@ export const LoyaltyTapLinkBody = zod.object({
 
 export const LoyaltyTapLinkResponse = zod.object({
   "linked": zod.boolean().describe('This browser is now linked. `false`: the phone is proved but holds no\ncard at this shop yet; send them to the join page.'),
-  "name": zod.string().nullish()
+  "name": zod.string().nullish(),
+  "tap": zod.union([zod.null(),zod.object({
+  "code": zod.string().describe('The stand\'s code: the page shows `\/tapped\/{code}?r={outcome}`.'),
+  "outcome": zod.string().describe('`sent` | `waiting` | `cooldown` | `busy` | `offline`, as the tap\'s own\nredirect says them.')
+}).describe('The tap this browser made before it was linked, rung now: the page\nsays its outcome instead of asking for another tap. Absent when no tap\nwas waiting.')]).optional()
 })
 
 

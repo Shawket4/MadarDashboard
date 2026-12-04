@@ -3,6 +3,7 @@
 import type { CardBrand } from './cardBrand';
 import type { MemberTrack } from './memberTrack';
 import type { PassLinks } from './passLinks';
+import type { WaitingTap } from './waitingTap';
 
 /**
  * What the customer sees after signing up: their card, and the buttons — or,
@@ -62,6 +63,7 @@ export interface JoinResult {
      * @nullable
      */
   stamp_unit?: string | null;
+  tap?: null | WaitingTap;
   /**
      * Every stamp track of the member's card, when there is more than one:
      * the card page's `CardView.tracks`, the same loader. Absent for a

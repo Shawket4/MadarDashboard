@@ -4,8 +4,13 @@
  * The tag holds the API's own address; the server rings the till (or not) and
  * always answers with a redirect here, the outcome in `r`. So this page only
  * REPORTS a tap. It never makes one: it has no request to the tag's address,
- * on load, on reload, from a button, or after linking a phone. Ringing the
- * till takes a hand on the stand, every time (`tapped-page.test.tsx` pins it).
+ * on load, on reload or from a button (`tapped-page.test.tsx` pins it).
+ *
+ * One tap carries the whole way (owner, 2026-12-04). A phone the stand does
+ * not know is sent here with `r=link`, and the SERVER remembers that tap for
+ * ten minutes. When the phone is then proved here, the link's own answer says
+ * what became of the tap (`tap.outcome`): the server rang the till itself.
+ * Nobody is told to tap again unless that tap had run out.
  *
  * What it does ask: the stand (is it live, whose shop, is this browser linked
  * to a member), the shop's name and colours through the join page's own read,
@@ -14,8 +19,9 @@
  * calls go to this origin's `/api`, so the browser sends it by itself.
  *
  *   r=sent | waiting | cooldown | busy | offline | off   a sentence, nothing to do
- *   r=link    number ─▶ WhatsApp code ─▶ linked: "tap the stand again"
- *                                      └▶ no card at this shop: the join page
+ *   r=link    number ─▶ WhatsApp code ─▶ linked: the waiting tap's outcome
+ *                                      └▶ no card at this shop: the join page,
+ *                                         which rings the till when it is done
  *   linked    "Not <name>?" unlinks this phone and goes to r=link's step
  */
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -39,7 +45,7 @@ import { PhoneVerify } from "@/features/public-shell/phone-verify";
 import { acceptingSentCode, useOtpTransport } from "@/features/public-shell/use-phone-otp";
 
 import { PageNotice, PageSkeleton } from "./page-shell";
-import { isStandCode, type TapOutcome } from "./tap-outcome";
+import { isStandCode, tapOutcome, type TapOutcome } from "./tap-outcome";
 
 export function TappedPage({ code, outcome }: { code: string; outcome: TapOutcome }) {
   const { t, i18n } = useTranslation();
@@ -114,6 +120,9 @@ function Tapped({
   // `r=link` on a phone that is linked by now (a reload after linking) has
   // nothing left to prove.
   const [step, setStep] = useState<Step>(outcome === "link" ? (stand.linked ? "linked" : "link") : "outcome");
+  // What the tap came to: the address's word, or the server's answer once the
+  // tap that was waiting for this phone has been rung.
+  const [shown, setShown] = useState<TapOutcome>(outcome);
   // The stand went away while the phone was being proved.
   const [gone, setGone] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -134,7 +143,14 @@ function Tapped({
       const result = await link.mutateAsync({ data: { code, phone, device_token: deviceToken ?? "" } });
       if (result.linked) {
         setMember({ name: result.name ?? null });
-        setStep("linked");
+        const rung = result.tap ? tapOutcome(`?r=${result.tap.outcome}`) : null;
+        if (rung && rung !== "link" && rung !== "off") {
+          // The server rang the till with the tap that brought them here.
+          setShown(rung);
+          setStep("outcome");
+        } else {
+          setStep("linked");
+        }
       } else {
         setStep("noCard");
       }
@@ -247,7 +263,7 @@ function Tapped({
         eyebrow={brand?.orgName}
         icon={CreditCard}
         title={t("loyalty.tap.noCardTitle", "This number has no card here yet.")}
-        body={t("loyalty.tap.noCardBody", "Get your card first, then tap the stand.")}
+        body={t("loyalty.tap.noCardBody", "Get your card and it goes straight on the till.")}
       >
         <div className="flex flex-col items-center gap-3">
           <Button asChild size="lg" className="rounded-full">
@@ -261,7 +277,7 @@ function Tapped({
     );
   }
 
-  if (outcome === "off" || outcome === "link") return <Off brand={brand}>{notYou}</Off>;
+  if (shown === "off" || shown === "link") return <Off brand={brand}>{notYou}</Off>;
 
   const said: Record<Exclude<TapOutcome, "off" | "link">, { icon: LucideIcon; title: string; body: string }> = {
     sent: {
@@ -292,7 +308,7 @@ function Tapped({
       body: t("loyalty.tap.offlineBody", "Show your card's code to the cashier instead."),
     },
   };
-  const now = said[outcome];
+  const now = said[shown];
 
   return (
     <PageNotice brand={brand} eyebrow={brand?.orgName} icon={now.icon} title={now.title} body={now.body}>
