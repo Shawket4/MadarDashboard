@@ -3,9 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import { getListTillsQueryKey } from "@/data/api/generated/api";
 import { ALL_BRANCHES_ID } from "@/data/scope/use-scope";
+import { setPageSize } from "@/lib/paging";
 import {
   TILLS_OPTIONS_WINDOW,
-  TILLS_PAGE_SIZE,
   prefetchTills,
   tillsExportParams,
   tillsFlaggedParams,
@@ -15,14 +15,22 @@ import {
 
 describe("tills list params", () => {
   it("always asks the server for one page (never the unpaged full history)", () => {
-    expect(tillsListParams({})).toEqual({ page: 1, per_page: TILLS_PAGE_SIZE });
+    // Rows per page: the device's choice (25 until chosen), or the link's ?size=.
+    expect(tillsListParams({})).toEqual({ page: 1, per_page: 25 });
     expect(tillsListParams({ page: 4, status: "closed", teller: "u1" })).toEqual({
       status: "closed",
       teller_id: "u1",
       page: 4,
-      per_page: TILLS_PAGE_SIZE,
+      per_page: 25,
     });
     expect(tillsListParams({ page: 0 })?.page).toBe(1);
+    expect(tillsListParams({ size: 100 })?.per_page).toBe(100);
+    expect(tillsListParams({ size: 37 })?.per_page).toBe(25);
+    setPageSize(50);
+    expect(tillsListParams({})?.per_page).toBe(50);
+    // The pager's size, when the page passes it.
+    expect(tillsListParams({}, 200)?.per_page).toBe(200);
+    setPageSize(25);
   });
 
   it("counts flagged tills across every page under the same filters", () => {

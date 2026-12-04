@@ -46,19 +46,19 @@ describe("TillsTable server paging", () => {
       <TillsTable
         tills={[till({ id: "a" }), till({ id: "b" })]}
         onOpenReport={() => {}}
-        paging={{ pageIndex: 0, pageCount: 3, onPageIndexChange: onPage }}
+        paging={{ page: 1, size: 25, setPage: onPage, setSize: () => {}, total: 60 }}
       />,
     );
-    expect(screen.getByText(/1.*3/, { selector: "p" })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: /Pagination|التنقل بين الصفحات/ }).textContent).toMatch(/1–2.*60/);
     await userEvent.click(screen.getByRole("button", { name: /Next|التالي/ }));
-    expect(onPage).toHaveBeenCalledWith(1);
+    expect(onPage).toHaveBeenCalledWith(2);
   });
 
   it("renders every row it is given on the current server page", () => {
     const rows = Array.from({ length: 20 }, (_, i) => till({ id: `t${i}` }));
-    render(<TillsTable tills={rows} onOpenReport={() => {}} paging={{ pageIndex: 4, pageCount: 9, onPageIndexChange: () => {} }} />);
+    render(<TillsTable tills={rows} onOpenReport={() => {}} paging={{ page: 5, size: 25, setPage: () => {}, setSize: () => {}, total: 220 }} />);
     expect(screen.getAllByText("Mona Adel").length).toBeGreaterThanOrEqual(20);
-    expect(screen.getByText(/5.*9/, { selector: "p" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^(Page|صفحة) 5$/ })).toHaveAttribute("aria-current", "page");
   });
 });
 
@@ -79,6 +79,7 @@ describe("TillFilters", () => {
       flagged: true,
       today: undefined,
       page: undefined,
+      size: undefined,
     });
     expect(validateTillsSearch({ status: "nope" }).status).toBeUndefined();
   });
@@ -87,6 +88,9 @@ describe("TillFilters", () => {
     expect(validateTillsSearch({ page: "3" }).page).toBe(3);
     expect(validateTillsSearch({ page: 2 }).page).toBe(2);
     for (const page of ["1", "0", "-2", "x", "1.5", undefined]) expect(validateTillsSearch({ page }).page).toBeUndefined();
+    // Rows per page named by a link; junk is no size (the device's choice applies).
+    expect(validateTillsSearch({ size: "50" }).size).toBe(50);
+    for (const size of ["0", "-2", "x", "1.5", undefined]) expect(validateTillsSearch({ size }).size).toBeUndefined();
   });
 });
 

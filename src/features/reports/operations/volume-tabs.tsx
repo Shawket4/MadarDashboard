@@ -205,7 +205,7 @@ export function TellersTab({ branchId, range }: { branchId: string; range: Range
       />
       <TableCard
         title={t("analytics.tellerDetails", "Teller Details")}
-        columns={tellerCols} data={rows} pageSize={50}
+        columns={tellerCols} data={rows}
         loading={q.isLoading} error={q.isError} onRetry={() => void q.refetch()}
       />
     </ReportStack>
@@ -240,7 +240,7 @@ export function WaitersTab({ branchId, range }: { branchId: string; range: Range
       />
       <TableCard
         title={t("analytics.waiterDetails", "Waiter Details")}
-        columns={waiterCols} data={rows} pageSize={50}
+        columns={waiterCols} data={rows}
         loading={q.isLoading} error={q.isError} onRetry={() => void q.refetch()}
         // Waiter-attributed orders are a subset (teller-direct + delivery never carry one): caption the gap so totals don't look short vs Overview.
         footnote={!q.isLoading && !q.isError && q.data && q.data.total_orders > 0
@@ -291,7 +291,7 @@ export function BranchesTab({ orgId, range }: { orgId: string; range: Range }) {
       </ChartCard>
       <TableCard
         title={t("analytics.branchDetails", "Branch Details")}
-        columns={branchCols} data={rows} pageSize={50}
+        columns={branchCols} data={rows}
         loading={q.isLoading} error={q.isError} onRetry={() => void q.refetch()}
       />
     </ReportStack>

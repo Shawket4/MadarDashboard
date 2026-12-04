@@ -14,22 +14,26 @@ import type { PrefetchCtx } from "@/lib/route-prefetch";
 import { cachedAuthz } from "@/features/reports/queries";
 import { Cap } from "@/generated/capabilities";
 import type { PeopleAccess } from "./access";
+import { getPageSize, listPageSize, pageWindow } from "@/lib/paging";
 import { customersSearch } from "./search";
-import { PAGE_SIZE, isSource, type CustomerSource } from "./util";
-
-/** A customer's bookings, a page at a time (the sheet's Bookings section). */
-export const CUSTOMER_BOOKINGS_PAGE = 10;
+import { isSource, type CustomerSource } from "./util";
 
 /**
  * The customers list request, built in ONE place: the list reads it and the
- * sidebar prefetch warms it, so both ask for the same cache key.
+ * sidebar prefetch warms it, so both ask for the same cache key. One page of
+ * `size` rows: the endpoint counts nothing, so a row more is asked for and
+ * its presence says a next page exists (`lib/paging` `pageWindow`).
  */
 export function customersListParams(
   f: { q: string; member: boolean | undefined; from: CustomerSource | null },
-  limit: number,
+  page: number,
+  size: number,
 ): ListCustomersParams {
-  return { q: f.q.trim() || undefined, member: f.member, source: f.from ?? undefined, limit, offset: 0 };
+  return { q: f.q.trim() || undefined, member: f.member, source: f.from ?? undefined, ...pageWindow(page, size) };
 }
+
+/** A customer's bookings, one page of the sheet's Bookings section (as `customersListParams`). */
+export const customerBookingsParams = (page: number, size: number) => pageWindow(page, size);
 
 /**
  * Hover/focus on something that opens a person: every query the customer
@@ -44,7 +48,7 @@ export function prefetchCustomer(
   if (access.canViewCustomers) {
     void qc.prefetchQuery(getGetCustomerQueryOptions(id));
     if (access.canViewAddresses) void qc.prefetchQuery(getListCustomerAddressesQueryOptions(id));
-    void qc.prefetchQuery(getListCustomerBookingsQueryOptions(id, { limit: CUSTOMER_BOOKINGS_PAGE, offset: 0 }));
+    void qc.prefetchQuery(getListCustomerBookingsQueryOptions(id, customerBookingsParams(1, getPageSize())));
     if (orgId) void qc.prefetchQuery(getListBranchesQueryOptions({ org_id: orgId }));
   }
   if (access.canViewMember && (access.canViewCustomers ? isMember === true : true)) {
@@ -61,6 +65,6 @@ export function prefetchCustomer(
 export function prefetchCustomers(qc: QueryClient, { branchId, search }: PrefetchCtx): void {
   const f = customersSearch.entryValues(branchId, search);
   const from = isSource(f.from) ? f.from : null;
-  void qc.prefetchQuery(getListCustomersQueryOptions(customersListParams({ q: f.q, member: f.members || undefined, from }, PAGE_SIZE)));
+  void qc.prefetchQuery(getListCustomersQueryOptions(customersListParams({ q: f.q, member: f.members || undefined, from }, f.page, listPageSize(f))));
   if (cachedAuthz(qc).can(Cap.loyaltyRead)) void qc.prefetchQuery(getGetLoyaltySettingsQueryOptions({}));
 }

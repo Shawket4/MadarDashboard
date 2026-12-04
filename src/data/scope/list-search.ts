@@ -47,6 +47,10 @@ interface Param<T> {
   keepsPage?: boolean;
   /** Not a filter (a sort order): never counted by `isFiltered`. */
   notAFilter?: boolean;
+  /** The list's page number (`param.page()`): a list with one also takes `?size=`. */
+  isPage?: boolean;
+  /** Never kept in the session memory: restoring the list leaves it out. */
+  unremembered?: boolean;
 }
 
 type AnyParam = Param<unknown>;
@@ -94,7 +98,16 @@ export const param = {
     ...opts,
   }),
   /** 1-based page number, the way people read it in a URL. */
-  page: (): Param<number> => ({ ...param.int(1, 1), keepsPage: true }),
+  page: (): Param<number> => ({ ...param.int(1, 1), keepsPage: true, isPage: true }),
+  /**
+   * Rows per page named by the link (`?size=50`); 0 = the link names none and
+   * the device's choice applies (`lib/paging` `listPageSize`). Every list with
+   * a `page` gets it (`defineListSearch` adds it), written when the reader
+   * picks a size or moves off page 1, so a shared link and Back show the same
+   * rows. It is never remembered: a list re-entered from the sidebar opens at
+   * the device's size, the one choice for every list.
+   */
+  size: (): Param<number> => ({ ...param.int(0, 1), keepsPage: true, notAFilter: true, unremembered: true }),
   /** A boolean flag (`?flagged=true` / `1`). */
   bool: (def = false, opts: ParamOpts = {}): Param<boolean> => ({
     parse: (raw) => (raw === true || raw === "true" || raw === "1" || raw === 1 ? true : raw === false || raw === "false" || raw === "0" || raw === 0 ? false : undefined),
@@ -217,8 +230,12 @@ function writeRaw(key: string, value: string | null) {
   }
 }
 
+/** The route's rows-per-page key, on every list that has a page. */
+export const SIZE_KEY = "size";
+
 export function rememberListSearch(path: string, search: Record<string, unknown>, branchId: string | null) {
-  const clean = Object.fromEntries(Object.entries(search).filter(([, v]) => v !== undefined));
+  // `size` is the device's one choice, never a list's own memory.
+  const clean = Object.fromEntries(Object.entries(search).filter(([k, v]) => v !== undefined && k !== SIZE_KEY));
   writeRaw(memoryKey(path), Object.keys(clean).length ? JSON.stringify({ search: clean, branchId } satisfies Remembered) : null);
 }
 
@@ -313,8 +330,12 @@ export interface ListSearchDef<S extends ListSpec> {
  */
 export const STAYS = "__stays";
 
-export function defineListSearch<S extends ListSpec>(path: string, spec: S): ListSearchDef<S> {
+export function defineListSearch<S extends ListSpec>(path: string, declared: S): ListSearchDef<S> {
   listPaths.add(path);
+  // A list with a page also takes the route's `?size=` (one for its tables).
+  const spec = (Object.values(declared).some((p) => p.isPage) && !(SIZE_KEY in declared)
+    ? { ...declared, [SIZE_KEY]: param.size() }
+    : declared) as S;
   return {
     path,
     spec,

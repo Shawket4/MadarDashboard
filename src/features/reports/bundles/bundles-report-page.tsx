@@ -188,7 +188,7 @@ export function BundlesReportPage() {
           "reports.bundles.subtitle",
           "Each combo and deal as one line. Item sales count the same sales under each item, at its share of the price.",
         )}
-        actions={<ExportButton onExport={handleExport} loading={exporting} disabled={rows.length === 0} />}
+        actions={<ExportButton onExport={handleExport} rowCount={rows.length} loading={exporting} disabled={rows.length === 0} />}
         below={
           <SegmentedControl<BundleKind>
             value={kind}

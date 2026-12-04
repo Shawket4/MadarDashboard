@@ -1,9 +1,14 @@
 import { useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, ChevronDown, Download, FileSpreadsheet, FileText, Sheet as CsvIcon } from "lucide-react";
+import { Check, ChevronDown, Download, FileSpreadsheet, FileText, Sheet as CsvIcon, X } from "lucide-react";
 
 import { SegmentedControl } from "@/components/app/segmented-control";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { toast } from "@/components/ui/toast";
+import { ExportCancelled, ExportRun, runExport, useExportProgress } from "@/lib/export-all";
+import { fmtNumber } from "@/lib/format";
+import { isLargeExport } from "@/lib/paging";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { type ExportFormat, type ExportPick, useExportFormat } from "@/lib/export-format";
 import { useShake } from "@/lib/motion";
@@ -30,12 +35,21 @@ export interface ExportFile {
    * sheet: with two or more to choose from, the panel asks which.
    */
   sheets?: ExportSheet[];
+  /**
+   * How many rows the file will carry, where the screen already knows (the
+   * list's total, or rows held in memory). A large count (madar-paging
+   * `is_large_export`) is confirmed before the export starts; it is never
+   * refused. Unknown: the export starts at once and shows its progress.
+   */
+  rowCount?: number | null;
 }
 
 interface Props {
   /** The page's own file. See `ExportFile`. */
   onExport: ExportFile["onExport"];
   sheets?: ExportSheet[];
+  /** Rows the page's own file will carry, where known. See `ExportFile.rowCount`. */
+  rowCount?: number | null;
   /** The page's file's name, when the panel offers several (`more`). */
   fileLabel?: string;
   /** Other files, offered after the page's own. */
@@ -131,8 +145,12 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
  * remembered on this device for every export); the file, when the page offers
  * several; the sheet, when a PDF or CSV is asked of a workbook with several
  * (each is one sheet); then Download.
+ *
+ * An export is every row matching the filters, never the page on screen. A
+ * large one asks first ("Export anyway" / "Change filters") and never
+ * refuses; while a walk runs the button shows the rows gathered and a Cancel.
  */
-export function ExportButton({ onExport, sheets, fileLabel, more, label, loading, disabled, size = "default", className }: Props) {
+export function ExportButton({ onExport, sheets, rowCount, fileLabel, more, label, loading, disabled, size = "default", className }: Props) {
   const { t } = useTranslation();
   const formats = useFormats();
   const [open, setOpen] = useState(false);
@@ -145,34 +163,73 @@ export function ExportButton({ onExport, sheets, fileLabel, more, label, loading
   useShake(ref, failures);
 
   const files: ExportFile[] = [
-    { key: "page", label: fileLabel ?? t("common.exportMenu", "Export"), onExport, sheets },
+    { key: "page", label: fileLabel ?? t("common.exportMenu", "Export"), onExport, sheets, rowCount },
     ...(more ?? []),
   ];
   const file = files.find((f) => f.key === fileKey) ?? files[0];
   const sheet = useSheetPick(file.sheets, format);
 
-  const download = () => {
-    setOpen(false);
-    void Promise.resolve()
-      .then(() => file.onExport(sheet.pick))
-      .catch(() => setFailures((n) => n + 1));
+  // The export in flight: its walk's progress, and the handle that cancels it.
+  const [run, setRun] = useState<ExportRun | null>(null);
+  const progress = useExportProgress(run);
+  // A large export waits here for "Export anyway".
+  const [asking, setAsking] = useState<{ file: ExportFile; pick: ExportPick; rows: number } | null>(null);
+
+  const start = (f: ExportFile, pick: ExportPick) => {
+    const next = new ExportRun();
+    setRun(next);
+    void runExport(next, () => f.onExport(pick))
+      .catch((e: unknown) => {
+        if (e instanceof ExportCancelled) toast.info(t("export.progress.cancelled", "Export cancelled. Nothing was saved."));
+        else setFailures((n) => n + 1);
+      })
+      .finally(() => setRun((r) => (r === next ? null : r)));
   };
 
+  const download = () => {
+    setOpen(false);
+    const rows = file.rowCount;
+    // Known to be large: ask first. It is never refused; unknown counts start at once.
+    if (typeof rows === "number" && isLargeExport(rows)) setAsking({ file, pick: sheet.pick, rows });
+    else start(file, sheet.pick);
+  };
+
+  const exportMenu = label ?? t("common.exportMenu", "Export");
   return (
+    <>
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button ref={ref} variant="outline" size={size} loading={loading} disabled={disabled} className={cn(className)}>
-          <Download className="size-4" />
-          {label ?? t("common.exportMenu", "Export")}
-          <ChevronDown className="size-3.5" />
-        </Button>
-      </PopoverTrigger>
+      <span className={cn("inline-flex items-center gap-1", className)}>
+        <PopoverTrigger asChild>
+          <Button ref={ref} variant="outline" size={size} loading={loading || run !== null} disabled={disabled}>
+            <Download className="size-4" />
+            {run && progress ? (
+              <span aria-live="polite" className="tabular-nums">
+                {progress.total !== undefined
+                  ? t("export.progress.rowsOf", {
+                      rows: fmtNumber(progress.rows),
+                      total: fmtNumber(progress.total),
+                      defaultValue: "{{rows}} of {{total}} rows",
+                    })
+                  : t("export.progress.rows", { rows: fmtNumber(progress.rows), defaultValue: "{{rows}} rows so far" })}
+              </span>
+            ) : (
+              exportMenu
+            )}
+            <ChevronDown className="size-3.5" />
+          </Button>
+        </PopoverTrigger>
+        {run ? (
+          <Button variant="ghost" size={size === "sm" ? "icon-sm" : "icon"} onClick={run.cancel} aria-label={t("export.progress.cancel", "Cancel export")}>
+            <X className="size-4" />
+          </Button>
+        ) : null}
+      </span>
       <PopoverContent
         align="end"
         // Clear of the screen's edge on a phone.
         collisionPadding={12}
         className="w-[min(20rem,calc(100vw-2rem))] space-y-4"
-        aria-label={label ?? t("common.exportMenu", "Export")}
+        aria-label={exportMenu}
       >
         <Field label={t("common.exportFormat.label", "Format")}>
           <ExportFormatPicker />
@@ -216,5 +273,50 @@ export function ExportButton({ onExport, sheets, fileLabel, more, label, loading
         </Button>
       </PopoverContent>
     </Popover>
+
+    <LargeExportDialog
+      rows={asking?.rows ?? null}
+      onCancel={() => setAsking(null)}
+      onConfirm={() => {
+        const go = asking;
+        setAsking(null);
+        if (go) start(go.file, go.pick);
+      }}
+    />
+    </>
+  );
+}
+
+/**
+ * The question before a large export (madar-paging `is_large_export`): how
+ * many rows, that it may take a while, and that narrower filters make a
+ * smaller file. "Export anyway" always exports every row; "Change filters",
+ * Escape or a click outside closes it with nothing exported. Open while
+ * `rows` is a number.
+ */
+export function LargeExportDialog({ rows, onConfirm, onCancel }: { rows: number | null; onConfirm: () => void; onCancel: () => void }) {
+  const { t } = useTranslation();
+  // The count stays on screen while the dialog closes.
+  const [shown, setShown] = useState(rows ?? 0);
+  if (rows !== null && rows !== shown) setShown(rows);
+  const count = fmtNumber(shown);
+  return (
+    <Dialog open={rows !== null} onOpenChange={(o) => !o && onCancel()}>
+      <DialogContent showCloseButton={false} className="sm:max-w-md" data-slot="large-export-dialog">
+        <DialogHeader>
+          <DialogTitle className="text-balance">{t("export.large.title", { rows: count, defaultValue: "Export {{rows}} rows?" })}</DialogTitle>
+          <DialogDescription className="text-pretty">
+            {t("export.large.body", { rows: count, defaultValue: "This export has {{rows}} rows and may take a while." })}{" "}
+            {t("export.large.narrow", "Narrow the filters (dates, branch) for a smaller file.")}
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" onClick={onCancel}>
+            {t("export.large.cancel", "Change filters")}
+          </Button>
+          <Button onClick={onConfirm}>{t("export.large.confirm", "Export anyway")}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

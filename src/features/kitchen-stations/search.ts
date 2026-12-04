@@ -1,4 +1,5 @@
 import { defineListSearch, param } from "@/data/scope/list-search";
+import { listPageSize } from "@/lib/paging";
 
 /** Settings › Kitchen routing: tab, item search and page in the URL (data/scope/list-search.ts). */
 export const kitchenRoutingSearch = defineListSearch("/settings/kitchen-routing", {
@@ -13,13 +14,14 @@ export const kitchenStationsSearch = defineListSearch("/settings/kitchen-station
   page: param.page(),
 });
 
-/** Items tab page size. */
-export const ROUTING_PER_PAGE = 50;
-
-/** The items tab's catalog read: one builder for the page and its prefetch, so both use one key. */
-export const routingCatalogParams = (orgId: string | null, f: { q: string; page: number }) => ({
+/**
+ * The items tab's catalog read: one builder for the page and its prefetch, so
+ * both use one key. Rows per page: the page passes its pager's; the prefetch
+ * reads the same rule (`?size=`, else the device's).
+ */
+export const routingCatalogParams = (orgId: string | null, f: { q: string; page: number }, size: number = listPageSize(f)) => ({
   org_id: orgId ?? "",
   search: f.q || undefined,
   page: f.page,
-  per_page: ROUTING_PER_PAGE,
+  per_page: size,
 });

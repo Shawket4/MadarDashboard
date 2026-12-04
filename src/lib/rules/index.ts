@@ -24,10 +24,13 @@ export type * from "./wasm/full/madar_web.js";
  * (madar-time, units, inventory, till, dawam, …) is undefined there and throws
  * when called; ask for it in madar-web's `public` feature if a public page needs it.
  */
-export let rules: typeof Full;
+export let rules: typeof Full = (globalThis as { __MADAR_RULES__?: typeof Full }).__MADAR_RULES__ as typeof Full;
 
 /** Instantiate the package once (bytes from disk in Node; fetched by URL in a browser). */
 export async function initRules(pkg: typeof Full | typeof Public, wasm?: BufferSource): Promise<void> {
   await pkg.default(wasm && { module_or_path: wasm });
   rules = pkg as typeof Full;
+  // Kept for a copy of this module loaded later (a test's `vi.resetModules()`):
+  // the package is instantiated once per page, and every copy reads the same one.
+  (globalThis as { __MADAR_RULES__?: typeof Full }).__MADAR_RULES__ = rules;
 }

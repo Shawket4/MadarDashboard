@@ -37,9 +37,10 @@ import { useOrgId } from "@/hooks/use-org-id";
 import { fmtMoney } from "@/lib/format";
 import { getTranslatedName } from "@/lib/translation";
 import { keepScope } from "@/data/scope/list-search";
-import { paginationFrom, useDropUnknown, useListFilters, useSearchInput } from "@/data/scope/use-list-filters";
+import { pagingFrom, useDropUnknown, useListFilters, useSearchInput } from "@/data/scope/use-list-filters";
+import { usePaging } from "@/hooks/use-paging";
 import { combosSearch } from "./search";
-import { COMBOS_PAGE_SIZE, combosListParams } from "./queries";
+import { combosListParams } from "./queries";
 
 import { deleteCombo, useCombos } from "./api";
 import { arOf } from "./types";
@@ -71,7 +72,9 @@ export function CombosPage() {
   const setActive = (v: string) => set({ status: v === ALL ? "all" : (v as typeof f.status) });
 
   // One builder for the page AND the sidebar prefetch (queries.ts), so both ask for the same key.
-  const params = useMemo(() => combosListParams(f), [f]);
+  // The server pages: the list's page and rows per page (the shared pager's).
+  const paging = usePaging({ url: pagingFrom(filters) });
+  const params = useMemo(() => combosListParams(f, paging.size), [f, paging.size]);
   // Paging keeps the page count while the table shows skeleton rows; a filter change shows skeletons.
   const list = useCombos(params, { enabled: canRead && !!orgId, placeholderData: keepWhilePaging(getListCombosQueryKey(params)) });
   const categories = useListCategories({ org_id: orgId ?? "" }, { query: { enabled: canRead && !!orgId } });
@@ -199,11 +202,11 @@ export function CombosPage() {
   const data = list.data?.data ?? [];
   const pageCount = list.data?.total_pages ?? 0;
   // Predictive prefetch: the next page loads before the user clicks Next.
-  const prefetchNext = () => {
-    if (list.data && f.page < pageCount) void queryClient.prefetchQuery(getListCombosQueryOptions({ ...params, page: f.page + 1 }));
+  const prefetchPage = (page: number) => {
+    if (list.data && page >= 1 && page <= pageCount) void queryClient.prefetchQuery(getListCombosQueryOptions({ ...params, page }));
   };
   useEffect(() => {
-    prefetchNext();
+    prefetchPage(f.page + 1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [list.data, f.page]);
 
@@ -286,7 +289,6 @@ export function CombosPage() {
         getRowId={(c) => c.id}
         onRowClick={(c) => open(c.id)}
         onRowPrefetch={(c) => warmRoute?.(editorOf(c.id))}
-        onPrefetchNext={prefetchNext}
         rowActions={(c) =>
           canEdit ? (
             <>
@@ -305,9 +307,8 @@ export function CombosPage() {
             </>
           ) : null
         }
-        manualPagination
-        pageCount={pageCount}
-        {...paginationFrom(filters, COMBOS_PAGE_SIZE)}
+        serverPaging={{ ...paging, total: list.data?.total }}
+        onPrefetchPage={prefetchPage}
         emptyState={
           <EmptyState
             icon={UtensilsCrossed}

@@ -41,10 +41,11 @@ import { useAppStore } from "@/data/stores/app.store";
 import { useAuthStore } from "@/data/stores/auth.store";
 import { useScope } from "@/data/scope/use-scope";
 import { fmtDateTime, fmtMoney } from "@/lib/format";
-import { paginationFrom, useListFilters, useSearchInput } from "@/data/scope/use-list-filters";
+import { pagingFrom, useListFilters, useSearchInput } from "@/data/scope/use-list-filters";
+import { usePaging } from "@/hooks/use-paging";
 import { ClearFiltersButton } from "@/components/app/clear-filters-button";
 import { ordersSearch } from "./search";
-import { ORDERS_PAGE_SIZE, ordersDeliveryArgs, ordersListParams } from "./queries";
+import { ordersDeliveryArgs, ordersListParams } from "./queries";
 
 const ALL = "__all__";
 
@@ -110,7 +111,8 @@ export function OrdersPage() {
   const channel = f.channel === "all" ? ALL : f.channel;
   const [tellerInput, setTellerInput] = useSearchInput(f.teller, (teller) => set({ teller }), 350);
   const [waiterInput, setWaiterInput] = useSearchInput(f.waiter, (waiter) => set({ waiter }), 350);
-  const { pagination, onPaginationChange: setPagination } = paginationFrom(filters, ORDERS_PAGE_SIZE);
+  // The server pages: the list's page and rows per page (the shared pager's).
+  const paging = usePaging({ url: pagingFrom(filters) });
   // Opened order lives in the URL (?order=<id>) so it's shareable / deep-linkable.
   const navigate = useNavigate();
   const search = useSearch({ strict: false }) as { order?: string };
@@ -156,7 +158,7 @@ export function OrdersPage() {
   const [excludedItems, setExcludedItems] = useExcludedItems();
 
   // One builder for the page AND the sidebar prefetch (queries.ts), so both ask for the same key.
-  const listParams = ordersListParams({ branchId, from, to }, f, excludedItems);
+  const listParams = ordersListParams({ branchId, from, to }, f, excludedItems, paging.size);
   const { page: _page, per_page: _perPage, ...exportFilters } = listParams;
 
   const enabled = Boolean(branchId || orgId);
@@ -189,17 +191,15 @@ export function OrdersPage() {
   ];
 
   // Predictive prefetch: the next page loads before the user clicks Next.
-  const prefetchNext = () => {
-    if (data && pagination.pageIndex + 1 < (data.total_pages ?? 0)) {
-      void queryClient.prefetchQuery(
-        getListOrdersQueryOptions({ ...listParams, page: f.page + 1 }),
-      );
+  const prefetchPage = (page: number) => {
+    if (data && page >= 1 && page <= (data.total_pages ?? 0)) {
+      void queryClient.prefetchQuery(getListOrdersQueryOptions({ ...listParams, page }));
     }
   };
   useEffect(() => {
-    prefetchNext();
+    prefetchPage(f.page + 1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, pagination.pageIndex]);
+  }, [data, f.page]);
 
   const columns = useMemo<ColumnDef<Order>[]>(
     () => [
@@ -436,12 +436,9 @@ export function OrdersPage() {
         )}
         onRowClick={(o) => setDetailId(o.id)}
         onRowPrefetch={(o) => void queryClient.prefetchQuery(getGetOrderQueryOptions(o.id))}
-        onPrefetchNext={prefetchNext}
+        onPrefetchPage={prefetchPage}
         getRowId={(o) => o.id}
-        manualPagination
-        pageCount={data?.total_pages ?? 0}
-        pagination={pagination}
-        onPaginationChange={setPagination}
+        serverPaging={{ ...paging, total: data?.total }}
       />
 
       {customerSheet}

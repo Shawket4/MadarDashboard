@@ -63,7 +63,8 @@ import type {
 import { getErrorMessage } from "@/data/api/errors";
 import { getTranslatedName } from "@/lib/translation";
 import { runBulk } from "@/lib/bulk-runner";
-import { useDropUnknown, useListFilters, useSearchInput, tableStateFrom } from "@/data/scope/use-list-filters";
+import { pagingFrom, useDropUnknown, useListFilters, useSearchInput, tableStateFrom } from "@/data/scope/use-list-filters";
+import { usePaging } from "@/hooks/use-paging";
 import { keepScope } from "@/data/scope/list-search";
 import { menuItemsSearch } from "./search";
 import { menuItemsListParams } from "./queries";
@@ -109,8 +110,8 @@ export function MenuItemsPage() {
   const canFilterRecipes = useAuthz().can(Cap.recipesRead);
   const addonType = f.type || ALL;
   const setAddonType = (v: string) => set({ type: v === ALL ? "" : v, apage: undefined });
-  const itemsPage = f.page - 1;
-  const setItemsPage = (p: number) => set({ page: p + 1 });
+  // The items grid is paged by the server: its page and rows per page (the shared pager's).
+  const itemsPaging = usePaging({ url: pagingFrom(filters) });
   const [itemsSearch, setItemsSearch] = useSearchInput(f.q, (q) => set({ q }), 300);
 
   const [itemOpen, setItemOpen] = useState(false);
@@ -129,7 +130,10 @@ export function MenuItemsPage() {
   const addonsActive = tab === "addons";
 
   // One builder for the page AND the sidebar prefetch (queries.ts), so both ask for the same key.
-  const itemsParams = useMemo(() => menuItemsListParams(orgId, f, canFilterRecipes), [orgId, f, canFilterRecipes]);
+  const itemsParams = useMemo(
+    () => menuItemsListParams(orgId, f, canFilterRecipes, itemsPaging.size),
+    [orgId, f, canFilterRecipes, itemsPaging.size],
+  );
 
   const categories = useListCategories({ org_id: orgId ?? "" }, { query: { enabled } });
   // Add-on list loads on mount (cheap — powers the tab count badge); the heavier
@@ -166,9 +170,9 @@ export function MenuItemsPage() {
   const warmRoute = useWarmRoute();
   const prefetchItem = (m: Pick<MenuItem, "id" | "kind">) => warmRoute?.(studioTarget(m.id, m.kind));
   const openStudio = (id: string, kind?: string) => void navigate(studioTarget(id, kind) as never);
-  const prefetchNextItemsPage = () => {
-    if (itemsPage + 1 >= itemsPageCount) return;
-    void queryClient.prefetchQuery(getListMenuCatalogQueryOptions({ ...itemsParams, page: f.page + 1 }));
+  const prefetchItemsPage = (page: number) => {
+    if (page < 1 || page > itemsPageCount) return;
+    void queryClient.prefetchQuery(getListMenuCatalogQueryOptions({ ...itemsParams, page }));
   };
   const prefetchAddons = () => {
     if (!orgId) return;
@@ -182,9 +186,9 @@ export function MenuItemsPage() {
   const itemsPageCount = items.data?.total_pages ?? 0;
   // Predictive prefetch: the next page loads before the user clicks Next.
   useEffect(() => {
-    if (items.data) prefetchNextItemsPage();
+    if (items.data) prefetchItemsPage(f.page + 1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items.data, itemsPage]);
+  }, [items.data, f.page]);
   const addonList = useMemo(() => addons.data ?? [], [addons.data]);
   const tname = (n: { name: string; name_translations?: unknown }) => getTranslatedName(n, lang);
   const catName = (id?: string | null) => {
@@ -456,13 +460,11 @@ export function MenuItemsPage() {
             )}
             onCommitRow={commitItem}
             onRowPrefetch={prefetchItem}
-            onPrefetchNext={prefetchNextItemsPage}
+            onPrefetchPage={prefetchItemsPage}
             searchValue={itemsSearch}
             onSearchChange={setItemsSearch}
             searchPlaceholder={t("common.search", "Search…")}
-            page={itemsPage}
-            pageCount={itemsPageCount}
-            onPageChange={setItemsPage}
+            serverPaging={{ ...itemsPaging, total: items.data?.total }}
             isLoading={items.isLoading || items.isPlaceholderData}
             onAdd={() => { setEditingItem(null); setItemOpen(true); }}
             addLabel={t("menu.newItem", "New item")}

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import type { PaginationState, SortingState } from "@tanstack/react-table";
+import type { SortingState } from "@tanstack/react-table";
 
 import {
+  SIZE_KEY,
   isFiltered,
   patchFor,
   rememberListSearch,
@@ -47,7 +48,7 @@ export function useListFilters<S extends ListSpec>(def: ListSearchDef<S>): ListF
     const out: Record<string, unknown> = {};
     for (const k of Object.keys(spec)) {
       const v = values[k];
-      if (JSON.stringify(v) !== JSON.stringify(spec[k].default)) out[k] = v;
+      if (!spec[k].unremembered && JSON.stringify(v) !== JSON.stringify(spec[k].default)) out[k] = v;
     }
     return out;
   }, [spec, values]);
@@ -165,6 +166,32 @@ function stateToSort(state: SortingState): string {
   return first ? `${first.desc ? "-" : ""}${first.id}` : "";
 }
 
+/**
+ * A list's page and rows per page, bound to its route's `page` and `size`
+ * params: what `usePaging({ url })` reads and writes.
+ */
+export interface UrlPaging {
+  /** 1-based. */
+  page: number;
+  /** Rows per page the link names; 0 when it names none (the device's choice applies). */
+  size: number;
+  /** Write the page, and the size when given (a size is only ever added, never cleared, here). */
+  set: (patch: { page: number; size?: number }) => void;
+}
+
+/** `usePaging`'s URL binding for a list's `page` key (default `page`); `undefined` when the list has none. */
+export function pagingFrom<S extends ListSpec>(f: ListFilters<S>, pageKey = "page"): UrlPaging | undefined {
+  const v = f.values as Record<string, unknown>;
+  if (typeof v[pageKey] !== "number") return undefined;
+  const size = typeof v[SIZE_KEY] === "number" ? (v[SIZE_KEY] as number) : 0;
+  return {
+    page: v[pageKey] as number,
+    size,
+    set: ({ page, size: next }) =>
+      (f.set as (p: Record<string, unknown>) => void)({ [pageKey]: page, ...(next ? { [SIZE_KEY]: next } : {}) }),
+  };
+}
+
 /** The props that put a `DataTable`'s search box, sort and page in the URL
  *  (the list's `q`, `sort` and `page` keys; any of them may be absent). */
 export interface DataTableUrlState {
@@ -172,8 +199,8 @@ export interface DataTableUrlState {
   onSearchChange?: (q: string) => void;
   sorting?: SortingState;
   onSortingChange?: (s: SortingState) => void;
-  pageIndex?: number;
-  onPageIndexChange?: (i: number) => void;
+  /** The table's page and rows per page (client-side paging). */
+  paging?: UrlPaging;
 }
 
 export function tableStateFrom<S extends ListSpec>(
@@ -194,25 +221,6 @@ export function tableStateFrom<S extends ListSpec>(
     out.sorting = sortToState(v[sortKey] as string);
     out.onSortingChange = (s) => set({ [sortKey]: stateToSort(s) });
   }
-  if (typeof v[pageKey] === "number") {
-    out.pageIndex = (v[pageKey] as number) - 1;
-    out.onPageIndexChange = (i) => set({ [pageKey]: i + 1 });
-  }
+  out.paging = pagingFrom(f, pageKey);
   return out;
-}
-
-/** Server-paginated tables: `PaginationState` bound to the list's `page`. */
-export function paginationFrom<S extends ListSpec>(f: ListFilters<S>, pageSize: number): {
-  pagination: PaginationState;
-  onPaginationChange: (u: PaginationState | ((old: PaginationState) => PaginationState)) => void;
-} {
-  const page = (f.values as Record<string, unknown>).page as number;
-  const pagination = { pageIndex: page - 1, pageSize };
-  return {
-    pagination,
-    onPaginationChange: (u) => {
-      const next = typeof u === "function" ? u(pagination) : u;
-      (f.set as (p: Record<string, unknown>) => void)({ page: next.pageIndex + 1 });
-    },
-  };
 }

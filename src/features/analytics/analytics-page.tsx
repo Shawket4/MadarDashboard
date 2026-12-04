@@ -308,7 +308,7 @@ export function ChannelTab({ branchId, range }: { branchId: string; range: Range
       </ChartCard>
 
       <ChartCard title={t("analytics.channelDetails", "Channel Details")} contentClassName="px-0 sm:px-0">
-        <DataTable framed={false} hideViewOptions columns={channelCols} data={rows} loading={q.isLoading} error={q.error} onRetry={() => q.refetch()} emptyState={<ChartEmpty />} getRowId={(r) => r.channel} pageSize={50} />
+        <DataTable framed={false} hideViewOptions columns={channelCols} data={rows} loading={q.isLoading} error={q.error} onRetry={() => q.refetch()} emptyState={<ChartEmpty />} getRowId={(r) => r.channel} />
       </ChartCard>
     </div>
   );

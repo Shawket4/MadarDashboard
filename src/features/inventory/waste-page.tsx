@@ -15,7 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { StockMovement } from "@/data/api/generated/models";
 import { getListWasteQueryKey, listWaste, useBranchWasteReport, useListWaste } from "@/data/api/generated/api";
 import { keepWhilePaging } from "@/data/api/keep-while-paging";
-import { useLoadMore } from "@/hooks/use-load-more";
+import { useRowWindow } from "@/hooks/use-paging";
 import { useExportLogo } from "@/hooks/use-export-logo";
 import { useScope } from "@/data/scope/use-scope";
 import { useListFilters, tableStateFrom } from "@/data/scope/use-list-filters";
@@ -42,9 +42,10 @@ export function WastePage() {
 
   // The waste log scopes to the selected branch or rolls up across the org
   // ("All branches"). Logging waste needs a concrete branch (gated below).
-  // A "Load more" window from the newest (./queries.ts): the endpoint's
-  // default silently stopped at the latest 200 entries.
-  const more = useLoadMore({ resetKey: scopeBranchId, pageSize: WASTE_WINDOW, max: WASTE_WINDOW_MAX });
+  // A window of rows from the newest (./queries.ts), searched, sorted and paged
+  // here (the endpoint's default silently stopped at the latest 200 entries);
+  // paging past it widens it.
+  const more = useRowWindow({ resetKey: scopeBranchId, step: WASTE_WINDOW, max: WASTE_WINDOW_MAX });
   const wasteParams = wasteListParams(more.limit);
   const waste = useListWaste(scopeBranchId, wasteParams, {
     query: { enabled: !!scopeBranchId, placeholderData: keepWhilePaging(getListWasteQueryKey(scopeBranchId, wasteParams), "limit") },
@@ -251,9 +252,9 @@ export function WastePage() {
             onRetry={() => void waste.refetch()}
             getRowId={(m) => m.id}
             searchPlaceholder={t("common.search", "Search")}
-            // Search and sort stay in the URL; the window replaces pages.
-            urlState={{ ...tableStateFrom(filters), pageIndex: undefined, onPageIndexChange: undefined }}
-            loadMore={more.props(waste.data?.length ?? 0, waste.isFetching)}
+            // Search, sort and page stay in the URL; the table pages the window it holds.
+            urlState={tableStateFrom(filters)}
+            more={more.more(waste.data?.length ?? 0, waste.isFetching)}
             emptyState={<EmptyState icon={Trash2} title={t("inventory.waste.noWaste", "No waste recorded")} />}
           />
         </div>

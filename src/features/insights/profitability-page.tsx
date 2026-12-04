@@ -432,7 +432,6 @@ export function ProfitabilityPage() {
             onRetry={() => void ledger.refetch()}
             getRowId={(r) => `${r.menu_item_id}-${r.size_label}`}
             hideViewOptions
-            pageSize={50}
             urlState={tableStateFrom(filters)}
             toolbar={
               <div className="flex flex-wrap items-center gap-3">
@@ -453,7 +452,7 @@ export function ProfitabilityPage() {
                     {t("insights.profitability.flaggedOnly", "Flagged only")}
                   </Label>
                 </div>
-                <ExportButton size="sm" onExport={handleExport} loading={exporting} disabled={rows.length === 0} />
+                <ExportButton size="sm" onExport={handleExport} rowCount={rows.length} loading={exporting} disabled={rows.length === 0} />
               </div>
             }
             emptyState={

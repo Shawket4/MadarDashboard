@@ -4,8 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   CornerDownRight,
   CupSoda,
   Eye,
@@ -55,7 +53,9 @@ import { queryClient } from "@/data/api/query";
 import { currencyLabel as fmtCurrencyLabel, egpToPiastres, fmtMoney, piastresToEgp } from "@/lib/format";
 import { getTranslatedName } from "@/lib/translation";
 import { cn } from "@/lib/utils";
-import { useListFilters, useSearchInput } from "@/data/scope/use-list-filters";
+import { pagingFrom, useListFilters, useSearchInput } from "@/data/scope/use-list-filters";
+import { usePagerView, usePaging } from "@/hooks/use-paging";
+import { Pager, pagerShows } from "@/components/app/pager";
 import { pricingSearch } from "./search";
 import { PRICING_CHANNELS, pricingAddonParams, pricingCatalogParams } from "../queries";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -1047,14 +1047,14 @@ export function PricingAvailabilityPage() {
   const branchId = scope.branchId;
 
   // Tab, searches and pages live in the URL (./search.ts), restored on return.
-  const { values: f, set } = useListFilters(pricingSearch);
+  const filters = useListFilters(pricingSearch);
+  const { values: f, set } = filters;
   const tab = f.tab;
   const setTab = (v: string) => set({ tab: v as typeof f.tab });
-  const itemsPage = f.page - 1;
-  const setItemsPage = (p: number) => set({ page: p + 1 });
+  // Each tab is paged by the server, on its own page key and the route's rows per page.
+  const itemsPaging = usePaging({ url: pagingFrom(filters) });
+  const addonsPaging = usePaging({ url: pagingFrom(filters, "apage") });
   const [itemsSearch, setItemsSearch] = useSearchInput(f.q, (q) => set({ q }), 300);
-  const addonsPage = f.apage - 1;
-  const setAddonsPage = (p: number) => set({ apage: p + 1 });
   const [addonsSearch, setAddonsSearch] = useSearchInput(f.aq, (aq) => set({ aq, apage: undefined }), 300);
 
   const branchesQ = useListBranches({ org_id: orgId ?? "" }, { query: { enabled: !!orgId } });
@@ -1101,8 +1101,8 @@ export function PricingAvailabilityPage() {
 
   // ── Catalog + add-on override reads ─────────────────────────────────────────
   // One builder each for the page AND the sidebar prefetch (../queries.ts), so both ask for the same key.
-  const catalogParams = useMemo(() => pricingCatalogParams(orgId, f), [orgId, f]);
-  const addonParams = useMemo(() => pricingAddonParams(orgId, f), [orgId, f]);
+  const catalogParams = useMemo(() => pricingCatalogParams(orgId, f, itemsPaging.size), [orgId, f, itemsPaging.size]);
+  const addonParams = useMemo(() => pricingAddonParams(orgId, f, addonsPaging.size), [orgId, f, addonsPaging.size]);
 
   // Paging keeps the pager while the list shows its skeleton; a search change shows it too.
   const catalog = useListMenuCatalog(catalogParams, {
@@ -1147,15 +1147,17 @@ export function PricingAvailabilityPage() {
   const addonsPageCount = addons.data?.total_pages ?? 0;
 
   // Predictive prefetch: the visible tab's next page loads before the user clicks Next.
-  const prefetchNextItems = () => {
-    if (catalog.data && f.page < itemsPageCount) void queryClient.prefetchQuery(getListMenuCatalogQueryOptions({ ...catalogParams, page: f.page + 1 }));
+  const prefetchItemsPage = (page: number) => {
+    if (catalog.data && page >= 1 && page <= itemsPageCount) void queryClient.prefetchQuery(getListMenuCatalogQueryOptions({ ...catalogParams, page }));
   };
-  const prefetchNextAddons = () => {
-    if (addons.data && f.apage < addonsPageCount) void queryClient.prefetchQuery(getListAddonCatalogQueryOptions({ ...addonParams, page: f.apage + 1 }));
+  const prefetchAddonsPage = (page: number) => {
+    if (addons.data && page >= 1 && page <= addonsPageCount) void queryClient.prefetchQuery(getListAddonCatalogQueryOptions({ ...addonParams, page }));
   };
+  const itemsPager = usePagerView(itemsPaging, { total: catalog.data?.total, settled: !!catalog.data && !catalog.isPlaceholderData });
+  const addonsPager = usePagerView(addonsPaging, { total: addons.data?.total, settled: !!addons.data && !addons.isPlaceholderData });
   useEffect(() => {
-    if (tab === "items") prefetchNextItems();
-    else prefetchNextAddons();
+    if (tab === "items") prefetchItemsPage(f.page + 1);
+    else prefetchAddonsPage(f.apage + 1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, catalog.data, addons.data, f.page, f.apage]);
 
@@ -1287,38 +1289,6 @@ export function PricingAvailabilityPage() {
     </div>
   );
 
-  const pager = (page: number, pageCount: number, setPage: (p: number) => void, prefetchNext: () => void) =>
-    pageCount > 1 ? (
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground tabular-nums">
-          {t("common.page", { current: page + 1, total: pageCount, defaultValue: `Page ${page + 1} of ${pageCount}` })}
-        </p>
-        <div className="flex gap-2">
-          <Button
-            variant="outline"
-            size="icon-sm"
-            disabled={page === 0}
-            onClick={() => setPage(page - 1)}
-            aria-label={t("common.previous", "Previous")}
-          >
-            <ChevronLeft className="size-4 rtl:rotate-180" />
-          </Button>
-          <Button
-            variant="outline"
-            size="icon-sm"
-            disabled={page >= pageCount - 1}
-            onClick={() => setPage(page + 1)}
-            onMouseEnter={prefetchNext}
-            onFocus={prefetchNext}
-            onPointerDown={prefetchNext}
-            aria-label={t("common.next", "Next")}
-          >
-            <ChevronRight className="size-4 rtl:rotate-180" />
-          </Button>
-        </div>
-      </div>
-    ) : null;
-
   const legend = (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
       <span className="inline-flex items-center gap-1.5">
@@ -1428,7 +1398,9 @@ export function PricingAvailabilityPage() {
                 )
               )}
 
-              {pager(itemsPage, itemsPageCount, setItemsPage, prefetchNextItems)}
+              {catalog.data && pagerShows(itemsPager) ? (
+                <Pager view={itemsPager} onPageChange={itemsPaging.setPage} onSizeChange={itemsPaging.setSize} onPrefetchPage={prefetchItemsPage} />
+              ) : null}
             </div>
           ) : (
             <div className="space-y-4">
@@ -1478,7 +1450,9 @@ export function PricingAvailabilityPage() {
                 )
               )}
 
-              {pager(addonsPage, addonsPageCount, setAddonsPage, prefetchNextAddons)}
+              {addons.data && pagerShows(addonsPager) ? (
+                <Pager view={addonsPager} onPageChange={addonsPaging.setPage} onSizeChange={addonsPaging.setSize} onPrefetchPage={prefetchAddonsPage} />
+              ) : null}
             </div>
           )}
         </TooltipProvider>

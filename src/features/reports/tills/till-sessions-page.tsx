@@ -308,7 +308,6 @@ export function TillSessionsPage() {
             error={loadError}
             onRetry={onRetry}
             getRowId={(r) => r.till_id}
-            pageSize={50}
             searchPlaceholder={t("reports.tills.search", "Search branch or user")}
             urlState={tableStateFrom(filters)}
             emptyState={

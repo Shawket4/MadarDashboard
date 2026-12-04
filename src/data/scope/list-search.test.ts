@@ -159,6 +159,23 @@ describe("defineListSearch", () => {
     const def = defineListSearch("/demo/other", spec);
     expect(def.validateSearch({ cat: "c-1", page: "1", tab: "items" })).toEqual({ cat: "c-1" });
   });
+  it("a list with a page also takes ?size=: kept in the URL, never a filter, never remembered", () => {
+    const def = defineListSearch("/demo/sized", spec);
+    // A link's rows per page survives validation; junk and 0 do not.
+    expect(def.validateSearch({ page: "3", size: "50" })).toEqual({ page: 3, size: 50 });
+    expect(def.validateSearch({ size: "0" })).toEqual({});
+    expect(def.validateSearch({ size: "many" })).toEqual({});
+    const values = withDefaults(def.spec, { size: 50, page: 3 });
+    expect(isFiltered(def.spec, values)).toBe(false);
+    // Picking a size does not send the list back to page 1 (the pager sets the page itself).
+    expect(patchFor(def.spec, values, { size: 100 } as never)).toEqual({ size: 100 });
+    // The device's size is the one choice for every list: a list's memory never holds one.
+    rememberListSearch("/demo/sized", { cat: "c-1", page: 2, size: 50 }, null);
+    expect(restoreFor(def.spec, "/demo/sized", {})).toEqual({ cat: "c-1", page: 2 });
+    // A list without a page takes none.
+    const flat = defineListSearch("/demo/flat", { q: param.string() });
+    expect(flat.validateSearch({ q: "a", size: 50 })).toEqual({ q: "a" });
+  });
   it("list paths restore scroll by URL, other pages by history entry", () => {
     defineListSearch("/demo/scroll", spec);
     expect(listScrollKey({ pathname: "/demo/scroll", href: "/demo/scroll?cat=a", state: { __TSR_key: "k1" } })).toBe("/demo/scroll?cat=a");

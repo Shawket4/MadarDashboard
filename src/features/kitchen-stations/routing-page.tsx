@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronLeft, ChevronRight, Search, Store } from "lucide-react";
+import { Search, Store } from "lucide-react";
 import { toast } from "@/components/ui/toast";
 
 import { Page, PageHeader } from "@/components/app/page";
@@ -8,7 +8,6 @@ import { EmptyState, ErrorState } from "@/components/app/empty-state";
 import { ListCard, ListRow } from "@/components/app/list-row";
 import { SegmentedControl } from "@/components/app/segmented-control";
 import { ExportButton } from "@/components/app/export-button";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -25,7 +24,9 @@ import type { ExportPick } from "@/lib/export-format";
 import { EXPORT_REQUEST, fetchAllPages } from "@/lib/export-all";
 import { Stagger, SwapPresence, recipes } from "@/lib/motion";
 import { getTranslatedName } from "@/lib/translation";
-import { useListFilters, useSearchInput } from "@/data/scope/use-list-filters";
+import { pagingFrom, useListFilters, useSearchInput } from "@/data/scope/use-list-filters";
+import { usePagerView, usePaging } from "@/hooks/use-paging";
+import { Pager, pagerShows } from "@/components/app/pager";
 import { kitchenRoutingSearch, routingCatalogParams } from "./search";
 import { useScope } from "@/data/scope/use-scope";
 import { useExportLogo } from "@/hooks/use-export-logo";
@@ -42,14 +43,15 @@ export function RoutingPage() {
   const orgId = useOrgId();
 
   // Tab, item search and page live in the URL (./search.ts), restored on return.
-  const { values: f, set } = useListFilters(kitchenRoutingSearch);
+  const filters = useListFilters(kitchenRoutingSearch);
+  const { values: f, set } = filters;
   const tab = f.tab;
   const setTab = (v: typeof f.tab) => set({ tab: v });
   const [exporting, setExporting] = useState(false);
   const logoUrl = useExportLogo();
   const [itemsSearch, setItemsSearch] = useSearchInput(f.q, (q) => set({ q }), 300);
-  const itemsPage = f.page - 1;
-  const setItemsPage = (p: number) => set({ page: p + 1 });
+  // The items tab is paged by the server: its page and rows per page (the shared pager's).
+  const paging = usePaging({ url: pagingFrom(filters) });
   const itemsSearchQ = f.q;
 
   const enabled = !!branchId;
@@ -71,20 +73,25 @@ export function RoutingPage() {
   }, [routesQ.data]);
   const stationName = (id: string | undefined) => stations.find((s) => s.id === id)?.name;
 
-  const catalogParams = useMemo(() => routingCatalogParams(orgId, { q: itemsSearchQ, page: itemsPage + 1 }), [orgId, itemsSearchQ, itemsPage]);
+  const catalogParams = useMemo(
+    () => routingCatalogParams(orgId, { q: itemsSearchQ, page: paging.page }, paging.size),
+    [orgId, itemsSearchQ, paging.page, paging.size],
+  );
   // Paging keeps the page count while the rows show skeletons; a new search shows skeletons alone.
   const catalog = useListMenuCatalog(catalogParams, {
     query: { enabled: enabled && !!orgId && tab === "items", placeholderData: keepWhilePaging(getListMenuCatalogQueryKey(catalogParams)) },
   });
   const items = catalog.data?.data ?? [];
   const pageCount = catalog.data?.total_pages ?? 0;
+  const pager = usePagerView(paging, { total: catalog.data?.total, settled: !!catalog.data && !catalog.isPlaceholderData });
+  const prefetchPage = (page: number) => {
+    if (catalog.data && page >= 1 && page <= pageCount) void queryClient.prefetchQuery(getListMenuCatalogQueryOptions({ ...catalogParams, page }));
+  };
   // The next page, so Next lands on rows already in cache.
   useEffect(() => {
-    if (catalog.data && itemsPage + 1 < pageCount) {
-      void queryClient.prefetchQuery(getListMenuCatalogQueryOptions({ ...catalogParams, page: itemsPage + 2 }));
-    }
+    prefetchPage(paging.page + 1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [catalog.data, itemsPage]);
+  }, [catalog.data, paging.page]);
 
   const setCategoryRoute = async (categoryId: string, value: string) => {
     if (!branchId) return;
@@ -213,7 +220,7 @@ export function RoutingPage() {
       <PageHeader
         title={t("kitchen.routingTitle", "Order routing")}
         subtitle={t("kitchen.routingSubtitle", "Send each menu category to a kitchen station. Items inherit their category unless overridden.")}
-        actions={setupReady ? <ExportButton onExport={handleExport} sheets={routingSheets} loading={exporting} /> : null}
+        actions={setupReady ? <ExportButton onExport={handleExport} sheets={routingSheets} rowCount={catalog.data?.total} loading={exporting} /> : null}
         below={setupReady ? (
           <div className="flex flex-wrap items-center gap-3">
             <SegmentedControl
@@ -287,14 +294,8 @@ export function RoutingPage() {
             </ListCard>
           )}
 
-          {pageCount > 1 ? (
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-sm text-muted-foreground tabular-nums">{t("common.page", { current: itemsPage + 1, total: pageCount, defaultValue: `Page ${itemsPage + 1} of ${pageCount}` })}</p>
-              <div className="flex gap-2">
-                <Button variant="outline" size="icon-sm" disabled={itemsPage === 0} onClick={() => setItemsPage(itemsPage - 1)} aria-label={t("common.previous", "Previous")}><ChevronLeft className="size-4 rtl:rotate-180" /></Button>
-                <Button variant="outline" size="icon-sm" disabled={itemsPage >= pageCount - 1} onClick={() => setItemsPage(itemsPage + 1)} aria-label={t("common.next", "Next")}><ChevronRight className="size-4 rtl:rotate-180" /></Button>
-              </div>
-            </div>
+          {catalog.data && pagerShows(pager) ? (
+            <Pager view={pager} onPageChange={paging.setPage} onSizeChange={paging.setSize} onPrefetchPage={prefetchPage} />
           ) : null}
         </div>
       )}

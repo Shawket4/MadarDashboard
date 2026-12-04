@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, ChevronDown, ChevronUp, X } from "lucide-react";
 import { toast } from "@/components/ui/toast";
@@ -16,13 +16,14 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
-import { ExportFormatPicker, SheetPicker, useSheetPick } from "@/components/app/export-button";
+import { ExportFormatPicker, LargeExportDialog, SheetPicker, useSheetPick } from "@/components/app/export-button";
 
 import { exportOrders, useGetBranch } from "@/data/api/generated/api";
 import type { ExportOrdersParams } from "@/data/api/generated/models";
 import { useExportLogo } from "@/hooks/use-export-logo";
 import { exportFile, toastExportError } from "@/lib/excel";
-import { EXPORT_REQUEST } from "@/lib/export-all";
+import { EXPORT_REQUEST, ExportCancelled } from "@/lib/export-all";
+import { isLargeExport } from "@/lib/paging";
 import { useExportFormat } from "@/lib/export-format";
 import { Presence } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -99,7 +100,12 @@ export function OrderExportDialog({ open, onOpenChange, filters, totalApprox = 0
   const toggleGrain = (g: Grain) =>
     setGrains((prev) => (prev.includes(g) ? prev.filter((x) => x !== g) : [...prev, g]));
 
-  const handleExport = async () => {
+  // A large export asks first (madar-paging `is_large_export`); it is never refused here.
+  const [asking, setAsking] = useState(false);
+  // The request in flight, so Cancel can stop it.
+  const inFlight = useRef<AbortController | null>(null);
+
+  const handleExport = () => {
     if (!filters.branch_id) {
       toast.error(t("ordersExport.selectBranchError", "Please select a branch first"));
       return;
@@ -108,9 +114,17 @@ export function OrderExportDialog({ open, onOpenChange, filters, totalApprox = 0
       toast.error(t("ordersExport.noGrainsSelected", "Select at least one sheet to export"));
       return;
     }
+    if (isLargeExport(totalApprox)) setAsking(true);
+    else void runOrdersExport();
+  };
+
+  const runOrdersExport = async () => {
+    const abort = new AbortController();
+    inFlight.current = abort;
     setBusy(true);
     try {
-      const res = await exportOrders(mergedFilters, EXPORT_REQUEST);
+      const res = await exportOrders(mergedFilters, EXPORT_REQUEST, abort.signal);
+      if (abort.signal.aborted) throw new ExportCancelled();
       if (!res.data || res.data.length === 0) {
         toast.error(t("ordersExport.noOrders", "No orders to export"));
         return;
@@ -135,8 +149,11 @@ export function OrderExportDialog({ open, onOpenChange, filters, totalApprox = 0
       );
       onOpenChange(false);
     } catch (e) {
-      toastExportError(e);
+      // Cancelled by the person: nothing is saved, and it is not a failure.
+      if (abort.signal.aborted) toast.info(t("export.progress.cancelled", "Export cancelled. Nothing was saved."));
+      else toastExportError(e);
     } finally {
+      inFlight.current = null;
       setBusy(false);
     }
   };
@@ -300,9 +317,15 @@ export function OrderExportDialog({ open, onOpenChange, filters, totalApprox = 0
         <div className="flex flex-col gap-3 border-t p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
           <p className="text-xs text-muted-foreground">{t("ordersExport.rowEstimate", { count: totalApprox, defaultValue: `~${totalApprox} rows` })}</p>
           <div className="flex gap-2">
-            <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
-              {t("common.cancel", "Cancel")}
-            </Button>
+            {busy ? (
+              <Button variant="outline" onClick={() => inFlight.current?.abort()}>
+                {t("export.progress.cancel", "Cancel export")}
+              </Button>
+            ) : (
+              <Button variant="outline" onClick={() => onOpenChange(false)}>
+                {t("common.cancel", "Cancel")}
+              </Button>
+            )}
             <Button onClick={handleExport} loading={busy} disabled={grains.length === 0 || !filters.branch_id}>
               {t("common.exportFormat.download", {
                 format:
@@ -317,6 +340,14 @@ export function OrderExportDialog({ open, onOpenChange, filters, totalApprox = 0
           </div>
         </div>
       </SheetContent>
+      <LargeExportDialog
+        rows={asking ? totalApprox : null}
+        onCancel={() => setAsking(false)}
+        onConfirm={() => {
+          setAsking(false);
+          void runOrdersExport();
+        }}
+      />
     </Sheet>
   );
 }

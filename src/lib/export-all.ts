@@ -10,7 +10,15 @@
  * looks wrong.
  *
  * So an export re-runs the page's own query with the page's own filters, walks
- * it to the end, and hands back everything.
+ * it to the end, and hands back everything. The rule (owner, 2026-12-04): an
+ * export is every row matching the filters; the page on screen and the rows
+ * per page never apply to it, and the walk's own page size (`PAGE`) is not the
+ * reader's choice.
+ *
+ * A large export (madar-paging `is_large_export`) is confirmed before it
+ * starts, never refused, where the row count is known up front (the Export
+ * panel); while a walk runs, the panel shows its progress and can cancel it
+ * (`ExportRun`).
  *
  * ## The ceiling is not negotiable, it is arithmetic
  *
@@ -21,6 +29,8 @@
  * refusal BEFORE the work rather than a crash after it. "Narrow the range" is a
  * thing a person can act on; a hung tab is not.
  */
+import { useSyncExternalStore } from "react";
+
 import i18n from "@/i18n";
 import { fmtNumber } from "@/lib/format";
 
@@ -62,6 +72,78 @@ class ExportTooLargeError extends Error {
   }
 }
 
+/** Raised inside a walk the person cancelled: nothing is saved, and it is not a failure. */
+export class ExportCancelled extends Error {
+  constructor() {
+    super("Export cancelled");
+    this.name = "ExportCancelled";
+  }
+}
+
+// ── One export, running ──────────────────────────────────────────────────────
+
+/** How far a walk has got: rows gathered, and the total where the endpoint reports one. */
+export interface ExportProgress {
+  rows: number;
+  total?: number;
+}
+
+/**
+ * One export in flight, started by the Export panel: every `fetchAllPages`
+ * called while it runs reports its progress here and stops at the next page
+ * once it is cancelled.
+ */
+export class ExportRun {
+  private readonly controller = new AbortController();
+  private readonly listeners = new Set<() => void>();
+  private state: ExportProgress | null = null;
+
+  get cancelled(): boolean {
+    return this.controller.signal.aborted;
+  }
+  /** Stop at the next page; the walk throws `ExportCancelled`. */
+  cancel = (): void => {
+    if (this.cancelled) return;
+    this.controller.abort();
+    this.listeners.forEach((l) => l());
+  };
+  /** `null` until a walk has read its first page (a single-request export never reports). */
+  progress = (): ExportProgress | null => this.state;
+  report(rows: number, total?: number): void {
+    this.state = total === undefined ? { rows } : { rows, total };
+    this.listeners.forEach((l) => l());
+  }
+  subscribe = (l: () => void): (() => void) => {
+    this.listeners.add(l);
+    return () => this.listeners.delete(l);
+  };
+}
+
+let current: ExportRun | null = null;
+
+/**
+ * Run `work` (an export handler) as one export: the walks it starts report to
+ * `run` and obey its cancel. Rejects with `ExportCancelled` when cancelled.
+ */
+export async function runExport<T>(run: ExportRun, work: () => T | Promise<T>): Promise<T> {
+  current = run;
+  try {
+    const result = await work();
+    // A handler that swallowed the cancel (or whose last request raced it) still wrote nothing worth keeping.
+    if (run.cancelled) throw new ExportCancelled();
+    return result;
+  } finally {
+    if (current === run) current = null;
+  }
+}
+
+const noProgress = () => null;
+const noSubscribe = () => () => {};
+
+/** A run's progress, re-rendering as its walk advances. */
+export const useExportProgress = (run: ExportRun | null): ExportProgress | null =>
+  useSyncExternalStore(run ? run.subscribe : noSubscribe, run ? run.progress : noProgress, run ? run.progress : noProgress);
+
 /**
  * Walk a paged endpoint to the end, honouring whatever filters the caller bakes
  * into `page`.
@@ -73,15 +155,19 @@ class ExportTooLargeError extends Error {
 export async function fetchAllPages<T>(
   page: (offset: number, limit: number) => Promise<{ rows: T[]; total?: number }>,
 ): Promise<T[]> {
+  const run = current;
   const out: T[] = [];
   let offset = 0;
 
   for (;;) {
+    if (run?.cancelled) throw new ExportCancelled();
     const { rows, total } = await page(offset, PAGE);
+    if (run?.cancelled) throw new ExportCancelled();
     if (total !== undefined && total > EXPORT_ROW_CEILING) {
       throw new ExportTooLargeError(total);
     }
     out.push(...rows);
+    run?.report(out.length, total);
 
     // Stop on an EMPTY page, never on a short one, and advance by what
     // actually arrived rather than by what was asked for.

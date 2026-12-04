@@ -80,9 +80,11 @@ export function prefetchPurchasing(qc: QueryClient, { orgId, branchId, search }:
 type TransfersValues = ListValues<typeof transfersSearch.spec>;
 
 /**
- * The transfers list is a "Load more" window from the newest: the endpoint
- * answers 100 rows when no limit is sent and caps `limit` at 500, so a plain
- * read silently stopped at the latest 100 transfers.
+ * The transfers list holds a window of rows from the newest, which the table
+ * sorts and pages (the shared pager); paging past the window widens it a step.
+ * The endpoint answers 100 rows when no limit is sent and caps `limit` at 500,
+ * so a plain read silently stopped at the latest 100 transfers. These are
+ * fetch sizes, never the rows on a page.
  */
 export const TRANSFERS_WINDOW = 100;
 export const TRANSFERS_WINDOW_MAX = 500;
@@ -97,9 +99,11 @@ export const transfersListParams = (f: TransfersValues, limit: number = TRANSFER
 // ── Waste ────────────────────────────────────────────────────────────────────
 
 /**
- * The waste log is a "Load more" window from the newest: the endpoint answers
- * 200 rows when no limit is sent and caps `limit` at 1000, so a plain read
- * silently stopped at the latest 200 entries.
+ * The waste log holds a window of rows from the newest, which the table
+ * searches, sorts and pages (the shared pager); paging past the window widens
+ * it a step. The endpoint answers 200 rows when no limit is sent and caps
+ * `limit` at 1000, so a plain read silently stopped at the latest 200
+ * entries. These are fetch sizes, never the rows on a page.
  */
 export const WASTE_WINDOW = 100;
 export const WASTE_WINDOW_MAX = 1000;

@@ -15,6 +15,7 @@ import { toCsv } from "@/lib/csv";
 import { downloadBlob } from "@/lib/download";
 import { businessDate, fmtDate, fmtDateTimeFull, fmtMoney, fmtNumber, fmtPercent, getActiveTz } from "@/lib/format";
 import { type ExportPick, getExportFormat } from "@/lib/export-format";
+import { ExportCancelled } from "@/lib/export-all";
 import { renderPdf } from "@/data/api/generated/api";
 import type { PrintBlock, PrintDoc, PrintSheet } from "@/data/api/generated/models";
 
@@ -798,8 +799,11 @@ class ExportFailed extends Error {
 
 /**
  * The one toast for a failed export, in every export handler's catch: a fetch
- * that failed gets its message; a workbook that failed was already toasted.
+ * that failed gets its message; a workbook that failed was already toasted; a
+ * cancelled one gets none here.
  */
 export function toastExportError(e: unknown) {
+  // A cancelled export is not a failure: the panel says it was cancelled.
+  if (e instanceof ExportCancelled) return;
   if (!(e instanceof ExportFailed)) toast.error(getErrorMessage(e));
 }

@@ -8,24 +8,27 @@ import {
   getListMenuItemsQueryOptions,
 } from "@/data/api/generated/api";
 import type { ListValues } from "@/data/scope/list-search";
+import { listPageSize } from "@/lib/paging";
 import type { PrefetchCtx } from "@/lib/route-prefetch";
 import { combosSearch } from "./search";
 import type { ListCombosParams } from "./types";
-
-export const COMBOS_PAGE_SIZE = 25;
 
 /**
  * The combos list request, built in ONE place: the page reads it and the
  * sidebar prefetch warms it, so both ask for the same cache key.
  */
-export function combosListParams(f: ListValues<typeof combosSearch.spec>): ListCombosParams {
+export function combosListParams(
+  f: ListValues<typeof combosSearch.spec>,
+  // Rows per page: the page passes its pager's; the prefetch reads the same rule (`?size=`, else the device's).
+  size: number = listPageSize(f),
+): ListCombosParams {
   const q = f.q.trim();
   return {
     q: q || undefined,
     category_id: f.cat || undefined,
     is_active: f.status === "all" ? undefined : f.status === "active",
     page: f.page,
-    per_page: COMBOS_PAGE_SIZE,
+    per_page: size,
   };
 }
 

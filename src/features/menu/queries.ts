@@ -23,11 +23,10 @@ import {
 import type { ListAddonCatalogParams, ListMenuCatalogParams } from "@/data/api/generated/models";
 import type { ListValues } from "@/data/scope/list-search";
 import type { PrefetchCtx } from "@/lib/route-prefetch";
+import { listPageSize } from "@/lib/paging";
 import { pricingSearch } from "./pricing/search";
 import { menuItemsSearch } from "./search";
 
-export const MENU_ITEMS_PAGE_SIZE = 24;
-export const PRICING_PAGE_SIZE = 24;
 /** The delivery channels the pricing matrix reads add-on overrides for, one query each. */
 export const PRICING_CHANNELS = ["in_mall", "outside", "umbrella", "pickup"] as const;
 
@@ -40,6 +39,8 @@ export function menuItemsListParams(
   orgId: string | null,
   f: ListValues<typeof menuItemsSearch.spec>,
   canFilterRecipes: boolean,
+  // Rows per page: the page passes its pager's; the prefetch reads the same rule (`?size=`, else the device's).
+  size: number = listPageSize(f),
 ): ListMenuCatalogParams {
   return {
     org_id: orgId ?? "",
@@ -47,7 +48,7 @@ export function menuItemsListParams(
     search: f.q || undefined,
     has_recipe: !canFilterRecipes || f.recipe === "all" ? undefined : f.recipe === "has",
     page: f.page,
-    per_page: MENU_ITEMS_PAGE_SIZE,
+    per_page: size,
   };
 }
 
@@ -95,13 +96,13 @@ export const packagingItemsParams = (orgId: string | null): ListMenuCatalogParam
 type PricingValues = ListValues<typeof pricingSearch.spec>;
 
 /** Pricing & availability, items tab: the catalog page request (page and prefetch share it). */
-export function pricingCatalogParams(orgId: string | null, f: PricingValues): ListMenuCatalogParams {
-  return { org_id: orgId ?? "", search: f.q || undefined, page: f.page, per_page: PRICING_PAGE_SIZE };
+export function pricingCatalogParams(orgId: string | null, f: PricingValues, size: number = listPageSize(f)): ListMenuCatalogParams {
+  return { org_id: orgId ?? "", search: f.q || undefined, page: f.page, per_page: size };
 }
 
 /** Pricing & availability, add-ons tab: the add-on catalog page request. */
-export function pricingAddonParams(orgId: string | null, f: PricingValues): ListAddonCatalogParams {
-  return { org_id: orgId ?? "", search: f.aq || undefined, page: f.apage, per_page: PRICING_PAGE_SIZE };
+export function pricingAddonParams(orgId: string | null, f: PricingValues, size: number = listPageSize(f)): ListAddonCatalogParams {
+  return { org_id: orgId ?? "", search: f.aq || undefined, page: f.apage, per_page: size };
 }
 
 /** Sidebar/palette intent: warm Pricing & availability as the page will open it (needs a branch). */

@@ -4,24 +4,16 @@ import {
   type ColumnDef,
   type ColumnFiltersState,
   type OnChangeFn,
-  type PaginationState,
   type Row,
   type SortingState,
   type VisibilityState,
   flexRender,
   getCoreRowModel,
   getFilteredRowModel,
-  getPaginationRowModel,
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import {
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  Search,
-  SlidersHorizontal,
-} from "lucide-react";
+import { ChevronDown, Search, SlidersHorizontal } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
@@ -34,8 +26,11 @@ import {
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/app/empty-state";
+import { Pager, pagerShows } from "@/components/app/pager";
 import { getErrorMessage } from "@/data/api/errors";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { usePaging, type Paging } from "@/hooks/use-paging";
+import { pagingView } from "@/lib/paging";
 import { DISTANCE, recipes, useStagger } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { intent } from "@/lib/prefetch/intent";
@@ -51,7 +46,10 @@ import { useSearchInput, type DataTableUrlState } from "@/data/scope/use-list-fi
  * - State is REQUIRED: `loading` draws skeleton rows in the table's own grid,
  *   `error` draws ErrorState with Retry (a failed load is never "empty"),
  *   an empty list draws `emptyState`.
- * - Optional: expandable rows, trailing row actions, pagination or Load more.
+ * - Paging is the shared pager (`Pager`, `usePaging`): every table pages the
+ *   same way, at the device's rows per page. A table pages the rows it is
+ *   given (client-side) unless the page passes `serverPaging`.
+ * - Optional: expandable rows, trailing row actions.
  * - Phone: each row collapses to a stacked card (or `renderMobileCard`).
  */
 
@@ -94,16 +92,20 @@ export interface DataTableProps<TData, TValue> {
   renderMobileCard?: (row: TData) => ReactNode;
   /** Prefetch this row's detail query on hover/focus (predictive loading). */
   onRowPrefetch?: (row: TData) => void;
-  /** Prefetch the next page on Next-button hover/focus. */
-  onPrefetchNext?: () => void;
-  pageSize?: number;
-  // Server-side pagination
-  manualPagination?: boolean;
-  pageCount?: number;
-  pagination?: PaginationState;
-  onPaginationChange?: OnChangeFn<PaginationState>;
-  /** Cursor-style "Load more" footer instead of pages. */
-  loadMore?: { hasMore: boolean; loading?: boolean; onLoadMore: () => void };
+  /** Warm a page's read on intent (the pager's Next and numbers): server-paged lists. */
+  onPrefetchPage?: (page: number) => void;
+  /**
+   * The server pages: `data` is ONE page. Pass the list's `usePaging()` with
+   * what the endpoint counted: `total` (rows in the whole filtered list), or
+   * for an endpoint that counts nothing, `hasMore` (rows exist past this page).
+   */
+  serverPaging?: Paging & { total?: number | null; hasMore?: boolean };
+  /**
+   * `data` is a window of the list from the newest (`useRowWindow`), paged
+   * here: rows exist past it while `hasMore`, and paging past the window
+   * calls `onMore` to widen it.
+   */
+  more?: { hasMore: boolean; loading?: boolean; onMore: () => void };
   /** Hide the column-visibility menu. */
   hideViewOptions?: boolean;
   /** Inside another card: no frame of its own. */
@@ -137,13 +139,9 @@ export function DataTable<TData, TValue>({
   searchPlaceholder,
   renderMobileCard,
   onRowPrefetch,
-  onPrefetchNext,
-  pageSize = 10,
-  manualPagination,
-  pageCount,
-  pagination,
-  onPaginationChange,
-  loadMore,
+  onPrefetchPage,
+  serverPaging,
+  more,
   hideViewOptions,
   framed = true,
   className,
@@ -162,9 +160,8 @@ export function DataTable<TData, TValue>({
   // The box answers every keystroke; with `urlState` the URL follows, debounced.
   const [globalFilter, setGlobalFilter] = useSearchInput(urlState?.search ?? "", urlState?.onSearchChange ?? noop);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  const [localPagination, setLocalPagination] = useState<PaginationState>({ pageIndex: 0, pageSize });
 
-  // URL-bound sort/page when the page passes them, local state otherwise.
+  // URL-bound sort when the page passes it, local state otherwise.
   const sortingInUrl = !!urlState?.sorting && !!urlState.onSortingChange;
   const sorting = sortingInUrl ? urlState!.sorting! : localSorting;
   const onSortingChange: OnChangeFn<SortingState> = (u) => {
@@ -172,15 +169,13 @@ export function DataTable<TData, TValue>({
     if (sortingInUrl) urlState!.onSortingChange!(next);
     else setLocalSorting(next);
   };
-  const pageInUrl = urlState?.pageIndex !== undefined && !!urlState.onPageIndexChange && !manualPagination;
-  const internalPagination: PaginationState = pageInUrl ? { pageIndex: urlState!.pageIndex!, pageSize } : localPagination;
-  const setInternalPagination: OnChangeFn<PaginationState> = (u) => {
-    const next = typeof u === "function" ? u(internalPagination) : u;
-    if (pageInUrl) urlState!.onPageIndexChange!(next.pageIndex);
-    else setLocalPagination(next);
-  };
 
-  const usePages = !loadMore;
+  // The page and rows per page: the page's own (server paging), else this
+  // table's, in the URL when the page binds it there.
+  const pageInUrl = !serverPaging && !!urlState?.paging;
+  const ownPaging = usePaging({ url: serverPaging ? undefined : urlState?.paging });
+  const paging = serverPaging ?? ownPaging;
+
   const table = useReactTable({
     data,
     columns,
@@ -191,37 +186,51 @@ export function DataTable<TData, TValue>({
       columnVisibility,
       // The box keeps what was typed; the filter ignores outer spaces ("meal " finds Staff Meal).
       globalFilter: globalFilter.trim(),
-      ...(usePages ? { pagination: manualPagination ? pagination : internalPagination } : {}),
     },
     onSortingChange,
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
     onGlobalFilterChange: setGlobalFilter,
-    onPaginationChange: manualPagination ? onPaginationChange : setInternalPagination,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
-    getPaginationRowModel: manualPagination || !usePages ? undefined : getPaginationRowModel(),
-    manualPagination: manualPagination || !usePages,
-    pageCount,
-    // A page restored from the URL must survive the data arriving; the
-    // URL-bound filters reset it themselves when they change.
-    ...(pageInUrl ? { autoResetPageIndex: false } : {}),
   });
 
-  const rows = table.getRowModel().rows;
+  // Every row the table holds after its own search and sort; the pager cuts
+  // one page of them, unless the server already did.
+  const held = table.getRowModel().rows;
+  const view = serverPaging
+    ? pagingView({ page: paging.page, size: paging.size, total: serverPaging.total, shown: held.length, hasMore: serverPaging.hasMore })
+    : pagingView({ page: paging.page, size: paging.size, total: held.length, hasMore: more?.hasMore });
+  const rows = serverPaging ? held : held.slice(view.from > 0 ? view.from - 1 : 0, view.to);
+
+  // Other rows (a search, a sort, a filter) start on page 1, as the reader
+  // expects; a URL-bound page is reset by the filters that own it, and a
+  // server page by its list.
+  const { setPage } = paging;
+  const resetKey = `${globalFilter.trim()}|${JSON.stringify(sorting)}|${JSON.stringify(columnFilters)}`;
+  const [lastResetKey, setLastResetKey] = useState(resetKey);
+  if (lastResetKey !== resetKey) {
+    setLastResetKey(resetKey);
+    if (!serverPaging && !pageInUrl && paging.page !== 1) setPage(1);
+  }
+
+  // A restored page past the end (rows were deleted meanwhile): the last real
+  // page, written back so the URL says what is shown.
+  const settled = !loading && data.length > 0 && !more?.hasMore && (serverPaging ? serverPaging.total != null : true);
+  const writesBack = pageInUrl || !!serverPaging;
+  useEffect(() => {
+    if (writesBack && settled && paging.page !== view.page) setPage(view.page);
+  }, [writesBack, settled, paging.page, view.page, setPage]);
+
+  // Paging past a window of rows widens it; the page waits on the last one held.
+  const onPageChange = (page: number) => {
+    if (more?.hasMore && page > Math.ceil(held.length / view.size)) more.onMore();
+    setPage(page);
+  };
+
   const visibleColumns = table.getVisibleLeafColumns();
   const hideableColumns = table.getAllColumns().filter((c) => c.getCanHide() && metaOf(c).label);
-  const pageIndex = table.getState().pagination?.pageIndex ?? 0;
-  const totalPages = usePages ? table.getPageCount() : 0;
-
-  // A restored page past the end (rows were deleted meanwhile): the last real page.
-  const lastPage = Math.max(totalPages - 1, 0);
-  const onPageIndexChange = urlState?.onPageIndexChange;
-  useEffect(() => {
-    if (pageInUrl && !loading && data.length > 0 && pageIndex > lastPage) onPageIndexChange?.(lastPage);
-  }, [pageInUrl, loading, data.length, pageIndex, lastPage, onPageIndexChange]);
-
   const hasExpand = !!renderExpanded;
   const hasActions = !!rowActions;
   const colSpan = visibleColumns.length + (hasExpand ? 1 : 0) + (hasActions ? 1 : 0);
@@ -372,7 +381,7 @@ export function DataTable<TData, TValue>({
     </thead>
   );
 
-  const skeletonRows = Array.from({ length: Math.min(pageSize, 6) }).map((_, i) => (
+  const skeletonRows = Array.from({ length: 6 }).map((_, i) => (
     <tr key={`sk-${i}`} className="border-b last:border-0" aria-hidden>
       {Array.from({ length: colSpan }).map((__, j) => (
         <td key={j} className="h-14 px-3 first:ps-5 last:pe-5">
@@ -597,47 +606,10 @@ export function DataTable<TData, TValue>({
         </div>
       )}
 
-      {/* Footer: Load more, or pages */}
-      {loadMore && !error && rows.length > 0 && loadMore.hasMore ? (
-        <div className="flex justify-center">
-          <Button variant="ghost" onClick={loadMore.onLoadMore} loading={loadMore.loading}>
-            {t("common.loadMore", "Load more")}
-          </Button>
-        </div>
-      ) : null}
-      {usePages && totalPages > 1 && !error ? (
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-sm text-muted-foreground tabular-nums">
-            {t("common.page", {
-              current: pageIndex + 1,
-              total: totalPages,
-              defaultValue: `Page ${pageIndex + 1} of ${totalPages}`,
-            })}
-          </p>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="icon-sm"
-              onClick={() => table.previousPage()}
-              disabled={!table.getCanPreviousPage()}
-              aria-label={t("common.previous", "Previous")}
-            >
-              <ChevronLeft className="rtl:rotate-180" />
-            </Button>
-            <Button
-              variant="outline"
-              size="icon-sm"
-              onClick={() => table.nextPage()}
-              {...(onPrefetchNext ? intent(`${uid}:next:${pageIndex}`, onPrefetchNext) : null)}
-              disabled={!table.getCanNextPage()}
-              aria-label={t("common.next", "Next")}
-            >
-              <ChevronRight className="rtl:rotate-180" />
-            </Button>
-          </div>
-        </div>
+      {/* Footer: the shared pager */}
+      {!error && !(loading && rows.length === 0) && pagerShows(view) ? (
+        <Pager view={view} onPageChange={onPageChange} onSizeChange={paging.setSize} onPrefetchPage={onPrefetchPage} />
       ) : null}
     </div>
   );
 }
-

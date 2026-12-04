@@ -311,7 +311,7 @@ export function AttendancePage() {
         actions={
           <>
             <DawamRefreshButton />
-            <ExportButton onExport={handleExport} loading={exporting} disabled={!records.length} />
+            <ExportButton onExport={handleExport} rowCount={records.length} loading={exporting} disabled={!records.length} />
             {canAdd ? (
               <Button onClick={() => setManualOpen(true)}>
                 <Plus className="size-4" />

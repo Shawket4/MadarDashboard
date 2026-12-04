@@ -4,7 +4,7 @@
  * Members tab reads the loyalty endpoint and shows what it always showed.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -25,6 +25,9 @@ let settings: Partial<LoyaltySettings> | undefined;
 const useListCustomers = vi.fn();
 const useListLoyaltyMembers = vi.fn();
 const useGetLoyaltySettings = vi.fn();
+const listCustomers = vi.fn();
+const listLoyaltyMembers = vi.fn();
+const exportFile = vi.fn();
 
 vi.mock("@/data/api/generated/api", () => ({
   // Row hover warms the sheet (prefetchCustomer); a pending query is enough here.
@@ -35,8 +38,8 @@ vi.mock("@/data/api/generated/api", () => ({
   useListCustomers: (...a: unknown[]) => useListCustomers(...a),
   useListLoyaltyMembers: (...a: unknown[]) => useListLoyaltyMembers(...a),
   useGetLoyaltySettings: (...a: unknown[]) => useGetLoyaltySettings(...a),
-  listCustomers: vi.fn(),
-  listLoyaltyMembers: vi.fn(),
+  listCustomers: (...a: unknown[]) => listCustomers(...a),
+  listLoyaltyMembers: (...a: unknown[]) => listLoyaltyMembers(...a),
   getListCustomersQueryKey: (p: unknown) => ["/customers", p],
   getListLoyaltyMembersQueryKey: (p: unknown) => ["/loyalty/members", p],
 }));
@@ -51,6 +54,10 @@ vi.mock("@/data/authz/use-authz", async () => {
   };
 });
 vi.mock("@/hooks/use-export-logo", () => ({ useExportLogo: () => undefined }));
+vi.mock("@/lib/excel", async () => {
+  const real = await vi.importActual<typeof import("@/lib/excel")>("@/lib/excel");
+  return { ...real, exportFile: (...a: unknown[]) => exportFile(...a) };
+});
 vi.mock("./customer-detail-sheet", () => ({
   CustomerDetailSheet: ({ customerId }: { customerId: string | null }) => (customerId ? <div data-testid="person-sheet" data-id={customerId} /> : null),
 }));
@@ -60,6 +67,10 @@ vi.mock("@/features/loyalty/admin/members/google-object-dialog", () => ({ Google
 const i18n = (await import("@/i18n")).default;
 await i18n.changeLanguage("en");
 const { CustomersList } = await import("./customers-list");
+const { setPageSize } = await import("@/lib/paging");
+const { exportVia } = await import("@/test/export-panel");
+const { pager, pagerText, stubSelectDom } = await import("@/test/pager");
+stubSelectDom();
 
 type Enabled = { query: { enabled: boolean } };
 const lastParams = (fn: typeof useListCustomers) => fn.mock.calls[fn.mock.calls.length - 1][0] as Record<string, unknown>;
@@ -84,6 +95,10 @@ beforeEach(() => {
   useListCustomers.mockReset().mockImplementation(() => ({ data: customers, isLoading: false, isFetching: false, error: null, refetch: vi.fn() }));
   useListLoyaltyMembers.mockReset().mockImplementation(() => ({ data: { members: memberRows, total: 1 }, isLoading: false, isFetching: false, error: null, refetch: vi.fn() }));
   useGetLoyaltySettings.mockReset().mockImplementation(() => ({ data: settings }));
+  listCustomers.mockReset();
+  listLoyaltyMembers.mockReset();
+  exportFile.mockReset().mockResolvedValue(undefined);
+  setPageSize(25);
 });
 
 describe("CustomersList", () => {
@@ -171,5 +186,49 @@ describe("CustomersList", () => {
     expect(screen.getAllByRole("button", { name: "Google Wallet object" }).length).toBeGreaterThan(0);
     const omar = screen.getAllByTestId("customer-row")[1].closest("tr") as HTMLElement;
     expect(within(omar).queryByRole("button", { name: "Google Wallet object" })).not.toBeInTheDocument();
+  });
+
+  it("is paged by the server: one page asked for (and one row to know more follow), no Load more", async () => {
+    held = ["customers.view"];
+    setPageSize(10);
+    // 11 rows back for a page of 10: a next page exists.
+    const eleven = Array.from({ length: 11 }, (_, i) => ({ ...customers[1], id: `c-${i}`, name: `Person ${i}` }));
+    useListCustomers.mockImplementation(() => ({ data: eleven, isLoading: false, isFetching: false, error: null, refetch: vi.fn() }));
+    mount();
+    expect(lastParams(useListCustomers)).toMatchObject({ limit: 11, offset: 0 });
+    expect(screen.getAllByTestId("customer-row")).toHaveLength(10);
+    expect(screen.queryByRole("button", { name: /load more/i })).not.toBeInTheDocument();
+    // No total from this endpoint: the range has no "of".
+    expect(pagerText()).toContain("1–10");
+    expect(pagerText()).not.toContain(" of ");
+    fireEvent.click(within(pager()).getByRole("button", { name: "Next" }));
+    expect(lastParams(useListCustomers)).toMatchObject({ limit: 11, offset: 10 });
+  });
+
+  it("the export is every row matching the filters, never the page on screen (page 2 at 10 rows a page)", async () => {
+    held = ["customers.view"];
+    setPageSize(10);
+    const all = Array.from({ length: 37 }, (_, i) => ({ ...customers[1], id: `c-${i}`, name: `Person ${i}` }));
+    // The screen's page: 10 rows (and one more, to know a next page exists).
+    useListCustomers.mockImplementation((p: { limit: number; offset: number }) => ({
+      data: all.slice(p.offset, p.offset + p.limit), isLoading: false, isFetching: false, error: null, refetch: vi.fn(),
+    }));
+    // The export's own reads, as the server answers them.
+    listCustomers.mockImplementation(async (p: { limit: number; offset: number }) => all.slice(p.offset, p.offset + p.limit));
+    mount();
+    fireEvent.click(within(pager()).getByRole("button", { name: "Next" }));
+    expect(pagerText()).toContain("11–20");
+    expect(screen.getAllByTestId("customer-row")).toHaveLength(10);
+
+    await exportVia();
+    await waitFor(() => expect(exportFile).toHaveBeenCalledTimes(1));
+    const config = exportFile.mock.calls[0][0] as { sheets: { rows: { name: string }[] }[] };
+    // All 37, from the top, in the list's order: not the 10 on screen.
+    expect(config.sheets[0].rows.map((r) => r.name)).toEqual(all.map((c) => c.name));
+    // Read 500 at a time from offset 0 under the same filters, marked as an export; never the reader's page size.
+    expect(listCustomers.mock.calls[0][0]).toMatchObject({ limit: 500, offset: 0, member: undefined, source: undefined });
+    expect(listCustomers.mock.calls[0][1]).toMatchObject({ headers: { "X-Madar-Export": "1" } });
+    // No dialog: this endpoint gives no count up front.
+    expect(screen.queryByText("Export anyway")).not.toBeInTheDocument();
   });
 });

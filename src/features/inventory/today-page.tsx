@@ -215,7 +215,6 @@ export function TodayPage() {
           error={lowStock.error}
           onRetry={() => void lowStock.refetch()}
           getRowId={(r) => `${r.branch_id}-${r.org_ingredient_id}`}
-          pageSize={12}
           hideViewOptions
           urlState={tableStateFrom(filters)}
           rowActions={(r) => (

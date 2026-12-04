@@ -18,8 +18,10 @@ afterEach(() => forgetAllListSearches());
 describe("menuItemsListParams", () => {
   it("opens on page 1 of the whole catalog", () => {
     expect(menuItemsListParams("org-1", items({}), true)).toEqual({
-      org_id: "org-1", category_id: undefined, search: undefined, has_recipe: undefined, page: 1, per_page: 24,
+      org_id: "org-1", category_id: undefined, search: undefined, has_recipe: undefined, page: 1, per_page: 25,
     });
+    // The pager's rows per page, when the page passes it.
+    expect(menuItemsListParams("org-1", items({}), true, 100).per_page).toBe(100);
   });
 
   it("sends the recipe filter only with recipes.read", () => {
@@ -41,8 +43,8 @@ describe("menuItemsListParams", () => {
 describe("pricing params", () => {
   it("each tab pages and searches on its own", () => {
     const f = withDefaults(pricingSearch.spec, { q: "lat", page: 2, aq: "milk", apage: 4 });
-    expect(pricingCatalogParams("org-1", f)).toEqual({ org_id: "org-1", search: "lat", page: 2, per_page: 24 });
-    expect(pricingAddonParams("org-1", f)).toEqual({ org_id: "org-1", search: "milk", page: 4, per_page: 24 });
+    expect(pricingCatalogParams("org-1", f)).toEqual({ org_id: "org-1", search: "lat", page: 2, per_page: 25 });
+    expect(pricingAddonParams("org-1", f)).toEqual({ org_id: "org-1", search: "milk", page: 4, per_page: 25 });
   });
 });
 

@@ -436,7 +436,6 @@ export function PurchasingPage() {
                     columns={reorderColumns}
                     data={suggestion.lines}
                     getRowId={(l) => l.org_ingredient_id}
-                    pageSize={50}
                     hideViewOptions
                   />
                 </section>

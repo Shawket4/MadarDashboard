@@ -349,7 +349,6 @@ export function MaterialCostTrendTab({ trend, noData }: { trend: Query<MaterialC
       error={trend.error}
       onRetry={() => void trend.refetch()}
       getRowId={(r) => r.org_ingredient_id}
-      pageSize={25}
       hideViewOptions
       emptyState={<EmptyState icon={TrendingUp} title={noData} description={t("inventory.reports.noCostTrend", "Nothing has had 3 straight price rises from its current supplier this period.")} />}
     />
@@ -387,7 +386,6 @@ function ReportTable({ head, rows, query, empty }: {
       error={query.error}
       onRetry={() => void query.refetch()}
       getRowId={(r) => r.key}
-      pageSize={25}
       hideViewOptions
       emptyState={<EmptyState icon={BarChart3} title={empty} />}
     />
