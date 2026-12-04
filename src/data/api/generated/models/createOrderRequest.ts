@@ -6,6 +6,7 @@ import type { LoyaltyRedemptionInput } from './loyaltyRedemptionInput';
 import type { OrderItemInput } from './orderItemInput';
 import type { PaymentSplitInput } from './paymentSplitInput';
 import type { ReplayApproval } from './replayApproval';
+import type { ServeSplitInput } from './serveSplitInput';
 
 export interface CreateOrderRequest {
   /** @nullable */
@@ -115,6 +116,7 @@ export interface CreateOrderRequest {
   payment_method: string;
   /** @nullable */
   payment_splits?: PaymentSplitInput[] | null;
+  serve_split?: null | ServeSplitInput;
   /**
      * Where the drink is going: `"takeaway"` (default) or `"dine_in"`. NOT
      * `order_type`: that is derived from whether a waiter's ticket was settled

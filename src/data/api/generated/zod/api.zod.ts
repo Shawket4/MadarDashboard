@@ -4544,8 +4544,26 @@ export const FinalizeDeliveryOrderParams = zod.object({
   "id": zod.uuid()
 })
 
+export const finalizeDeliveryOrderBodyServeSplitTwoLinesItemItemIndexMin = 0;
+
+
+
 export const FinalizeDeliveryOrderBody = zod.object({
   "payment_method": zod.string().describe('The actual method the customer paid (overrides the hint). Must be an org method.'),
+  "serve_split": zod.union([zod.null(),zod.object({
+  "lines": zod.array(zod.object({
+  "item_index": zod.number().min(finalizeDeliveryOrderBodyServeSplitTwoLinesItemItemIndexMin).nullish().describe('The line\'s position: in `items` on `POST \/orders`, in the order\'s\n`cart.lines` on a delivery finalize (a combo: its header line).'),
+  "served_by": zod.array(zod.object({
+  "person": zod.uuid(),
+  "units": zod.number()
+}).describe('Units of a line served by one person.')).optional().describe('Who served it. The units add up to the line\'s quantity.'),
+  "ticket_line_id": zod.uuid().nullish().describe('`open_ticket_items.id`: how a ticket settle names the line (the till\ncannot see the order its rounds flatten into).')
+}).describe('One line of the sale and the people who served its units.')).optional().describe('The lines that have people on them. A line left out, or units left\nwithout a person, go to `sold_by`.'),
+  "tips": zod.array(zod.object({
+  "amount": zod.number(),
+  "person": zod.uuid()
+}).describe('One person\'s part of the tip, in minor units.')).optional().describe('The tip, by person. Used when it names only people of the split and\nadds up to `tip_amount`; otherwise the tip is shared in proportion to\neach person\'s items.')
+}).describe('Who served what, when the order is split across people: the same\nobject as `serve_split` on an order, each line named by its index in\nthis delivery order\'s `cart.lines` (a combo: its header line).\nAttribution only, never a reason to refuse the finalize. Additive.')]).optional(),
   "sold_by": zod.uuid().nullish().describe('Who was picked as serving at checkout, on a branch that asks\n(`branches.pick_teller_at_checkout`). Same rule as `sold_by` on an\norder: attribution only; someone who cannot ring sales at the branch is\nrecorded as nobody, never refused. Additive.'),
   "till_id": zod.uuid()
 })
@@ -15672,6 +15690,8 @@ export const settleOpenTicketBodyLoyaltyRedemptionsItemItemIndexMin = 0;
 
 export const settleOpenTicketBodyLoyaltyRedemptionsItemTrackMin = 0;
 
+export const settleOpenTicketBodyServeSplitTwoLinesItemItemIndexMin = 0;
+
 
 
 export const SettleOpenTicketBody = zod.object({
@@ -15711,6 +15731,20 @@ export const SettleOpenTicketBody = zod.object({
   "method": zod.string(),
   "reference": zod.string().nullish()
 })).nullish().describe('Split tenders, when the party paid with more than one. Carried to the\norder\'s payment legs like a counter sale\'s; they must sum to the total.'),
+  "serve_split": zod.union([zod.null(),zod.object({
+  "lines": zod.array(zod.object({
+  "item_index": zod.number().min(settleOpenTicketBodyServeSplitTwoLinesItemItemIndexMin).nullish().describe('The line\'s position: in `items` on `POST \/orders`, in the order\'s\n`cart.lines` on a delivery finalize (a combo: its header line).'),
+  "served_by": zod.array(zod.object({
+  "person": zod.uuid(),
+  "units": zod.number()
+}).describe('Units of a line served by one person.')).optional().describe('Who served it. The units add up to the line\'s quantity.'),
+  "ticket_line_id": zod.uuid().nullish().describe('`open_ticket_items.id`: how a ticket settle names the line (the till\ncannot see the order its rounds flatten into).')
+}).describe('One line of the sale and the people who served its units.')).optional().describe('The lines that have people on them. A line left out, or units left\nwithout a person, go to `sold_by`.'),
+  "tips": zod.array(zod.object({
+  "amount": zod.number(),
+  "person": zod.uuid()
+}).describe('One person\'s part of the tip, in minor units.')).optional().describe('The tip, by person. Used when it names only people of the split and\nadds up to `tip_amount`; otherwise the tip is shared in proportion to\neach person\'s items.')
+}).describe('Who served what, when the bill is split across people: the same object\nas `serve_split` on an order, with each line named by `ticket_line_id`\n(`open_ticket_items.id`). A line that has gone since is left out and\nits units fall to `sold_by`. Attribution only, never a reason to refuse\nthe settle. Additive.')]).optional(),
   "settled_at": zod.iso.datetime({"offset":true}).nullish().describe('When the bill was paid, as the till says. An offline settle replayed\nlater keeps its real time — it becomes the order\'s `created_at` and the\nticket\'s `settled_at`, one instant on both rows. Absent means now; a\nfuture clock is refused.'),
   "sold_by": zod.uuid().nullish().describe('Who was picked as serving at checkout, on a branch that asks\n(`branches.pick_teller_at_checkout`). Same rule as `sold_by` on an\norder: attribution only, never a reason to refuse the settle. Additive.'),
   "till_id": zod.uuid(),
@@ -15763,6 +15797,19 @@ export const SettleOpenTicketResponse = zod.object({
   "payment_method": zod.string().describe('The order\'s NOMINAL payment label. For a split order this is the literal\n`\'mixed\'` — a label that exists in no money report, because reports bucket\nby what was actually tendered. Use [`Order::payment_legs`] for the real\nmethods; treat this as a display badge only.'),
   "price_expected_total": zod.number().nullish().describe('What the catalogue says this sale should have come to, when it differs.\nBeside `subtotal` it is the size of the drift, which is the question\nanyone looking at a flagged sale asks next.'),
   "price_flagged": zod.boolean().optional().describe('This sale was rung against a catalogue that has since moved: a line was\ncharged at a price the menu no longer says, or the item was disabled at\nthis branch. Both mean a till that was OFFLINE when something changed —\na live sale is priced by the server and cannot deviate.\n\nRecorded, never rejected: the money already changed hands. It is here so\nthe POS and the dashboard can SHOW it, which is the whole point of\nflagging something.'),
+  "serve_shares": zod.array(zod.object({
+  "delivery_fee": zod.number(),
+  "discount": zod.number(),
+  "name": zod.string().nullish().describe('The person\'s name; `null` when they are gone.'),
+  "person": zod.uuid(),
+  "refunded": zod.number().describe('Their part of the money refunded against the sale so far.'),
+  "service_charge": zod.number(),
+  "subtotal": zod.number(),
+  "tax": zod.number(),
+  "tip": zod.number().describe('Their part of `tip_amount`.'),
+  "total": zod.number().describe('Their part of `total_amount`.'),
+  "units": zod.number().describe('The units they served.')
+}).describe('One person\'s part of a sale split across the people who served it. Each\nfigure, added over the people, is the order\'s own, to the minor unit.')).nullish().describe('A sale split across the people who served it: each person\'s part of\nevery figure, which add up to the order\'s own (`orders::serve_split`).\n`sold_by` is then the person with the largest share. Absent on every\nsale that is not split. Additive.'),
   "service_charge_amount": zod.number().optional().describe('The service charge on this bill; `0` where the branch charges none.\nIts own field, and its own receipt line: a charge the customer did not\nchoose is stated separately from the tax rather than folded into it.'),
   "service_charge_rate_applied": zod.number().nullish().describe('The service charge rate the bill was priced under (a fraction); `0` on a\ntakeaway, a delivery, or a bill whose charge was waived. Additive.'),
   "service_charge_taxable_applied": zod.boolean().nullish().describe('Whether the service charge sat inside the tax base. Additive.'),
@@ -15991,6 +16038,19 @@ export const ListOrdersResponse = zod.object({
   "payment_method": zod.string().describe('The order\'s NOMINAL payment label. For a split order this is the literal\n`\'mixed\'` — a label that exists in no money report, because reports bucket\nby what was actually tendered. Use [`Order::payment_legs`] for the real\nmethods; treat this as a display badge only.'),
   "price_expected_total": zod.number().nullish().describe('What the catalogue says this sale should have come to, when it differs.\nBeside `subtotal` it is the size of the drift, which is the question\nanyone looking at a flagged sale asks next.'),
   "price_flagged": zod.boolean().optional().describe('This sale was rung against a catalogue that has since moved: a line was\ncharged at a price the menu no longer says, or the item was disabled at\nthis branch. Both mean a till that was OFFLINE when something changed —\na live sale is priced by the server and cannot deviate.\n\nRecorded, never rejected: the money already changed hands. It is here so\nthe POS and the dashboard can SHOW it, which is the whole point of\nflagging something.'),
+  "serve_shares": zod.array(zod.object({
+  "delivery_fee": zod.number(),
+  "discount": zod.number(),
+  "name": zod.string().nullish().describe('The person\'s name; `null` when they are gone.'),
+  "person": zod.uuid(),
+  "refunded": zod.number().describe('Their part of the money refunded against the sale so far.'),
+  "service_charge": zod.number(),
+  "subtotal": zod.number(),
+  "tax": zod.number(),
+  "tip": zod.number().describe('Their part of `tip_amount`.'),
+  "total": zod.number().describe('Their part of `total_amount`.'),
+  "units": zod.number().describe('The units they served.')
+}).describe('One person\'s part of a sale split across the people who served it. Each\nfigure, added over the people, is the order\'s own, to the minor unit.')).nullish().describe('A sale split across the people who served it: each person\'s part of\nevery figure, which add up to the order\'s own (`orders::serve_split`).\n`sold_by` is then the person with the largest share. Absent on every\nsale that is not split. Additive.'),
   "service_charge_amount": zod.number().optional().describe('The service charge on this bill; `0` where the branch charges none.\nIts own field, and its own receipt line: a charge the customer did not\nchoose is stated separately from the tax rather than folded into it.'),
   "service_charge_rate_applied": zod.number().nullish().describe('The service charge rate the bill was priced under (a fraction); `0` on a\ntakeaway, a delivery, or a bill whose charge was waived. Additive.'),
   "service_charge_taxable_applied": zod.boolean().nullish().describe('Whether the service charge sat inside the tax base. Additive.'),
@@ -16053,6 +16113,8 @@ export const createOrderBodyLoyaltyBirthdayGiftTwoItemIndexMin = 0;
 export const createOrderBodyLoyaltyRedemptionsItemItemIndexMin = 0;
 
 export const createOrderBodyLoyaltyRedemptionsItemTrackMin = 0;
+
+export const createOrderBodyServeSplitTwoLinesItemItemIndexMin = 0;
 
 
 
@@ -16149,6 +16211,20 @@ export const CreateOrderBody = zod.object({
   "method": zod.string(),
   "reference": zod.string().nullish()
 })).nullish(),
+  "serve_split": zod.union([zod.null(),zod.object({
+  "lines": zod.array(zod.object({
+  "item_index": zod.number().min(createOrderBodyServeSplitTwoLinesItemItemIndexMin).nullish().describe('The line\'s position: in `items` on `POST \/orders`, in the order\'s\n`cart.lines` on a delivery finalize (a combo: its header line).'),
+  "served_by": zod.array(zod.object({
+  "person": zod.uuid(),
+  "units": zod.number()
+}).describe('Units of a line served by one person.')).optional().describe('Who served it. The units add up to the line\'s quantity.'),
+  "ticket_line_id": zod.uuid().nullish().describe('`open_ticket_items.id`: how a ticket settle names the line (the till\ncannot see the order its rounds flatten into).')
+}).describe('One line of the sale and the people who served its units.')).optional().describe('The lines that have people on them. A line left out, or units left\nwithout a person, go to `sold_by`.'),
+  "tips": zod.array(zod.object({
+  "amount": zod.number(),
+  "person": zod.uuid()
+}).describe('One person\'s part of the tip, in minor units.')).optional().describe('The tip, by person. Used when it names only people of the split and\nadds up to `tip_amount`; otherwise the tip is shared in proportion to\neach person\'s items.')
+}).describe('Who served what, when the sale is split across people (the branch asks\nwho is serving, and the answer was more than one person). Each line\nnames people and units by its index in `items`; `sold_by` should then\nbe the person with the largest share (the server sets it so either\nway). Attribution only: what is valid is kept, units left without a\nperson go to `sold_by`, and a split that cannot be read is dropped\nwith a warning, never refused. Additive; older tills omit it.')]).optional(),
   "service_mode": zod.string().nullish().describe('Where the drink is going: `\"takeaway\"` (default) or `\"dine_in\"`. NOT\n`order_type`: that is derived from whether a waiter\'s ticket was settled\nand decides the service charge. This says only whether the customer is\ndrinking in — so a counter shop with no floor can say it — and its only\neffect is that packaging (cups, lids, straws) is not deducted from\nstock. Absent ⇒ takeaway, which is what every client before this did.'),
   "sold_by": zod.uuid().nullish().describe('Who was picked as serving at checkout, on a branch that asks\n(`branches.pick_teller_at_checkout`). Attribution only: `teller_id`\nstays the signed-in person. Recorded when it names someone who can\nring sales at the branch (on replay: someone of the org); anything else\nis recorded as nobody with a warning, never refused. Additive; older\ntills omit it.'),
   "started_by": zod.uuid().nullish().describe('The person who started this sale\'s cart, when the till says it was not\nthe person ringing it (a held order resumed after a teller switch).\nRecorded when it names someone of the same org; anything else is\ndropped with a warning, never refused. Additive; older tills omit it.'),
@@ -16204,6 +16280,19 @@ export const CreateOrderResponse = zod.object({
   "payment_method": zod.string().describe('The order\'s NOMINAL payment label. For a split order this is the literal\n`\'mixed\'` — a label that exists in no money report, because reports bucket\nby what was actually tendered. Use [`Order::payment_legs`] for the real\nmethods; treat this as a display badge only.'),
   "price_expected_total": zod.number().nullish().describe('What the catalogue says this sale should have come to, when it differs.\nBeside `subtotal` it is the size of the drift, which is the question\nanyone looking at a flagged sale asks next.'),
   "price_flagged": zod.boolean().optional().describe('This sale was rung against a catalogue that has since moved: a line was\ncharged at a price the menu no longer says, or the item was disabled at\nthis branch. Both mean a till that was OFFLINE when something changed —\na live sale is priced by the server and cannot deviate.\n\nRecorded, never rejected: the money already changed hands. It is here so\nthe POS and the dashboard can SHOW it, which is the whole point of\nflagging something.'),
+  "serve_shares": zod.array(zod.object({
+  "delivery_fee": zod.number(),
+  "discount": zod.number(),
+  "name": zod.string().nullish().describe('The person\'s name; `null` when they are gone.'),
+  "person": zod.uuid(),
+  "refunded": zod.number().describe('Their part of the money refunded against the sale so far.'),
+  "service_charge": zod.number(),
+  "subtotal": zod.number(),
+  "tax": zod.number(),
+  "tip": zod.number().describe('Their part of `tip_amount`.'),
+  "total": zod.number().describe('Their part of `total_amount`.'),
+  "units": zod.number().describe('The units they served.')
+}).describe('One person\'s part of a sale split across the people who served it. Each\nfigure, added over the people, is the order\'s own, to the minor unit.')).nullish().describe('A sale split across the people who served it: each person\'s part of\nevery figure, which add up to the order\'s own (`orders::serve_split`).\n`sold_by` is then the person with the largest share. Absent on every\nsale that is not split. Additive.'),
   "service_charge_amount": zod.number().optional().describe('The service charge on this bill; `0` where the branch charges none.\nIts own field, and its own receipt line: a charge the customer did not\nchoose is stated separately from the tax rather than folded into it.'),
   "service_charge_rate_applied": zod.number().nullish().describe('The service charge rate the bill was priced under (a fraction); `0` on a\ntakeaway, a delivery, or a bill whose charge was waived. Additive.'),
   "service_charge_taxable_applied": zod.boolean().nullish().describe('Whether the service charge sat inside the tax base. Additive.'),
@@ -16331,7 +16420,12 @@ export const CreateOrderResponse = zod.object({
   "price": zod.number(),
   "quantity_deducted": zod.number().nullish()
 })),
-  "reward_source": zod.string().nullish().describe('Why a covered line was free: `reward` (paid for with points or stamps)\nor `gift` (the member\'s birthday gift), so a reprint and history can\nsay which. Absent on a line nothing covered. Additive.')
+  "reward_source": zod.string().nullish().describe('Why a covered line was free: `reward` (paid for with points or stamps)\nor `gift` (the member\'s birthday gift), so a reprint and history can\nsay which. Absent on a line nothing covered. Additive.'),
+  "served_by": zod.array(zod.object({
+  "name": zod.string().nullish().describe('The person\'s name; `null` when they are gone.'),
+  "person": zod.uuid(),
+  "units": zod.number()
+}).describe('Units of a line served by one person, with their name.')).optional().describe('Who served this line\'s units, on a sale split across people\n(`orders::serve_split`): the units add up to `quantity`. On a combo it\nsits on the header line. Absent on every other line. Additive.')
 }))),
   "loyalty_redemption_refused": zod.string().nullish().describe('Set only on the response to a REPLAYED sale whose rewards the points\ncould not pay for: the covered lines stayed covered, no points moved,\nthe order is flagged. The till shows this sentence to the teller.'),
   "warnings": zod.array(zod.string()).optional().describe('Non-fatal warnings raised while placing the order — currently used to\nflag ingredients that were oversold (stock driven below zero). Empty\nfor reads\/refunds.')
@@ -16393,6 +16487,19 @@ export const ExportOrdersResponse = zod.object({
   "payment_method": zod.string().describe('The order\'s NOMINAL payment label. For a split order this is the literal\n`\'mixed\'` — a label that exists in no money report, because reports bucket\nby what was actually tendered. Use [`Order::payment_legs`] for the real\nmethods; treat this as a display badge only.'),
   "price_expected_total": zod.number().nullish().describe('What the catalogue says this sale should have come to, when it differs.\nBeside `subtotal` it is the size of the drift, which is the question\nanyone looking at a flagged sale asks next.'),
   "price_flagged": zod.boolean().optional().describe('This sale was rung against a catalogue that has since moved: a line was\ncharged at a price the menu no longer says, or the item was disabled at\nthis branch. Both mean a till that was OFFLINE when something changed —\na live sale is priced by the server and cannot deviate.\n\nRecorded, never rejected: the money already changed hands. It is here so\nthe POS and the dashboard can SHOW it, which is the whole point of\nflagging something.'),
+  "serve_shares": zod.array(zod.object({
+  "delivery_fee": zod.number(),
+  "discount": zod.number(),
+  "name": zod.string().nullish().describe('The person\'s name; `null` when they are gone.'),
+  "person": zod.uuid(),
+  "refunded": zod.number().describe('Their part of the money refunded against the sale so far.'),
+  "service_charge": zod.number(),
+  "subtotal": zod.number(),
+  "tax": zod.number(),
+  "tip": zod.number().describe('Their part of `tip_amount`.'),
+  "total": zod.number().describe('Their part of `total_amount`.'),
+  "units": zod.number().describe('The units they served.')
+}).describe('One person\'s part of a sale split across the people who served it. Each\nfigure, added over the people, is the order\'s own, to the minor unit.')).nullish().describe('A sale split across the people who served it: each person\'s part of\nevery figure, which add up to the order\'s own (`orders::serve_split`).\n`sold_by` is then the person with the largest share. Absent on every\nsale that is not split. Additive.'),
   "service_charge_amount": zod.number().optional().describe('The service charge on this bill; `0` where the branch charges none.\nIts own field, and its own receipt line: a charge the customer did not\nchoose is stated separately from the tax rather than folded into it.'),
   "service_charge_rate_applied": zod.number().nullish().describe('The service charge rate the bill was priced under (a fraction); `0` on a\ntakeaway, a delivery, or a bill whose charge was waived. Additive.'),
   "service_charge_taxable_applied": zod.boolean().nullish().describe('Whether the service charge sat inside the tax base. Additive.'),
@@ -16490,7 +16597,12 @@ export const ExportOrdersResponse = zod.object({
   "price": zod.number(),
   "quantity_deducted": zod.number().nullish()
 })),
-  "reward_source": zod.string().nullish().describe('Why a covered line was free: `reward` (paid for with points or stamps)\nor `gift` (the member\'s birthday gift), so a reprint and history can\nsay which. Absent on a line nothing covered. Additive.')
+  "reward_source": zod.string().nullish().describe('Why a covered line was free: `reward` (paid for with points or stamps)\nor `gift` (the member\'s birthday gift), so a reprint and history can\nsay which. Absent on a line nothing covered. Additive.'),
+  "served_by": zod.array(zod.object({
+  "name": zod.string().nullish().describe('The person\'s name; `null` when they are gone.'),
+  "person": zod.uuid(),
+  "units": zod.number()
+}).describe('Units of a line served by one person, with their name.')).optional().describe('Who served this line\'s units, on a sale split across people\n(`orders::serve_split`): the units add up to `quantity`. On a combo it\nsits on the header line. Absent on every other line. Additive.')
 }))),
   "payments": zod.array(zod.object({
   "amount": zod.number(),
@@ -16591,6 +16703,19 @@ export const GetOrderResponse = zod.object({
   "payment_method": zod.string().describe('The order\'s NOMINAL payment label. For a split order this is the literal\n`\'mixed\'` — a label that exists in no money report, because reports bucket\nby what was actually tendered. Use [`Order::payment_legs`] for the real\nmethods; treat this as a display badge only.'),
   "price_expected_total": zod.number().nullish().describe('What the catalogue says this sale should have come to, when it differs.\nBeside `subtotal` it is the size of the drift, which is the question\nanyone looking at a flagged sale asks next.'),
   "price_flagged": zod.boolean().optional().describe('This sale was rung against a catalogue that has since moved: a line was\ncharged at a price the menu no longer says, or the item was disabled at\nthis branch. Both mean a till that was OFFLINE when something changed —\na live sale is priced by the server and cannot deviate.\n\nRecorded, never rejected: the money already changed hands. It is here so\nthe POS and the dashboard can SHOW it, which is the whole point of\nflagging something.'),
+  "serve_shares": zod.array(zod.object({
+  "delivery_fee": zod.number(),
+  "discount": zod.number(),
+  "name": zod.string().nullish().describe('The person\'s name; `null` when they are gone.'),
+  "person": zod.uuid(),
+  "refunded": zod.number().describe('Their part of the money refunded against the sale so far.'),
+  "service_charge": zod.number(),
+  "subtotal": zod.number(),
+  "tax": zod.number(),
+  "tip": zod.number().describe('Their part of `tip_amount`.'),
+  "total": zod.number().describe('Their part of `total_amount`.'),
+  "units": zod.number().describe('The units they served.')
+}).describe('One person\'s part of a sale split across the people who served it. Each\nfigure, added over the people, is the order\'s own, to the minor unit.')).nullish().describe('A sale split across the people who served it: each person\'s part of\nevery figure, which add up to the order\'s own (`orders::serve_split`).\n`sold_by` is then the person with the largest share. Absent on every\nsale that is not split. Additive.'),
   "service_charge_amount": zod.number().optional().describe('The service charge on this bill; `0` where the branch charges none.\nIts own field, and its own receipt line: a charge the customer did not\nchoose is stated separately from the tax rather than folded into it.'),
   "service_charge_rate_applied": zod.number().nullish().describe('The service charge rate the bill was priced under (a fraction); `0` on a\ntakeaway, a delivery, or a bill whose charge was waived. Additive.'),
   "service_charge_taxable_applied": zod.boolean().nullish().describe('Whether the service charge sat inside the tax base. Additive.'),
@@ -16718,7 +16843,12 @@ export const GetOrderResponse = zod.object({
   "price": zod.number(),
   "quantity_deducted": zod.number().nullish()
 })),
-  "reward_source": zod.string().nullish().describe('Why a covered line was free: `reward` (paid for with points or stamps)\nor `gift` (the member\'s birthday gift), so a reprint and history can\nsay which. Absent on a line nothing covered. Additive.')
+  "reward_source": zod.string().nullish().describe('Why a covered line was free: `reward` (paid for with points or stamps)\nor `gift` (the member\'s birthday gift), so a reprint and history can\nsay which. Absent on a line nothing covered. Additive.'),
+  "served_by": zod.array(zod.object({
+  "name": zod.string().nullish().describe('The person\'s name; `null` when they are gone.'),
+  "person": zod.uuid(),
+  "units": zod.number()
+}).describe('Units of a line served by one person, with their name.')).optional().describe('Who served this line\'s units, on a sale split across people\n(`orders::serve_split`): the units add up to `quantity`. On a combo it\nsits on the header line. Absent on every other line. Additive.')
 }))),
   "loyalty_redemption_refused": zod.string().nullish().describe('Set only on the response to a REPLAYED sale whose rewards the points\ncould not pay for: the covered lines stayed covered, no points moved,\nthe order is flagged. The till shows this sentence to the teller.'),
   "warnings": zod.array(zod.string()).optional().describe('Non-fatal warnings raised while placing the order — currently used to\nflag ingredients that were oversold (stock driven below zero). Empty\nfor reads\/refunds.')
@@ -16787,6 +16917,19 @@ export const VoidOrderResponse = zod.object({
   "payment_method": zod.string().describe('The order\'s NOMINAL payment label. For a split order this is the literal\n`\'mixed\'` — a label that exists in no money report, because reports bucket\nby what was actually tendered. Use [`Order::payment_legs`] for the real\nmethods; treat this as a display badge only.'),
   "price_expected_total": zod.number().nullish().describe('What the catalogue says this sale should have come to, when it differs.\nBeside `subtotal` it is the size of the drift, which is the question\nanyone looking at a flagged sale asks next.'),
   "price_flagged": zod.boolean().optional().describe('This sale was rung against a catalogue that has since moved: a line was\ncharged at a price the menu no longer says, or the item was disabled at\nthis branch. Both mean a till that was OFFLINE when something changed —\na live sale is priced by the server and cannot deviate.\n\nRecorded, never rejected: the money already changed hands. It is here so\nthe POS and the dashboard can SHOW it, which is the whole point of\nflagging something.'),
+  "serve_shares": zod.array(zod.object({
+  "delivery_fee": zod.number(),
+  "discount": zod.number(),
+  "name": zod.string().nullish().describe('The person\'s name; `null` when they are gone.'),
+  "person": zod.uuid(),
+  "refunded": zod.number().describe('Their part of the money refunded against the sale so far.'),
+  "service_charge": zod.number(),
+  "subtotal": zod.number(),
+  "tax": zod.number(),
+  "tip": zod.number().describe('Their part of `tip_amount`.'),
+  "total": zod.number().describe('Their part of `total_amount`.'),
+  "units": zod.number().describe('The units they served.')
+}).describe('One person\'s part of a sale split across the people who served it. Each\nfigure, added over the people, is the order\'s own, to the minor unit.')).nullish().describe('A sale split across the people who served it: each person\'s part of\nevery figure, which add up to the order\'s own (`orders::serve_split`).\n`sold_by` is then the person with the largest share. Absent on every\nsale that is not split. Additive.'),
   "service_charge_amount": zod.number().optional().describe('The service charge on this bill; `0` where the branch charges none.\nIts own field, and its own receipt line: a charge the customer did not\nchoose is stated separately from the tax rather than folded into it.'),
   "service_charge_rate_applied": zod.number().nullish().describe('The service charge rate the bill was priced under (a fraction); `0` on a\ntakeaway, a delivery, or a bill whose charge was waived. Additive.'),
   "service_charge_taxable_applied": zod.boolean().nullish().describe('Whether the service charge sat inside the tax base. Additive.'),
@@ -23606,10 +23749,10 @@ export const GetShiftReportParams = zod.object({
 export const GetShiftReportResponse = zod.object({
   "by_person": zod.array(zod.object({
   "name": zod.string().nullish().describe('Their name (`users.name`); `null` when there is no such person.'),
-  "order_count": zod.number(),
+  "order_count": zod.number().describe('The sales this person served. A sale split across people counts once\nfor each of them, so these may add up to more than the till\'s sales.'),
   "person_id": zod.uuid().nullish().describe('The person picked at checkout, else whoever was signed in; `null` for\nsales with nobody on them.'),
-  "tips": zod.number(),
-  "total": zod.number().describe('The sales\' tenders (the payment summary\'s figure), minor units.')
+  "tips": zod.number().describe('Their tips; of a split sale, their part of the tip. The lines add up\nto `total_tips`.'),
+  "total": zod.number().describe('The sales\' tenders (the payment summary\'s figure), minor units; of a\nsplit sale, this person\'s own part. The lines add up to\n`total_payments`.')
 }).describe('One person\'s share of a till\'s sold sales (`madar_till::report::PersonLine`),\nnamed.')).optional().describe('The till\'s sold sales by who served them: the person picked at\ncheckout (`orders.sold_by`), else whoever was signed in. Largest first;\nthe lines add up to `total_payments` and `total_tips` (the drawer is\nshared and is not split). OMITTED unless someone on this till was\npicked, so a till that never asked reports exactly as before.\n`madar_till::report::by_person`. Additive.'),
   "cash_adjustments": zod.number(),
   "cash_in_refunded_sales": zod.number().optional(),
@@ -29173,10 +29316,10 @@ export const GetTillReportHeader = zod.object({
 export const GetTillReportResponse = zod.object({
   "by_person": zod.array(zod.object({
   "name": zod.string().nullish().describe('Their name (`users.name`); `null` when there is no such person.'),
-  "order_count": zod.number(),
+  "order_count": zod.number().describe('The sales this person served. A sale split across people counts once\nfor each of them, so these may add up to more than the till\'s sales.'),
   "person_id": zod.uuid().nullish().describe('The person picked at checkout, else whoever was signed in; `null` for\nsales with nobody on them.'),
-  "tips": zod.number(),
-  "total": zod.number().describe('The sales\' tenders (the payment summary\'s figure), minor units.')
+  "tips": zod.number().describe('Their tips; of a split sale, their part of the tip. The lines add up\nto `total_tips`.'),
+  "total": zod.number().describe('The sales\' tenders (the payment summary\'s figure), minor units; of a\nsplit sale, this person\'s own part. The lines add up to\n`total_payments`.')
 }).describe('One person\'s share of a till\'s sold sales (`madar_till::report::PersonLine`),\nnamed.')).optional().describe('The till\'s sold sales by who served them: the person picked at\ncheckout (`orders.sold_by`), else whoever was signed in. Largest first;\nthe lines add up to `total_payments` and `total_tips` (the drawer is\nshared and is not split). OMITTED unless someone on this till was\npicked, so a till that never asked reports exactly as before.\n`madar_till::report::by_person`. Additive.'),
   "cash_adjustments": zod.number(),
   "cash_in_refunded_sales": zod.number().optional(),

@@ -3,6 +3,7 @@
 import type { OrderItem } from './orderItem';
 import type { OrderItemAddon } from './orderItemAddon';
 import type { OrderItemOptional } from './orderItemOptional';
+import type { ServedBy } from './servedBy';
 
 export type OrderItemFull = OrderItem & ({
   addons: OrderItemAddon[];
@@ -14,4 +15,10 @@ export type OrderItemFull = OrderItem & ({
      * @nullable
      */
   reward_source?: string | null;
+  /**
+     * Who served this line's units, on a sale split across people
+     * (`orders::serve_split`): the units add up to `quantity`. On a combo it
+     * sits on the header line. Absent on every other line. Additive.
+     */
+  served_by?: ServedBy[];
 });
