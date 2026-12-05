@@ -15,7 +15,7 @@ cd downloads
 npm ci
 MANIFEST_SRC=/path/to/manifest.json npm run build   # or a URL; default is https://downloads.madar-pos.cloud/manifest.json
 npm run dev                                # http://localhost:5185/
-npm test                                   # manifest generators (node and python) agree
+npm test                                   # manifest generators (node and python) agree, update channels
 npm run verify                             # EN/AR x 4 widths in Chrome (CHROME_PATH=...), JS off, live refresh
 npm run deploy                             # owner only: build + rsync dist/ to the box's site/ folder
 ```
@@ -99,6 +99,26 @@ the name (`src/lib/render.ts`, `platformOf`). A name that contains its version g
 
 Rebuild it anywhere: `node scripts/manifest.mjs <root>` (local tree laid out as above), or on the
 box `ssh madar-deploy@187.124.33.153 rebuild` (what CI runs), or `madar-downloads-rebuild <root>`.
+
+## Windows update channels (OTA, 2026-12-05)
+
+The POS and the Flutter dashboard on Windows update themselves (madar `madar-core/src/updates.rs`,
+`RELEASING.md` there). CI uploads, beside each Windows zip, `<zip>.release.json` (what the release
+is: version, build, url, sha256, size, notes, min_supported_version, mandatory) and
+`<zip>.release.json.sig` (its ed25519 signature, hex), made by madar `tool/ota/make_release.py`.
+The rebuild copies them, unchanged, into
+
+```
+files/updates/<product>/windows/stable.json    newest non-pre-release   served at /updates/...
+files/updates/<product>/windows/beta.json      newest, pre-releases too
+files/updates/<product>/windows/history.json   every signed release, newest first
+```
+
+each `{schema, app, platform, channel, version, release: "<release.json text>", signature}`. The box
+never signs: the apps check the signature with the public key in the core before believing
+anything, so a forged channel file (the CI upload key can write anything under `files/`) changes
+nothing. A zip whose size or SHA-256 differs from its signed release is never offered. The page
+does not list the sidecars. `/updates/` is `no-cache`; only those three names are served.
 
 ## The box (set up 2026-10-14)
 
