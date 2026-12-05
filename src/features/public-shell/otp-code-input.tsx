@@ -29,17 +29,30 @@ export function OtpCodeInput({ onComplete, onCodeChange, resetSignal = 0, disabl
   const { t } = useTranslation();
   const [digits, setDigits] = useState<string[]>(blank);
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
+  // The code as typed so far, ahead of the next render: two digits can arrive
+  // before React has re-rendered, and the second must not drop the first.
+  const latest = useRef(digits);
+  // A digit was typed since the boxes were last emptied.
+  const typed = useRef(false);
 
   useEffect(() => {
+    latest.current = blank();
+    typed.current = false;
     setDigits(blank());
     onCodeChange?.("");
-    // After the boxes are enabled again / the dialog has mounted.
-    const id = requestAnimationFrame(() => inputs.current[0]?.focus());
+    // After the boxes are enabled again / the dialog has mounted. Someone
+    // already typing keeps their place: pulled back to the first box, their
+    // next digit landed on top of the first one and scrambled the code.
+    const id = requestAnimationFrame(() => {
+      if (!typed.current) inputs.current[0]?.focus();
+    });
     return () => cancelAnimationFrame(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resetSignal]);
 
   const put = (next: string[]) => {
+    latest.current = next;
+    typed.current = true;
     setDigits(next);
     const code = next.join("");
     onCodeChange?.(code);
@@ -56,7 +69,7 @@ export function OtpCodeInput({ onComplete, onCodeChange, resetSignal = 0, disabl
       put(next);
       return;
     }
-    const next = [...digits];
+    const next = [...latest.current];
     next[idx] = cleaned;
     if (cleaned && idx < OTP_CODE_LEN - 1) inputs.current[idx + 1]?.focus();
     put(next);
