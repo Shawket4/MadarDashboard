@@ -186,6 +186,7 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
           is_active: o.is_active,
           is_default: o.is_default,
           swap_ingredient_id: o.replaces_ingredient_id ?? o.recipe?.[0]?.ingredient_id ?? "",
+          removes_ingredient_id: o.removes_ingredient_id ?? "",
           lines: (o.recipe ?? []).map((l) => ({
             ingredient_id: l.ingredient_id,
             // As typed (before yield loss), so a line saved back unchanged is kept.
@@ -286,6 +287,8 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
       for (const [sort, o] of v.options.entries()) {
         const price = egpToPiastres(o.price);
         const swapIng = v.effect === "swaps" && o.swap_ingredient_id ? o.swap_ingredient_id : null;
+        // Kept whatever the effect: the picker is only shown off swaps, and a hidden value is not dropped.
+        const removesIng = o.removes_ingredient_id || null;
         let optionId = o.id;
         if (optionId) {
           const prev = originals.get(optionId)!;
@@ -296,7 +299,8 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
             prev.is_active !== o.is_active ||
             prev.is_default !== o.is_default ||
             prev.sort !== sort ||
-            (prev.replaces_ingredient_id ?? null) !== swapIng
+            (prev.replaces_ingredient_id ?? null) !== swapIng ||
+            (prev.removes_ingredient_id ?? null) !== removesIng
           ) {
             await patchOption(optionId, {
               name: o.name,
@@ -307,6 +311,7 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
               sort,
               // `null` clears the swap link (e.g. the group stopped swapping).
               replaces_ingredient_id: swapIng,
+              removes_ingredient_id: removesIng,
             });
           }
         } else {
@@ -317,6 +322,7 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
               price,
               is_active: o.is_active,
               replaces_ingredient_id: swapIng,
+              removes_ingredient_id: removesIng,
             })
           ).id;
           // CreateOptionRequest has no sort/is_default: set them right after.
@@ -550,6 +556,7 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
                     ingredientOptions={ingredientOptions}
                     catalogById={catalogById}
                     itemSizeLabels={itemSizeLabels}
+                    stock={stock}
                     onDefaultOn={() => {
                       // One default per single-choice group.
                       if (effect !== "swaps" && pick !== "exactly_one" && !(pick === "up_to" && form.getValues("up_to") === 1)) return;
@@ -565,7 +572,16 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
                   variant="outline"
                   size="sm"
                   onClick={() =>
-                    options.append({ name: "", name_ar: "", price: "0", is_active: true, is_default: false, swap_ingredient_id: "", lines: [] })
+                    options.append({
+                      name: "",
+                      name_ar: "",
+                      price: "0",
+                      is_active: true,
+                      is_default: false,
+                      swap_ingredient_id: "",
+                      removes_ingredient_id: "",
+                      lines: [],
+                    })
                   }
                 >
                   <Plus className="size-4" /> {t("menu.groups.editor.addOption", "Add option")}
@@ -611,13 +627,22 @@ interface OptionRowProps {
   catalogById: Map<string, OrgIngredient>;
   /** Size labels of the items the group is attached to. */
   itemSizeLabels: string[];
+  /** The shop counts stock (paid plan): an option may take an ingredient out. */
+  stock: boolean;
   /** Called when this option becomes the default, so single-choice groups keep one. */
   onDefaultOn: () => void;
   onRemove: () => void;
 }
 
-function OptionRow({ index, control, effect, swapOptions, ingredientOptions, catalogById, itemSizeLabels, onDefaultOn, onRemove }: OptionRowProps) {
+/** The "Takes out" picker's "nothing" row (cmdk needs a non-empty value). */
+const TAKES_NOTHING = "__nothing__";
+
+function OptionRow({ index, control, effect, swapOptions, ingredientOptions, catalogById, itemSizeLabels, stock, onDefaultOn, onRemove }: OptionRowProps) {
   const { t } = useTranslation();
+  const takesOutOptions = useMemo<ComboboxOption[]>(
+    () => [{ value: TAKES_NOTHING, label: t("menu.groups.editor.takesNothing", "Nothing") }, ...ingredientOptions],
+    [ingredientOptions, t],
+  );
   const { setValue, formState } = useFormContext<GroupFormInput, unknown, GroupFormValues>();
   const lines = useFieldArray({ control, name: `options.${index}.lines` });
   const watchedLines = useWatch({ control, name: `options.${index}.lines` });
@@ -810,6 +835,28 @@ function OptionRow({ index, control, effect, swapOptions, ingredientOptions, cat
             </div>
           </OptionSizeGrid>
         </div>
+      ) : null}
+
+      {stock && effect !== "swaps" ? (
+        <FormField
+          control={control}
+          name={`options.${index}.removes_ingredient_id`}
+          render={({ field }) => (
+            <FormItem className="mt-2">
+              <FormLabel className="text-xs text-muted-foreground">{t("menu.groups.editor.takesOut", "Takes out")}</FormLabel>
+              <Combobox
+                options={takesOutOptions}
+                value={field.value || TAKES_NOTHING}
+                onChange={(v) => field.onChange(v === TAKES_NOTHING ? "" : v)}
+                aria-label={t("menu.groups.editor.takesOut", "Takes out")}
+                className="sm:w-72"
+              />
+              <p className="text-xs text-muted-foreground">
+                {t("menu.groups.editor.takesOutHelp", "Leaves this ingredient out of the drink's own recipe, e.g. Without cashews. Add-ons still deduct theirs.")}
+              </p>
+            </FormItem>
+          )}
+        />
       ) : null}
     </div>
   );
