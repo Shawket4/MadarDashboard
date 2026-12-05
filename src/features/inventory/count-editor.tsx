@@ -71,7 +71,9 @@ export function CountEditor({ stocktakeId, onFinalized, onCancelled }: Props) {
   const data = stocktake.data;
   const threshold = data?.variance_threshold_pct ?? 10;
   const scopeKind = (data?.scope as { kind?: string } | undefined)?.kind ?? "full";
-  const catalog = useListCatalog(orgId ?? "", undefined, { query: { enabled: !!orgId && scopeKind !== "full" } });
+  // A full count lists the catalog as it was when the count opened: an
+  // ingredient added since is offered by "Add an item…" too (owner, 2026-12-05).
+  const catalog = useListCatalog(orgId ?? "", undefined, { query: { enabled: !!orgId } });
 
   const [counts, setCounts] = useState<Record<string, string>>({});
   const [reasons, setReasons] = useState<Record<string, string>>({});
@@ -321,7 +323,7 @@ export function CountEditor({ stocktakeId, onFinalized, onCancelled }: Props) {
               { value: "flagged", label: t("inventory.stocktakes.filterFlagged", "Flagged") },
             ]}
           />
-          {scopeKind !== "full" ? (
+          {scopeKind !== "full" || addableOptions.length > 0 ? (
             <div className="w-full sm:w-56">
               <Combobox
                 options={addableOptions}

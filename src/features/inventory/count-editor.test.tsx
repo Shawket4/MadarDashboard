@@ -26,9 +26,10 @@ vi.mock("@tanstack/react-router", async () => ({
   ...(await import("@/test/url-search-mock")).routerMock(), Link: (p: { children: ReactNode }) => <a>{p.children}</a> }));
 vi.mock("@/hooks/use-org-id", () => ({ useOrgId: () => "org-1" }));
 vi.mock("@/components/app/confirm-dialog", () => ({ useConfirm: () => vi.fn() }));
+let catalog: unknown[] = [];
 vi.mock("@/data/api/generated/api", () => ({
   useGetStocktake: () => ({ data: stocktake, isLoading: false, error: null }),
-  useListCatalog: () => ({ data: [] }),
+  useListCatalog: () => ({ data: catalog }),
   upsertItems: (...a: unknown[]) => upsertItems(...a),
   finalizeStocktake: (...a: unknown[]) => finalizeStocktake(...a),
   cancelStocktake: vi.fn(),
@@ -59,5 +60,23 @@ describe("CountEditor un-count (W9, B2)", () => {
     expect(upsertItems).toHaveBeenCalledWith("st-1", { items: [{ org_ingredient_id: "milk", counted_qty: null }] });
     expect(upsertItems.mock.invocationCallOrder[0]).toBeLessThan(finalizeStocktake.mock.invocationCallOrder[0]);
     expect(onFinalized).toHaveBeenCalledWith("st-1");
+  });
+});
+
+describe("CountEditor: an ingredient added after a full count opened", () => {
+  it("offers Add an item only when the catalog holds one the count does not", () => {
+    catalog = [];
+    const { unmount } = render(<CountEditor stocktakeId="st-1" onFinalized={vi.fn()} onCancelled={vi.fn()} />);
+    expect(screen.queryByText("Add an item…")).toBeNull();
+    unmount();
+
+    // Milk is already in the count; Syrup was added to the catalog since.
+    catalog = [
+      { id: "milk", name: "Milk", unit: "ml", category_id: "c", category_name: "Dairy", is_active: true },
+      { id: "syrup", name: "Syrup", unit: "g", category_id: "c3", category_name: "Syrups", is_active: true },
+    ];
+    render(<CountEditor stocktakeId="st-1" onFinalized={vi.fn()} onCancelled={vi.fn()} />);
+    expect(screen.getByText("Add an item…")).toBeInTheDocument();
+    catalog = [];
   });
 });
