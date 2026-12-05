@@ -25,6 +25,11 @@ export interface SyncOption {
   price: number;
   recipe: SyncRecipeLine[];
   /**
+     * The org_ingredient picking this option takes out of the drink. Additive.
+     * @nullable
+     */
+  removes_ingredient_id?: string | null;
+  /**
      * The org_ingredient this option swaps out, if it is a swap-style option.
      * @nullable
      */

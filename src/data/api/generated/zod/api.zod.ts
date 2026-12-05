@@ -2731,6 +2731,7 @@ export const CatalogSyncResponse = zod.object({
   "quantity": zod.string().describe('Base-unit quantity, serialized as a string for numeric fidelity.'),
   "unit": zod.string()
 }).describe('One recipe line of a modifier option: which ingredient the option deducts\n(or swaps in, when `quantity = 0`). Base-unit, yield-normalized values.')),
+  "removes_ingredient_id": zod.uuid().nullish().describe('The org_ingredient picking this option takes out of the drink. Additive.'),
   "replaces_ingredient_id": zod.uuid().nullish().describe('The org_ingredient this option swaps out, if it is a swap-style option.')
 }).describe('A modifier option, with price\/availability resolved for `(branch, channel)`.')),
   "selection_type": zod.string(),
@@ -6942,7 +6943,7 @@ export const GetCatalogItemUsageResponse = zod.object({
   "usages": zod.array(zod.object({
   "detail": zod.string().nullish().describe('Extra context: the size label, the option\'s group, the PO\'s branch, the\ntransfer\'s route.'),
   "id": zod.uuid().describe('The using entity\'s id (menu item, option, base, rule, PO, count, transfer).'),
-  "kind": zod.string().describe('`recipe` (a menu item size\'s recipe) | `modifier_option` (an add-on\'s\nor option\'s recipe line) | `swap` (an option that replaces it, e.g. a\nmilk swap) | `recipe_base` | `packaging_rule` | `purchase_order` (open:\ndraft, ordered, partially received) | `stocktake` (open count) |\n`transfer` (requested, draft or dispatched).'),
+  "kind": zod.string().describe('`recipe` (a menu item size\'s recipe) | `modifier_option` (an add-on\'s\nor option\'s recipe line, or an option that takes it out) | `swap` (an option that replaces it, e.g. a\nmilk swap) | `recipe_base` | `packaging_rule` | `purchase_order` (open:\ndraft, ordered, partially received) | `stocktake` (open count) |\n`transfer` (requested, draft or dispatched).'),
   "name": zod.string().describe('Its display name (menu item \/ option \/ base \/ rule name, PO reference\nor supplier, the count\'s branch, `#<number>` for a transfer).')
 }).describe('One live thing that uses an ingredient.')).describe('Active recipes, add-on\/option lines, swaps, bases, packaging rules and\nopen documents that reference it. Archiving does NOT change them:\nthose recipes keep deducting and costing the ingredient.')
 }).describe('Where an ingredient is still used, for the archive confirmation.')
@@ -13949,6 +13950,7 @@ export const DuplicateItemResponse = zod.object({
   "unit": zod.string(),
   "usable_quantity": zod.string().describe('The usable amount in the base unit, before yield loss: `quantity` × the\ningredient\'s yield, 3 dp (madar-units `usable_qty`; 100 g at 80 % yield\nstores 125, shows 100). What an editor shows and sends back; a line sent\nback unchanged keeps its stored `quantity`.')
 }).describe('One recipe line, hydrated with the ingredient name and a per-line cost.')),
+  "removes_ingredient_id": zod.uuid().nullish().describe('The ingredient picking this option takes out of the drink.'),
   "replaces_ingredient_id": zod.uuid().nullish()
 }).describe('A modifier option inside an attached group.')),
   "selection_type": zod.string(),
@@ -14145,6 +14147,7 @@ export const PutModifierGroupsResponse = zod.object({
   "unit": zod.string(),
   "usable_quantity": zod.string().describe('The usable amount in the base unit, before yield loss: `quantity` × the\ningredient\'s yield, 3 dp (madar-units `usable_qty`; 100 g at 80 % yield\nstores 125, shows 100). What an editor shows and sends back; a line sent\nback unchanged keeps its stored `quantity`.')
 }).describe('One recipe line, hydrated with the ingredient name and a per-line cost.')),
+  "removes_ingredient_id": zod.uuid().nullish().describe('The ingredient picking this option takes out of the drink.'),
   "replaces_ingredient_id": zod.uuid().nullish()
 }).describe('A modifier option inside an attached group.')),
   "selection_type": zod.string(),
@@ -14384,9 +14387,9 @@ export const PreviewMenuItemResponse = zod.object({
   "category_slug": zod.string(),
   "ingredient_id": zod.uuid().nullish(),
   "name": zod.string(),
-  "note": zod.string().nullish().describe('`swapped from X` | `follows the chosen X` | `skipped on dine-in`.'),
+  "note": zod.string().nullish().describe('`swapped from X` | `follows the chosen X` | `skipped on dine-in` |\n`removed by X` (an option took the recipe line out).'),
   "quantity": zod.number(),
-  "skipped": zod.boolean().describe('Shown but not deducted (dine-in packaging).'),
+  "skipped": zod.boolean().describe('Shown but not deducted (dine-in packaging, or taken out by an option).'),
   "source": zod.string().describe('`recipe` | `swap` | `option` | `packaging`.'),
   "unit": zod.string()
 })),
@@ -14553,6 +14556,7 @@ export const PutSizesResponse = zod.object({
   "unit": zod.string(),
   "usable_quantity": zod.string().describe('The usable amount in the base unit, before yield loss: `quantity` × the\ningredient\'s yield, 3 dp (madar-units `usable_qty`; 100 g at 80 % yield\nstores 125, shows 100). What an editor shows and sends back; a line sent\nback unchanged keeps its stored `quantity`.')
 }).describe('One recipe line, hydrated with the ingredient name and a per-line cost.')),
+  "removes_ingredient_id": zod.uuid().nullish().describe('The ingredient picking this option takes out of the drink.'),
   "replaces_ingredient_id": zod.uuid().nullish()
 }).describe('A modifier option inside an attached group.')),
   "selection_type": zod.string(),
@@ -14752,6 +14756,7 @@ export const GetStudioResponse = zod.object({
   "unit": zod.string(),
   "usable_quantity": zod.string().describe('The usable amount in the base unit, before yield loss: `quantity` × the\ningredient\'s yield, 3 dp (madar-units `usable_qty`; 100 g at 80 % yield\nstores 125, shows 100). What an editor shows and sends back; a line sent\nback unchanged keeps its stored `quantity`.')
 }).describe('One recipe line, hydrated with the ingredient name and a per-line cost.')),
+  "removes_ingredient_id": zod.uuid().nullish().describe('The ingredient picking this option takes out of the drink.'),
   "replaces_ingredient_id": zod.uuid().nullish()
 }).describe('A modifier option inside an attached group.')),
   "selection_type": zod.string(),
@@ -15157,6 +15162,7 @@ export const ListGroupsResponseItem = zod.object({
   "unit": zod.string(),
   "usable_quantity": zod.number().describe('The usable amount before yield loss: `quantity` × the ingredient\'s yield,\n3 dp (madar-units `usable_qty`). What the editor shows and sends back; a\nline sent back unchanged keeps its stored `quantity`.')
 }).describe('One recipe line of a modifier option, as the group editor shows it.')).optional().describe('The option\'s recipe lines (base unit), ordered by ingredient name.'),
+  "removes_ingredient_id": zod.uuid().nullish().describe('The ingredient picking this option takes out of the drink (\"Without\ncashews\"): the item\'s own recipe lines of it are not deducted.'),
   "replaces_ingredient_id": zod.uuid().nullish(),
   "sort": zod.number()
 }).describe('A modifier option as returned by the reusable-group endpoints (org-scoped,\nno per-item `included`\/cost context — that belongs to the studio aggregate).')),
@@ -15220,6 +15226,7 @@ export const CreateGroupResponse = zod.object({
   "unit": zod.string(),
   "usable_quantity": zod.number().describe('The usable amount before yield loss: `quantity` × the ingredient\'s yield,\n3 dp (madar-units `usable_qty`). What the editor shows and sends back; a\nline sent back unchanged keeps its stored `quantity`.')
 }).describe('One recipe line of a modifier option, as the group editor shows it.')).optional().describe('The option\'s recipe lines (base unit), ordered by ingredient name.'),
+  "removes_ingredient_id": zod.uuid().nullish().describe('The ingredient picking this option takes out of the drink (\"Without\ncashews\"): the item\'s own recipe lines of it are not deducted.'),
   "replaces_ingredient_id": zod.uuid().nullish(),
   "sort": zod.number()
 }).describe('A modifier option as returned by the reusable-group endpoints (org-scoped,\nno per-item `included`\/cost context — that belongs to the studio aggregate).')),
@@ -15294,6 +15301,7 @@ export const PatchGroupResponse = zod.object({
   "unit": zod.string(),
   "usable_quantity": zod.number().describe('The usable amount before yield loss: `quantity` × the ingredient\'s yield,\n3 dp (madar-units `usable_qty`). What the editor shows and sends back; a\nline sent back unchanged keeps its stored `quantity`.')
 }).describe('One recipe line of a modifier option, as the group editor shows it.')).optional().describe('The option\'s recipe lines (base unit), ordered by ingredient name.'),
+  "removes_ingredient_id": zod.uuid().nullish().describe('The ingredient picking this option takes out of the drink (\"Without\ncashews\"): the item\'s own recipe lines of it are not deducted.'),
   "replaces_ingredient_id": zod.uuid().nullish(),
   "sort": zod.number()
 }).describe('A modifier option as returned by the reusable-group endpoints (org-scoped,\nno per-item `included`\/cost context — that belongs to the studio aggregate).')),
@@ -15363,6 +15371,7 @@ export const CreateOptionBody = zod.object({
   "name": zod.string(),
   "name_translations": zod.unknown().optional(),
   "price": zod.number(),
+  "removes_ingredient_id": zod.uuid().nullish().describe('The ingredient this option takes out of the drink (same org).'),
   "replaces_ingredient_id": zod.uuid().nullish()
 })
 
@@ -15381,6 +15390,7 @@ export const CreateOptionResponse = zod.object({
   "unit": zod.string(),
   "usable_quantity": zod.number().describe('The usable amount before yield loss: `quantity` × the ingredient\'s yield,\n3 dp (madar-units `usable_qty`). What the editor shows and sends back; a\nline sent back unchanged keeps its stored `quantity`.')
 }).describe('One recipe line of a modifier option, as the group editor shows it.')).optional().describe('The option\'s recipe lines (base unit), ordered by ingredient name.'),
+  "removes_ingredient_id": zod.uuid().nullish().describe('The ingredient picking this option takes out of the drink (\"Without\ncashews\"): the item\'s own recipe lines of it are not deducted.'),
   "replaces_ingredient_id": zod.uuid().nullish(),
   "sort": zod.number()
 }).describe('A modifier option as returned by the reusable-group endpoints (org-scoped,\nno per-item `included`\/cost context — that belongs to the studio aggregate).')
@@ -15437,6 +15447,7 @@ export const PatchOptionBody = zod.object({
 
 }).optional(),
   "price": zod.number().nullish(),
+  "removes_ingredient_id": zod.uuid().nullish().describe('Absent = keep; `null` = take nothing out; an ingredient id = take it out.'),
   "replaces_ingredient_id": zod.uuid().nullish().describe('Absent = keep; `null` = clear the swap link; an ingredient id = set.'),
   "sort": zod.number().nullish().describe('Display order inside the group.')
 })
@@ -15456,6 +15467,7 @@ export const PatchOptionResponse = zod.object({
   "unit": zod.string(),
   "usable_quantity": zod.number().describe('The usable amount before yield loss: `quantity` × the ingredient\'s yield,\n3 dp (madar-units `usable_qty`). What the editor shows and sends back; a\nline sent back unchanged keeps its stored `quantity`.')
 }).describe('One recipe line of a modifier option, as the group editor shows it.')).optional().describe('The option\'s recipe lines (base unit), ordered by ingredient name.'),
+  "removes_ingredient_id": zod.uuid().nullish().describe('The ingredient picking this option takes out of the drink (\"Without\ncashews\"): the item\'s own recipe lines of it are not deducted.'),
   "replaces_ingredient_id": zod.uuid().nullish(),
   "sort": zod.number()
 }).describe('A modifier option as returned by the reusable-group endpoints (org-scoped,\nno per-item `included`\/cost context — that belongs to the studio aggregate).')
