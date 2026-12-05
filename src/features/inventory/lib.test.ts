@@ -47,6 +47,8 @@ describe("isVarianceFlagged", () => {
   it("does not flag stock counted where the book has none, nor an uncounted row", () => {
     expect(isVarianceFlagged(0, 3, 10)).toBe(false);
     expect(isVarianceFlagged(0, 0, 10)).toBe(false);
+    // Sold once before any stock was entered (book −1), then counted at 70.
+    expect(isVarianceFlagged(-1, 70, 10)).toBe(false);
     expect(isVarianceFlagged(100, null, 10)).toBe(false);
   });
 
