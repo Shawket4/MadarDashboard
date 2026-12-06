@@ -259,6 +259,12 @@ import type {
   Department,
   Device,
   DeviceSnapshot200,
+  DiagDumpList,
+  DiagRelease,
+  DiagReleaseList,
+  DiagRequest,
+  DiagRequestList,
+  DiagTargets,
   DisciplineReport,
   DisciplineReportParams,
   Discount,
@@ -387,7 +393,9 @@ import type {
   ListDeductionsParams,
   ListDeliveryOrdersParams,
   ListDevicesParams,
+  ListDiagRequestsParams,
   ListDiscountsParams,
+  ListDumpsParams,
   ListEmployeesParams,
   ListExpenseAdvancesParams,
   ListFlagsParams,
@@ -415,6 +423,7 @@ import type {
   ListStaffDrinksParams,
   ListStationsParams,
   ListSwapsParams,
+  ListTargetsParams,
   ListTillsParams,
   ListTransfersParams,
   ListUsersParams,
@@ -473,6 +482,7 @@ import type {
   OnboardingStatus,
   OpenBillsNotice,
   OpenCover,
+  OpenRequest,
   OpenShift,
   OpenShiftRequest,
   OpenTicketView,
@@ -590,6 +600,8 @@ import type {
   PutAttendanceSettingsRequest,
   PutCardDesign,
   PutCardEndorsement,
+  PutChunk200,
+  PutChunkParams,
   PutCoverage,
   PutDayRequest,
   PutEarningItems,
@@ -630,6 +642,8 @@ import type {
   RefundsAuditParams,
   RegisterDeviceRequest,
   RegisterPushDevice,
+  RegisterRelease,
+  RegisteredRelease,
   RegistryInfo,
   ReleaseTableRequest,
   RenameConversationRequest,
@@ -711,6 +725,7 @@ import type {
   StaffRequest,
   StaffSession,
   StaffTokenRefresh,
+  StartUpload,
   StationRoutes,
   StatusInput,
   StockMovement,
@@ -783,9 +798,12 @@ import type {
   UpdateTransferRequest,
   UpdateUserRequest,
   UploadCardImageMultipart,
+  UploadDone,
   UploadImageMultipart,
   UploadLogoMultipart,
+  UploadProgress,
   UploadResponse,
+  UploadStarted,
   UpsertAddonIngredientRequest,
   UpsertAddonOverrideRequest,
   UpsertDepartmentRequest,
@@ -1404,6 +1422,530 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getUpdateAddonItemMutationOptions(options), queryClient);
     }
+
+export const listDumps = (
+    params?: ListDumpsParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<DiagDumpList>(
+      {url: `/admin/diag/dumps`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getListDumpsQueryKey = (params?: ListDumpsParams,) => {
+    return [
+    `/admin/diag/dumps`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListDumpsQueryOptions = <TData = Awaited<ReturnType<typeof listDumps>>, TError = ErrorBody>(params?: ListDumpsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDumps>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListDumpsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDumps>>> = ({ signal }) => listDumps(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listDumps>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListDumpsQueryResult = NonNullable<Awaited<ReturnType<typeof listDumps>>>
+export type ListDumpsQueryError = ErrorBody
+
+
+export function useListDumps<TData = Awaited<ReturnType<typeof listDumps>>, TError = ErrorBody>(
+ params: undefined |  ListDumpsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDumps>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDumps>>,
+          TError,
+          Awaited<ReturnType<typeof listDumps>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListDumps<TData = Awaited<ReturnType<typeof listDumps>>, TError = ErrorBody>(
+ params?: ListDumpsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDumps>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDumps>>,
+          TError,
+          Awaited<ReturnType<typeof listDumps>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListDumps<TData = Awaited<ReturnType<typeof listDumps>>, TError = ErrorBody>(
+ params?: ListDumpsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDumps>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListDumps<TData = Awaited<ReturnType<typeof listDumps>>, TError = ErrorBody>(
+ params?: ListDumpsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDumps>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListDumpsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const listReleases = (
+
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<DiagReleaseList>(
+      {url: `/admin/diag/releases`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getListReleasesQueryKey = () => {
+    return [
+    `/admin/diag/releases`
+    ] as const;
+    }
+
+
+export const getListReleasesQueryOptions = <TData = Awaited<ReturnType<typeof listReleases>>, TError = ErrorBody>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReleases>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListReleasesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listReleases>>> = ({ signal }) => listReleases(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listReleases>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListReleasesQueryResult = NonNullable<Awaited<ReturnType<typeof listReleases>>>
+export type ListReleasesQueryError = ErrorBody
+
+
+export function useListReleases<TData = Awaited<ReturnType<typeof listReleases>>, TError = ErrorBody>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReleases>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listReleases>>,
+          TError,
+          Awaited<ReturnType<typeof listReleases>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListReleases<TData = Awaited<ReturnType<typeof listReleases>>, TError = ErrorBody>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReleases>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listReleases>>,
+          TError,
+          Awaited<ReturnType<typeof listReleases>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListReleases<TData = Awaited<ReturnType<typeof listReleases>>, TError = ErrorBody>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReleases>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListReleases<TData = Awaited<ReturnType<typeof listReleases>>, TError = ErrorBody>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReleases>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListReleasesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const revokeRelease = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<DiagRelease>(
+      {url: `/admin/diag/releases/${id}/revoke`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getRevokeReleaseMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeRelease>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof revokeRelease>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['revokeRelease'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof revokeRelease>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  revokeRelease(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RevokeReleaseMutationResult = NonNullable<Awaited<ReturnType<typeof revokeRelease>>>
+
+    export type RevokeReleaseMutationError = ErrorBody
+
+    export const useRevokeRelease = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeRelease>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof revokeRelease>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getRevokeReleaseMutationOptions(options), queryClient);
+    }
+
+export const listDiagRequests = (
+    params?: ListDiagRequestsParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<DiagRequestList>(
+      {url: `/admin/diag/requests`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getListDiagRequestsQueryKey = (params?: ListDiagRequestsParams,) => {
+    return [
+    `/admin/diag/requests`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListDiagRequestsQueryOptions = <TData = Awaited<ReturnType<typeof listDiagRequests>>, TError = ErrorBody>(params?: ListDiagRequestsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDiagRequests>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListDiagRequestsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDiagRequests>>> = ({ signal }) => listDiagRequests(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listDiagRequests>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListDiagRequestsQueryResult = NonNullable<Awaited<ReturnType<typeof listDiagRequests>>>
+export type ListDiagRequestsQueryError = ErrorBody
+
+
+export function useListDiagRequests<TData = Awaited<ReturnType<typeof listDiagRequests>>, TError = ErrorBody>(
+ params: undefined |  ListDiagRequestsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDiagRequests>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDiagRequests>>,
+          TError,
+          Awaited<ReturnType<typeof listDiagRequests>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListDiagRequests<TData = Awaited<ReturnType<typeof listDiagRequests>>, TError = ErrorBody>(
+ params?: ListDiagRequestsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDiagRequests>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDiagRequests>>,
+          TError,
+          Awaited<ReturnType<typeof listDiagRequests>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListDiagRequests<TData = Awaited<ReturnType<typeof listDiagRequests>>, TError = ErrorBody>(
+ params?: ListDiagRequestsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDiagRequests>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListDiagRequests<TData = Awaited<ReturnType<typeof listDiagRequests>>, TError = ErrorBody>(
+ params?: ListDiagRequestsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDiagRequests>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListDiagRequestsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const openRequest = (
+    openRequest: OpenRequest,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<DiagRequest>(
+      {url: `/admin/diag/requests`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: openRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getOpenRequestMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof openRequest>>, TError,{data: OpenRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof openRequest>>, TError,{data: OpenRequest}, TContext> => {
+
+const mutationKey = ['openRequest'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof openRequest>>, {data: OpenRequest}> = (props) => {
+          const {data} = props ?? {};
+
+          return  openRequest(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type OpenRequestMutationResult = NonNullable<Awaited<ReturnType<typeof openRequest>>>
+    export type OpenRequestMutationBody = OpenRequest
+    export type OpenRequestMutationError = ErrorBody
+
+    export const useOpenRequest = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof openRequest>>, TError,{data: OpenRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof openRequest>>,
+        TError,
+        {data: OpenRequest},
+        TContext
+      > => {
+      return useMutation(getOpenRequestMutationOptions(options), queryClient);
+    }
+
+export const closeRequest = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<DiagRequest>(
+      {url: `/admin/diag/requests/${id}/close`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getCloseRequestMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof closeRequest>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof closeRequest>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['closeRequest'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof closeRequest>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  closeRequest(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CloseRequestMutationResult = NonNullable<Awaited<ReturnType<typeof closeRequest>>>
+
+    export type CloseRequestMutationError = ErrorBody
+
+    export const useCloseRequest = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof closeRequest>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof closeRequest>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getCloseRequestMutationOptions(options), queryClient);
+    }
+
+export const listTargets = (
+    params: ListTargetsParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<DiagTargets>(
+      {url: `/admin/diag/targets`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getListTargetsQueryKey = (params?: ListTargetsParams,) => {
+    return [
+    `/admin/diag/targets`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListTargetsQueryOptions = <TData = Awaited<ReturnType<typeof listTargets>>, TError = ErrorBody>(params: ListTargetsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTargets>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListTargetsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listTargets>>> = ({ signal }) => listTargets(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listTargets>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListTargetsQueryResult = NonNullable<Awaited<ReturnType<typeof listTargets>>>
+export type ListTargetsQueryError = ErrorBody
+
+
+export function useListTargets<TData = Awaited<ReturnType<typeof listTargets>>, TError = ErrorBody>(
+ params: ListTargetsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTargets>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTargets>>,
+          TError,
+          Awaited<ReturnType<typeof listTargets>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListTargets<TData = Awaited<ReturnType<typeof listTargets>>, TError = ErrorBody>(
+ params: ListTargetsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTargets>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTargets>>,
+          TError,
+          Awaited<ReturnType<typeof listTargets>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListTargets<TData = Awaited<ReturnType<typeof listTargets>>, TError = ErrorBody>(
+ params: ListTargetsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTargets>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListTargets<TData = Awaited<ReturnType<typeof listTargets>>, TError = ErrorBody>(
+ params: ListTargetsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTargets>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListTargetsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 /**
  * @summary Sign out a whole org, or only its sessions of some kinds.
@@ -11653,6 +12195,271 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getUpdateDeviceMutationOptions(options), queryClient);
     }
 
+export const startUpload = (
+    startUpload: StartUpload,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<UploadStarted>(
+      {url: `/diag/uploads`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: startUpload, signal
+    },
+      options);
+    }
+
+
+
+
+export const getStartUploadMutationOptions = <TError = ErrorBody | void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startUpload>>, TError,{data: StartUpload}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof startUpload>>, TError,{data: StartUpload}, TContext> => {
+
+const mutationKey = ['startUpload'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startUpload>>, {data: StartUpload}> = (props) => {
+          const {data} = props ?? {};
+
+          return  startUpload(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StartUploadMutationResult = NonNullable<Awaited<ReturnType<typeof startUpload>>>
+    export type StartUploadMutationBody = StartUpload
+    export type StartUploadMutationError = ErrorBody | void
+
+    export const useStartUpload = <TError = ErrorBody | void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startUpload>>, TError,{data: StartUpload}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof startUpload>>,
+        TError,
+        {data: StartUpload},
+        TContext
+      > => {
+      return useMutation(getStartUploadMutationOptions(options), queryClient);
+    }
+
+export const uploadStatus = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<UploadProgress>(
+      {url: `/diag/uploads/${id}`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getUploadStatusQueryKey = (id: string,) => {
+    return [
+    `/diag/uploads/${id}`
+    ] as const;
+    }
+
+
+export const getUploadStatusQueryOptions = <TData = Awaited<ReturnType<typeof uploadStatus>>, TError = ErrorBody>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof uploadStatus>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getUploadStatusQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof uploadStatus>>> = ({ signal }) => uploadStatus(id, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof uploadStatus>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type UploadStatusQueryResult = NonNullable<Awaited<ReturnType<typeof uploadStatus>>>
+export type UploadStatusQueryError = ErrorBody
+
+
+export function useUploadStatus<TData = Awaited<ReturnType<typeof uploadStatus>>, TError = ErrorBody>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof uploadStatus>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof uploadStatus>>,
+          TError,
+          Awaited<ReturnType<typeof uploadStatus>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useUploadStatus<TData = Awaited<ReturnType<typeof uploadStatus>>, TError = ErrorBody>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof uploadStatus>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof uploadStatus>>,
+          TError,
+          Awaited<ReturnType<typeof uploadStatus>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useUploadStatus<TData = Awaited<ReturnType<typeof uploadStatus>>, TError = ErrorBody>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof uploadStatus>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useUploadStatus<TData = Awaited<ReturnType<typeof uploadStatus>>, TError = ErrorBody>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof uploadStatus>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getUploadStatusQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const putChunk = (
+    id: string,
+    putChunkBody: Blob,
+    params: PutChunkParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<PutChunk200>(
+      {url: `/diag/uploads/${id}`, method: 'PUT',
+      headers: {'Content-Type': 'application/octet-stream', },
+      data: putChunkBody,
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getPutChunkMutationOptions = <TError = ErrorBody | void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putChunk>>, TError,{id: string;data: Blob;params: PutChunkParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof putChunk>>, TError,{id: string;data: Blob;params: PutChunkParams}, TContext> => {
+
+const mutationKey = ['putChunk'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putChunk>>, {id: string;data: Blob;params: PutChunkParams}> = (props) => {
+          const {id,data,params} = props ?? {};
+
+          return  putChunk(id,data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PutChunkMutationResult = NonNullable<Awaited<ReturnType<typeof putChunk>>>
+    export type PutChunkMutationBody = Blob
+    export type PutChunkMutationError = ErrorBody | void
+
+    export const usePutChunk = <TError = ErrorBody | void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putChunk>>, TError,{id: string;data: Blob;params: PutChunkParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof putChunk>>,
+        TError,
+        {id: string;data: Blob;params: PutChunkParams},
+        TContext
+      > => {
+      return useMutation(getPutChunkMutationOptions(options), queryClient);
+    }
+
+export const completeUpload = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<UploadDone>(
+      {url: `/diag/uploads/${id}/complete`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getCompleteUploadMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeUpload>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof completeUpload>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['completeUpload'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof completeUpload>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  completeUpload(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CompleteUploadMutationResult = NonNullable<Awaited<ReturnType<typeof completeUpload>>>
+
+    export type CompleteUploadMutationError = ErrorBody
+
+    export const useCompleteUpload = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeUpload>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof completeUpload>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getCompleteUploadMutationOptions(options), queryClient);
+    }
+
 export const listDiscounts = (
     params: ListDiscountsParams,
  options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
@@ -14162,6 +14969,65 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getRotateCredentialMutationOptions(options), queryClient);
+    }
+
+export const registerRelease = (
+    registerRelease: RegisterRelease,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<RegisteredRelease>(
+      {url: `/internal/diag/releases`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: registerRelease, signal
+    },
+      options);
+    }
+
+
+
+
+export const getRegisterReleaseMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerRelease>>, TError,{data: RegisterRelease}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof registerRelease>>, TError,{data: RegisterRelease}, TContext> => {
+
+const mutationKey = ['registerRelease'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof registerRelease>>, {data: RegisterRelease}> = (props) => {
+          const {data} = props ?? {};
+
+          return  registerRelease(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RegisterReleaseMutationResult = NonNullable<Awaited<ReturnType<typeof registerRelease>>>
+    export type RegisterReleaseMutationBody = RegisterRelease
+    export type RegisterReleaseMutationError = ErrorBody
+
+    export const useRegisterRelease = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerRelease>>, TError,{data: RegisterRelease}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof registerRelease>>,
+        TError,
+        {data: RegisterRelease},
+        TContext
+      > => {
+      return useMutation(getRegisterReleaseMutationOptions(options), queryClient);
     }
 
 export const listMovements = (

@@ -150,6 +150,12 @@ import type {
   Department,
   Device,
   DeviceSnapshot200,
+  DiagDumpList,
+  DiagRelease,
+  DiagReleaseList,
+  DiagRequest,
+  DiagRequestList,
+  DiagTargets,
   DisciplineReport,
   Discount,
   DrinkRecipe,
@@ -295,6 +301,7 @@ import type {
   PullResponse,
   PurchaseOrder,
   PurchaseOrderFull,
+  PutChunk200,
   QrResponse,
   QuoteResponse,
   QuotedCombo,
@@ -310,6 +317,7 @@ import type {
   RecipeStepPreset,
   RefundFull,
   RefundIssued,
+  RegisteredRelease,
   RegistryInfo,
   ReorderSuggestion,
   ReplaceIdentityResponse,
@@ -396,7 +404,10 @@ import type {
   TransferStamp,
   TransferView,
   TransfersSyncResponse,
+  UploadDone,
+  UploadProgress,
   UploadResponse,
+  UploadStarted,
   UserAccess,
   UserBranch,
   UserPublic,
@@ -415,6 +426,20 @@ import type {
 export const getListAddonItemsResponseMock = (): AddonItem[] => (Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({addon_type: faker.string.alpha({length: {min: 10, max: 20}}), created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', default_price: faker.number.int(), id: faker.string.uuid(), ingredients: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({category_id: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.uuid(), null]), undefined]), category_slug: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), ingredient_name: faker.string.alpha({length: {min: 10, max: 20}}), ingredient_unit: faker.string.alpha({length: {min: 10, max: 20}}), org_ingredient_id: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.uuid(), null]), undefined]), quantity_used: faker.number.float({fractionDigits: 2})})), undefined]), is_active: faker.datatype.boolean(), name: faker.string.alpha({length: {min: 10, max: 20}}), name_translations: {}, org_id: faker.string.uuid(), pricing: faker.helpers.arrayElement([faker.helpers.arrayElement([{}, null]), undefined]), primary_ingredient_id: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.uuid(), null]), undefined]), updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z'})))
 
 export const getListAddonCatalogResponseMock = (overrideResponse: Partial<Extract<PaginatedAddonItems, object>> = {}): PaginatedAddonItems => ({data: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({addon_type: faker.string.alpha({length: {min: 10, max: 20}}), created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', default_price: faker.number.int(), id: faker.string.uuid(), ingredients: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({category_id: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.uuid(), null]), undefined]), category_slug: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), ingredient_name: faker.string.alpha({length: {min: 10, max: 20}}), ingredient_unit: faker.string.alpha({length: {min: 10, max: 20}}), org_ingredient_id: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.uuid(), null]), undefined]), quantity_used: faker.number.float({fractionDigits: 2})})), undefined]), is_active: faker.datatype.boolean(), name: faker.string.alpha({length: {min: 10, max: 20}}), name_translations: {}, org_id: faker.string.uuid(), pricing: faker.helpers.arrayElement([faker.helpers.arrayElement([{}, null]), undefined]), primary_ingredient_id: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.uuid(), null]), undefined]), updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z'})), page: faker.number.int(), per_page: faker.number.int(), total: faker.number.int(), total_pages: faker.number.int(), ...overrideResponse})
+
+export const getListDumpsResponseMock = (overrideResponse: Partial<Extract<DiagDumpList, object>> = {}): DiagDumpList => ({dumps: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({branch_id: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.uuid(), null]), undefined]), branch_name: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), claims: {}, client_ip: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), completed_at: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), undefined]), device_id: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.uuid(), null]), undefined]), file_name: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.string.uuid(), org_id: faker.string.uuid(), org_name: faker.string.alpha({length: {min: 10, max: 20}}), received: faker.number.int(), release: {app: faker.string.alpha({length: {min: 10, max: 20}}), build: faker.number.int(), id: faker.string.uuid(), platform: faker.string.alpha({length: {min: 10, max: 20}}), version: faker.string.alpha({length: {min: 10, max: 20}})}, request_id: faker.string.uuid(), sha256: faker.string.alpha({length: {min: 10, max: 20}}), size: faker.number.int(), started_at: faker.date.past().toISOString().slice(0, 19) + 'Z', state: faker.string.alpha({length: {min: 10, max: 20}})})), ...overrideResponse})
+
+export const getListReleasesResponseMock = (overrideResponse: Partial<Extract<DiagReleaseList, object>> = {}): DiagReleaseList => ({releases: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({app: faker.string.alpha({length: {min: 10, max: 20}}), build: faker.number.int(), created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', dumps: faker.number.int(), id: faker.string.uuid(), platform: faker.string.alpha({length: {min: 10, max: 20}}), revoked_at: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), undefined]), version: faker.string.alpha({length: {min: 10, max: 20}})})), ...overrideResponse})
+
+export const getRevokeReleaseResponseMock = (overrideResponse: Partial<Extract<DiagRelease, object>> = {}): DiagRelease => ({app: faker.string.alpha({length: {min: 10, max: 20}}), build: faker.number.int(), created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', dumps: faker.number.int(), id: faker.string.uuid(), platform: faker.string.alpha({length: {min: 10, max: 20}}), revoked_at: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), undefined]), version: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+export const getListDiagRequestsResponseMock = (overrideResponse: Partial<Extract<DiagRequestList, object>> = {}): DiagRequestList => ({requests: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({branch_id: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.uuid(), null]), undefined]), branch_name: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), close_reason: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), closed_at: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), undefined]), device_code: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), device_id: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.uuid(), null]), undefined]), dump_id: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.uuid(), null]), undefined]), expires_at: faker.date.past().toISOString().slice(0, 19) + 'Z', id: faker.string.uuid(), mode: faker.string.alpha({length: {min: 10, max: 20}}), note: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), opened_at: faker.date.past().toISOString().slice(0, 19) + 'Z', org_id: faker.string.uuid(), org_name: faker.string.alpha({length: {min: 10, max: 20}}), state: faker.string.alpha({length: {min: 10, max: 20}})})), ...overrideResponse})
+
+export const getOpenRequestResponseMock = (overrideResponse: Partial<Extract<DiagRequest, object>> = {}): DiagRequest => ({branch_id: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.uuid(), null]), undefined]), branch_name: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), close_reason: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), closed_at: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), undefined]), device_code: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), device_id: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.uuid(), null]), undefined]), dump_id: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.uuid(), null]), undefined]), expires_at: faker.date.past().toISOString().slice(0, 19) + 'Z', id: faker.string.uuid(), mode: faker.string.alpha({length: {min: 10, max: 20}}), note: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), opened_at: faker.date.past().toISOString().slice(0, 19) + 'Z', org_id: faker.string.uuid(), org_name: faker.string.alpha({length: {min: 10, max: 20}}), state: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+export const getCloseRequestResponseMock = (overrideResponse: Partial<Extract<DiagRequest, object>> = {}): DiagRequest => ({branch_id: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.uuid(), null]), undefined]), branch_name: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), close_reason: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), closed_at: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), undefined]), device_code: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), device_id: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.uuid(), null]), undefined]), dump_id: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.uuid(), null]), undefined]), expires_at: faker.date.past().toISOString().slice(0, 19) + 'Z', id: faker.string.uuid(), mode: faker.string.alpha({length: {min: 10, max: 20}}), note: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), opened_at: faker.date.past().toISOString().slice(0, 19) + 'Z', org_id: faker.string.uuid(), org_name: faker.string.alpha({length: {min: 10, max: 20}}), state: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+export const getListTargetsResponseMock = (overrideResponse: Partial<Extract<DiagTargets, object>> = {}): DiagTargets => ({branches: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.uuid(), name: faker.string.alpha({length: {min: 10, max: 20}})})), devices: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({branch_id: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.uuid(), null]), undefined]), code: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.string.uuid(), kind: faker.string.alpha({length: {min: 10, max: 20}}), label: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), last_seen_at: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), undefined])})), ...overrideResponse})
 
 export const getRevokeOrgSessionsResponseMock = (overrideResponse: Partial<Extract<RevokeResponse, object>> = {}): RevokeResponse => ({revoked: faker.number.int({min: 0}), ...overrideResponse})
 
@@ -748,6 +773,14 @@ export const getRegisterDeviceResponseMock = (overrideResponse: Partial<Extract<
 
 export const getUpdateDeviceResponseMock = (overrideResponse: Partial<Extract<Device, object>> = {}): Device => ({app_version: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), branch_id: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.uuid(), null]), undefined]), code: faker.string.alpha({length: {min: 10, max: 20}}), code_conflict: faker.datatype.boolean(), first_seen_at: faker.date.past().toISOString().slice(0, 19) + 'Z', id: faker.string.uuid(), kind: faker.helpers.arrayElement(Object.values(DeviceKind)), label: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), last_seen_at: faker.date.past().toISOString().slice(0, 19) + 'Z', org_id: faker.string.uuid(), plan_inactive: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), platform: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), retired_at: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), undefined]), ...overrideResponse})
 
+export const getStartUploadResponseMock = (overrideResponse: Partial<Extract<UploadStarted, object>> = {}): UploadStarted => (faker.helpers.arrayElement([{chunk_size: faker.number.int({min: 0}), max_size: faker.number.int({min: 0}), received: faker.number.int(), upload_id: faker.string.uuid(), ...overrideResponse}, {chunk_size: faker.number.int({min: 0}), max_size: faker.number.int({min: 0}), received: faker.number.int(), upload_id: faker.string.uuid(), ...overrideResponse}]))
+
+export const getUploadStatusResponseMock = (overrideResponse: Partial<Extract<UploadProgress, object>> = {}): UploadProgress => ({received: faker.number.int(), size: faker.number.int(), state: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+export const getPutChunkResponseMock = (): PutChunk200 => ({})
+
+export const getCompleteUploadResponseMock = (overrideResponse: Partial<Extract<UploadDone, object>> = {}): UploadDone => ({dump_id: faker.string.uuid(), ...overrideResponse})
+
 export const getListDiscountsResponseMock = (): Discount[] => (Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', dtype: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.string.uuid(), is_active: faker.datatype.boolean(), name: faker.string.alpha({length: {min: 10, max: 20}}), name_translations: {}, org_id: faker.string.uuid(), updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z', value: faker.number.int(), value_rate: faker.helpers.arrayElement([faker.number.float({fractionDigits: 2}), undefined])})))
 
 export const getCreateDiscountResponseMock = (overrideResponse: Partial<Extract<Discount, object>> = {}): Discount => ({created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', dtype: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.string.uuid(), is_active: faker.datatype.boolean(), name: faker.string.alpha({length: {min: 10, max: 20}}), name_translations: {}, org_id: faker.string.uuid(), updated_at: faker.date.past().toISOString().slice(0, 19) + 'Z', value: faker.number.int(), value_rate: faker.helpers.arrayElement([faker.number.float({fractionDigits: 2}), undefined]), ...overrideResponse})
@@ -809,6 +842,8 @@ export const getListCredentialsResponseMock = (): CredentialSummary[] => (Array.
 export const getCreateCredentialResponseMock = (): CredentialWithSecret => ({...{branch_id: faker.string.uuid(), branch_name: faker.string.alpha({length: {min: 10, max: 20}}), created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', id: faker.string.uuid(), last_used_at: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), undefined]), name: faker.string.alpha({length: {min: 10, max: 20}}), revoked_at: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), undefined]), username: faker.string.alpha({length: {min: 10, max: 20}})},...{secret: faker.string.alpha({length: {min: 10, max: 20}})},})
 
 export const getRotateCredentialResponseMock = (): CredentialWithSecret => ({...{branch_id: faker.string.uuid(), branch_name: faker.string.alpha({length: {min: 10, max: 20}}), created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', id: faker.string.uuid(), last_used_at: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), undefined]), name: faker.string.alpha({length: {min: 10, max: 20}}), revoked_at: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), undefined]), username: faker.string.alpha({length: {min: 10, max: 20}})},...{secret: faker.string.alpha({length: {min: 10, max: 20}})},})
+
+export const getRegisterReleaseResponseMock = (overrideResponse: Partial<Extract<RegisteredRelease, object>> = {}): RegisteredRelease => (faker.helpers.arrayElement([{created: faker.datatype.boolean(), id: faker.string.uuid(), ...overrideResponse}, {created: faker.datatype.boolean(), id: faker.string.uuid(), ...overrideResponse}]))
 
 export const getListMovementsResponseMock = (): StockMovement[] => (Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({approved_by_name: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), balance_after: faker.number.float({fractionDigits: 2}), below_zero: faker.datatype.boolean(), branch_id: faker.string.uuid(), branch_name: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), branch_stock_id: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.uuid(), null]), undefined]), created_at: faker.date.past().toISOString().slice(0, 19) + 'Z', created_by: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.uuid(), null]), undefined]), created_by_name: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), device_id: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.uuid(), null]), undefined]), device_name: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), id: faker.string.uuid(), ingredient_archived_at: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), undefined]), ingredient_name: faker.string.alpha({length: {min: 10, max: 20}}), movement_type: faker.string.alpha({length: {min: 10, max: 20}}), note: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), occurred_at: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), undefined]), order_display_number: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), order_id: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.uuid(), null]), undefined]), org_ingredient_id: faker.string.uuid(), quantity: faker.number.float({fractionDigits: 2}), reason: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), received_at: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), undefined]), refund_id: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.uuid(), null]), undefined]), source_id: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.uuid(), null]), undefined]), source_type: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), till_id: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.uuid(), null]), undefined]), unit: faker.string.alpha({length: {min: 10, max: 20}}), unit_cost: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.number.int(), null]), undefined]), waste_quantity: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.number.float({fractionDigits: 2}), null]), undefined]), waste_size_label: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), waste_source: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), waste_subject_kind: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), waste_subject_name: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), waste_unit: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), waste_value_minor: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.number.int(), null]), undefined])})))
 
@@ -1978,6 +2013,90 @@ export const getUpdateAddonItemMockHandler = (overrideResponse?: unknown | ((inf
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
 
     return new HttpResponse(null,
+      { status: 200
+      })
+  }, options)
+}
+
+export const getListDumpsMockHandler = (overrideResponse?: DiagDumpList | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<DiagDumpList> | DiagDumpList), options?: RequestHandlerOptions) => {
+  return http.get('*/admin/diag/dumps', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getListDumpsResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getListReleasesMockHandler = (overrideResponse?: DiagReleaseList | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<DiagReleaseList> | DiagReleaseList), options?: RequestHandlerOptions) => {
+  return http.get('*/admin/diag/releases', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getListReleasesResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getRevokeReleaseMockHandler = (overrideResponse?: DiagRelease | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<DiagRelease> | DiagRelease), options?: RequestHandlerOptions) => {
+  return http.post('*/admin/diag/releases/:id/revoke', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getRevokeReleaseResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getListDiagRequestsMockHandler = (overrideResponse?: DiagRequestList | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<DiagRequestList> | DiagRequestList), options?: RequestHandlerOptions) => {
+  return http.get('*/admin/diag/requests', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getListDiagRequestsResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getOpenRequestMockHandler = (overrideResponse?: DiagRequest | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<DiagRequest> | DiagRequest), options?: RequestHandlerOptions) => {
+  return http.post('*/admin/diag/requests', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getOpenRequestResponseMock(),
+      { status: 201
+      })
+  }, options)
+}
+
+export const getCloseRequestMockHandler = (overrideResponse?: DiagRequest | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<DiagRequest> | DiagRequest), options?: RequestHandlerOptions) => {
+  return http.post('*/admin/diag/requests/:id/close', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCloseRequestResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getListTargetsMockHandler = (overrideResponse?: DiagTargets | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<DiagTargets> | DiagTargets), options?: RequestHandlerOptions) => {
+  return http.get('*/admin/diag/targets', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getListTargetsResponseMock(),
       { status: 200
       })
   }, options)
@@ -3645,6 +3764,54 @@ export const getUpdateDeviceMockHandler = (overrideResponse?: Device | ((info: P
   }, options)
 }
 
+export const getStartUploadMockHandler = (overrideResponse?: UploadStarted | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<UploadStarted> | UploadStarted), options?: RequestHandlerOptions) => {
+  return http.post('*/diag/uploads', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getStartUploadResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getUploadStatusMockHandler = (overrideResponse?: UploadProgress | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<UploadProgress> | UploadProgress), options?: RequestHandlerOptions) => {
+  return http.get('*/diag/uploads/:id', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getUploadStatusResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getPutChunkMockHandler = (overrideResponse?: PutChunk200 | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<PutChunk200> | PutChunk200), options?: RequestHandlerOptions) => {
+  return http.put('*/diag/uploads/:id', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPutChunkResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getCompleteUploadMockHandler = (overrideResponse?: UploadDone | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<UploadDone> | UploadDone), options?: RequestHandlerOptions) => {
+  return http.post('*/diag/uploads/:id/complete', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCompleteUploadResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
 export const getListDiscountsMockHandler = (overrideResponse?: Discount[] | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<Discount[]> | Discount[]), options?: RequestHandlerOptions) => {
   return http.get('*/discounts', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
 
@@ -4048,6 +4215,18 @@ export const getRotateCredentialMockHandler = (overrideResponse?: CredentialWith
     return HttpResponse.json(overrideResponse !== undefined
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getRotateCredentialResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getRegisterReleaseMockHandler = (overrideResponse?: RegisteredRelease | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<RegisteredRelease> | RegisteredRelease), options?: RequestHandlerOptions) => {
+  return http.post('*/internal/diag/releases', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getRegisterReleaseResponseMock(),
       { status: 200
       })
   }, options)
@@ -10342,6 +10521,13 @@ export const getMadarAPIMock = () => [
   getListAddonCatalogMockHandler(),
   getDeleteAddonItemMockHandler(),
   getUpdateAddonItemMockHandler(),
+  getListDumpsMockHandler(),
+  getListReleasesMockHandler(),
+  getRevokeReleaseMockHandler(),
+  getListDiagRequestsMockHandler(),
+  getOpenRequestMockHandler(),
+  getCloseRequestMockHandler(),
+  getListTargetsMockHandler(),
   getRevokeOrgSessionsMockHandler(),
   getListSessionsMockHandler(),
   getGetSessionMockHandler(),
@@ -10484,6 +10670,10 @@ export const getMadarAPIMock = () => [
   getDeviceSnapshotMockHandler(),
   getRegisterDeviceMockHandler(),
   getUpdateDeviceMockHandler(),
+  getStartUploadMockHandler(),
+  getUploadStatusMockHandler(),
+  getPutChunkMockHandler(),
+  getCompleteUploadMockHandler(),
   getListDiscountsMockHandler(),
   getCreateDiscountMockHandler(),
   getDeleteDiscountMockHandler(),
@@ -10519,6 +10709,7 @@ export const getMadarAPIMock = () => [
   getCreateCredentialMockHandler(),
   getRevokeCredentialMockHandler(),
   getRotateCredentialMockHandler(),
+  getRegisterReleaseMockHandler(),
   getListMovementsMockHandler(),
   getListBranchStockMockHandler(),
   getSetParLevelsMockHandler(),

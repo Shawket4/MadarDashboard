@@ -135,6 +135,169 @@ export const UpdateAddonItemBody = zod.object({
 export const UpdateAddonItemResponse = zod.void()
 
 
+export const ListDumpsQueryParams = zod.object({
+  "org_id": zod.uuid().nullish(),
+  "state": zod.string().nullish().describe('`receiving` | `complete` | `abandoned` | `expired`.')
+})
+
+export const ListDumpsResponse = zod.object({
+  "dumps": zod.array(zod.object({
+  "branch_id": zod.uuid().nullish(),
+  "branch_name": zod.string().nullish(),
+  "claims": zod.looseObject({
+
+}).describe('What the device said about itself.'),
+  "client_ip": zod.string().nullish(),
+  "completed_at": zod.iso.datetime({"offset":true}).nullish(),
+  "device_id": zod.uuid().nullish(),
+  "file_name": zod.string().describe('The file on the API host: `<DIAG_DIR>\/dumps\/<file_name>` (complete dumps).'),
+  "id": zod.uuid(),
+  "org_id": zod.uuid(),
+  "org_name": zod.string(),
+  "received": zod.number(),
+  "release": zod.object({
+  "app": zod.string(),
+  "build": zod.number(),
+  "id": zod.uuid(),
+  "platform": zod.string(),
+  "version": zod.string()
+}),
+  "request_id": zod.uuid(),
+  "sha256": zod.string(),
+  "size": zod.number(),
+  "started_at": zod.iso.datetime({"offset":true}),
+  "state": zod.string().describe('`receiving` | `complete` | `abandoned` | `expired`.')
+}))
+})
+
+
+export const ListReleasesResponse = zod.object({
+  "releases": zod.array(zod.object({
+  "app": zod.string(),
+  "build": zod.number(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "dumps": zod.number().describe('Dumps uploaded with this build\'s secret.'),
+  "id": zod.uuid(),
+  "platform": zod.string(),
+  "revoked_at": zod.iso.datetime({"offset":true}).nullish(),
+  "version": zod.string()
+}))
+})
+
+
+export const RevokeReleaseParams = zod.object({
+  "id": zod.uuid().describe('The release')
+})
+
+export const RevokeReleaseResponse = zod.object({
+  "app": zod.string(),
+  "build": zod.number(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "dumps": zod.number().describe('Dumps uploaded with this build\'s secret.'),
+  "id": zod.uuid(),
+  "platform": zod.string(),
+  "revoked_at": zod.iso.datetime({"offset":true}).nullish(),
+  "version": zod.string()
+})
+
+
+export const ListDiagRequestsQueryParams = zod.object({
+  "state": zod.string().nullish().describe('`open` | `all` (default).'),
+  "org_id": zod.uuid().nullish()
+})
+
+export const ListDiagRequestsResponse = zod.object({
+  "requests": zod.array(zod.object({
+  "branch_id": zod.uuid().nullish(),
+  "branch_name": zod.string().nullish(),
+  "close_reason": zod.string().nullish().describe('`dump` | `closed` | `expired`.'),
+  "closed_at": zod.iso.datetime({"offset":true}).nullish(),
+  "device_code": zod.string().nullish(),
+  "device_id": zod.uuid().nullish(),
+  "dump_id": zod.uuid().nullish().describe('The live (receiving or complete) upload into it.'),
+  "expires_at": zod.iso.datetime({"offset":true}),
+  "id": zod.uuid(),
+  "mode": zod.string().describe('`device` | `branch` | `anyone`.'),
+  "note": zod.string().nullish(),
+  "opened_at": zod.iso.datetime({"offset":true}),
+  "org_id": zod.uuid(),
+  "org_name": zod.string(),
+  "state": zod.string().describe('`open` | `filled` | `expired` | `closed`.')
+}))
+})
+
+
+export const OpenRequestBody = zod.object({
+  "branch_id": zod.uuid().nullish().describe('Required for `branch`; for `device`, taken from the device.'),
+  "device_id": zod.uuid().nullish().describe('Required for `device`.'),
+  "minutes": zod.number().nullish().describe('5 to 120; default 30.'),
+  "mode": zod.string().describe('`device` (only this device, which must prove itself) | `branch` (a device\nof this branch) | `anyone` (any genuine build).'),
+  "note": zod.string().nullish(),
+  "org_id": zod.uuid().describe('Where a dump that fills it is filed.')
+})
+
+export const OpenRequestResponse = zod.object({
+  "branch_id": zod.uuid().nullish(),
+  "branch_name": zod.string().nullish(),
+  "close_reason": zod.string().nullish().describe('`dump` | `closed` | `expired`.'),
+  "closed_at": zod.iso.datetime({"offset":true}).nullish(),
+  "device_code": zod.string().nullish(),
+  "device_id": zod.uuid().nullish(),
+  "dump_id": zod.uuid().nullish().describe('The live (receiving or complete) upload into it.'),
+  "expires_at": zod.iso.datetime({"offset":true}),
+  "id": zod.uuid(),
+  "mode": zod.string().describe('`device` | `branch` | `anyone`.'),
+  "note": zod.string().nullish(),
+  "opened_at": zod.iso.datetime({"offset":true}),
+  "org_id": zod.uuid(),
+  "org_name": zod.string(),
+  "state": zod.string().describe('`open` | `filled` | `expired` | `closed`.')
+})
+
+
+export const CloseRequestParams = zod.object({
+  "id": zod.uuid().describe('The request')
+})
+
+export const CloseRequestResponse = zod.object({
+  "branch_id": zod.uuid().nullish(),
+  "branch_name": zod.string().nullish(),
+  "close_reason": zod.string().nullish().describe('`dump` | `closed` | `expired`.'),
+  "closed_at": zod.iso.datetime({"offset":true}).nullish(),
+  "device_code": zod.string().nullish(),
+  "device_id": zod.uuid().nullish(),
+  "dump_id": zod.uuid().nullish().describe('The live (receiving or complete) upload into it.'),
+  "expires_at": zod.iso.datetime({"offset":true}),
+  "id": zod.uuid(),
+  "mode": zod.string().describe('`device` | `branch` | `anyone`.'),
+  "note": zod.string().nullish(),
+  "opened_at": zod.iso.datetime({"offset":true}),
+  "org_id": zod.uuid(),
+  "org_name": zod.string(),
+  "state": zod.string().describe('`open` | `filled` | `expired` | `closed`.')
+})
+
+
+export const ListTargetsQueryParams = zod.object({
+  "org_id": zod.uuid()
+})
+
+export const ListTargetsResponse = zod.object({
+  "branches": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string()
+})),
+  "devices": zod.array(zod.object({
+  "branch_id": zod.uuid().nullish(),
+  "code": zod.string(),
+  "id": zod.uuid(),
+  "kind": zod.string(),
+  "label": zod.string().nullish(),
+  "last_seen_at": zod.iso.datetime({"offset":true}).nullish()
+}))
+})
+
+
 /**
  * @summary Sign out a whole org, or only its sessions of some kinds.
  */
@@ -5457,6 +5620,89 @@ export const UpdateDeviceResponse = zod.object({
 })
 
 
+export const StartUploadHeader = zod.object({
+  "X-Madar-Diag-Release": zod.string().describe('The build\'s diagnostics secret'),
+  "X-Madar-Device": zod.string().nullish().describe('The device id, with its credential or a session'),
+  "X-Madar-Device-Token": zod.string().nullish().describe('The credential issued at activation')
+})
+
+export const StartUploadBody = zod.object({
+  "claims": zod.object({
+  "app": zod.string().nullish(),
+  "app_version": zod.string().nullish(),
+  "branch_id": zod.string().nullish(),
+  "capture": zod.string().nullish().describe('`cold` | `live` | `remote` | `boot_failure` | `crash_loop`.'),
+  "device_code": zod.string().nullish(),
+  "device_id": zod.string().nullish(),
+  "device_model": zod.string().nullish(),
+  "install_id": zod.string().nullish(),
+  "org_id": zod.string().nullish(),
+  "os_version": zod.string().nullish(),
+  "platform": zod.string().nullish()
+}).optional().describe('What a device says about itself. Claims only: stored for the owner to read,\nnever used to decide where a dump is filed. Unknown keys are dropped and\nevery value is cut to 200 characters.'),
+  "sha256": zod.string().describe('Lowercase hex SHA-256 of the encrypted file.'),
+  "size": zod.number().describe('Bytes of the encrypted file.')
+})
+
+export const startUploadResponseChunkSizeMin = 0;
+
+export const startUploadResponseMaxSizeMin = 0;
+
+
+
+export const StartUploadResponse = zod.object({
+  "chunk_size": zod.number().min(startUploadResponseChunkSizeMin).describe('Send chunks of at most this many bytes.'),
+  "max_size": zod.number().min(startUploadResponseMaxSizeMin),
+  "received": zod.number().describe('Bytes already stored (non-zero when this resumed an earlier upload).'),
+  "upload_id": zod.uuid()
+})
+
+
+export const UploadStatusParams = zod.object({
+  "id": zod.uuid().describe('The upload')
+})
+
+export const UploadStatusHeader = zod.object({
+  "X-Madar-Diag-Release": zod.string().describe('The build\'s diagnostics secret')
+})
+
+export const UploadStatusResponse = zod.object({
+  "received": zod.number(),
+  "size": zod.number(),
+  "state": zod.string().describe('`receiving`.')
+})
+
+
+export const PutChunkParams = zod.object({
+  "id": zod.uuid().describe('The upload')
+})
+
+export const PutChunkQueryParams = zod.object({
+  "offset": zod.number().describe('Where this chunk starts; must equal the bytes already stored.')
+})
+
+export const PutChunkHeader = zod.object({
+  "X-Madar-Diag-Release": zod.string().describe('The build\'s diagnostics secret')
+})
+
+export const PutChunkResponse = zod.looseObject({
+
+})
+
+
+export const CompleteUploadParams = zod.object({
+  "id": zod.uuid().describe('The upload')
+})
+
+export const CompleteUploadHeader = zod.object({
+  "X-Madar-Diag-Release": zod.string().describe('The build\'s diagnostics secret')
+})
+
+export const CompleteUploadResponse = zod.object({
+  "dump_id": zod.uuid()
+})
+
+
 export const ListDiscountsQueryParams = zod.object({
   "org_id": zod.uuid()
 })
@@ -6446,6 +6692,20 @@ export const RotateCredentialResponse = zod.object({
 }).and(zod.object({
   "secret": zod.string()
 })).describe('Returned ONLY by create and rotate. The secret is bcrypt-hashed on the way\nin and is not recoverable afterwards, so the dashboard must show it once and\ntell the operator to copy it.')
+
+
+export const RegisterReleaseBody = zod.object({
+  "app": zod.string().describe('`pos`, `staff`, ...'),
+  "build": zod.number(),
+  "platform": zod.string().describe('`android` | `ios` | `macos` | `windows` | ...'),
+  "secret_sha256": zod.string().describe('Lowercase hex SHA-256 of the build\'s secret (the 64-hex string as the app sends it).'),
+  "version": zod.string()
+})
+
+export const RegisterReleaseResponse = zod.object({
+  "created": zod.boolean().describe('`false` when this hash was already registered (the call is idempotent).'),
+  "id": zod.uuid()
+})
 
 
 export const ListMovementsParams = zod.object({
