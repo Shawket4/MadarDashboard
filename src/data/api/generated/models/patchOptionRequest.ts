@@ -13,6 +13,11 @@ export interface PatchOptionRequest {
   /** @nullable */
   price?: number | null;
   /**
+     * Absent = keep; `null` = take nothing out; an ingredient id = take it out.
+     * @nullable
+     */
+  removes_ingredient_id?: string | null;
+  /**
      * Absent = keep; `null` = clear the swap link; an ingredient id = set.
      * @nullable
      */

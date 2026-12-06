@@ -15,6 +15,12 @@ export interface GroupOptionOut {
   price: number;
   /** The option's recipe lines (base unit), ordered by ingredient name. */
   recipe?: GroupOptionRecipeLine[];
+  /**
+     * The ingredient picking this option takes out of the drink ("Without
+     * cashews"): the item's own recipe lines of it are not deducted.
+     * @nullable
+     */
+  removes_ingredient_id?: string | null;
   /** @nullable */
   replaces_ingredient_id?: string | null;
   sort: number;

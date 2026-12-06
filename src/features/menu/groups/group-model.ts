@@ -154,6 +154,8 @@ export const makeGroupSchema = (m: GroupSchemaMessages) => {
     is_default: z.boolean(),
     /** Swap groups: the one ingredient the option pours instead. */
     swap_ingredient_id: z.string(),
+    /** The ingredient choosing it takes out of the drink ("Without cashews"); "" = none. */
+    removes_ingredient_id: z.string().default(""),
     /** Adds groups: the lines deducted when chosen. */
     lines: z.array(line),
   });

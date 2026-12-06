@@ -23,6 +23,11 @@ export interface ModifierOptionOut {
   name: string;
   price: number;
   recipe: RecipeLineOut[];
+  /**
+     * The ingredient picking this option takes out of the drink.
+     * @nullable
+     */
+  removes_ingredient_id?: string | null;
   /** @nullable */
   replaces_ingredient_id?: string | null;
 }
