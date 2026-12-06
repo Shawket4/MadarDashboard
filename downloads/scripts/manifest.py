@@ -1,11 +1,21 @@
 #!/usr/bin/env python3
 """Same as manifest.mjs, for the box (no Node there): python3 manifest.py [root].
 Installed as /usr/local/bin/madar-downloads-rebuild. Keep the two equal
-(manifest.test.mjs runs both on one tree and compares)."""
+(manifest.test.mjs runs both on one tree and compares).
+
+Also writes the Windows update channels, files/updates/<product>/windows/
+{stable,beta,history}.json, from each release's signed update (CI's
+<zip>.release.json + .sig, madar tool/ota/make_release.py): the release text
+and its signature, copied unchanged. The box never signs anything; the apps
+check the signature before believing a byte."""
 import hashlib, json, os, re, sys, time
 
 TAG_PREFIX = {"dawam": "staff-v", "dashboard": "dash-v", "kitchen": "kitchen-v"}
 SHA = re.compile(r"^[0-9a-f]{64}$")
+# Beside a file, never a file of its own on the page.
+SIDECARS = (".sha256", ".partial", ".release.json", ".sig")
+# Folders under files/ that are not products.
+NOT_PRODUCTS = ("updates",)
 
 
 def iso(t):
@@ -38,6 +48,8 @@ def build(root):
     files = os.path.join(root, "files")
     products = {}
     for product in dirs(files) if os.path.isdir(files) else []:
+        if product in NOT_PRODUCTS:
+            continue
         releases = []
         for version in dirs(os.path.join(files, product)):
             if version == "latest":
@@ -46,7 +58,7 @@ def build(root):
             tag = TAG_PREFIX.get(product, "v") + version
             lst = []
             for name in sorted(os.listdir(d)):
-                if name.startswith(".") or name.endswith((".sha256", ".partial")):
+                if name.startswith(".") or name.endswith(SIDECARS):
                     continue
                 p = os.path.join(d, name)
                 if not os.path.isfile(p):
@@ -90,10 +102,64 @@ def link_latest(root, m):
                 os.unlink(os.path.join(d, n))
 
 
+def signed_update(root, product, version, f):
+    """The signed Windows update beside a release's zip, or None. A zip that
+    is not the one signed (an upload cut short, a stray file) is never offered."""
+    if not f["name"].endswith("-windows.zip"):
+        return None
+    p = os.path.join(root, "files", product, version, f["name"])
+    if not (os.path.isfile(p + ".release.json") and os.path.isfile(p + ".release.json.sig")):
+        return None
+    text = open(p + ".release.json", "rb").read().decode("utf-8")
+    sig = open(p + ".release.json.sig").read().strip()
+    try:
+        meta = json.loads(text)
+    except ValueError:
+        return None
+    if meta.get("size") != f["size"] or str(meta.get("sha256", "")).lower() != f["sha256"]:
+        return None
+    return {"version": version, "tag": f["tag"], "prerelease": "-" in version, "release": text, "signature": sig}
+
+
+def write_json(path, value):
+    with open(path + ".tmp", "w") as out:
+        json.dump(value, out, indent=2, ensure_ascii=False)
+        out.write("\n")
+    os.replace(path + ".tmp", path)
+
+
+def write_updates(root, m):
+    """files/updates/<product>/windows/: stable.json (the newest stable signed
+    update), beta.json (the newest, pre-releases too), history.json (all)."""
+    for product, pr in m["products"].items():
+        signed = []
+        for rel in pr["releases"]:  # newest first
+            for f in rel["files"]:
+                u = signed_update(root, product, rel["version"], f)
+                if u:
+                    signed.append(u)
+        d = os.path.join(root, "files", "updates", product, "windows")
+        if not signed and not os.path.isdir(d):
+            continue
+        os.makedirs(d, exist_ok=True)
+        head = {"schema": 1, "app": product, "platform": "windows"}
+        picks = {"stable": next((u for u in signed if not u["prerelease"]), None), "beta": signed[0] if signed else None}
+        for channel, u in picks.items():
+            path = os.path.join(d, channel + ".json")
+            if u is None:
+                if os.path.exists(path):
+                    os.unlink(path)
+                continue
+            write_json(path, {**head, "channel": channel, "version": u["version"], "release": u["release"],
+                              "signature": u["signature"]})
+        write_json(os.path.join(d, "history.json"), {**head, "releases": signed})
+
+
 if __name__ == "__main__":
     root = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "/var/www/madar-downloads")
     m = build(root)
     link_latest(root, m)
+    write_updates(root, m)
     out = os.path.join(root, "files", "manifest.json")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out + ".tmp", "w") as f:

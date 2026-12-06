@@ -73,6 +73,19 @@ server {
         add_header Access-Control-Allow-Origin "*" always;
     }
 
+    # Windows update channels: /updates/<product>/windows/{stable,beta,history}.json, written by
+    # the rebuild from each release's signed update (the apps check the signature). Never cached:
+    # a release shows the moment the rebuild runs. Only these three names; anything else 404s.
+    location ~ ^/updates/[a-z0-9-]+/windows/(stable|beta|history)\.json$ {
+        include snippets/madar-security-headers.conf;
+        include snippets/madar-csp-public.conf;
+        root /var/www/madar-downloads/files;
+        default_type application/json;
+        add_header Cache-Control "no-cache" always;
+        try_files $uri =404;
+    }
+    location /updates/ { return 404; }
+
     # Stable links: /files/<product>/latest/<name with "latest" for its version> (symlinks the
     # rebuild keeps pointed at the newest stable release). They change, so they are not immutable.
     location ~ ^/files/[^/]+/latest/[^/]+$ {

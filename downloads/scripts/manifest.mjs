@@ -5,6 +5,8 @@
 // A <file>.sha256 beside a file (what CI uploads) is trusted; otherwise the hash is computed.
 // scripts/manifest.py is the same thing for the box, which has no Node: keep them equal
 // (scripts/manifest.test.mjs runs both and compares).
+// Also writes the Windows update channels, files/updates/<product>/windows/{stable,beta,history}.json,
+// from each release's signed update (CI's <zip>.release.json + .sig): copied unchanged, never signed here.
 import { readdirSync, statSync, readFileSync, writeFileSync, renameSync, mkdirSync, lstatSync, readlinkSync, symlinkSync, unlinkSync, existsSync, createReadStream } from "node:fs";
 import { createHash } from "node:crypto";
 import path from "node:path";
@@ -14,7 +16,11 @@ import { fileURLToPath } from "node:url";
 export const TAG_PREFIX = { dawam: "staff-v", dashboard: "dash-v", kitchen: "kitchen-v" };
 
 const SHA = /^[0-9a-f]{64}$/;
-const visible = (n) => !n.startsWith(".") && !n.endsWith(".sha256") && !n.endsWith(".partial");
+/** Beside a file, never a file of its own on the page. */
+const SIDECARS = [".sha256", ".partial", ".release.json", ".sig"];
+const visible = (n) => !n.startsWith(".") && !SIDECARS.some((s) => n.endsWith(s));
+/** Folders under files/ that are not products. */
+const NOT_PRODUCTS = ["updates"];
 const iso = (ms) => new Date(Math.floor(ms / 1000) * 1000).toISOString().replace(".000Z", "Z");
 
 /** 1.10.0 > 1.9.0 > 1.9.0-beta.1: numeric parts, then a release beats its pre-release. */
@@ -40,6 +46,7 @@ export async function buildManifest(root) {
   const products = {};
   const dirs = (d) => readdirSync(d, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith(".")).map((e) => e.name);
   for (const product of existsSync(files) ? dirs(files).sort() : []) {
+    if (NOT_PRODUCTS.includes(product)) continue;
     const releases = [];
     for (const version of dirs(path.join(files, product)).filter((v) => v !== "latest")) {
       const dir = path.join(files, product, version);
@@ -86,9 +93,59 @@ export function linkLatest(root, manifest) {
   }
 }
 
+/** The signed Windows update beside a release's zip, or null. A zip that is not the one signed
+ * (an upload cut short, a stray file) is never offered. */
+function signedUpdate(root, product, version, f) {
+  if (!f.name.endsWith("-windows.zip")) return null;
+  const p = path.join(root, "files", product, version, f.name);
+  if (!existsSync(`${p}.release.json`) || !existsSync(`${p}.release.json.sig`)) return null;
+  const text = readFileSync(`${p}.release.json`, "utf8");
+  const signature = readFileSync(`${p}.release.json.sig`, "utf8").trim();
+  let meta;
+  try {
+    meta = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (meta.size !== f.size || String(meta.sha256 ?? "").toLowerCase() !== f.sha256) return null;
+  return { version, tag: f.tag, prerelease: version.includes("-"), release: text, signature };
+}
+
+const writeJson = (p, v) => {
+  writeFileSync(`${p}.tmp`, JSON.stringify(v, null, 2) + "\n");
+  renameSync(`${p}.tmp`, p);
+};
+
+/** files/updates/<product>/windows/: stable.json (the newest stable signed update), beta.json
+ * (the newest, pre-releases too), history.json (all). */
+export function writeUpdates(root, manifest) {
+  for (const [product, { releases }] of Object.entries(manifest.products)) {
+    const signed = [];
+    for (const rel of releases) for (const f of rel.files) {
+      const u = signedUpdate(root, product, rel.version, f);
+      if (u) signed.push(u);
+    }
+    const dir = path.join(root, "files", "updates", product, "windows");
+    if (!signed.length && !existsSync(dir)) continue;
+    mkdirSync(dir, { recursive: true });
+    const head = { schema: 1, app: product, platform: "windows" };
+    const picks = { stable: signed.find((u) => !u.prerelease) ?? null, beta: signed[0] ?? null };
+    for (const [channel, u] of Object.entries(picks)) {
+      const p = path.join(dir, `${channel}.json`);
+      if (!u) {
+        if (existsSync(p)) unlinkSync(p);
+        continue;
+      }
+      writeJson(p, { ...head, channel, version: u.version, release: u.release, signature: u.signature });
+    }
+    writeJson(path.join(dir, "history.json"), { ...head, releases: signed });
+  }
+}
+
 export async function run(root) {
   const manifest = await buildManifest(root);
   linkLatest(root, manifest);
+  writeUpdates(root, manifest);
   const out = path.join(root, "files", "manifest.json");
   mkdirSync(path.dirname(out), { recursive: true });
   writeFileSync(`${out}.tmp`, JSON.stringify(manifest, null, 2) + "\n");
