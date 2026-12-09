@@ -5914,6 +5914,10 @@
         },
         "orders_dose": {
           "outside_range": "A dose rung offline is outside what its size allows today. It was kept as dialled."
+        },
+        "pos_sign_in": {
+          "author_deleted": "Rung while they were on the till; their account was deleted before the till sent it",
+          "author_inactive": "Rung while they were on the till; their account was deactivated before the till sent it"
         }
       }
     },
