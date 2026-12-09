@@ -7,7 +7,7 @@ import { MapPin, Printer, Store, Warehouse } from "lucide-react";
 import { APP_TZ } from "@/data/config/constants";
 import { useAppStore } from "@/data/stores/app.store";
 import { useAuthStore } from "@/data/stores/auth.store";
-import { useOrgModules } from "@/hooks/use-org-modules";
+import { useCurrentOrg, useOrgModules } from "@/hooks/use-org-modules";
 import { useHasFeature } from "@/hooks/use-plan";
 import { toast } from "@/components/ui/toast";
 import { z } from "zod";
@@ -23,10 +23,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { TimezoneSelect } from "@/components/app/timezone-select";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { createBranch, patchBranch } from "@/data/api/generated/api";
-import type { Branch, BranchKind, UpdateBranchRequest } from "@/data/api/generated/models";
+import type { Branch, BranchKind, ServePick, UpdateBranchRequest } from "@/data/api/generated/models";
 import { SegmentedControl } from "@/components/app/segmented-control";
 import { getErrorMessage } from "@/data/api/errors";
 import { invalidateBranches } from "./util";
+import { SERVE_PICKS, businessServePick, servePickHint, servePickLabel } from "@/features/serve-pick/util";
 
 import { MAX_PERCENT, fractionToPercent, percentToFraction } from "@/features/orgs/tax-rate";
 const numOrNull = (v: number | undefined) => (v === undefined || Number.isNaN(v) ? null : v);
@@ -87,8 +88,10 @@ export function BranchDialog({ orgId, branch, defaultKind = "branch", open, onOp
         // Tills (TILLS_CONTRACT §2.5): open bills turn "old" after N hours; the drawer float the Z report suggests keeping.
         old_bill_hours: z.coerce.number<number>().int().min(1).max(168),
         standard_float: z.coerce.number<number>().min(0).optional(),
-        // Tills ask who is serving before payment and record them as the order's `sold_by` (attribution only).
-        pick_teller_at_checkout: z.boolean(),
+        // When tills here ask "Who's serving?" (attribution only): the
+        // branch's own rule, or "inherit" to follow the business's (sent as
+        // an explicit null, which is how a branch goes back to it).
+        serve_pick: z.enum(["inherit", "off", "at_charge", "at_handover"]),
         // The order flow (paid, preparing, ready, handed over): the branch's
         // switch, the receipt's tracking QR (its own switch under it) and the
         // minutes before a waiting order shows as late. Blank minutes = the
@@ -113,7 +116,7 @@ export function BranchDialog({ orgId, branch, defaultKind = "branch", open, onOp
       latitude: undefined, longitude: undefined, geo_radius_meters: 200,
       tax_override: false, tax_rate: 0, tax_inclusive: false,
       service_charge_rate: 0, service_charge_taxable: true,
-      old_bill_hours: 3, standard_float: undefined, pick_teller_at_checkout: false,
+      old_bill_hours: 3, standard_float: undefined, serve_pick: "inherit",
       order_flow_enabled: false, order_flow_receipt_qr: false, order_flow_late_minutes: undefined,
     },
   });
@@ -127,6 +130,12 @@ export function BranchDialog({ orgId, branch, defaultKind = "branch", open, onOp
   const hasDawam = useHasFeature("dawam");
   const modules = useOrgModules();
   const dawamOn = hasDawam && modules.includes("dawam");
+  // The business's rule, for "Same as the business (…)" and the hint. Unknown
+  // to someone who can't read the organisation, unless this branch follows it.
+  const org = useCurrentOrg();
+  const businessRule = businessServePick(org, branch);
+  const servePick = form.watch("serve_pick");
+  const effectiveServePick: ServePick | undefined = servePick === "inherit" ? businessRule : servePick;
 
   useEffect(() => {
     if (open) {
@@ -156,7 +165,7 @@ export function BranchDialog({ orgId, branch, defaultKind = "branch", open, onOp
         service_charge_taxable: branch?.service_charge_taxable ?? true,
         old_bill_hours: branch?.old_bill_hours ?? 3,
         standard_float: branch?.standard_float == null ? undefined : piastresToEgp(branch.standard_float),
-        pick_teller_at_checkout: branch?.pick_teller_at_checkout ?? false,
+        serve_pick: branch?.serve_pick ?? "inherit",
         order_flow_enabled: branch?.order_flow_enabled ?? false,
         order_flow_receipt_qr: branch?.order_flow_receipt_qr ?? false,
         order_flow_late_minutes: branch?.order_flow_late_minutes ?? undefined,
@@ -185,10 +194,11 @@ export function BranchDialog({ orgId, branch, defaultKind = "branch", open, onOp
       service_charge_rate: v.tax_override ? percentToFraction(v.service_charge_rate) : null,
       service_charge_taxable: v.tax_override ? v.service_charge_taxable : null,
     };
-    const tills: Pick<UpdateBranchRequest, "old_bill_hours" | "standard_float" | "pick_teller_at_checkout" | "order_flow_enabled" | "order_flow_receipt_qr" | "order_flow_late_minutes"> = {
+    // The old `pick_teller_at_checkout` is never sent: the server reads it only from older dashboards.
+    const tills: Pick<UpdateBranchRequest, "old_bill_hours" | "standard_float" | "serve_pick" | "order_flow_enabled" | "order_flow_receipt_qr" | "order_flow_late_minutes"> = {
       old_bill_hours: v.old_bill_hours,
       standard_float: v.standard_float == null || Number.isNaN(v.standard_float) ? null : egpToPiastres(v.standard_float),
-      pick_teller_at_checkout: v.pick_teller_at_checkout,
+      serve_pick: v.serve_pick === "inherit" ? null : v.serve_pick,
       order_flow_enabled: v.order_flow_enabled,
       order_flow_receipt_qr: v.order_flow_receipt_qr,
       // An explicit null returns the branch to the default; blank means that.
@@ -199,8 +209,10 @@ export function BranchDialog({ orgId, branch, defaultKind = "branch", open, onOp
       if (branch) await patchBranch(branch.id, { ...base, ...tills, is_active: v.is_active, ...(v.kind !== branch.kind ? { kind: v.kind } : {}) });
       else {
         // Create doesn't take the till settings; PATCH them onto the new branch.
+        // A new branch already follows the business: its own rule only when one was chosen.
         const created = await createBranch({ org_id: orgId, ...base, kind: v.kind });
-        if (v.kind === "branch") await patchBranch(created.id, tills);
+        const { serve_pick, ...rest } = tills;
+        if (v.kind === "branch") await patchBranch(created.id, serve_pick == null ? rest : tills);
       }
       void invalidateBranches();
       toast.success(editing ? t("branches.updatedToast", "Branch updated") : v.kind === "warehouse" ? t("branches.warehouseCreatedToast", "Warehouse created") : t("branches.createdToast", "Branch created"));
@@ -274,15 +286,34 @@ export function BranchDialog({ orgId, branch, defaultKind = "branch", open, onOp
               )} />
             </div>}
             {isWarehouse ? null : (
-              <FormField control={form.control} name="pick_teller_at_checkout" render={({ field }) => (
+              <FormField control={form.control} name="serve_pick" render={({ field }) => (
                 <FormItem className="rounded-lg bg-muted p-3">
-                  <div className="flex items-center justify-between gap-4">
-                    <FormLabel className="font-normal">{t("branches.pickTeller", "Ask who's serving at checkout")}</FormLabel>
-                    <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl>
-                  </div>
+                  <FormLabel className="font-normal">{t("servePick.title", "Who's serving?")}</FormLabel>
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <FormControl><SelectTrigger className="bg-background"><SelectValue /></SelectTrigger></FormControl>
+                    <SelectContent>
+                      <SelectItem value="inherit">
+                        {businessRule
+                          ? t("servePick.inherit", { rule: servePickLabel(t, businessRule), defaultValue: "Same as the business ({{rule}})" })
+                          : t("servePick.inheritPlain", "Same as the business")}
+                      </SelectItem>
+                      {SERVE_PICKS.map((v) => (
+                        <SelectItem key={v} value={v}>{servePickLabel(t, v)}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   <FormDescription className="text-xs">
-                    {t("branches.pickTellerHint", "Tills on POS 0.18 or newer ask who is serving before taking payment.")}
-                    {dawamOn ? ` ${t("branches.pickTellerHintDawam", "People clocked in on Dawam come first.")}` : null}
+                    {effectiveServePick
+                      ? servePickHint(t, effectiveServePick)
+                      : t("servePick.inheritUnknownHint", "Tills here follow the business's rule.")}
+                    {effectiveServePick === "at_handover" && !orderFlowOn ? (
+                      <span className="text-[color-mix(in_oklab,var(--color-warning)_50%,var(--color-foreground))]">
+                        {` ${t("servePick.flowOff", "The order flow is off here, so tills ask at Charge.")}`}
+                      </span>
+                    ) : null}
+                    {dawamOn && effectiveServePick && effectiveServePick !== "off"
+                      ? ` ${t("servePick.dawam", "People clocked in on Dawam come first.")}`
+                      : null}
                   </FormDescription>
                 </FormItem>
               )} />

@@ -514,9 +514,6 @@
     "taxOverrideHint": "Off, it follows the organisation's tax settings and changes to them apply here automatically.",
     "oldBillHours": "Flag open bills as old after (hours)",
     "standardFloat": "Standard drawer float",
-    "pickTeller": "Ask who's serving at checkout",
-    "pickTellerHint": "Tills on POS 0.18 or newer ask who is serving before taking payment.",
-    "pickTellerHintDawam": "People clocked in on Dawam come first.",
     "orderFlow": "Track orders until they are handed over",
     "orderFlowHint": "Every paid order stays on the till until someone hands it over, so none is forgotten in a rush. Tills on POS 0.21 or newer show it.",
     "orderFlowQr": "Print a tracking QR on the receipt",
@@ -2904,7 +2901,9 @@
     "plan": "Plan",
     "planDesc": "Your Free plan, and which till each branch sells on.",
     "linksAndQr": "Links & QR codes",
-    "linksAndQrDesc": "Your links page, your menu and every QR code: tables, counters, posters, receipts."
+    "linksAndQrDesc": "Your links page, your menu and every QR code: tables, counters, posters, receipts.",
+    "whoServing": "Who's serving",
+    "whoServingDesc": "When the till asks who served a sale."
   },
   "meta": {
     "publication": "Capability Portfolio",
@@ -9056,5 +9055,27 @@
       "emptyHint": "Orders are timed at branches where order tracking is on.",
       "emptySection": "Nothing here in this period"
     }
+  },
+  "servePick": {
+    "title": "Who's serving?",
+    "when": "When the till asks",
+    "off": "Off",
+    "offHint": "Each sale is credited to whoever is signed in on the till.",
+    "atCharge": "At Charge",
+    "atChargeHint": "The till asks who's serving before it takes the payment.",
+    "atHandover": "At handover",
+    "atHandoverHint": "The till takes the payment first and asks who served each order when it is handed over. Online orders are still asked at Charge, and branches with the order flow off ask at Charge.",
+    "inherit": "Same as the business ({{rule}})",
+    "inheritPlain": "Same as the business",
+    "inheritUnknownHint": "Tills here follow the business's rule.",
+    "flowOff": "The order flow is off here, so tills ask at Charge.",
+    "dawam": "People clocked in on Dawam come first.",
+    "paneDesc": "When a till asks who served a sale, so the sale is credited to them. Every branch follows this unless it has its own rule.",
+    "readOnly": "You can see this setting, but only an owner or admin can change it.",
+    "noAccess": "Your account can't see this setting. The owner can give you access.",
+    "loadError": "Couldn't load this setting",
+    "saved": "Who's serving saved",
+    "overrides": "Branches with their own rule",
+    "overridesHint": "Change a branch's own rule in Branches."
   }
 }
