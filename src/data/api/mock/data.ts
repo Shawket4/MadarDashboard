@@ -5,6 +5,7 @@
  */
 import type { Org } from "@/data/api/generated/models/org";
 import type { Branch } from "@/data/api/generated/models/branch";
+import type { ServePick } from "@/data/api/generated/models/servePick";
 import type { BranchComparison } from "@/data/api/generated/models/branchComparison";
 import type { OrgComparisonReport } from "@/data/api/generated/models/orgComparisonReport";
 import type { TimeseriesPoint } from "@/data/api/generated/models/timeseriesPoint";
@@ -72,6 +73,8 @@ export const MOCK_ORG: Org = {
   service_charge_rate: 0,
   service_charge_taxable: true,
   require_table_for_orders: false,
+  // "Who's serving?": the business asks nobody; Zamalek has its own rule.
+  serve_pick: "off",
   timezone: "Africa/Cairo",
   logo_url: null,
   receipt_footer: "Thank you — see you again soon.",
@@ -105,11 +108,21 @@ export const MOCK_BRANCHES: Branch[] = BRANCH_SEEDS.map((b) => ({
   printer_port: null,
   old_bill_hours: 3,
   standard_float: null,
-  // Zamalek runs one shared till: it asks who is serving at checkout.
-  pick_teller_at_checkout: b.id === "br_zamalek",
+  // Zamalek runs one shared till: it asks who is serving at Charge.
+  ...servePickFields(b.id === "br_zamalek" ? "at_charge" : null),
   created_at: "2026-01-04T08:00:00Z",
   updated_at: NOW_ISO,
 }));
+
+/**
+ * A branch's "Who's serving?" fields as the server sends them: its own rule
+ * (`null` follows the business), the rule that applies, and the legacy flag
+ * (true when a till asks at all).
+ */
+export function servePickFields(own: ServePick | null): Pick<Branch, "serve_pick" | "serve_pick_effective" | "pick_teller_at_checkout"> {
+  const effective = own ?? MOCK_ORG.serve_pick ?? "off";
+  return { serve_pick: own, serve_pick_effective: effective, pick_teller_at_checkout: effective !== "off" };
+}
 
 const COMPARISON_BRANCHES: BranchComparison[] = BRANCH_SEEDS.map((b) => ({
   branch_id: b.id,
