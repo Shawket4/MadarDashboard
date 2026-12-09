@@ -125,6 +125,35 @@ describe("DataTable states", () => {
     vi.mocked(useIsMobile).mockReturnValue(false);
   });
 
+  it("opens only the rows isRowClickable allows; the rest are plain rows", () => {
+    // Users: a branch manager's owner rows opened an edit dialog the server refuses.
+    const onRowClick = vi.fn();
+    const { container } = render(
+      <DataTable columns={columns} data={rows} getRowId={(r) => r.id} onRowClick={onRowClick} isRowClickable={(r) => r.id === "b"} />,
+    );
+    const [latte, mocha] = Array.from(container.querySelectorAll("tbody tr"));
+    fireEvent.click(latte);
+    fireEvent.keyDown(latte, { key: "Enter" });
+    expect(onRowClick).not.toHaveBeenCalled();
+    expect(latte).not.toHaveAttribute("tabindex");
+    expect(latte.className).not.toMatch(/cursor-pointer/);
+    fireEvent.click(mocha);
+    expect(onRowClick).toHaveBeenCalledWith(rows[1]);
+    expect(mocha).toHaveAttribute("tabindex", "0");
+  });
+
+  it("on a phone a row isRowClickable refuses is no button", () => {
+    vi.mocked(useIsMobile).mockReturnValue(true);
+    const onRowClick = vi.fn();
+    render(<DataTable columns={columns} data={rows} getRowId={(r) => r.id} onRowClick={onRowClick} isRowClickable={(r) => r.id === "b"} />);
+    expect(screen.queryByRole("button", { name: /Latte/ })).toBeNull();
+    fireEvent.click(screen.getByText("Latte"));
+    expect(onRowClick).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /Mocha/ }));
+    expect(onRowClick).toHaveBeenCalledWith(rows[1]);
+    vi.mocked(useIsMobile).mockReturnValue(false);
+  });
+
   it("W1 trims the search: outer spaces never hide a match", () => {
     render(<DataTable columns={columns} data={rows} searchPlaceholder="Search" />);
     const box = screen.getByRole("searchbox", { name: "Search" });
