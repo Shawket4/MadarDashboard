@@ -48,6 +48,20 @@ describe("getErrorMessage", () => {
     await i18n.changeLanguage("en");
   });
 
+  it("words a short password and an email already in use in the reader's language (account changes)", async () => {
+    // Staff edit leaked the database's own words for a taken email; both now come coded.
+    const short = apiError({ code: "PASSWORD_TOO_SHORT", error: "Bad request: A password must be at least 8 characters" });
+    const taken = apiError({ code: "EMAIL_IN_USE", error: "Conflict: Email already in use" });
+    taken.response!.status = 409;
+    await i18n.changeLanguage("en");
+    expect(getErrorMessage(short)).toBe("Password must be at least 8 characters.");
+    expect(getErrorMessage(taken)).toBe("This email is already used by another account.");
+    await i18n.changeLanguage("ar");
+    expect(getErrorMessage(short)).toBe("يجب ألا تقل كلمة المرور عن 8 أحرف.");
+    expect(getErrorMessage(taken)).toBe("هذا البريد الإلكتروني مستخدم بالفعل لحساب آخر.");
+    await i18n.changeLanguage("en");
+  });
+
   it("falls back to the server message for unknown codes", () => {
     expect(getErrorMessage(apiError({ code: "SOMETHING_NEW", error: "Server says no" }))).toBe("Server says no");
   });

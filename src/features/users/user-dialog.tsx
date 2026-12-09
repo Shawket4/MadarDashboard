@@ -11,8 +11,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { createUser, suggestPin, updateUser, useListOrgs } from "@/data/api/generated/api";
 import type { UserPublic, UserRole } from "@/data/api/generated/models";
 import { getErrorMessage } from "@/data/api/errors";
@@ -44,6 +45,16 @@ export function rolesOffered(currentRole: UserRole | undefined, editingRole: Use
 }
 const isPosRole = (r: UserRole) => POS_ROLES.includes(r);
 
+/** The server's rule (`PASSWORD_TOO_SHORT`), as signup already had it. */
+export const PASSWORD_MIN = 8;
+
+/** The Role field's options: what may be given, plus the person's own role, so
+ *  the field always shows what they are (a branch manager's own row used to
+ *  show an empty Role, their role not being one they may give). */
+export function roleChoices(offered: UserRole[], current: UserRole | undefined): UserRole[] {
+  return current && !offered.includes(current) ? ALL_ROLES.filter((r) => r === current || offered.includes(r)) : offered;
+}
+
 interface Props {
   orgId: string;
   user: UserPublic | null;
@@ -56,12 +67,19 @@ export function UserDialog({ orgId, user, open, onOpenChange }: Props) {
   const editing = !!user;
   const [busy, setBusy] = useState(false);
   const currentRole = useAuthStore((s) => s.user?.role);
+  const myId = useAuthStore((s) => s.user?.id);
   const isSuperAdmin = currentRole === "super_admin";
+  // Editing your own account: the server refuses a change of your own role or
+  // switching yourself off, so neither is offered.
+  const self = !!user && !!myId && user.id === myId;
 
   const { data: orgs = [] } = useListOrgs(undefined, { query: { enabled: isSuperAdmin && !editing } });
 
   const plan = useAuthStore((s) => s.plan);
-  const availableRoles = useMemo(() => rolesOffered(currentRole, user?.role, plan), [currentRole, user?.role, plan]);
+  const availableRoles = useMemo(
+    () => roleChoices(rolesOffered(currentRole, user?.role, plan), user?.role),
+    [currentRole, user?.role, plan],
+  );
 
   const schema = useMemo(
     () =>
@@ -76,8 +94,13 @@ export function UserDialog({ orgId, user, open, onOpenChange }: Props) {
           // (POS_SIGNIN_OVERHAUL.md §3). Existing shorter PINs keep working —
           // this only ever validates a PIN being SET.
           pin: z.string().regex(/^\d{6}$/, t("users.pinError6", "PIN must be 6 digits")).optional().or(z.literal("")),
-          password: z.string().optional(),
+          password: z
+            .string()
+            .optional()
+            .refine((p) => !p || p.length >= PASSWORD_MIN, t("users.passwordMin8", "Password must be at least 8 characters")),
           is_active: z.boolean(),
+          // With a new password on edit: end their till (PIN) sessions too.
+          end_till: z.boolean(),
         })
         // Both credentials are offered to everyone; the role decides which one
         // is required. On edit, a blank credential means "keep the current one".
@@ -104,7 +127,7 @@ export function UserDialog({ orgId, user, open, onOpenChange }: Props) {
 
   const form = useForm<z.input<typeof schema>, unknown, Values>({
     resolver: zodResolver(schema),
-    defaultValues: { name: "", email: "", phone: "", role: "teller", org_id: orgId, pin: "", password: "", is_active: true },
+    defaultValues: { name: "", email: "", phone: "", role: "teller", org_id: orgId, pin: "", password: "", is_active: true, end_till: false },
   });
 
   useEffect(() => {
@@ -118,6 +141,7 @@ export function UserDialog({ orgId, user, open, onOpenChange }: Props) {
         pin: "",
         password: "",
         is_active: user?.is_active ?? true,
+        end_till: false,
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -133,10 +157,16 @@ export function UserDialog({ orgId, user, open, onOpenChange }: Props) {
       ...(v.pin ? { pin: v.pin } : {}),
       ...(v.password ? { password: v.password } : {}),
     };
+    // A new password ends their dashboard sessions (yours too, but not the one
+    // you are on); their till sessions only when the box is ticked.
+    const endTill = !!v.password && v.end_till;
     try {
       if (user) {
         await updateUser(user.id, {
-          name: v.name, email, phone: v.phone || null, role: v.role, is_active: v.is_active, ...cred,
+          name: v.name, email, phone: v.phone || null,
+          ...(self ? {} : { role: v.role, is_active: v.is_active }),
+          ...cred,
+          ...(endTill ? { end_till_sessions: true } : {}),
         });
       } else {
         await createUser({
@@ -145,7 +175,19 @@ export function UserDialog({ orgId, user, open, onOpenChange }: Props) {
         });
       }
       void invalidateUsers();
-      toast.success(editing ? t("users.updatedToast", "User updated") : t("users.createdToast", "User created"));
+      toast.success(
+        !editing
+          ? t("users.createdToast", "User created")
+          : !v.password
+            ? t("users.updatedToast", "User updated")
+            : self
+              ? endTill
+                ? t("users.passwordChangedSelfTill", "Password changed. Your other devices and the till were signed out.")
+                : t("users.passwordChangedSelf", "Password changed. Your other devices were signed out.")
+              : endTill
+                ? t("users.passwordChangedOtherTill", { name: v.name, defaultValue: "Password changed. {{name}} was signed out of the dashboard and the till." })
+                : t("users.passwordChangedOther", { name: v.name, defaultValue: "Password changed. {{name}} was signed out of the dashboard." }),
+      );
       onOpenChange(false);
     } catch (e) {
       toast.error(getErrorMessage(e));
@@ -172,6 +214,7 @@ export function UserDialog({ orgId, user, open, onOpenChange }: Props) {
 
   const selectedRole = form.watch("role");
   const pos = isPosRole(selectedRole);
+  const newPassword = !!form.watch("password");
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -191,7 +234,7 @@ export function UserDialog({ orgId, user, open, onOpenChange }: Props) {
               <FormField control={form.control} name="role" render={({ field }) => (
                 <FormItem>
                   <FormLabel>{t("users.role", "Role")}</FormLabel>
-                  <Select value={field.value} onValueChange={field.onChange}>
+                  <Select value={field.value} onValueChange={field.onChange} disabled={self}>
                     <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
                     <SelectContent>{availableRoles.map((r) => <SelectItem key={r} value={r}>{t(`roles.${r}`, r)}</SelectItem>)}</SelectContent>
                   </Select>
@@ -252,12 +295,27 @@ export function UserDialog({ orgId, user, open, onOpenChange }: Props) {
                 </FormItem>
               )} />
             </div>
+            {editing && newPassword ? (
+              <FormField control={form.control} name="end_till" render={({ field }) => (
+                <FormItem className="flex items-start gap-3 rounded-lg bg-muted p-3">
+                  <FormControl><Checkbox checked={field.value} onCheckedChange={(c) => field.onChange(c === true)} className="mt-0.5" /></FormControl>
+                  <div className="grid gap-1">
+                    <FormLabel>
+                      {self
+                        ? t("users.endTillSelf", "Also sign me out of the till")
+                        : t("users.endTillOther", { name: user?.name, defaultValue: "Also sign {{name}} out of the till" })}
+                    </FormLabel>
+                    <FormDescription className="text-xs">{t("users.endTillHint", "Dashboard sessions on other devices end either way.")}</FormDescription>
+                  </div>
+                </FormItem>
+              )} />
+            ) : null}
             <p className="text-xs text-muted-foreground">
               {pos
                 ? t("users.posCredHint2", "The PIN signs them in at a till. Add an email and password only if they also use the dashboard.")
                 : t("users.dashCredHint2", "The email and password sign them in to the dashboard. Add a PIN if they also work a till.")}
             </p>
-            {editing ? (
+            {editing && !self ? (
               <FormField control={form.control} name="is_active" render={({ field }) => (
                 <FormItem className="flex items-center justify-between rounded-lg bg-muted p-3">
                   <div><FormLabel>{t("users.activeAccount", "Active Account")}</FormLabel><p className="text-xs text-muted-foreground">{t("users.activeHint", "Inactive users cannot log in")}</p></div>
