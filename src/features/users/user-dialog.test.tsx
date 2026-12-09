@@ -8,7 +8,10 @@
  */
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { AxiosError, AxiosHeaders } from "axios";
+
+import { toast } from "@/components/ui/toast";
 
 const createUser = vi.fn().mockResolvedValue({});
 const updateUser = vi.fn().mockResolvedValue({});
@@ -20,12 +23,19 @@ vi.mock("@/data/api/generated/api", () => ({
   useListOrgs: () => ({ data: [] }),
 }));
 vi.mock("./util", () => ({ invalidateUsers: vi.fn() }));
+let me: { id: string; role: string } = { id: "me", role: "org_admin" };
 vi.mock("@/data/stores/auth.store", () => ({
-  useAuthStore: (sel: (s: unknown) => unknown) => sel({ user: { role: "org_admin" } }),
+  useAuthStore: (sel: (s: unknown) => unknown) => sel({ user: me }),
 }));
 
 await import("@/i18n");
-const { UserDialog, rolesOffered } = await import("./user-dialog");
+const { UserDialog, rolesOffered, roleChoices } = await import("./user-dialog");
+
+beforeEach(() => {
+  me = { id: "me", role: "org_admin" };
+  createUser.mockClear();
+  updateUser.mockClear();
+});
 
 const open = () =>
   render(<UserDialog orgId="org-1" user={null} open onOpenChange={() => {}} />);
@@ -105,5 +115,173 @@ describe("roles offered", () => {
   it("keeps the kitchen role for someone who already has it", () => {
     expect(rolesOffered("org_admin", "kitchen")).toContain("kitchen");
     expect(rolesOffered("branch_manager", "kitchen")).toEqual(["teller", "waiter", "kitchen"]);
+  });
+});
+
+const tasbeeh = { id: "u1", name: "Tasbeeh", role: "org_admin", is_active: true, org_id: "org-1", email: "t@example.com" };
+const edit = (user: Record<string, unknown>) =>
+  render(<UserDialog orgId="org-1" open onOpenChange={() => {}} user={user as never} />);
+const save = async (u: ReturnType<typeof userEvent.setup>) => {
+  await u.click(screen.getByRole("button", { name: /save changes/i }));
+};
+const lastUpdate = () => updateUser.mock.calls.at(-1)?.[1] as Record<string, unknown>;
+
+describe("the Role field", () => {
+  it("always offers the person's own role, so it never shows empty", () => {
+    expect(roleChoices(["teller", "waiter"], "branch_manager")).toEqual(["branch_manager", "teller", "waiter"]);
+    expect(roleChoices(["teller", "waiter"], "teller")).toEqual(["teller", "waiter"]);
+    expect(roleChoices(["teller", "waiter"], undefined)).toEqual(["teller", "waiter"]);
+  });
+
+  it("shows a branch manager their own role, and cannot be changed when editing yourself", () => {
+    me = { id: "m1", role: "branch_manager" };
+    edit({ id: "m1", name: "Mona", role: "branch_manager", is_active: true, org_id: "org-1", email: "m@example.com" });
+    const role = screen.getByRole("combobox", { name: /role/i });
+    expect(role).toHaveTextContent("Branch Manager");
+    expect(role).toBeDisabled();
+  });
+
+  it("stays open to change when editing someone else", () => {
+    edit(tasbeeh);
+    expect(screen.getByRole("combobox", { name: /role/i })).toBeEnabled();
+  });
+});
+
+describe("editing yourself", () => {
+  it("hides the Active Account switch and sends neither role nor active flag", async () => {
+    const u = userEvent.setup();
+    me = { id: "u1", role: "org_admin" };
+    edit(tasbeeh);
+    expect(screen.queryByText("Active Account")).toBeNull();
+    await save(u);
+    await waitFor(() => expect(updateUser).toHaveBeenCalled());
+    expect(lastUpdate()).not.toHaveProperty("role");
+    expect(lastUpdate()).not.toHaveProperty("is_active");
+    expect(toast.success).toHaveBeenLastCalledWith("User updated");
+  });
+
+  it("shows the Active Account switch for someone else, and sends role and active flag", async () => {
+    const u = userEvent.setup();
+    edit(tasbeeh);
+    expect(screen.getByText("Active Account")).toBeInTheDocument();
+    await save(u);
+    await waitFor(() => expect(updateUser).toHaveBeenCalled());
+    expect(lastUpdate()).toMatchObject({ role: "org_admin", is_active: true });
+  });
+});
+
+describe("a new password", () => {
+  it("must be at least 8 characters, on edit and on create", async () => {
+    const u = userEvent.setup();
+    const { unmount } = edit(tasbeeh);
+    await u.type(screen.getByLabelText(/^Password/i), "short7c");
+    await save(u);
+    expect(await screen.findByText("Password must be at least 8 characters")).toBeInTheDocument();
+    expect(updateUser).not.toHaveBeenCalled();
+    unmount();
+
+    open();
+    await u.type(screen.getByLabelText(/Full Name/i), "Tasbeeh");
+    await u.type(screen.getByLabelText(/PIN/i), "123456");
+    await u.type(screen.getByLabelText(/Email/i), "t@example.com");
+    await u.type(screen.getByLabelText(/^Password/i), "1234567");
+    await u.click(screen.getByRole("button", { name: /create/i }));
+    expect(await screen.findByText("Password must be at least 8 characters")).toBeInTheDocument();
+    expect(createUser).not.toHaveBeenCalled();
+  });
+
+  it("counts characters as the server does, not UTF-16 units", async () => {
+    const u = userEvent.setup();
+    edit(tasbeeh);
+    // Four emoji: eight UTF-16 units, four characters.
+    await u.type(screen.getByLabelText(/^Password/i), "😀😀😀😀");
+    await save(u);
+    expect(await screen.findByText("Password must be at least 8 characters")).toBeInTheDocument();
+    expect(updateUser).not.toHaveBeenCalled();
+  });
+
+  it("asks whether to sign them out of the till only when editing with a password filled in", async () => {
+    const u = userEvent.setup();
+    const { unmount } = edit(tasbeeh);
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    await u.type(screen.getByLabelText(/^Password/i), "longenough");
+    const box = screen.getByRole("checkbox", { name: "Also sign Tasbeeh out of the till" });
+    expect(box).not.toBeChecked();
+    expect(screen.getByText("Dashboard sessions on other devices end either way.")).toBeInTheDocument();
+    unmount();
+
+    // Never on create: a new account has no sessions.
+    open();
+    await u.type(screen.getByLabelText(/^Password/i), "longenough");
+    expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+
+  it("words the question for yourself", async () => {
+    const u = userEvent.setup();
+    me = { id: "u1", role: "org_admin" };
+    edit(tasbeeh);
+    await u.type(screen.getByLabelText(/^Password/i), "longenough");
+    expect(screen.getByRole("checkbox", { name: "Also sign me out of the till" })).toBeInTheDocument();
+  });
+
+  it("sends end_till_sessions only when the box is ticked", async () => {
+    const u = userEvent.setup();
+    const { unmount } = edit(tasbeeh);
+    await u.type(screen.getByLabelText(/^Password/i), "longenough");
+    await save(u);
+    await waitFor(() => expect(updateUser).toHaveBeenCalledTimes(1));
+    expect(lastUpdate().password).toBe("longenough");
+    expect(lastUpdate()).not.toHaveProperty("end_till_sessions");
+    unmount();
+
+    edit(tasbeeh);
+    await u.type(screen.getByLabelText(/^Password/i), "longenough");
+    await u.click(screen.getByRole("checkbox"));
+    await save(u);
+    await waitFor(() => expect(updateUser).toHaveBeenCalledTimes(2));
+    expect(lastUpdate().end_till_sessions).toBe(true);
+  });
+
+  it("never sends end_till_sessions without a password, even if the box was ticked and the password cleared", async () => {
+    const u = userEvent.setup();
+    edit(tasbeeh);
+    const pw = screen.getByLabelText(/^Password/i);
+    await u.type(pw, "longenough");
+    await u.click(screen.getByRole("checkbox"));
+    await u.clear(pw);
+    await save(u);
+    await waitFor(() => expect(updateUser).toHaveBeenCalled());
+    expect(lastUpdate()).not.toHaveProperty("end_till_sessions");
+    expect(lastUpdate()).not.toHaveProperty("password");
+  });
+
+  it.each([
+    [true, false, "Password changed. Your other devices were signed out."],
+    [true, true, "Password changed. Your other devices and the till were signed out."],
+    [false, false, "Password changed. Tasbeeh was signed out of the dashboard."],
+    [false, true, "Password changed. Tasbeeh was signed out of the dashboard and the till."],
+  ])("says who was signed out (self %s, till %s)", async (self, till, message) => {
+    const u = userEvent.setup();
+    if (self) me = { id: "u1", role: "org_admin" };
+    edit(tasbeeh);
+    await u.type(screen.getByLabelText(/^Password/i), "longenough");
+    if (till) await u.click(screen.getByRole("checkbox"));
+    await save(u);
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    expect(toast.success).toHaveBeenLastCalledWith(message);
+  });
+
+  it("toasts the server's refusal in the reader's words", async () => {
+    const u = userEvent.setup();
+    updateUser.mockRejectedValueOnce(
+      new AxiosError("Request failed", "ERR_BAD_REQUEST", undefined, undefined, {
+        status: 409, statusText: "Conflict", headers: {}, config: { headers: new AxiosHeaders() },
+        data: { code: "EMAIL_IN_USE", error: "Conflict: Email already in use" },
+      }),
+    );
+    edit(tasbeeh);
+    await save(u);
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("This email is already used by another account."));
+    expect(toast.success).not.toHaveBeenCalled();
   });
 });

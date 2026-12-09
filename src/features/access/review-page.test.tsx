@@ -195,3 +195,35 @@ describe("ReviewPage — a dose outside its size's range", () => {
     }
   });
 });
+
+describe("ReviewPage — a sale queued by someone removed before the till sent it", () => {
+  // The backend used to refuse these (403), leaving the sale dead on the till
+  // and the drawer short; now it keeps the sale under their name and flags it
+  // (account changes, 2026-12-09).
+  const CELLS = ["pos.sign_in:author_deleted", "pos.sign_in:author_inactive"];
+
+  it("says what happened in words, as something to look at", () => {
+    rows = CELLS.map((c, i) => flag(i + 1, { capability: c }));
+    const { container } = renderPage();
+    const deleted = screen.getByText("Rung while they were on the till; their account was deleted before the till sent it");
+    const inactive = screen.getByText("Rung while they were on the till; their account was deactivated before the till sent it");
+    for (const pill of [deleted, inactive]) expect(pill.closest("[data-tone]")).toHaveAttribute("data-tone", "warning");
+    expect(screen.getAllByText("Sign in at a till with a PIN")).toHaveLength(CELLS.length);
+    expect(container.textContent).not.toContain("pos.sign_in");
+    expect(container.textContent).not.toContain("access.review.details");
+    expect(screen.queryByText("Done offline without the permission")).not.toBeInTheDocument();
+  });
+
+  it("has Arabic", async () => {
+    await i18n.changeLanguage("ar");
+    try {
+      rows = CELLS.map((c, i) => flag(i + 1, { capability: c }));
+      const { container } = renderPage();
+      expect(screen.getByText("سُجّلت أثناء عمله على الكاشير، وحُذف حسابه قبل أن يرسلها الكاشير")).toBeInTheDocument();
+      expect(screen.getByText("سُجّلت أثناء عمله على الكاشير، وعُطّل حسابه قبل أن يرسلها الكاشير")).toBeInTheDocument();
+      expect(container.textContent).not.toMatch(/Rung while|access\.review|pos\.sign_in/);
+    } finally {
+      await i18n.changeLanguage("en");
+    }
+  });
+});

@@ -77,6 +77,8 @@ export interface DataTableProps<TData, TValue> {
   onRetry?: () => void;
   emptyState?: ReactNode;
   onRowClick?: (row: TData) => void;
+  /** Rows that `onRowClick` opens; the rest are plain rows (no pointer, no focus stop). All, if left out. */
+  isRowClickable?: (row: TData) => boolean;
   getRowId?: (row: TData) => string;
   /** Highlights one row (split views, the row whose sheet is open). */
   selectedRowId?: string | null;
@@ -131,6 +133,7 @@ export function DataTable<TData, TValue>({
   onRetry,
   emptyState,
   onRowClick,
+  isRowClickable,
   getRowId,
   selectedRowId,
   renderExpanded,
@@ -154,6 +157,8 @@ export function DataTable<TData, TValue>({
   // A row warms what it opens on intent (hover after a pause, focus, pointerdown at once: lib/prefetch/intent).
   const rowIntent = (row: Row<TData>) => (onRowPrefetch ? intent(`${uid}:${row.id}`, () => onRowPrefetch(row.original)) : null);
   const titleId = (rowId: string) => `${uid}-title-${rowId}`;
+  // The click handler for this row, or none when the row opens nothing.
+  const clickOf = (row: Row<TData>) => (onRowClick && (isRowClickable?.(row.original) ?? true) ? onRowClick : undefined);
   const [localSorting, setLocalSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
@@ -447,8 +452,9 @@ export function DataTable<TData, TValue>({
         <div ref={rowsRef as RefObject<HTMLDivElement>} className="space-y-2" aria-busy={loading || undefined}>
           {loading
             ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24 w-full rounded-2xl" />)
-            : rows.map((row) =>
-                onRowClick && !renderMobileCard ? (
+            : rows.map((row) => {
+                const onClick = clickOf(row);
+                return onClick && !renderMobileCard ? (
                   // A card can hold buttons (row actions, a cell's own button),
                   // so it can't be one <button> (a button inside a button is
                   // invalid HTML). The row's button is stretched over the card
@@ -463,19 +469,19 @@ export function DataTable<TData, TValue>({
                     <button
                       type="button"
                       aria-labelledby={titleId(row.id)}
-                      onClick={() => onRowClick(row.original)}
+                      onClick={() => onClick(row.original)}
                       {...rowIntent(row)}
                       className="absolute inset-0 z-[1] rounded-2xl focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
                     />
                     {renderPhoneCard(row, true)}
                   </div>
-                ) : onRowClick ? (
+                ) : onClick ? (
                   <button
                     key={row.id}
                     type="button"
                     data-row
                     data-press="product"
-                    onClick={() => onRowClick(row.original)}
+                    onClick={() => onClick(row.original)}
                     {...rowIntent(row)}
                     className="block w-full rounded-2xl text-start focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
                   >
@@ -485,8 +491,8 @@ export function DataTable<TData, TValue>({
                   <div key={row.id} data-row {...rowIntent(row)}>
                     {renderPhoneCard(row)}
                   </div>
-                ),
-              )}
+                );
+              })}
         </div>
       ) : (
         <div
@@ -501,6 +507,7 @@ export function DataTable<TData, TValue>({
                 ? skeletonRows
                 : rows.map((row) => {
                     const selected = !!selectedRowId && row.id === selectedRowId;
+                    const onClick = clickOf(row);
                     const isOpen = hasExpand && !!expanded[row.id];
                     const expandedContent = isOpen ? renderExpanded!(row.original) : null;
                     return (
@@ -509,25 +516,25 @@ export function DataTable<TData, TValue>({
                           data-row
                           data-state={selected ? "selected" : undefined}
                           aria-selected={selectedRowId !== undefined ? selected : undefined}
-                          onClick={() => onRowClick?.(row.original)}
+                          onClick={() => onClick?.(row.original)}
                           {...rowIntent(row)}
                           onKeyDown={
-                            onRowClick
+                            onClick
                               ? (e) => {
                                   if (e.target !== e.currentTarget) return;
                                   if (e.key === "Enter" || e.key === " ") {
                                     e.preventDefault();
-                                    onRowClick(row.original);
+                                    onClick(row.original);
                                   }
                                 }
                               : undefined
                           }
-                          tabIndex={onRowClick ? 0 : undefined}
+                          tabIndex={onClick ? 0 : undefined}
                           className={cn(
                             "group/row transition-colors duration-fast",
                             "[&>td]:border-b [&:last-child>td]:border-b-0",
                             isOpen && "[&>td]:border-b-0",
-                            onRowClick &&
+                            onClick &&
                               "cursor-pointer hover:bg-accent/50 focus-visible:bg-accent/60 focus-visible:outline-none",
                             selected && "bg-accent hover:bg-accent",
                           )}

@@ -20,7 +20,7 @@ import { RowAction } from "./row-action";
 import { PersonAccessSheet } from "@/features/access/person-access-sheet";
 import { useAuthz } from "@/data/authz/use-authz";
 import { Cap } from "@/generated/capabilities";
-import { invalidateUsers } from "./util";
+import { accountReach, invalidateUsers } from "./util";
 import { deleteUser, useLinkableUsers, useListUsers } from "@/data/api/generated/api";
 import { AddEmployeeDialog } from "@/features/dawam/add-employees";
 import { useOrgModules } from "@/hooks/use-org-modules";
@@ -31,6 +31,7 @@ import { exportFile, type ExcelColumn, toastExportError } from "@/lib/excel";
 import { useExportLogo } from "@/hooks/use-export-logo";
 import { useOrgId } from "@/hooks/use-org-id";
 import { usePageSearch } from "@/data/scope/use-page-search";
+import { useAuthStore } from "@/data/stores/auth.store";
 
 export function UsersPage() {
   const { t } = useTranslation();
@@ -46,10 +47,18 @@ export function UsersPage() {
   const [exporting, setExporting] = useState(false);
 
   const authz = useAuthz();
+  // Edit and Delete only where the server would allow them (accountReach): no
+  // Delete on your own row, nothing on people above you, and a row opens the
+  // dialog only when its Edit is offered.
+  const me = useAuthStore((st) => st.user);
+  const canEdit = (u: UserPublic) => authz.can(Cap.staffUsersEdit) && accountReach(me, u).edit;
+  const canDelete = (u: UserPublic) => authz.can(Cap.staffUsersDelete) && accountReach(me, u).delete;
   const [s, update] = usePageSearch<{ edit: string; branches: string; access: string }>();
   const accessUser = s.access ? (users.find((u) => u.id === s.access) ?? null) : null;
   const editId = s.edit ?? null;
-  const editing = editId && editId !== "new" ? (users.find((u) => u.id === editId) ?? null) : null;
+  const found = editId && editId !== "new" ? (users.find((u) => u.id === editId) ?? null) : null;
+  // A link to someone the viewer may not edit opens nothing.
+  const editing = found && canEdit(found) ? found : null;
   const dlgOpen = editId === "new" || !!editing;
   const branchUser = s.branches ? (users.find((u) => u.id === s.branches) ?? null) : null;
 
@@ -127,8 +136,8 @@ export function UsersPage() {
         {canMakeEmployee && linkableIds.has(u.id) ? (
           <RowAction label={t("dawam.makeEmployee", "Make employee")} onClick={() => setMakeEmployee(u.id)}><BriefcaseBusiness className="size-4" /></RowAction>
         ) : null}
-        {authz.can(Cap.staffUsersEdit) ? <RowAction label={t("common.edit", "Edit")} onClick={() => update({ edit: u.id })}><Pencil className="size-4" /></RowAction> : null}
-        {authz.can(Cap.staffUsersDelete) ? <RowAction destructive label={t("common.delete", "Delete")} onClick={() => void remove(u)}><Trash2 className="size-4" /></RowAction> : null}
+        {canEdit(u) ? <RowAction label={t("common.edit", "Edit")} onClick={() => update({ edit: u.id })}><Pencil className="size-4" /></RowAction> : null}
+        {canDelete(u) ? <RowAction destructive label={t("common.delete", "Delete")} onClick={() => void remove(u)}><Trash2 className="size-4" /></RowAction> : null}
       </>
     );
   };
@@ -155,6 +164,7 @@ export function UsersPage() {
         rowActions={rowActions}
         getRowId={(u) => u.id}
         onRowClick={(u) => update({ edit: u.id })}
+        isRowClickable={canEdit}
         searchPlaceholder={t("common.search", "Search…")}
         emptyState={<EmptyState icon={UsersIcon} title={t("users.empty", "Staff accounts you add appear here")} />}
       />

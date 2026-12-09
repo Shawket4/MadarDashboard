@@ -32,9 +32,21 @@ const DOSE_DETAILS: Record<string, StatusTone> = {
   outside_range: "warning",
 };
 
+/**
+ * A money op queued by someone deleted or deactivated before the till sent it.
+ * The sale was rung while they were on the till, so it is kept under their
+ * name and flagged rather than refused (a refusal would leave it dead on the
+ * till and the drawer short). `pos.sign_in` names the subject.
+ */
+const REMOVED_AUTHOR_DETAILS: Record<string, StatusTone> = {
+  author_deleted: "warning",
+  author_inactive: "warning",
+};
+
 const DETAILS: Record<string, Record<string, StatusTone>> = {
   "orders.staff_drink.record": STAFF_DRINK_DETAILS,
   "orders.dose": DOSE_DETAILS,
+  "pos.sign_in": REMOVED_AUTHOR_DETAILS,
 };
 
 export interface FlagCapability {
