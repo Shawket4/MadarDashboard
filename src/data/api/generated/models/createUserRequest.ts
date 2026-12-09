@@ -18,7 +18,9 @@ export interface CreateUserRequest {
   org_id: string;
   /**
      * Required when `role` is anything other than `teller`. Plain text;
-     * hashed server-side with bcrypt before storage.
+     * hashed server-side with bcrypt before storage. At least 8 characters
+     * (`PASSWORD_TOO_SHORT`).
+     * @minLength 8
      * @nullable
      */
   password?: string | null;

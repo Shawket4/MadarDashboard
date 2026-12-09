@@ -30332,6 +30332,8 @@ export const ListUsersResponseItem = zod.object({
 export const ListUsersResponse = zod.array(ListUsersResponseItem)
 
 
+export const createUserBodyPasswordMin = 8;
+
 export const createUserBodyPinMin = 6;
 export const createUserBodyPinMax = 6;
 
@@ -30344,7 +30346,7 @@ export const CreateUserBody = zod.object({
   "email": zod.email().nullish().describe('Required for admins and managers; ignored for tellers.'),
   "name": zod.string(),
   "org_id": zod.uuid(),
-  "password": zod.string().nullish().describe('Required when `role` is anything other than `teller`. Plain text;\nhashed server-side with bcrypt before storage.'),
+  "password": zod.string().min(createUserBodyPasswordMin).nullish().describe('Required when `role` is anything other than `teller`. Plain text;\nhashed server-side with bcrypt before storage. At least 8 characters\n(`PASSWORD_TOO_SHORT`).'),
   "phone": zod.string().nullish(),
   "pin": zod.string().min(createUserBodyPinMin).max(createUserBodyPinMax).regex(createUserBodyPinRegExp).nullish().describe('Required when `role = teller`. A NEW PIN is exactly 6 ASCII digits\n(owner decision, 2026-09-16); PINs already in use keep working at their\nold length. Ask `GET \/users\/pin-suggestion` for a free one.'),
   "role": zod.enum(['super_admin', 'org_admin', 'branch_manager', 'teller', 'waiter', 'kitchen'])
@@ -30404,6 +30406,8 @@ export const UpdateUserParams = zod.object({
   "id": zod.uuid().describe('User ID')
 })
 
+export const updateUserBodyPasswordMin = 8;
+
 export const updateUserBodyPinMin = 6;
 export const updateUserBodyPinMax = 6;
 
@@ -30413,9 +30417,10 @@ export const updateUserBodyPinRegExp = new RegExp('^[0-9]{6}$');
 
 export const UpdateUserBody = zod.object({
   "email": zod.email().nullish(),
+  "end_till_sessions": zod.boolean().nullish().describe('With `password`: also end the person\'s till sessions (PIN sign-ins and\nkitchen screens), so every till asks them to sign in again. The person\nchanging the password chooses. Ignored without `password`.'),
   "is_active": zod.boolean().nullish(),
   "name": zod.string().nullish(),
-  "password": zod.string().nullish().describe('Plain-text new password. Server-side bcrypt-hashed.'),
+  "password": zod.string().min(updateUserBodyPasswordMin).nullish().describe('Plain-text new password, at least 8 characters (`PASSWORD_TOO_SHORT`).\nServer-side bcrypt-hashed. A new password ends the person\'s dashboard\nsessions; when they changed their own, the session they did it from is\nkept. Their till (PIN) sessions are kept unless `end_till_sessions`.'),
   "phone": zod.string().nullish(),
   "pin": zod.string().min(updateUserBodyPinMin).max(updateUserBodyPinMax).regex(updateUserBodyPinRegExp).nullish().describe('A NEW PIN is exactly 6 digits; an existing shorter one keeps working\nuntil it is changed.'),
   "role": zod.union([zod.null(),zod.enum(['super_admin', 'org_admin', 'branch_manager', 'teller', 'waiter', 'kitchen']).describe('Only org-admins and above can change roles. Promoting to\n`super_admin` requires the caller to be a super-admin.')]).optional()

@@ -5,12 +5,23 @@ import type { UserRole } from './userRole';
 export interface UpdateUserRequest {
   /** @nullable */
   email?: string | null;
+  /**
+     * With `password`: also end the person's till sessions (PIN sign-ins and
+     * kitchen screens), so every till asks them to sign in again. The person
+     * changing the password chooses. Ignored without `password`.
+     * @nullable
+     */
+  end_till_sessions?: boolean | null;
   /** @nullable */
   is_active?: boolean | null;
   /** @nullable */
   name?: string | null;
   /**
-     * Plain-text new password. Server-side bcrypt-hashed.
+     * Plain-text new password, at least 8 characters (`PASSWORD_TOO_SHORT`).
+     * Server-side bcrypt-hashed. A new password ends the person's dashboard
+     * sessions; when they changed their own, the session they did it from is
+     * kept. Their till (PIN) sessions are kept unless `end_till_sessions`.
+     * @minLength 8
      * @nullable
      */
   password?: string | null;
