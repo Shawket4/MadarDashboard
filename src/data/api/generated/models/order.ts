@@ -1,6 +1,7 @@
 /* eslint-disable */
 // @ts-nocheck
 import type { PaymentLeg } from './paymentLeg';
+import type { ServeBasisLine } from './serveBasisLine';
 import type { ServeShare } from './serveShare';
 
 export interface Order {
@@ -183,6 +184,14 @@ export interface Order {
      */
   price_flagged?: boolean;
   /**
+     * A sale taken on a branch that asks "Who's serving?" at the handover:
+     * the lines it is credited over, each with the handover that names it
+     * (`orders::serve_pick`). A till lists these to ask who served them.
+     * Absent on every other sale. Additive.
+     * @nullable
+     */
+  serve_basis?: ServeBasisLine[] | null;
+  /**
      * A sale split across the people who served it: each person's part of
      * every figure, which add up to the order's own (`orders::serve_split`).
      * `sold_by` is then the person with the largest share. Absent on every
@@ -237,7 +246,7 @@ export interface Order {
   shift_id: string;
   /**
      * Who was picked as serving at checkout, on a branch that asks
-     * (`branches.pick_teller_at_checkout`). Attribution only: `teller_id`
+     * (`branches.serve_pick`: at Charge). Attribution only: `teller_id`
      * stays the signed-in person (the drawer, the money permissions).
      * `null` when nobody was picked. Additive.
      * @nullable

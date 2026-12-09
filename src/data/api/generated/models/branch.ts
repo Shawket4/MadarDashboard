@@ -2,6 +2,7 @@
 // @ts-nocheck
 import type { BranchKind } from './branchKind';
 import type { PrinterBrand } from './printerBrand';
+import type { ServePick } from './servePick';
 
 export interface Branch {
   /** @nullable */
@@ -75,9 +76,9 @@ export interface Branch {
   /** @nullable */
   phone?: string | null;
   /**
-     * Ask who is serving at checkout: a till on this branch (POS builds that
-     * know it) requires picking a person before taking payment and sends
-     * them as `sold_by` on the sale. Off by default; not plan-gated. Additive.
+     * Superseded by `serve_pick_effective`: true when a till here asks who is
+     * serving at all (at Charge or at the handover). Kept for clients older
+     * than `serve_pick`; a till that knows only this key asks at Charge.
      */
   pick_teller_at_checkout?: boolean;
   printer_brand?: null | PrinterBrand;
@@ -95,6 +96,12 @@ export interface Branch {
      * @nullable
      */
   require_table_for_orders?: boolean | null;
+  serve_pick?: null | ServePick;
+  /**
+     * The rule that applies here: the branch's own, else the
+     * organisation's. Additive.
+     */
+  serve_pick_effective?: ServePick;
   /** @nullable */
   service_charge_rate?: number | null;
   /** @nullable */
