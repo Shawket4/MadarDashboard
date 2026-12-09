@@ -97,7 +97,8 @@ export function UserDialog({ orgId, user, open, onOpenChange }: Props) {
           password: z
             .string()
             .optional()
-            .refine((p) => !p || p.length >= PASSWORD_MIN, t("users.passwordMin8", "Password must be at least 8 characters")),
+            // Counted in characters, as the server counts them (an emoji is one, not two).
+            .refine((p) => !p || [...p].length >= PASSWORD_MIN, t("users.passwordMin8", "Password must be at least 8 characters")),
           is_active: z.boolean(),
           // With a new password on edit: end their till (PIN) sessions too.
           end_till: z.boolean(),

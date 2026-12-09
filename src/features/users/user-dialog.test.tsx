@@ -190,6 +190,16 @@ describe("a new password", () => {
     expect(createUser).not.toHaveBeenCalled();
   });
 
+  it("counts characters as the server does, not UTF-16 units", async () => {
+    const u = userEvent.setup();
+    edit(tasbeeh);
+    // Four emoji: eight UTF-16 units, four characters.
+    await u.type(screen.getByLabelText(/^Password/i), "😀😀😀😀");
+    await save(u);
+    expect(await screen.findByText("Password must be at least 8 characters")).toBeInTheDocument();
+    expect(updateUser).not.toHaveBeenCalled();
+  });
+
   it("asks whether to sign them out of the till only when editing with a password filled in", async () => {
     const u = userEvent.setup();
     const { unmount } = edit(tasbeeh);
