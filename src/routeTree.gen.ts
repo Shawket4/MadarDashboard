@@ -55,6 +55,7 @@ import { Route as AppStaffPayrollRouteImport } from './routes/_app/staff/payroll
 import { Route as AppStaffEmployeesRouteImport } from './routes/_app/staff/employees'
 import { Route as AppStaffAttendanceRouteImport } from './routes/_app/staff/attendance'
 import { Route as AppStaffApprovalsRouteImport } from './routes/_app/staff/approvals'
+import { Route as AppSettingsWhoServingRouteImport } from './routes/_app/settings/who-serving'
 import { Route as AppSettingsWhatsappRouteImport } from './routes/_app/settings/whatsapp'
 import { Route as AppSettingsStaffPoolRouteImport } from './routes/_app/settings/staff-pool'
 import { Route as AppSettingsQrRouteImport } from './routes/_app/settings/qr'
@@ -352,6 +353,11 @@ const AppStaffApprovalsRoute = AppStaffApprovalsRouteImport.update({
   id: '/staff/approvals',
   path: '/staff/approvals',
   getParentRoute: () => AppRouteRoute,
+} as any)
+const AppSettingsWhoServingRoute = AppSettingsWhoServingRouteImport.update({
+  id: '/who-serving',
+  path: '/who-serving',
+  getParentRoute: () => AppSettingsRouteRoute,
 } as any)
 const AppSettingsWhatsappRoute = AppSettingsWhatsappRouteImport.update({
   id: '/whatsapp',
@@ -795,6 +801,7 @@ export interface FileRoutesByFullPath {
   '/settings/qr': typeof AppSettingsQrRoute
   '/settings/staff-pool': typeof AppSettingsStaffPoolRoute
   '/settings/whatsapp': typeof AppSettingsWhatsappRoute
+  '/settings/who-serving': typeof AppSettingsWhoServingRoute
   '/staff/approvals': typeof AppStaffApprovalsRoute
   '/staff/attendance': typeof AppStaffAttendanceRoute
   '/staff/employees': typeof AppStaffEmployeesRoute
@@ -904,6 +911,7 @@ export interface FileRoutesByTo {
   '/settings/qr': typeof AppSettingsQrRoute
   '/settings/staff-pool': typeof AppSettingsStaffPoolRoute
   '/settings/whatsapp': typeof AppSettingsWhatsappRoute
+  '/settings/who-serving': typeof AppSettingsWhoServingRoute
   '/staff/approvals': typeof AppStaffApprovalsRoute
   '/staff/attendance': typeof AppStaffAttendanceRoute
   '/staff/employees': typeof AppStaffEmployeesRoute
@@ -1021,6 +1029,7 @@ export interface FileRoutesById {
   '/_app/settings/qr': typeof AppSettingsQrRoute
   '/_app/settings/staff-pool': typeof AppSettingsStaffPoolRoute
   '/_app/settings/whatsapp': typeof AppSettingsWhatsappRoute
+  '/_app/settings/who-serving': typeof AppSettingsWhoServingRoute
   '/_app/staff/approvals': typeof AppStaffApprovalsRoute
   '/_app/staff/attendance': typeof AppStaffAttendanceRoute
   '/_app/staff/employees': typeof AppStaffEmployeesRoute
@@ -1138,6 +1147,7 @@ export interface FileRouteTypes {
     | '/settings/qr'
     | '/settings/staff-pool'
     | '/settings/whatsapp'
+    | '/settings/who-serving'
     | '/staff/approvals'
     | '/staff/attendance'
     | '/staff/employees'
@@ -1247,6 +1257,7 @@ export interface FileRouteTypes {
     | '/settings/qr'
     | '/settings/staff-pool'
     | '/settings/whatsapp'
+    | '/settings/who-serving'
     | '/staff/approvals'
     | '/staff/attendance'
     | '/staff/employees'
@@ -1363,6 +1374,7 @@ export interface FileRouteTypes {
     | '/_app/settings/qr'
     | '/_app/settings/staff-pool'
     | '/_app/settings/whatsapp'
+    | '/_app/settings/who-serving'
     | '/_app/staff/approvals'
     | '/_app/staff/attendance'
     | '/_app/staff/employees'
@@ -1718,6 +1730,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/staff/approvals'
       preLoaderRoute: typeof AppStaffApprovalsRouteImport
       parentRoute: typeof AppRouteRoute
+    }
+    '/_app/settings/who-serving': {
+      id: '/_app/settings/who-serving'
+      path: '/who-serving'
+      fullPath: '/settings/who-serving'
+      preLoaderRoute: typeof AppSettingsWhoServingRouteImport
+      parentRoute: typeof AppSettingsRouteRoute
     }
     '/_app/settings/whatsapp': {
       id: '/_app/settings/whatsapp'
@@ -2339,6 +2358,7 @@ interface AppSettingsRouteRouteChildren {
   AppSettingsQrRoute: typeof AppSettingsQrRoute
   AppSettingsStaffPoolRoute: typeof AppSettingsStaffPoolRoute
   AppSettingsWhatsappRoute: typeof AppSettingsWhatsappRoute
+  AppSettingsWhoServingRoute: typeof AppSettingsWhoServingRoute
   AppSettingsIndexRoute: typeof AppSettingsIndexRoute
 }
 
@@ -2359,6 +2379,7 @@ const AppSettingsRouteRouteChildren: AppSettingsRouteRouteChildren = {
   AppSettingsQrRoute: AppSettingsQrRoute,
   AppSettingsStaffPoolRoute: AppSettingsStaffPoolRoute,
   AppSettingsWhatsappRoute: AppSettingsWhatsappRoute,
+  AppSettingsWhoServingRoute: AppSettingsWhoServingRoute,
   AppSettingsIndexRoute: AppSettingsIndexRoute,
 }
 

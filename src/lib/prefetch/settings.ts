@@ -152,6 +152,13 @@ export const routes: RoutePrefetchMap = {
   "/settings/plan": (qc, { orgId }) => {
     if (orgId) void qc.prefetchQuery(getGetOrgPlanQueryOptions(orgId));
   },
+  // The organisation's rule and the branches that keep their own (the shell
+  // reads both too, so this is usually a cache hit already).
+  "/settings/who-serving": (qc, { orgId }) => {
+    if (!orgId || !can(qc, Cap.orgSettingsRead, Cap.orgSettingsEdit)) return;
+    void qc.prefetchQuery(getGetOrgQueryOptions(orgId));
+    void qc.prefetchQuery(getListBranchesQueryOptions({ org_id: orgId }));
+  },
   // Polled every 2.5 s while open, for the platform only.
   "/settings/whatsapp": (qc) => {
     if (superAdmin()) void qc.prefetchQuery(getWhatsappStatusQueryOptions());
