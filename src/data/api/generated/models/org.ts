@@ -1,6 +1,7 @@
 /* eslint-disable */
 // @ts-nocheck
 import type { OrgSocialLinks } from './orgSocialLinks';
+import type { ServePick } from './servePick';
 
 export interface Org {
   /** @nullable */
@@ -59,6 +60,12 @@ export interface Org {
      * with no seats.
      */
   require_table_for_orders: boolean;
+  /**
+     * When a till asks "Who's serving?": the organisation's rule, which every
+     * branch without its own (`Branch::serve_pick`) follows. The owner sets
+     * it. Additive.
+     */
+  serve_pick?: ServePick;
   /** Fraction of the bill added as a service charge; `0` disables it. */
   service_charge_rate: number;
   /** Whether the service charge is itself taxed. */

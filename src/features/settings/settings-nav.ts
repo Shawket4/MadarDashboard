@@ -14,6 +14,7 @@ import {
   ChefHat,
   Gem,
   CupSoda,
+  HandPlatter,
   Image as ImageIcon,
   CreditCard,
   Layers,
@@ -180,6 +181,19 @@ export const SETTINGS_NAV: SettingsGroup[] = [
         desc: "How many drinks a branch may give its own people in a day, and which items count.",
         icon: CupSoda,
         caps: [Cap.orgSettingsRead, Cap.orgSettingsEdit],
+      },
+      {
+        // Who each sale is credited to: the business's rule (the owner saves
+        // it), with a branch's own rule set on the branch. Read-only for
+        // anyone without org.settings.edit.
+        to: "/settings/who-serving",
+        module: "pos",
+        labelKey: "settings.whoServing",
+        fallback: "Who's serving",
+        descKey: "settings.whoServingDesc",
+        desc: "When the till asks who served a sale.",
+        icon: HandPlatter,
+        caps: [Cap.orgSettingsRead],
       },
     ],
   },

@@ -90,6 +90,15 @@ export interface SettleOpenTicketRequest {
      * @nullable
      */
   payment_splits?: PaymentSplitInput[] | null;
+  /**
+     * The branch asks "Who's serving?" when each round is handed over, not
+     * at Charge: the till took the money with nobody named. The bill is
+     * credited round by round from the handovers' picks, now and as later
+     * rounds are handed over (`orders::serve_pick`); `sold_by` and
+     * `serve_split` are then ignored. Additive.
+     * @nullable
+     */
+  serve_at_handover?: boolean | null;
   serve_split?: null | ServeSplitInput;
   /**
      * When the bill was paid, as the till says. An offline settle replayed
@@ -101,7 +110,7 @@ export interface SettleOpenTicketRequest {
   settled_at?: string | null;
   /**
      * Who was picked as serving at checkout, on a branch that asks
-     * (`branches.pick_teller_at_checkout`). Same rule as `sold_by` on an
+     * (`branches.serve_pick`: at Charge). Same rule as `sold_by` on an
      * order: attribution only, never a reason to refuse the settle. Additive.
      * @nullable
      */

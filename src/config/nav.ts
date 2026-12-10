@@ -353,6 +353,7 @@ const EXTRA_MODULE_ROUTES: Array<[string, OrgModule]> = [
   ["/settings/payment-methods", "pos"],
   ["/settings/plan", "pos"],
   ["/settings/qr", "pos"],
+  ["/settings/who-serving", "pos"],
 ];
 
 const MODULE_ROUTES: Array<[string, OrgModule]> = [

@@ -1,9 +1,12 @@
 /**
- * "Ask who's serving at checkout" (TELLER_PICK §3.2): a per-branch till
- * setting, off by default, sent on every save with the other till settings and
- * PATCHed onto a new branch right after it is created. Its hint names the POS
- * release that honours it, and mentions Dawam only to an org that has Dawam
- * (the plan's feature or an add-on) with the module switched on.
+ * "Who's serving?" (owner, 2026-12-09): a branch follows the business's rule
+ * (Settings › Who's serving) unless it keeps its own: Off, At Charge or At
+ * handover. "Same as the business" is sent as an explicit null (back to the
+ * business's rule), a rule as itself, on every save with the other till
+ * settings; a new branch gets the follow-up PATCH's `serve_pick` only when it
+ * has its own. The old `pick_teller_at_checkout` is never sent. The hint says
+ * what the chosen rule does, warns when At handover meets an order flow that
+ * is off, and mentions Dawam only to an org that has Dawam on.
  */
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -27,15 +30,20 @@ vi.mock("@/data/api/generated/api", () => ({
 vi.mock("./util", () => ({ invalidateBranches: vi.fn() }));
 vi.mock("@/components/app/timezone-select", () => ({ TimezoneSelect: () => null }));
 let modules: string[] = ["pos", "dawam"];
-vi.mock("@/hooks/use-org-modules", () => ({ useOrgModules: () => modules }));
+let currentOrg: { serve_pick?: string } | undefined = { serve_pick: "at_charge" };
+vi.mock("@/hooks/use-org-modules", () => ({ useOrgModules: () => modules, useCurrentOrg: () => currentOrg }));
 
 const i18n = (await import("@/i18n")).default;
 await i18n.changeLanguage("en");
 const { useAuthStore } = await import("@/data/stores/auth.store");
 const { BranchDialog } = await import("./branch-dialog");
 
-const LABEL = "Ask who's serving at checkout";
-const HINT = "Tills on POS 0.18 or newer ask who is serving before taking payment.";
+const LABEL = "Who's serving?";
+const OFF_HINT = "Each sale is credited to whoever is signed in on the till.";
+const CHARGE_HINT = "The till asks who's serving before it takes the payment.";
+const HANDOVER_HINT =
+  "The till takes the payment first and asks who served each order when it is handed over. Online orders are still asked at Charge, and branches with the order flow off ask at Charge.";
+const FLOW_OFF = "The order flow is off here, so tills ask at Charge.";
 const HINT_DAWAM = "People clocked in on Dawam come first.";
 
 const BRANCH = {
@@ -52,53 +60,109 @@ beforeEach(() => {
   useAuthStore.setState({ user: { id: "u", name: "Owner", role: "org_admin", org_id: "o1" } as never });
   useAuthStore.getState().setPlan("paid", []);
   modules = ["pos", "dawam"];
+  currentOrg = { serve_pick: "at_charge" };
 });
 
-describe("BranchDialog: ask who's serving at checkout", () => {
-  it("loads on for a branch that asks, with its hint", () => {
-    render(<BranchDialog orgId="o1" branch={branch({ pick_teller_at_checkout: true })} open onOpenChange={vi.fn()} />);
-    const sw = screen.getByRole("switch", { name: LABEL });
-    expect(sw).toBeChecked();
-    expect(sw).toHaveAccessibleDescription(new RegExp(HINT.replace(/\./g, "\\.")));
+describe("BranchDialog: who's serving", () => {
+  const select = () => screen.getByRole("combobox", { name: LABEL });
+  const pick = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
+    await user.click(select());
+    await user.click(await screen.findByRole("option", { name }));
+  };
+
+  it("a branch that follows the business loads as \"Same as the business\", naming the business's rule, with that rule's hint", () => {
+    render(<BranchDialog orgId="o1" branch={branch({ serve_pick: null, serve_pick_effective: "at_charge" })} open onOpenChange={vi.fn()} />);
+    expect(select()).toHaveTextContent("Same as the business (At Charge)");
+    expect(select()).toHaveAccessibleDescription(new RegExp(`^${CHARGE_HINT}`));
   });
 
-  it("loads off for a branch that doesn't, and for one from before the setting", () => {
-    const { unmount } = render(<BranchDialog orgId="o1" branch={branch({ pick_teller_at_checkout: false })} open onOpenChange={vi.fn()} />);
-    expect(screen.getByRole("switch", { name: LABEL })).not.toBeChecked();
-    unmount();
+  it("loads each rule of the branch's own", () => {
+    for (const [own, label, hint] of [
+      ["off", "Off", OFF_HINT],
+      ["at_charge", "At Charge", CHARGE_HINT],
+      ["at_handover", "At handover", HANDOVER_HINT],
+    ] as const) {
+      const { unmount } = render(
+        <BranchDialog orgId="o1" branch={branch({ serve_pick: own, serve_pick_effective: own, order_flow_enabled: true })} open onOpenChange={vi.fn()} />,
+      );
+      expect(select(), own).toHaveTextContent(label);
+      expect(select(), own).toHaveAccessibleDescription(new RegExp(`^${hint.replace(/\./g, "\\.")}`));
+      unmount();
+    }
+  });
+
+  it("a branch from before the setting follows the business", () => {
     render(<BranchDialog orgId="o1" branch={branch()} open onOpenChange={vi.fn()} />);
-    expect(screen.getByRole("switch", { name: LABEL })).not.toBeChecked();
+    expect(select()).toHaveTextContent("Same as the business (At Charge)");
   });
 
-  it("switching it on PATCHes pick_teller_at_checkout: true", async () => {
+  it("without the organisation's rule, \"Same as the business\" names the rule the branch resolves to", () => {
+    currentOrg = undefined;
+    render(<BranchDialog orgId="o1" branch={branch({ serve_pick: null, serve_pick_effective: "off" })} open onOpenChange={vi.fn()} />);
+    expect(select()).toHaveTextContent("Same as the business (Off)");
+  });
+
+  it("with no rule known at all, it is \"Same as the business\" with no parenthesis", () => {
+    currentOrg = undefined;
+    // A branch with its own rule says nothing of the business's…
+    const { unmount } = render(
+      <BranchDialog orgId="o1" branch={branch({ serve_pick: "at_handover", serve_pick_effective: "at_handover" })} open onOpenChange={vi.fn()} />,
+    );
+    expect(select()).toHaveTextContent("At handover");
+    unmount();
+    // …and neither does a new one, with a hint that says only that it follows it.
+    render(<BranchDialog orgId="o1" branch={null} open onOpenChange={vi.fn()} />);
+    expect(select()).toHaveTextContent(/^Same as the business$/);
+    expect(select()).toHaveAccessibleDescription("Tills here follow the business's rule.");
+  });
+
+  it("choosing a rule PATCHes it; the old switch's field is never sent", async () => {
     const user = userEvent.setup();
-    render(<BranchDialog orgId="o1" branch={branch({ pick_teller_at_checkout: false })} open onOpenChange={vi.fn()} />);
-    await user.click(screen.getByRole("switch", { name: LABEL }));
+    render(<BranchDialog orgId="o1" branch={branch({ serve_pick: null, serve_pick_effective: "at_charge" })} open onOpenChange={vi.fn()} />);
+    await pick(user, "At handover");
     await user.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(patchBranch).toHaveBeenCalledWith("b1", expect.objectContaining({ pick_teller_at_checkout: true })));
+    await waitFor(() => expect(patchBranch).toHaveBeenCalledWith("b1", expect.objectContaining({ serve_pick: "at_handover" })));
+    expect(patchBranch.mock.calls[0][1]).not.toHaveProperty("pick_teller_at_checkout");
   });
 
-  it("switching it off PATCHes pick_teller_at_checkout: false", async () => {
+  it("going back to \"Same as the business\" PATCHes an explicit null", async () => {
     const user = userEvent.setup();
-    render(<BranchDialog orgId="o1" branch={branch({ pick_teller_at_checkout: true })} open onOpenChange={vi.fn()} />);
-    await user.click(screen.getByRole("switch", { name: LABEL }));
+    render(<BranchDialog orgId="o1" branch={branch({ serve_pick: "off", serve_pick_effective: "off" })} open onOpenChange={vi.fn()} />);
+    await pick(user, "Same as the business (At Charge)");
     await user.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(patchBranch).toHaveBeenCalledWith("b1", expect.objectContaining({ pick_teller_at_checkout: false })));
+    await waitFor(() => expect(patchBranch).toHaveBeenCalled());
+    expect(patchBranch.mock.calls[0][1]).toMatchObject({ serve_pick: null });
   });
 
-  it("a new branch starts off; switched on, it is PATCHed with the till settings right after create", async () => {
+  it("an unchanged own rule is re-sent as itself", async () => {
+    const user = userEvent.setup();
+    render(<BranchDialog orgId="o1" branch={branch({ serve_pick: "at_charge", serve_pick_effective: "at_charge" })} open onOpenChange={vi.fn()} />);
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(patchBranch).toHaveBeenCalledWith("b1", expect.objectContaining({ serve_pick: "at_charge" })));
+  });
+
+  it("a new branch follows the business: the follow-up PATCH carries the till settings but no serve_pick", async () => {
     const user = userEvent.setup();
     render(<BranchDialog orgId="o1" branch={null} open onOpenChange={vi.fn()} />);
-    const sw = screen.getByRole("switch", { name: LABEL });
-    expect(sw).not.toBeChecked();
+    expect(select()).toHaveTextContent("Same as the business (At Charge)");
     await user.type(screen.getByRole("textbox", { name: "Branch Name" }), "Maadi");
-    await user.click(sw);
     await user.click(screen.getByRole("button", { name: "Create" }));
-    await waitFor(() => expect(createBranch).toHaveBeenCalled());
-    expect(createBranch.mock.calls[0][0]).not.toHaveProperty("pick_teller_at_checkout");
-    await waitFor(() =>
-      expect(patchBranch).toHaveBeenCalledWith("new-branch", expect.objectContaining({ old_bill_hours: 3, pick_teller_at_checkout: true })),
-    );
+    await waitFor(() => expect(patchBranch).toHaveBeenCalled());
+    expect(createBranch.mock.calls[0][0]).not.toHaveProperty("serve_pick");
+    expect(patchBranch.mock.calls[0][0]).toBe("new-branch");
+    expect(patchBranch.mock.calls[0][1]).toMatchObject({ old_bill_hours: 3 });
+    expect(patchBranch.mock.calls[0][1]).not.toHaveProperty("serve_pick");
+    expect(patchBranch.mock.calls[0][1]).not.toHaveProperty("pick_teller_at_checkout");
+  });
+
+  it("a new branch with its own rule gets it in the follow-up PATCH, never in the create", async () => {
+    const user = userEvent.setup();
+    render(<BranchDialog orgId="o1" branch={null} open onOpenChange={vi.fn()} />);
+    await user.type(screen.getByRole("textbox", { name: "Branch Name" }), "Maadi");
+    await pick(user, "Off");
+    await user.click(screen.getByRole("button", { name: "Create" }));
+    await waitFor(() => expect(patchBranch).toHaveBeenCalledWith("new-branch", expect.objectContaining({ old_bill_hours: 3, serve_pick: "off" })));
+    expect(createBranch.mock.calls[0][0]).not.toHaveProperty("serve_pick");
   });
 
   it("a new branch starts on the business's own zone (the scope's), not Cairo's", async () => {
@@ -117,9 +181,51 @@ describe("BranchDialog: ask who's serving at checkout", () => {
     }
   });
 
-  it("a warehouse never sells: no switch", async () => {
+  it("a warehouse never sells: no who's serving", async () => {
     render(<BranchDialog orgId="o1" branch={branch({ kind: "warehouse" })} open onOpenChange={vi.fn()} />);
-    expect(screen.queryByRole("switch", { name: LABEL })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: LABEL })).toBeNull();
+  });
+
+  it("a new warehouse is created with no follow-up PATCH", async () => {
+    const user = userEvent.setup();
+    render(<BranchDialog orgId="o1" branch={null} defaultKind="warehouse" open onOpenChange={vi.fn()} />);
+    expect(screen.queryByRole("combobox", { name: LABEL })).toBeNull();
+    await user.type(screen.getByRole("textbox", { name: "Warehouse name" }), "Stores");
+    await user.click(screen.getByRole("button", { name: "Create" }));
+    await waitFor(() => expect(createBranch).toHaveBeenCalled());
+    expect(patchBranch).not.toHaveBeenCalled();
+  });
+});
+
+describe("BranchDialog: who's serving at handover needs the order flow", () => {
+  const FLOW = "Track orders until they are handed over";
+
+  it("warns when the branch's own At handover meets an order flow that is off, and stops when it is switched on", async () => {
+    const user = userEvent.setup();
+    render(<BranchDialog orgId="o1" branch={branch({ serve_pick: "at_handover", serve_pick_effective: "at_handover" })} open onOpenChange={vi.fn()} />);
+    const select = screen.getByRole("combobox", { name: LABEL });
+    expect(select).toHaveAccessibleDescription(new RegExp(FLOW_OFF.replace(/\./g, "\\.")));
+    await user.click(screen.getByRole("switch", { name: FLOW }));
+    expect(select).not.toHaveAccessibleDescription(new RegExp(FLOW_OFF.replace(/\./g, "\\.")));
+  });
+
+  it("warns for a branch that follows a business set to At handover", () => {
+    currentOrg = { serve_pick: "at_handover" };
+    render(<BranchDialog orgId="o1" branch={branch({ serve_pick: null, serve_pick_effective: "at_handover" })} open onOpenChange={vi.fn()} />);
+    expect(screen.getByRole("combobox", { name: LABEL })).toHaveTextContent("Same as the business (At handover)");
+    expect(screen.getByText(FLOW_OFF)).toBeInTheDocument();
+  });
+
+  it("no warning for At Charge or Off with the order flow off", async () => {
+    const user = userEvent.setup();
+    render(<BranchDialog orgId="o1" branch={branch({ serve_pick: "at_charge", serve_pick_effective: "at_charge" })} open onOpenChange={vi.fn()} />);
+    expect(screen.queryByText(FLOW_OFF)).toBeNull();
+    await user.click(screen.getByRole("combobox", { name: LABEL }));
+    await user.click(await screen.findByRole("option", { name: "At handover" }));
+    expect(screen.getByText(FLOW_OFF)).toBeInTheDocument();
+    await user.click(screen.getByRole("combobox", { name: LABEL }));
+    await user.click(await screen.findByRole("option", { name: "Off" }));
+    expect(screen.queryByText(FLOW_OFF)).toBeNull();
   });
 });
 
@@ -189,34 +295,41 @@ describe("BranchDialog: the order flow", () => {
   });
 });
 
-describe("BranchDialog: the switch's hint", () => {
-  const open = () => render(<BranchDialog orgId="o1" branch={branch({ pick_teller_at_checkout: true })} open onOpenChange={vi.fn()} />);
+describe("BranchDialog: the who's serving hint and Dawam", () => {
+  const open = (own: string | null = "at_charge") =>
+    render(<BranchDialog orgId="o1" branch={branch({ serve_pick: own, serve_pick_effective: own ?? "at_charge" })} open onOpenChange={vi.fn()} />);
+  const select = () => screen.getByRole("combobox", { name: LABEL });
 
-  it("a Free org (no Dawam on its plan) gets the POS sentence only, even with a stale module list", () => {
+  it("a Free org (no Dawam on its plan) gets the rule's sentence only, even with a stale module list", () => {
     useAuthStore.getState().setPlan("free", []);
     open();
-    expect(screen.getByRole("switch", { name: LABEL })).toHaveAccessibleDescription(HINT);
+    expect(select()).toHaveAccessibleDescription(CHARGE_HINT);
     expect(screen.queryByText(new RegExp(HINT_DAWAM))).toBeNull();
   });
 
-  it("a paid org with the Dawam module off gets the POS sentence only", () => {
+  it("a paid org with the Dawam module off gets the rule's sentence only", () => {
     modules = ["pos"];
     open();
-    expect(screen.getByRole("switch", { name: LABEL })).toHaveAccessibleDescription(HINT);
-    expect(screen.queryByText(new RegExp(HINT_DAWAM))).toBeNull();
+    expect(select()).toHaveAccessibleDescription(CHARGE_HINT);
   });
 
-  it("a paid org with Dawam on gets both sentences, as the switch's description", () => {
+  it("a paid org with Dawam on gets both sentences, as the select's description", () => {
     open();
-    expect(screen.getByRole("switch", { name: LABEL })).toHaveAccessibleDescription(`${HINT} ${HINT_DAWAM}`);
+    expect(select()).toHaveAccessibleDescription(`${CHARGE_HINT} ${HINT_DAWAM}`);
   });
 
-  it("both sentences in formal Arabic", async () => {
+  it("Off never mentions Dawam: nobody is asked", () => {
+    open("off");
+    expect(select()).toHaveAccessibleDescription(OFF_HINT);
+  });
+
+  it("in formal Arabic, with the till's own words", async () => {
     await i18n.changeLanguage("ar");
     try {
-      open();
-      const sw = screen.getByRole("switch", { name: "السؤال عمّن يخدم العميل عند الدفع" });
-      expect(sw).toHaveAccessibleDescription(/0\.18.*دوام/);
+      open(null);
+      const sel = screen.getByRole("combobox", { name: "من يخدم هذا الطلب؟" });
+      expect(sel).toHaveTextContent("مثل النشاط (عند التحصيل)");
+      expect(sel).toHaveAccessibleDescription(/قبل تحصيل المبلغ.*دوام/);
     } finally {
       await i18n.changeLanguage("en");
     }

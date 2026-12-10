@@ -116,6 +116,16 @@ export interface CreateOrderRequest {
   payment_method: string;
   /** @nullable */
   payment_splits?: PaymentSplitInput[] | null;
+  /**
+     * The branch asks "Who's serving?" when the order is handed over, not at
+     * Charge (`branches.serve_pick` = `at_handover`, with the order flow on):
+     * the till took the money with nobody named. The server stores the
+     * sale's basis and credits it from the handover's pick when it comes
+     * (`orders::serve_pick`); `sold_by` and `serve_split` are then ignored.
+     * Counter sales only (a bill says it on its settle). Additive.
+     * @nullable
+     */
+  serve_at_handover?: boolean | null;
   serve_split?: null | ServeSplitInput;
   /**
      * Where the drink is going: `"takeaway"` (default) or `"dine_in"`. NOT
@@ -129,7 +139,7 @@ export interface CreateOrderRequest {
   service_mode?: string | null;
   /**
      * Who was picked as serving at checkout, on a branch that asks
-     * (`branches.pick_teller_at_checkout`). Attribution only: `teller_id`
+     * (`branches.serve_pick`: at Charge). Attribution only: `teller_id`
      * stays the signed-in person. Recorded when it names someone who can
      * ring sales at the branch (on replay: someone of the org); anything else
      * is recorded as nobody with a warning, never refused. Additive; older

@@ -2,6 +2,7 @@
 // @ts-nocheck
 import type { BranchKind } from './branchKind';
 import type { PrinterBrand } from './printerBrand';
+import type { ServePick } from './servePick';
 
 /**
  * PATCH-style update. Fields fall into three categories:
@@ -57,8 +58,10 @@ export interface UpdateBranchRequest {
   /** @nullable */
   phone?: string | null;
   /**
-     * Ask who is serving at checkout (see [`Branch`]). Absent (or `null`)
-     * leaves it as it is.
+     * Superseded by `serve_pick`, kept for older dashboards. Read only when
+     * `serve_pick` is absent, and only when it changes whether this branch
+     * asks: `true` then asks at Charge here, `false` asks nobody here. The
+     * same answer re-sent with every save changes nothing.
      * @nullable
      */
   pick_teller_at_checkout?: boolean | null;
@@ -69,6 +72,7 @@ export interface UpdateBranchRequest {
   printer_port?: number | null;
   /** @nullable */
   require_table_for_orders?: boolean | null;
+  serve_pick?: null | ServePick;
   /** @nullable */
   service_charge_rate?: number | null;
   /** @nullable */

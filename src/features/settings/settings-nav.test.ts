@@ -11,6 +11,17 @@ import { authzFrom } from "@/data/authz/use-authz";
 
 import { SETTINGS_NAV, visibleSettings } from "./settings-nav";
 
+const BASE = {
+  user_id: "u",
+  epoch: 0,
+  spec_version: 0,
+  owner: false,
+  platform: false,
+  role_kinds: [],
+  ask_manager: [],
+  limits: {},
+};
+
 const owner = authzFrom({
   user_id: "u",
   epoch: 0,
@@ -43,6 +54,16 @@ describe("visibleSettings", () => {
     for (const p of ["/settings/delivery", "/settings/payment-methods", "/settings/kitchen-stations", "/settings/brand"]) {
       expect(pos).toContain(p);
     }
+  });
+
+  it("Who's serving sits under Taking money for whoever may read the business's settings, on every plan", () => {
+    const group = visibleSettings(owner, ["pos"]).find((g) => g.labelKey === "settings.groupTakingMoney");
+    expect(group?.items.map((i) => i.to)).toContain("/settings/who-serving");
+    expect(visibleSettings(owner, ["pos"], "free").flatMap((g) => g.items.map((i) => i.to))).toContain("/settings/who-serving");
+    const reader = authzFrom({ ...BASE, capabilities: ["org.settings.read"] as never });
+    expect(visibleSettings(reader, ["pos"]).flatMap((g) => g.items.map((i) => i.to))).toContain("/settings/who-serving");
+    const nobody = authzFrom({ ...BASE, capabilities: [] as never });
+    expect(visibleSettings(nobody, ["pos"]).flatMap((g) => g.items.map((i) => i.to))).not.toContain("/settings/who-serving");
   });
 
   it("nothing module-tagged shows until the modules are known", () => {

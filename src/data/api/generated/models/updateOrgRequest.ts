@@ -1,5 +1,6 @@
 /* eslint-disable */
 // @ts-nocheck
+import type { ServePick } from './servePick';
 import type { UpdateOrgRequestSocialLinks } from './updateOrgRequestSocialLinks';
 
 export interface UpdateOrgRequest {
@@ -47,6 +48,7 @@ export interface UpdateOrgRequest {
   receipt_footer?: string | null;
   /** @nullable */
   require_table_for_orders?: boolean | null;
+  serve_pick?: null | ServePick;
   /** @nullable */
   service_charge_rate?: number | null;
   /** @nullable */

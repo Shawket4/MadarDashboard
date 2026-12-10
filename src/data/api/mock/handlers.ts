@@ -10,6 +10,7 @@ import { defaultsFor } from "@/data/authz/use-authz";
 import { APP_TZ } from "@/data/config/constants";
 import { useAuthStore } from "@/data/stores/auth.store";
 import { rules } from "@/lib/rules";
+import type { ServePick } from "@/data/api/generated/models/servePick";
 import { comboHandlers } from "./combos";
 import { metricsHandlers } from "./metrics";
 import { tapHandlers } from "./taps";
@@ -51,6 +52,7 @@ import {
   MOCK_TILL_REPORT,
   MOCK_TILL_SPOT_VIEWS,
   MOCK_SHRINKAGE,
+  servePickFields,
   MOCK_STOCKTAKES,
   MOCK_SUPPLIERS,
   MOCK_TELLER_STATS,
@@ -299,6 +301,35 @@ const echoCreated = async ({ request }: { request: Request }) => {
   return HttpResponse.json({ id: `mock_${Math.random().toString(36).slice(2)}`, ...body });
 };
 
+/**
+ * Saving the organisation keeps what was sent (the mock has one org). When its
+ * "Who's serving?" rule changes, every branch without its own follows.
+ */
+const patchOrg = async ({ request }: { request: Request }) => {
+  const body = (await request.json()) as Record<string, unknown>;
+  for (const [key, value] of Object.entries(body)) {
+    if (value != null) (MOCK_ORG as unknown as Record<string, unknown>)[key] = value;
+  }
+  for (const b of MOCK_BRANCHES) Object.assign(b, servePickFields(b.serve_pick ?? null));
+  return HttpResponse.json(MOCK_ORG);
+};
+
+/**
+ * Saving a branch: `null` keeps a field, except `serve_pick`, where it clears
+ * the branch's own rule (back to the business's), as the server does.
+ */
+const patchBranch = async ({ request, params }: { request: Request; params: Record<string, unknown> }) => {
+  const body = (await request.json()) as Record<string, unknown>;
+  const branch = MOCK_BRANCHES.find((b) => b.id === params.id);
+  if (!branch) return HttpResponse.json({ id: params.id, ...body });
+  const { serve_pick, pick_teller_at_checkout: _legacy, ...rest } = body;
+  for (const [key, value] of Object.entries(rest)) {
+    if (value != null) (branch as unknown as Record<string, unknown>)[key] = value;
+  }
+  if (serve_pick !== undefined) Object.assign(branch, servePickFields((serve_pick as ServePick | null) ?? null));
+  return HttpResponse.json(branch);
+};
+
 /** All MSW request handlers. Order matters: more specific first. */
 const mockItem = (id: string, name: string, ar: string, prices: [string, number][], recipes: [string, string, string, string, number][]) => ({
   id,
@@ -477,7 +508,9 @@ export const handlers = [
   http.post("*/menu-items/*/sizes", echoCreated),
   http.post("*/uploads/menu-items/*", () => HttpResponse.json({ id: "img", image_url: "" })),
   http.post("*/menu-items", echoCreated),
+  http.patch("*/orgs/:orgId", patchOrg),
   http.patch("*/orgs/*", echoCreated),
+  http.patch("*/branches/:id", patchBranch),
   http.put("*/orgs/*/logo", () => HttpResponse.json({ id: MOCK_ORG_ID, logo_url: null })),
 
   // The shell's module gate: without it every page fell through to the real API.
