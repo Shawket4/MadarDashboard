@@ -2,7 +2,7 @@
 // @ts-nocheck
 
 export type BranchChannelBreakdownParams = {
-from?: string;
-to?: string;
-limit?: number;
+  from?: string;
+  to?: string;
+  limit?: number;
 };

@@ -3,5 +3,5 @@
 
 export interface UploadImageMultipart {
   /** Image file (JPEG, PNG, WebP, GIF still, BMP). Type is sniffed from bytes. */
-  image: Blob;
+  image: Blob | File;
 }

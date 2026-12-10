@@ -2,6 +2,6 @@
 // @ts-nocheck
 
 export type ListChannelAddonOverridesParams = {
-branch_id: string;
-channel: string;
+  branch_id: string;
+  channel: string;
 };

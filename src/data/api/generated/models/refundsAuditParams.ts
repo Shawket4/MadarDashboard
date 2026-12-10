@@ -2,7 +2,7 @@
 // @ts-nocheck
 
 export type RefundsAuditParams = {
-from?: string;
-to?: string;
-limit?: number;
+  from?: string;
+  to?: string;
+  limit?: number;
 };

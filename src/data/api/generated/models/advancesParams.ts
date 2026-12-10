@@ -2,7 +2,7 @@
 // @ts-nocheck
 
 export type AdvancesParams = {
-from: string;
-to: string;
-branch_id?: string;
+  from: string;
+  to: string;
+  branch_id?: string;
 };

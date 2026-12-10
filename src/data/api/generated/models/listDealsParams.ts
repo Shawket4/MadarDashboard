@@ -2,5 +2,5 @@
 // @ts-nocheck
 
 export type ListDealsParams = {
-is_active?: boolean;
+  is_active?: boolean;
 };

@@ -2,5 +2,5 @@
 // @ts-nocheck
 
 export type ListCombinedCategoriesParams = {
-org_id: string;
+  org_id: string;
 };

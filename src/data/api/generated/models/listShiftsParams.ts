@@ -2,6 +2,6 @@
 // @ts-nocheck
 
 export type ListShiftsParams = {
-page?: number;
-per_page?: number;
+  page?: number;
+  per_page?: number;
 };
