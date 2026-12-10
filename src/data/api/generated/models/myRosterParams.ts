@@ -2,6 +2,6 @@
 // @ts-nocheck
 
 export type MyRosterParams = {
-from: string;
-to: string;
+  from: string;
+  to: string;
 };

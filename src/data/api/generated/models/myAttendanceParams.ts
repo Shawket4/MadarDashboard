@@ -2,6 +2,6 @@
 // @ts-nocheck
 
 export type MyAttendanceParams = {
-from: string;
-to: string;
+  from: string;
+  to: string;
 };

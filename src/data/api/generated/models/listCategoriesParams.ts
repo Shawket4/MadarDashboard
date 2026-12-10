@@ -2,5 +2,5 @@
 // @ts-nocheck
 
 export type ListCategoriesParams = {
-org_id: string;
+  org_id: string;
 };

@@ -2,5 +2,5 @@
 // @ts-nocheck
 
 export type ListVersionsParams = {
-branch_id: string;
+  branch_id: string;
 };

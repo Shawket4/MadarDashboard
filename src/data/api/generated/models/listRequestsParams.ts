@@ -2,9 +2,9 @@
 // @ts-nocheck
 
 export type ListRequestsParams = {
-employee_id?: string;
-kind?: string;
-status?: string;
-from?: string;
-to?: string;
+  employee_id?: string;
+  kind?: string;
+  status?: string;
+  from?: string;
+  to?: string;
 };

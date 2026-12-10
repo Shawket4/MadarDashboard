@@ -2,6 +2,6 @@
 // @ts-nocheck
 
 export type ListOpenShiftsParams = {
-from: string;
-to: string;
+  from: string;
+  to: string;
 };

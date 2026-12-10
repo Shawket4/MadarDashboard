@@ -2,7 +2,7 @@
 // @ts-nocheck
 
 export type BranchSalesTimeseriesParams = {
-from?: string;
-to?: string;
-granularity?: string;
+  from?: string;
+  to?: string;
+  granularity?: string;
 };

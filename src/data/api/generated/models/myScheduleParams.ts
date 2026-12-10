@@ -2,6 +2,6 @@
 // @ts-nocheck
 
 export type MyScheduleParams = {
-from: string;
-to: string;
+  from: string;
+  to: string;
 };

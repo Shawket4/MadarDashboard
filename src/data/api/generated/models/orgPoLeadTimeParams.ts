@@ -2,7 +2,7 @@
 // @ts-nocheck
 
 export type OrgPoLeadTimeParams = {
-from?: string;
-to?: string;
-limit?: number;
+  from?: string;
+  to?: string;
+  limit?: number;
 };

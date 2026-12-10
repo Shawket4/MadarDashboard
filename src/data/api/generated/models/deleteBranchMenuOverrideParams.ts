@@ -2,6 +2,6 @@
 // @ts-nocheck
 
 export type DeleteBranchMenuOverrideParams = {
-branch_id: string;
-menu_item_id: string;
+  branch_id: string;
+  menu_item_id: string;
 };

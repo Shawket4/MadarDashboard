@@ -9,7 +9,7 @@ export interface CreateOrgMultipart {
      * entirely to create the org without a logo.
      * @nullable
      */
-  logo?: Blob | null;
+  logo?: Blob | File | null;
   name: string;
   /** @nullable */
   receipt_footer?: string | null;

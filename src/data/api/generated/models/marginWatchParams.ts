@@ -2,10 +2,8 @@
 // @ts-nocheck
 
 export type MarginWatchParams = {
-from?: string;
-to?: string;
-/**
- * `snapshot` (default) | `current`.
- */
-cost_basis?: string;
+  from?: string;
+  to?: string;
+  /** `snapshot` (default) | `current`. */
+  cost_basis?: string;
 };

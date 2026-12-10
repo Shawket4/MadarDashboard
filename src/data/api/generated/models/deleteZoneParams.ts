@@ -2,5 +2,5 @@
 // @ts-nocheck
 
 export type DeleteZoneParams = {
-branch_id: string;
+  branch_id: string;
 };

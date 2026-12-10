@@ -2,10 +2,8 @@
 // @ts-nocheck
 
 export type GuestOrderHistoryParams = {
-phone: string;
-org_id: string;
-/**
- * @nullable
- */
-device_token?: string | null;
+  phone: string;
+  org_id: string;
+  /** @nullable */
+  device_token?: string | null;
 };

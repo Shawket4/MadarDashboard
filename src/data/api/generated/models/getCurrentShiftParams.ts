@@ -2,8 +2,6 @@
 // @ts-nocheck
 
 export type GetCurrentShiftParams = {
-/**
- * Ignored (the drawer entity is gone).
- */
-till_id?: string;
+  /** Ignored (the drawer entity is gone). */
+  till_id?: string;
 };
