@@ -30,6 +30,7 @@ import { Cap } from "@/generated/capabilities";
 import { useOrgId } from "@/hooks/use-org-id";
 import { useOrgModules } from "@/hooks/use-org-modules";
 import { getErrorMessage } from "@/data/api/errors";
+import { csvField } from "@/lib/csv";
 import { downloadBlob } from "@/lib/download";
 import { fmtDate, fmtMoney } from "@/lib/format";
 import { DateRangeField, quickRange, type DateRange } from "@/components/inputs";
@@ -66,12 +67,13 @@ function columnsOf<R>(cols: Col<R>[]): ColumnDef<R>[] {
 const phaseOf = (status: string): "open" | "approved" | "paid" =>
   status === "generated" ? "approved" : status === "paid" || status === "closed" ? "paid" : "open";
 
-/** RFC 4180 CSV; money in pounds so a spreadsheet adds it up; plain text (no bidi isolates). */
+/**
+ * RFC 4180 CSV; money in pounds so a spreadsheet adds it up; plain text (no bidi
+ * isolates). Every field through `csvField` (lib/csv), so text a spreadsheet would
+ * run (`=…`, `@…`) is written as text: an expense's purpose is a till note.
+ */
 export function toCsv<R>(cols: Col<R>[], rows: R[]): string {
-  const q = (v: string | number) => {
-    const s = String(v).replace(/[\u2066-\u2069\u200e\u200f]/g, "");
-    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
+  const q = (v: string | number) => csvField(String(v).replace(/[\u2066-\u2069\u200e\u200f]/g, ""));
   const lines = [cols.map((c) => q(c.header)).join(",")];
   for (const r of rows) lines.push(cols.map((c) => q(c.money ? (c.value(r) as number) / 100 : c.value(r))).join(","));
   return lines.join("\r\n");
