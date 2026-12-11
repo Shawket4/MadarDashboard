@@ -34,6 +34,14 @@ vi.mock("@/data/api/generated/api", () => ({
   finalizeStocktake: (...a: unknown[]) => finalizeStocktake(...a),
   cancelStocktake: vi.fn(),
 }));
+let held: string[] = ["inventory.counts.read", "inventory.counts.edit"];
+vi.mock("@/data/authz/use-authz", async () => {
+  const real = await vi.importActual<typeof import("@/data/authz/use-authz")>("@/data/authz/use-authz");
+  return {
+    ...real,
+    useAuthz: () => real.authzFrom({ user_id: "u", epoch: 0, spec_version: 0, owner: false, platform: false, role_kinds: [], capabilities: held, ask_manager: [], limits: {} }),
+  };
+});
 vi.mock("./lib", async () => ({
   ...(await vi.importActual<typeof import("./lib")>("./lib")),
   invalidateInventory: vi.fn(),
@@ -78,5 +86,58 @@ describe("CountEditor: an ingredient added after a full count opened", () => {
     render(<CountEditor stocktakeId="st-1" onFinalized={vi.fn()} onCancelled={vi.fn()} />);
     expect(screen.getByText("Add an item…")).toBeInTheDocument();
     catalog = [];
+  });
+});
+
+/**
+ * Counting, finalizing and cancelling all ask for `inventory.counts.edit`
+ * (stocktakes:update). Someone who may only READ counts sees the open count,
+ * with nothing to type and no Finalize or Cancel (sweep WEB-21).
+ */
+describe("CountEditor without inventory.counts.edit", () => {
+  it("shows the count read-only", () => {
+    held = ["inventory.counts.read"];
+    catalog = [{ id: "syrup", name: "Syrup", unit: "g", category_id: "c3", category_name: "Syrups", is_active: true }];
+    render(<CountEditor stocktakeId="st-1" onFinalized={vi.fn()} onCancelled={vi.fn()} />);
+    expect(screen.getByLabelText("Counted Milk")).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Review & finalize" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Cancel stocktake" })).toBeNull();
+    expect(screen.queryByText("Add an item…")).toBeNull();
+    held = ["inventory.counts.read", "inventory.counts.edit"];
+    catalog = [];
+  });
+});
+
+/*
+ * Opening a count is not an edit: the figures it loads were never typed, so
+ * nothing is saved until someone types (review of WEB-21). For someone without
+ * inventory.counts.edit the hydration's save was a 403 toast on every open.
+ */
+describe("CountEditor autosave", () => {
+  const settle = () => new Promise((r) => setTimeout(r, 1600));
+
+  it("opening a count saves nothing", async () => {
+    upsertItems.mockClear();
+    render(<CountEditor stocktakeId="st-1" onFinalized={vi.fn()} onCancelled={vi.fn()} />);
+    await settle();
+    expect(upsertItems).not.toHaveBeenCalled();
+  });
+
+  it("without inventory.counts.edit nothing is ever saved", async () => {
+    upsertItems.mockClear();
+    held = ["inventory.counts.read"];
+    render(<CountEditor stocktakeId="st-1" onFinalized={vi.fn()} onCancelled={vi.fn()} />);
+    await settle();
+    expect(upsertItems).not.toHaveBeenCalled();
+    held = ["inventory.counts.read", "inventory.counts.edit"];
+  });
+
+  it("a typed figure is still saved", async () => {
+    upsertItems.mockClear();
+    render(<CountEditor stocktakeId="st-1" onFinalized={vi.fn()} onCancelled={vi.fn()} />);
+    await settle();
+    fireEvent.change(screen.getByLabelText("Counted Beans"), { target: { value: "480" } });
+    await waitFor(() => expect(upsertItems).toHaveBeenCalledTimes(1), { timeout: 3000 });
+    expect(upsertItems.mock.calls[0][1].items).toEqual(expect.arrayContaining([expect.objectContaining({ org_ingredient_id: "beans", counted_qty: 480 })]));
   });
 });

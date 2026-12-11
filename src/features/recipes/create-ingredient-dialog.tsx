@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import type { OrgIngredient } from "@/data/api/generated/models";
 import { createCatalogItem, useListIngredientCategories } from "@/data/api/generated/api";
 import { getErrorMessage } from "@/data/api/errors";
-import { egpToPiastres } from "@/lib/format";
+import { egpTextToCostPiastres } from "@/lib/format";
 import { invalidateRecipes } from "./util";
 
 const UNITS = ["g", "kg", "ml", "l", "pcs"] as const;
@@ -48,7 +48,12 @@ export function CreateIngredientDialog({ orgId, open, onOpenChange, onCreated }:
   const submit = async () => {
     if (!name.trim()) return;
     const trimmed = cost.trim();
-    const cost_per_unit = trimmed === "" ? null : egpToPiastres(parseFloat(trimmed));
+    // To the fraction of a piastre the server keeps, never whole piastres (sweep WEB-17).
+    const cost_per_unit = trimmed === "" ? null : egpTextToCostPiastres(trimmed);
+    if (trimmed !== "" && cost_per_unit === null) {
+      toast.error(t("inventory.catalog.invalidCost", "Enter a valid cost"));
+      return;
+    }
     setBusy(true);
     try {
       const created = await createCatalogItem(orgId, { name: name.trim(), category_id: categoryId || null, unit, cost_per_unit });

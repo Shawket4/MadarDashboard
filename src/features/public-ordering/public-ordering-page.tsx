@@ -24,8 +24,9 @@ import { isFlatChannel, type CartLine, type Channel, type Step } from "./types";
 import { locationStepRequired } from "./location-rules";
 import { stepSwap, useStepDirection } from "@/features/public-shell/motion";
 import { STEP_ORDER } from "./ordering-motion";
-import { asChannel, branchZone, calcDiscount, clearCart, loadCart, newUid, saveCart, toCartLineInput } from "./utils";
-import { getDeviceToken, setDeviceToken } from "@/features/public-shell/guest";
+import { asChannel, branchZone, calcDiscount, clearCart, loadCart, orderActOf, saveCart, toCartLineInput } from "./utils";
+import { useAttemptKeys } from "@/lib/attempt-key";
+import { clearDeviceToken, getDeviceToken, setDeviceToken } from "@/features/public-shell/guest";
 import { canonicalPhone, formatPhoneInput, isValidPhone, samePhone } from "@/lib/phone";
 import { FIELD_LIMITS } from "./limits";
 import { usePublicTheme } from "@/features/public-shell/use-public-theme";
@@ -246,7 +247,9 @@ export function PublicOrderingPage({
   useErrorToast(submitError);
   useErrorToast(phoneError);
   useErrorToast(otpError);
-  const idempotencyKey = useRef<string>(newUid());
+  // One Idempotency-Key per order, kept across every retry of that order (a lost
+  // response, a refusal, a second tap) and new when the order changes.
+  const orderKeys = useAttemptKeys();
 
   // ── Resolve the selected branch object (needed by channel step) ───────────
   // Browsing lists every branch: a shop with ordering off still has a menu.
@@ -497,15 +500,16 @@ export function PublicOrderingPage({
   // ── Mutations ─────────────────────────────────────────────────────────────
   // Checkout's OTP talks to the same endpoints as the phone step, through the same transport.
   const otp = useOtpTransport();
-  // Custom mutationFn so the per-attempt Idempotency-Key (a uuid in a ref) is read
-  // at call time and merged into the request headers — the server dedupes retries.
+  // Custom mutationFn so the order's Idempotency-Key is taken from what is being
+  // sent, at call time: the server answers a key it has seen with that order, so
+  // a retry after a lost response does not book a second one.
   const createOrder = useCreateDeliveryOrder({
     mutation: {
       mutationFn: ({ data }: { data: DeliveryOrderInput }) =>
         createDeliveryOrder(data, {
           headers: {
             "Content-Type": "application/json",
-            "Idempotency-Key": idempotencyKey.current,
+            "Idempotency-Key": orderKeys.keyFor(orderActOf(data)),
           },
         }),
     },
@@ -734,7 +738,9 @@ export function PublicOrderingPage({
     try {
       const order = await createOrder.mutateAsync({ data: { ...buildInput(identity.device_token), ...identity } });
       setOtpOpen(false);
-      // Order placed — forget the persisted cart so a return visit starts clean.
+      // Order placed — its key is spent, and the persisted cart is forgotten so a
+      // return visit starts clean.
+      orderKeys.reset();
       if (branchId) clearCart(orgId, branchId);
       setLines([]);
       // Route to the live tracking page (dynamic link with the order UUID). The
@@ -743,8 +749,8 @@ export function PublicOrderingPage({
       return { ok: true };
     } catch (e) {
       setOtpOpen(false);
-      // Fresh idempotency key for the retry (this attempt failed).
-      idempotencyKey.current = newUid();
+      // The key stays: the order may have gone through with only the answer
+      // lost, and a retry has to say it is the same order.
       const { status, code } = identityRefusal(e);
       // A coded refusal reads in the customer's language (a combo missing
       // its picks, an item that just sold out) rather than "try again".
@@ -764,7 +770,36 @@ export function PublicOrderingPage({
     );
   };
 
-  const submitOrder = async (deviceToken: string) => reportOutcome(await sendOrder({ device_token: deviceToken }));
+  const submitOrder = async (deviceToken: string) => {
+    const outcome = await sendOrder({ device_token: deviceToken });
+    if (!outcome.ok && outcome.status === 401 && !outcome.code && deviceToken) {
+      // "Phone not verified on this device": the token we sent is no longer
+      // honoured (its 90 days ran out, or the secret behind it changed). Forget
+      // it and ask for a code, or every tap would send it and be refused again.
+      // Only where it is the refused one: a number may hold a newer proof.
+      for (const phone of [form.phone, resolvedPhone?.phone]) {
+        if (phone && getDeviceToken(phone) === deviceToken) clearDeviceToken(phone);
+      }
+      setResolvedPhone((prev) => (prev && prev.deviceToken === deviceToken ? { ...prev, deviceToken: "" } : prev));
+      await askForCode();
+      return;
+    }
+    reportOutcome(outcome);
+  };
+
+  // No trusted device → request an OTP, then open the verify dialog.
+  const askForCode = async () => {
+    setOtpError(null);
+    setPhoneError(null);
+    try {
+      await otp.requestCode(wirePhone(form.phone));
+      setOtpOpen(true);
+    } catch (err) {
+      const refused = otpRefusal(err);
+      if (refused) setPhoneError(refused);
+      else setSubmitError(t("order.otp.errSend"));
+    }
+  };
 
   const identity = useOrderIdentity({
     session: orderNow ?? null,
@@ -846,7 +881,6 @@ export function PublicOrderingPage({
       setSubmitError(err);
       return;
     }
-    idempotencyKey.current = newUid();
     // From a card the customer is already proved; what is left to settle is
     // whether the name or number they typed is theirs.
     if (orderNow) {
@@ -870,17 +904,7 @@ export function PublicOrderingPage({
       await submitOrder(existing);
       return;
     }
-    // No trusted device → request an OTP, then open the verify dialog.
-    setOtpError(null);
-    setPhoneError(null);
-    try {
-      await otp.requestCode(wirePhone(form.phone));
-      setOtpOpen(true);
-    } catch (err) {
-      const refused = otpRefusal(err);
-      if (refused) setPhoneError(refused);
-      else setSubmitError(t("order.otp.errSend"));
-    }
+    await askForCode();
   };
 
   const handleVerify = async (code: string) => {

@@ -139,7 +139,26 @@ export function BookingDialog({ branchId, date, booking, open, onOpenChange, set
     if (!(party > 0)) return setError(t("bookings.errParty", "Party size must be at least 1"));
     setBusy(true);
     try {
-      const table_ids = manualTables ? tableIds : null;
+      // A seated party's tables are moved on the floor: the server refuses any
+      // table_ids on a seated booking (sweep CUST-B3). So an edit that leaves the
+      // tables, the time, the length of stay and the party as they were (a note,
+      // a name) sends none: the server then keeps the tables the party sits at.
+      // Anything else keeps sending them: with none, a moved window or a bigger
+      // party makes the server pick NEW tables while the party sits at the old
+      // one, and its 409 ("move them on the floor") is what protects them.
+      const tablesUnchanged =
+        !!booking &&
+        booking.table_ids.length > 0 &&
+        manualTables === (booking.needs_table || booking.table_ids.length > 0) &&
+        tableIds.length === booking.table_ids.length &&
+        tableIds.every((id) => booking.table_ids.includes(id));
+      const stayUnchanged =
+        !!booking &&
+        Date.parse(startsAt) === Date.parse(booking.starts_at) &&
+        duration === Math.round((Date.parse(booking.ends_at) - Date.parse(booking.starts_at)) / 60_000) &&
+        party === booking.party_size;
+      const leaveTables = booking?.status === "seated" && tablesUnchanged && stayUnchanged;
+      const table_ids = manualTables && !leaveTables ? tableIds : null;
       if (booking) {
         await updateBooking(booking.id, {
           party_size: party,

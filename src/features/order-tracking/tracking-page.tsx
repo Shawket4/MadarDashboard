@@ -63,7 +63,7 @@ export function OrderTrackingPage({ id, estimate = null }: OrderTrackingPageProp
     return () => usePublicTheme.getState().restoreGlobal();
   }, []);
 
-  const { data, isLoading, isError } = useTrackDeliveryOrder(id, {
+  const { data, isLoading } = useTrackDeliveryOrder(id, {
     query: {
       // Poll every 15s while the order is in flight; stop once terminal.
       refetchInterval: (query) => {
@@ -94,7 +94,10 @@ export function OrderTrackingPage({ id, estimate = null }: OrderTrackingPageProp
     );
   }
 
-  if (isError || !data) {
+  // Not found only when there is nothing to show: a failed POLL keeps the order
+  // it had (TanStack sets isError and keeps data), and one dropped poll on
+  // mobile data must not tell the customer their order is gone.
+  if (!data) {
     return (
       <StorefrontShell brand={brand} product="ordering">
         <div className="flex flex-col items-center gap-3 py-16 text-center">

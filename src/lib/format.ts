@@ -56,6 +56,41 @@ export const piastresToEgp = (p: number): number => p / 100;
  * point, which truncation would drop to 1998 (losing a piastre). */
 export const egpToPiastres = (egp: number): number => Math.round(egp * 100);
 
+/** Move a plain decimal string's point `places` to the right (left when negative). Exact. */
+function shiftDecimal(text: string, places: number): string {
+  const [int = "", frac = ""] = text.split(".");
+  let digits = (int || "0") + frac;
+  let point = (int || "0").length + places;
+  if (point < 0) {
+    digits = "0".repeat(-point) + digits;
+    point = 0;
+  }
+  if (point > digits.length) digits += "0".repeat(point - digits.length);
+  const whole = digits.slice(0, point).replace(/^0+(?=\d)/, "") || "0";
+  const rest = digits.slice(point).replace(/0+$/, "");
+  return rest ? `${whole}.${rest}` : whole;
+}
+
+/**
+ * An ingredient's cost per unit, typed in EGP, as piastres WITH their fraction.
+ * The server keeps cost per unit to six decimals of a piastre (numeric(20,6)):
+ * 0.40 piastres per gram is a real cost, and rounding it to whole piastres
+ * priced salt at 0 (sweep WEB-17). Moves the decimal point of what was typed
+ * instead of multiplying a float. Null for anything but a non-negative number.
+ */
+export function egpTextToCostPiastres(text: string): number | null {
+  const s = text.trim();
+  if (!/^(\d+(\.\d*)?|\.\d+)$/.test(s)) return null;
+  const piastres = Number(shiftDecimal(s, 2));
+  return Number.isFinite(piastres) ? Number(piastres.toFixed(6)) : null;
+}
+
+/** A stored cost per unit (piastres, with a fraction) as the EGP text to edit: exact, no float noise. */
+export function costPiastresToEgpText(piastres: number): string {
+  const s = /e/i.test(String(piastres)) ? piastres.toFixed(6) : String(piastres);
+  return shiftDecimal(s, -2);
+}
+
 // One money shape for the whole ecosystem — mirrors the POS core
 // (madar/rust-core/crates/madar-core/src/display.rs):
 //   en  EGP 1,234.50     −EGP 50.00      +EGP 20.00

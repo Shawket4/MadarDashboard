@@ -423,3 +423,36 @@ describe("the PDF of an export", () => {
     }
   });
 });
+
+/**
+ * A money stat is in PIASTRES, like a money column (sweep WEB-3). Its one
+ * caller, the legal reports' "Total amount", passes `total_amount_minor`; the
+ * stat read it as pounds, so the headline figure printed 100x the truth beside
+ * an Amount column that summed correctly.
+ */
+describe("a money stat", () => {
+  afterEach(() => downloadBlob.mockClear());
+
+  it("is piastres, in the workbook and in the PDF, the same as a money column", async () => {
+    const sheet = {
+      name: "Refunds",
+      title: "Refunds",
+      stats: [{ label: "Total amount", value: 123450, type: "money" as const }],
+      totals: true,
+      columns: [{ header: "Amount", accessor: (r: Record<string, unknown>) => r.n as number, type: "money" as const, total: true }],
+      rows: [{ n: 100000 }, { n: 23450 }],
+    };
+    await exportFile({ filename: "refunds", sheets: [sheet] });
+    const blob = downloadBlob.mock.calls.at(-1)?.[0] as Blob;
+    const mod = await import("exceljs");
+    const ExcelJS = (mod as unknown as { default?: typeof mod }).default ?? mod;
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(await blob.arrayBuffer());
+    const ws = wb.getWorksheet("Refunds")!;
+    expect(ws.getCell("A5").value).toBe(1234.5);
+
+    const { toPrintDoc } = await import("@/lib/excel");
+    const [printed] = toPrintDoc({ filename: "refunds", sheets: [sheet] }).sheets;
+    expect(printed.stats?.[0]?.value).toMatch(/1,234\.50/);
+  });
+});

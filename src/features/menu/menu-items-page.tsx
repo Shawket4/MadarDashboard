@@ -80,6 +80,7 @@ import { currencyLabel, fmtNumber } from "@/lib/format";
 import { PriceTaxHint } from "./price-tax-hint";
 import { intent } from "@/lib/prefetch/intent";
 import { useWarmRoute } from "@/lib/prefetch/nav-context";
+import { pastedPricePiastres } from "./paste-price";
 
 
 const ALL = "__all__";
@@ -263,7 +264,9 @@ export function MenuItemsPage() {
     const { ok, failed } = await runBulk(rows, (row) => {
       const categoryId = byName.get((row.category ?? "").trim().toLowerCase());
       if (!categoryId) return Promise.reject(new Error(row.category ?? ""));
-      return createMenuItem({ org_id: orgId ?? "", name: row.name, base_price: Math.round(parseFloat(row.base_price) * 100), category_id: categoryId, description: row.description || null });
+      const basePrice = pastedPricePiastres(row.base_price);
+      if (basePrice === null) return Promise.reject(new Error(row.base_price ?? ""));
+      return createMenuItem({ org_id: orgId ?? "", name: row.name, base_price: basePrice, category_id: categoryId, description: row.description || null });
     });
     void invalidateCatalog();
     if (failed.length > 0) {
@@ -524,8 +527,8 @@ export function MenuItemsPage() {
             ]}
             pasteValidate={(row) => {
               if (!row.name?.trim()) return t("menu.grid.nameRequired", "Name is required");
-              const p = parseFloat(row.base_price);
-              if (!Number.isFinite(p) || p < 0) return t("menu.grid.priceInvalid", "Invalid price");
+              // As a number field reads it: "1,250.00" (Excel's display) and Arabic digits (sweep WEB-20).
+              if (pastedPricePiastres(row.base_price) === null) return t("menu.grid.priceInvalid", "Invalid price");
               if (!catList.some((c) => c.name.trim().toLowerCase() === (row.category ?? "").trim().toLowerCase())) return t("menu.grid.categoryUnknown", "Unknown category");
               return null;
             }}

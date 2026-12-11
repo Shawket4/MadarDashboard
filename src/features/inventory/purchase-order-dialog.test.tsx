@@ -132,3 +132,55 @@ describe("PurchaseOrderDialog: the last price is the default", () => {
     expect(await screen.findByDisplayValue("22.50")).toBeInTheDocument();
   });
 });
+
+/**
+ * A line with an ingredient and a quantity but no total (no catalog cost and
+ * no last price to estimate it from) was silently left out of the order:
+ * "Place order" stayed enabled, the PO went out without it, and the supplier
+ * was never asked for it (sweep WEB-18). It now holds the order and says so.
+ */
+describe("PurchaseOrderDialog: a line without a total", () => {
+  const withSalt = () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    return render(
+      <QueryClientProvider client={qc}>
+        <PurchaseOrderDialog
+          branchId="b1"
+          open
+          onOpenChange={vi.fn()}
+          suppliers={suppliers}
+          catalog={[...catalog, { ...(ingredient("salt", "Salt") as object), cost_per_unit: null } as never]}
+          prefillSupplierId="s1"
+          prefillLines={[
+            { org_ingredient_id: "flour", quantity_ordered: 2000 },
+            { org_ingredient_id: "salt", quantity_ordered: 500 },
+          ]}
+        />
+      </QueryClientProvider>,
+    );
+  };
+  const posted = () => customInstance.mock.calls.filter(([c]) => (c as { method?: string }).method === "POST");
+
+  it("is never dropped: Place order waits for its total, and the line says what is missing", async () => {
+    customInstance.mockClear();
+    withSalt();
+    expect(await screen.findByDisplayValue("90.00")).toBeInTheDocument(); // flour, from the last price
+    const place = screen.getByRole("button", { name: "Place order" });
+    expect(place).toBeDisabled();
+    fireEvent.click(place);
+    expect(posted()).toEqual([]);
+    expect(screen.getByText("Enter this line's total")).toBeInTheDocument();
+  });
+
+  it("goes out with every line once the total is typed", async () => {
+    customInstance.mockClear();
+    withSalt();
+    await screen.findByDisplayValue("90.00");
+    const totals = screen.getAllByLabelText("Line total (EGP)");
+    fireEvent.change(totals[1], { target: { value: "12.50" } });
+    fireEvent.click(screen.getByRole("button", { name: "Place order" }));
+    await waitFor(() => expect(posted()).toHaveLength(1));
+    const body = (posted()[0][0] as unknown as { data: { lines: { org_ingredient_id: string; line_cost: number }[] } }).data;
+    expect(body.lines.map((l) => [l.org_ingredient_id, l.line_cost])).toEqual([["flour", 9000], ["salt", 1250]]);
+  });
+});

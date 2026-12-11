@@ -16,6 +16,8 @@ import { useTranslation } from "react-i18next";
 import { BellOff } from "lucide-react";
 
 import { Switch } from "@/components/ui/switch";
+import { toast } from "@/components/ui/toast";
+import { getErrorMessage } from "@/data/api/errors";
 import { useSetLoyaltyCardPreferences } from "@/data/api/generated/api";
 
 import { Panel } from "./page-shell";
@@ -65,9 +67,19 @@ export function CardPreferences({
           checked={off}
           onCheckedChange={(v) => {
             // Optimistic: a switch that waits on a network round trip reads as
-            // broken, and the worst case here is one more message.
+            // broken. But a save that FAILS flips it back and says so: a
+            // customer who leaves believing they opted out would keep getting
+            // every message.
             setOff(v);
-            save.mutate({ token, data: { marketing_opt_out: v } });
+            save.mutate(
+              { token, data: { marketing_opt_out: v } },
+              {
+                onError: (e) => {
+                  setOff((cur) => (cur === v ? !v : cur));
+                  toast.error(getErrorMessage(e));
+                },
+              },
+            );
           }}
           aria-label={t("loyalty.noMessages", "Stop messages from this shop")}
         />

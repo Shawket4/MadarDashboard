@@ -148,8 +148,14 @@ function BranchSettingsCard({ branchId }: { branchId: string }) {
   const pickupEnabled = form.watch("pickup_enabled");
 
   const submit = async (v: Values) => {
-    const payload: BranchSettingsInput = {
+    // EVERY field of the input, by type (`Required`): the PUT upserts every
+    // column and reads an absent one as cleared, so a field this form does not
+    // show is sent back as it was read. A new server field fails the typecheck
+    // here until it is forwarded (sweep CUST-D6: auto_reject_minutes, unsent,
+    // switched the branch's auto-reject sweep off on every save).
+    const payload: Required<BranchSettingsInput> = {
       branch_id: branchId,
+      auto_reject_minutes: settings.data?.auto_reject_minutes ?? null,
       in_mall_enabled: v.in_mall_enabled,
       outside_enabled: v.outside_enabled,
       umbrella_enabled: v.umbrella_enabled,

@@ -5,7 +5,7 @@
  * `image_url` silently blanked every asset-pipeline row.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { keepScope } from "@/data/scope/list-search";
@@ -26,6 +26,7 @@ vi.mock("@/hooks/use-export-logo", () => ({ useExportLogo: () => undefined }));
 vi.mock("@/components/app/confirm-dialog", () => ({ useConfirm: () => vi.fn().mockResolvedValue(false) }));
 
 const CATEGORIES = [{ id: "c-1", name: "Drinks", is_active: true, image_url: null }];
+const createMenuItem = vi.fn().mockResolvedValue({ id: "new" });
 const ADDONS: unknown[] = [];
 const ITEMS = [
   {
@@ -89,7 +90,7 @@ vi.mock("@/data/api/generated/api", () => ({
   getListAddonItemsQueryOptions: () => ({ queryKey: ["list-addons"], queryFn: () => Promise.resolve(null) }),
   getListAddonCostsQueryOptions: () => ({ queryKey: ["list-addon-costs"], queryFn: () => Promise.resolve(null) }),
   listMenuCatalog: vi.fn(),
-  createMenuItem: vi.fn(),
+  createMenuItem: (...a: unknown[]) => createMenuItem(...a),
   duplicateItem: vi.fn(),
   patchOption: vi.fn(),
   updateCategory: vi.fn(),
@@ -158,5 +159,28 @@ describe("MenuItemsPage combos", () => {
     await user.click(trigger);
     await user.click(screen.getByRole("menuitem", { name: /full editor/ }));
     expect(navigate).toHaveBeenCalledWith({ to: "/menu/items/$itemId", params: { itemId: "m-2" }, search: keepScope });
+  });
+});
+
+/**
+ * Pasting from a spreadsheet: Excel copies the displayed "1,250.00", which
+ * `parseFloat` read as 1 (the item was created at EGP 1.00), and refused an
+ * Arabic-digit price (sweep WEB-20).
+ */
+describe("Menu items: pasting rows", () => {
+  it("reads a grouped price and an Arabic-digit one", async () => {
+    const user = userEvent.setup();
+    createMenuItem.mockClear();
+    wrap();
+    await user.click(screen.getAllByRole("button", { name: "Paste rows" })[0]);
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByRole("textbox"), {
+      target: { value: "Birthday cake\t1,250.00\tDrinks\nKonafa\t١٢٥\tDrinks" },
+    });
+    await user.click(within(dialog).getByRole("button", { name: "Next" }));
+    await user.click(within(dialog).getByRole("button", { name: /^Create 2/ }));
+    await waitFor(() => expect(createMenuItem).toHaveBeenCalledTimes(2));
+    const prices = createMenuItem.mock.calls.map((c) => [(c[0] as { name: string }).name, (c[0] as { base_price: number }).base_price]);
+    expect(prices).toEqual([["Birthday cake", 125_000], ["Konafa", 12_500]]);
   });
 });

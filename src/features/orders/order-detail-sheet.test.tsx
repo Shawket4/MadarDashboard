@@ -295,3 +295,62 @@ describe("OrderDetailSheet — a sale split across the people who served it", ()
     expect(screen.queryByTestId("tip-split")).not.toBeInTheDocument();
   });
 });
+
+/**
+ * "Void order" asks what the server asks: `orders.void`, and that this sale is
+ * within its limits (own sales only, a maximum age). It was shown to everyone
+ * on every completed sale, so a manager whose void right was off or limited
+ * filled in the reason and got a 403 (sweep WEB-11).
+ */
+describe("OrderDetailSheet — Void order", () => {
+  const mountWithVoid = () =>
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <OrderDetailSheet orderId="o-1" open onOpenChange={() => {}} onVoid={vi.fn()} />
+      </QueryClientProvider>,
+    );
+
+  it("is not offered without orders.void", () => {
+    held = [];
+    mountWithVoid();
+    expect(screen.queryByRole("button", { name: "Void order" })).toBeNull();
+  });
+
+  it("is offered with orders.void", () => {
+    held = ["orders.void"];
+    mountWithVoid();
+    expect(screen.getByRole("button", { name: "Void order" })).toBeEnabled();
+  });
+});
+
+/**
+ * The sheet's gross profit is the server's profit measure (analytics `profit`):
+ * net revenue (total − tax − delivery fee: the tax is the state's, the fee the
+ * courier's) minus the cost of goods, and the % is of that net revenue. It
+ * counted the tax and the delivery fee as profit (sweep WEB-13).
+ */
+describe("OrderDetailSheet — gross profit", () => {
+  const withCost = (over: Record<string, unknown>) => {
+    held = [];
+    order = {
+      ...baseOrder,
+      loyalty_customer_id: null,
+      loyalty_member_name: null,
+      items: [{ id: "li-1", menu_item_id: "m-1", item_name: "Latte", quantity: 1, unit_price: 10000, line_total: 10000, line_cost: 4000, cost_missing: false, addons: [] }],
+      ...over,
+    } as unknown as Partial<OrderFull>;
+    mount();
+    return screen.getByText(/Gross profit/).parentElement?.textContent ?? "";
+  };
+
+  it("leaves out an exclusive tax: 100.00 + 14.00 tax, cost 40.00 → 60.00 (60%)", () => {
+    const line = withCost({ subtotal: 10000, tax_amount: 1400, delivery_fee: 0, total_amount: 11400 });
+    expect(line).toMatch(/60\.00/);
+    expect(line).toMatch(/60(\.0)?\s?%/);
+  });
+
+  it("leaves out the delivery fee too", () => {
+    const line = withCost({ subtotal: 10000, tax_amount: 1400, delivery_fee: 3000, total_amount: 14400 });
+    expect(line).toMatch(/60\.00/);
+  });
+});

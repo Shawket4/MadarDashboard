@@ -13,6 +13,7 @@ const calls = {
   recordAdvance: vi.fn(async () => ({})),
   createAdjustment: vi.fn(async () => ({})),
   reviewAdvance: vi.fn(async () => ({})),
+  overrideDeduction: vi.fn(async () => ({})),
 };
 vi.mock("@/data/api/generated/api", () => ({
   useCurrent: () => ({ data: undefined, isLoading: false }),
@@ -35,7 +36,7 @@ Element.prototype.scrollIntoView ??= () => {};
 
 const i18n = (await import("@/i18n")).default;
 await i18n.changeLanguage("en");
-const { AdjustmentDialog, RecordAdvanceDialog, ReviewAdvanceDialog, firstOpenMonth, monthToDate } = await import("./money-dialogs");
+const { AdjustmentDialog, OverrideDialog, RecordAdvanceDialog, ReviewAdvanceDialog, firstOpenMonth, monthToDate } = await import("./money-dialogs");
 
 const wrap = (node: React.ReactNode) => render(<QueryClientProvider client={new QueryClient()}>{node}</QueryClientProvider>);
 
@@ -143,3 +144,34 @@ describe("M27: a new line lands in the first open month", () => {
   });
 });
 
+
+/**
+ * Clearing "New amount" to retype it and pressing Override first waived the
+ * whole deduction: the cleared field coerced to 0, which the schema allows
+ * (sweep WEB-14). A cleared field is "type an amount"; a typed 0 is still a
+ * deliberate full waiver.
+ */
+describe("OverrideDialog", () => {
+  it("a cleared amount is refused, not sent as 0", async () => {
+    const user = userEvent.setup();
+    wrap(<OverrideDialog deductionId="d-1" label="Late" current={20_000} onOpenChange={() => {}} />);
+    const dialog = await screen.findByRole("dialog");
+    await user.clear(within(dialog).getByLabelText("New amount (EGP)"));
+    await user.type(within(dialog).getByLabelText("Reason"), "Agreed with the employee");
+    await user.click(within(dialog).getByRole("button", { name: "Override" }));
+    expect(await within(dialog).findByText("Type an amount", { selector: "p" })).toBeInTheDocument();
+    expect(calls.overrideDeduction).not.toHaveBeenCalled();
+  });
+
+  it("a typed 0 is a full waiver, sent as 0", async () => {
+    const user = userEvent.setup();
+    wrap(<OverrideDialog deductionId="d-1" label="Late" current={20_000} onOpenChange={() => {}} />);
+    const dialog = await screen.findByRole("dialog");
+    const amount = within(dialog).getByLabelText("New amount (EGP)");
+    await user.clear(amount);
+    await user.type(amount, "0");
+    await user.type(within(dialog).getByLabelText("Reason"), "Agreed with the employee");
+    await user.click(within(dialog).getByRole("button", { name: "Override" }));
+    await waitFor(() => expect(calls.overrideDeduction).toHaveBeenCalledWith("d-1", { amount_piastres: 0, reason: "Agreed with the employee" }));
+  });
+});

@@ -16,10 +16,11 @@ const base: DeliveryTracking = {
   preparing_at: "2026-11-05T06:12:00Z", delivery_fee: 0, discount_amount: 0, estimated_prep_minutes: 20,
   subtotal: 10000, tax_amount: 0, tax_inclusive: true, tax_rate_applied: 0, total: 10000, timezone: "Asia/Dubai",
 };
-let order: Partial<DeliveryTracking> = base;
+let order: Partial<DeliveryTracking> | undefined = base;
+let pollFailed = false;
 
 vi.mock("@/data/api/generated/api", () => ({
-  useTrackDeliveryOrder: () => ({ data: order, isLoading: false, isError: false }),
+  useTrackDeliveryOrder: () => ({ data: order, isLoading: false, isError: pollFailed }),
   usePublicOrgBrand: () => ({ data: undefined, isLoading: false, isError: false }),
 }));
 vi.mock("@tanstack/react-router", () => ({
@@ -32,6 +33,7 @@ const { OrderTrackingPage } = await import("./tracking-page");
 beforeEach(async () => {
   await i18n.changeLanguage("en");
   order = base;
+  pollFailed = false;
   vi.stubEnv("TZ", "America/New_York"); // the guest's phone
 });
 afterEach(() => vi.unstubAllEnvs());
@@ -59,5 +61,27 @@ describe("OrderTrackingPage times", () => {
     // 06:00Z is 08:00 in Cairo (+02:00 in November).
     expect(screen.getByText("08:00 AM")).toBeInTheDocument();
     expect(screen.getByText("08:12 AM")).toBeInTheDocument();
+  });
+});
+
+/**
+ * The page polls every 15 s. In TanStack Query v5 a failed BACKGROUND refetch
+ * sets `isError` and keeps `data` (src/lib/polling-errors.test.ts pins that),
+ * so one dropped poll on mobile data must not swap a live order for "Order not
+ * found" (sweep WEB-5).
+ */
+describe("OrderTrackingPage when one poll fails", () => {
+  it("keeps showing the order it has", () => {
+    pollFailed = true;
+    mount();
+    expect(screen.queryByText("Order not found")).toBeNull();
+    expect(screen.getByText("10:00 AM")).toBeInTheDocument();
+  });
+
+  it("says not found only when there is no order to show", () => {
+    pollFailed = true;
+    order = undefined;
+    mount();
+    expect(screen.getByText("Order not found")).toBeInTheDocument();
   });
 });
