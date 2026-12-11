@@ -202,6 +202,18 @@ describe("a device token the server no longer honours (WEB-4)", () => {
     expect(await screen.findByText("Verify your phone")).toBeInTheDocument();
   });
 
+  it("only the refused token is forgotten: a different one stored for the number stays", async () => {
+    // This tab resolved the phone with tok-1; another tab has since stored a newer proof.
+    setDeviceToken("201000004567", "tok-newer");
+    sendOrder.mockRejectedValueOnce(refused(401, { error: "Phone not verified on this device." }));
+    await toCheckout("Add latte");
+    await place();
+    await waitFor(() => expect(sendOrder).toHaveBeenCalledTimes(1));
+    expect((sendOrder.mock.calls[0][0] as { device_token: string }).device_token).toBe("tok-1");
+    await waitFor(() => expect(requestCode).toHaveBeenCalled());
+    expect(getDeviceToken("201000004567")).toBe("tok-newer");
+  });
+
   it("a named 401 (a different number to prove) is not a dead token: it stays", async () => {
     setDeviceToken("201000004567", "tok-1");
     sendOrder.mockRejectedValueOnce(refused(401, { code: "CONTACT_VERIFICATION_REQUIRED", error: "Verify the phone number this order is going to." }));

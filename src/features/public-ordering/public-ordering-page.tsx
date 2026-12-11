@@ -776,8 +776,10 @@ export function PublicOrderingPage({
       // "Phone not verified on this device": the token we sent is no longer
       // honoured (its 90 days ran out, or the secret behind it changed). Forget
       // it and ask for a code, or every tap would send it and be refused again.
-      clearDeviceToken(form.phone);
-      if (resolvedPhone) clearDeviceToken(resolvedPhone.phone);
+      // Only where it is the refused one: a number may hold a newer proof.
+      for (const phone of [form.phone, resolvedPhone?.phone]) {
+        if (phone && getDeviceToken(phone) === deviceToken) clearDeviceToken(phone);
+      }
       setResolvedPhone((prev) => (prev && prev.deviceToken === deviceToken ? { ...prev, deviceToken: "" } : prev));
       await askForCode();
       return;
