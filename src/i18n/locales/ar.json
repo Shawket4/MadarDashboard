@@ -1748,7 +1748,10 @@
       "unitCostLockedHint": "محسوبة من إجمالي السطر ÷ الكمية. غيّر أيًا منهما لتتغير.",
       "lastPrice": "آخر سعر: {{price}} / {{unit}} · {{date}}",
       "lastPriceOtherSupplier": "من مورد آخر",
-      "unitCostUnit": "وحدة"
+      "unitCostUnit": "وحدة",
+      "lineNeedsIngredient": "اختر مكوّن هذا السطر أو احذف السطر",
+      "lineNeedsQty": "أدخل الكمية المطلوبة",
+      "lineNeedsTotal": "أدخل إجمالي هذا السطر"
     },
     "reports": {
       "title": "تقارير المخزون",

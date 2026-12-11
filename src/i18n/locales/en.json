@@ -1716,7 +1716,10 @@
       "unitCostLockedHint": "Worked out from the line total ÷ the quantity. Change either to change it.",
       "lastPrice": "Last: {{price}} / {{unit}} · {{date}}",
       "lastPriceOtherSupplier": "from another supplier",
-      "unitCostUnit": "unit"
+      "unitCostUnit": "unit",
+      "lineNeedsIngredient": "Pick this line's ingredient, or remove the line",
+      "lineNeedsQty": "Enter the quantity ordered",
+      "lineNeedsTotal": "Enter this line's total"
     },
     "reports": {
       "title": "Inventory reports",
