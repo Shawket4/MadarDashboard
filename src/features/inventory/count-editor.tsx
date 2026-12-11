@@ -19,6 +19,8 @@ import { SegmentedControl } from "@/components/app/segmented-control";
 import { useConfirm } from "@/components/app/confirm-dialog";
 import type { OrgIngredient, StocktakeItem } from "@/data/api/generated/models";
 import { cancelStocktake, finalizeStocktake, upsertItems, useGetStocktake, useListCatalog } from "@/data/api/generated/api";
+import { useAuthz } from "@/data/authz/use-authz";
+import { Cap } from "@/generated/capabilities";
 import { getErrorMessage } from "@/data/api/errors";
 import { useOrgId } from "@/hooks/use-org-id";
 import { useDropUnknown, useListFilters, useSearchInput } from "@/data/scope/use-list-filters";
@@ -64,6 +66,9 @@ export function CountEditor({ stocktakeId, onFinalized, onCancelled }: Props) {
   const { t } = useTranslation();
   const confirm = useConfirm();
   const orgId = useOrgId();
+  // Counting, finalizing and cancelling are stocktakes:update: without
+  // inventory.counts.edit the open count is shown read-only.
+  const canCount = useAuthz().can(Cap.inventoryCountsEdit);
   const archivedIds = useArchivedIngredientIds(orgId);
   // Book stock keeps moving while the count is open (sales, deliveries), so
   // the baseline is refreshed periodically — the same figure finalize will use.
@@ -323,7 +328,7 @@ export function CountEditor({ stocktakeId, onFinalized, onCancelled }: Props) {
               { value: "flagged", label: t("inventory.stocktakes.filterFlagged", "Flagged") },
             ]}
           />
-          {scopeKind !== "full" || addableOptions.length > 0 ? (
+          {canCount && (scopeKind !== "full" || addableOptions.length > 0) ? (
             <div className="w-full sm:w-56">
               <Combobox
                 options={addableOptions}
@@ -406,6 +411,7 @@ export function CountEditor({ stocktakeId, onFinalized, onCancelled }: Props) {
                         <Input
                           type="number" inputMode="decimal" step="0.001" min="0"
                           value={raw}
+                          disabled={!canCount}
                           aria-label={`${t("inventory.stocktakes.counted", "Counted")} ${it.ingredient_name}`}
                           onChange={(e) => setCounts((prev) => ({ ...prev, [id]: e.target.value }))}
                           className="ms-auto h-10 w-28 text-base tabular"
@@ -417,7 +423,7 @@ export function CountEditor({ stocktakeId, onFinalized, onCancelled }: Props) {
                       <TableCell className="text-end font-mono tabular"><bdi>{value != null ? fmtMoney(value) : "—"}</bdi></TableCell>
                       <TableCell>
                         {flagged ? (
-                          <Select value={reasons[id] ?? ""} onValueChange={(v) => setReasons((prev) => ({ ...prev, [id]: v }))}>
+                          <Select disabled={!canCount} value={reasons[id] ?? ""} onValueChange={(v) => setReasons((prev) => ({ ...prev, [id]: v }))}>
                             <SelectTrigger className={cn("h-10 w-44", needsReason && "border-destructive")}
                               aria-invalid={needsReason || undefined}>
                               <SelectValue placeholder={t("inventory.stocktakes.reason", "Reason")} />
@@ -452,12 +458,14 @@ export function CountEditor({ stocktakeId, onFinalized, onCancelled }: Props) {
               <span className={cn("ms-3", WARNING_TEXT)}>{t("inventory.stocktakes.needReason", { count: missing.length, defaultValue: `${missing.length} need a reason` })}</span>
             ) : null}
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => void cancel()}>{t("inventory.stocktakes.cancel", "Cancel stocktake")}</Button>
-            <Button ref={finalizeRef} loading={finalizing} disabled={missing.length > 0 || rows.length === 0} onClick={() => void finalize()}>
-              {t("inventory.stocktakes.reviewFinalize", "Review & finalize")}
-            </Button>
-          </div>
+          {canCount ? (
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" onClick={() => void cancel()}>{t("inventory.stocktakes.cancel", "Cancel stocktake")}</Button>
+              <Button ref={finalizeRef} loading={finalizing} disabled={missing.length > 0 || rows.length === 0} onClick={() => void finalize()}>
+                {t("inventory.stocktakes.reviewFinalize", "Review & finalize")}
+              </Button>
+            </div>
+          ) : null}
         </div>
       </CardContent>
     </Card>

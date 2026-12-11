@@ -25,6 +25,8 @@ import {
   useListCatalog, useListPurchaseOrders, useListSuppliers, useReorderSuggestions,
 } from "@/data/api/generated/api";
 import { getErrorMessage } from "@/data/api/errors";
+import { useAuthz } from "@/data/authz/use-authz";
+import { Cap } from "@/generated/capabilities";
 import { queryClient } from "@/data/api/query";
 import { useExportLogo } from "@/hooks/use-export-logo";
 import { useOrgId } from "@/hooks/use-org-id";
@@ -46,6 +48,14 @@ export function PurchasingPage() {
   const confirm = useConfirm();
   const orgId = useOrgId();
   const { branchId, scopeBranchId, isAllBranches } = useScope();
+  // Only what the server would take (purchase_orders:create/update,
+  // suppliers:create/update/delete): a read-only role sees no write.
+  const authz = useAuthz();
+  const canCreatePo = authz.can(Cap.purchasingOrdersCreate);
+  const canEditPo = authz.can(Cap.purchasingOrdersEdit);
+  const canCreateSupplier = authz.can(Cap.purchasingSuppliersCreate);
+  const canEditSupplier = authz.can(Cap.purchasingSuppliersEdit);
+  const canDeleteSupplier = authz.can(Cap.purchasingSuppliersDelete);
   // Tab, status filter, sort/page and supplier search live in the URL (./search.ts).
   const filters = useListFilters(purchasingSearch);
   // Reorder needs one branch; a remembered Reorder tab under "All branches" shows orders.
@@ -172,10 +182,10 @@ export function PurchasingPage() {
       enableHiding: false,
       cell: ({ row }) => {
         const po = row.original;
-        const canSubmit = po.status === "draft";
-        const canReceive = po.status === "ordered" || po.status === "partially_received" || po.status === "draft";
+        const canSubmit = canEditPo && po.status === "draft";
+        const canReceive = canEditPo && (po.status === "ordered" || po.status === "partially_received" || po.status === "draft");
         // Partially-received POs cannot be cancelled (backend 409) — must reverse first.
-        const canCancel = po.status === "draft" || po.status === "ordered";
+        const canCancel = canEditPo && (po.status === "draft" || po.status === "ordered");
         return (
           <div className="flex items-center justify-end gap-1">
             {canSubmit ? (
@@ -215,7 +225,7 @@ export function PurchasingPage() {
       },
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  ], [t, isAllBranches]);
+  ], [t, isAllBranches, canEditPo]);
 
   const supplierColumns = useMemo<ColumnDef<Supplier>[]>(() => [
     { accessorKey: "name", header: t("inventory.purchasing.supplier", "Supplier"), meta: { label: t("inventory.purchasing.supplier", "Supplier"), phone: "title" }, cell: ({ row }) => <span className="font-medium">{row.original.name}</span> },
@@ -249,22 +259,27 @@ export function PurchasingPage() {
     {
       id: "actions",
       enableHiding: false,
-      cell: ({ row }) => (
-        <div className="text-end">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-sm" aria-label={t("common.moreActions", "More actions")} onClick={(e) => e.stopPropagation()}><MoreHorizontal className="size-4" /></Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-              <DropdownMenuItem onClick={() => { setEditSupplier(row.original); setSupplierDialogOpen(true); }}>{t("common.edit", "Edit")}</DropdownMenuItem>
-              <DropdownMenuItem variant="destructive" onClick={() => void onDeleteSupplier(row.original)}>{t("common.delete", "Delete")}</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      ),
+      cell: ({ row }) =>
+        canEditSupplier || canDeleteSupplier ? (
+          <div className="text-end">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon-sm" aria-label={t("common.moreActions", "More actions")} onClick={(e) => e.stopPropagation()}><MoreHorizontal className="size-4" /></Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+                {canEditSupplier ? (
+                  <DropdownMenuItem onClick={() => { setEditSupplier(row.original); setSupplierDialogOpen(true); }}>{t("common.edit", "Edit")}</DropdownMenuItem>
+                ) : null}
+                {canDeleteSupplier ? (
+                  <DropdownMenuItem variant="destructive" onClick={() => void onDeleteSupplier(row.original)}>{t("common.delete", "Delete")}</DropdownMenuItem>
+                ) : null}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        ) : null,
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  ], [t]);
+  ], [t, canEditSupplier, canDeleteSupplier]);
 
   const reorderColumns = useMemo<ColumnDef<ReorderLine>[]>(() => [
     {
@@ -345,12 +360,12 @@ export function PurchasingPage() {
         actions={
           <>
             <ExportButton onExport={handleExport} rowCount={tab === "orders" ? orders.data?.length : suppliers.data?.length} loading={exporting} disabled={tab === "orders" ? !(orders.data?.length) : !(suppliers.data?.length)} />
-            {tab === "orders" ? (
+            {tab === "orders" && canCreatePo ? (
               <Button onClick={() => setPoDialogOpen(true)} disabled={!branchId}>
                 <PlusCircle className="size-4" />
                 {t("inventory.purchasing.newOrder", "New purchase order")}
               </Button>
-            ) : tab === "suppliers" ? (
+            ) : tab === "suppliers" && canCreateSupplier ? (
               <Button onClick={() => { setEditSupplier(null); setSupplierDialogOpen(true); }}>
                 <PlusCircle className="size-4" />
                 {t("inventory.purchasing.newSupplier", "New supplier")}
@@ -426,10 +441,12 @@ export function PurchasingPage() {
                     title={suggestion.supplier_name ?? t("inventory.purchasing.noSupplier", "No supplier")}
                     count={suggestion.lines.length}
                     trailing={
-                      <Button size="sm" onClick={() => openReorderPo(suggestion)}>
-                        <PlusCircle className="size-4" />
-                        {t("inventory.purchasing.createDraftPo", "Create draft PO")}
-                      </Button>
+                      canCreatePo ? (
+                        <Button size="sm" onClick={() => openReorderPo(suggestion)}>
+                          <PlusCircle className="size-4" />
+                          {t("inventory.purchasing.createDraftPo", "Create draft PO")}
+                        </Button>
+                      ) : undefined
                     }
                   />
                   <DataTable

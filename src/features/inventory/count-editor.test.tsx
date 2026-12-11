@@ -34,6 +34,14 @@ vi.mock("@/data/api/generated/api", () => ({
   finalizeStocktake: (...a: unknown[]) => finalizeStocktake(...a),
   cancelStocktake: vi.fn(),
 }));
+let held: string[] = ["inventory.counts.read", "inventory.counts.edit"];
+vi.mock("@/data/authz/use-authz", async () => {
+  const real = await vi.importActual<typeof import("@/data/authz/use-authz")>("@/data/authz/use-authz");
+  return {
+    ...real,
+    useAuthz: () => real.authzFrom({ user_id: "u", epoch: 0, spec_version: 0, owner: false, platform: false, role_kinds: [], capabilities: held, ask_manager: [], limits: {} }),
+  };
+});
 vi.mock("./lib", async () => ({
   ...(await vi.importActual<typeof import("./lib")>("./lib")),
   invalidateInventory: vi.fn(),
@@ -77,6 +85,25 @@ describe("CountEditor: an ingredient added after a full count opened", () => {
     ];
     render(<CountEditor stocktakeId="st-1" onFinalized={vi.fn()} onCancelled={vi.fn()} />);
     expect(screen.getByText("Add an item…")).toBeInTheDocument();
+    catalog = [];
+  });
+});
+
+/**
+ * Counting, finalizing and cancelling all ask for `inventory.counts.edit`
+ * (stocktakes:update). Someone who may only READ counts sees the open count,
+ * with nothing to type and no Finalize or Cancel (sweep WEB-21).
+ */
+describe("CountEditor without inventory.counts.edit", () => {
+  it("shows the count read-only", () => {
+    held = ["inventory.counts.read"];
+    catalog = [{ id: "syrup", name: "Syrup", unit: "g", category_id: "c3", category_name: "Syrups", is_active: true }];
+    render(<CountEditor stocktakeId="st-1" onFinalized={vi.fn()} onCancelled={vi.fn()} />);
+    expect(screen.getByLabelText("Counted Milk")).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Review & finalize" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Cancel stocktake" })).toBeNull();
+    expect(screen.queryByText("Add an item…")).toBeNull();
+    held = ["inventory.counts.read", "inventory.counts.edit"];
     catalog = [];
   });
 });
