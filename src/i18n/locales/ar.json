@@ -4363,6 +4363,10 @@
       "unlockedBy": "فتحه {{name}}",
       "printed": "مطبوع"
     },
+    "drawerOpens": {
+      "title": "فتح الدرج بدون بيع",
+      "unknown": "شخص ما"
+    },
     "closePreviewFailed": "تعذّر تحميل إجماليات الوردية"
   },
   "aiChat": {

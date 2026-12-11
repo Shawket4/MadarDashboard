@@ -4308,6 +4308,10 @@
       "unlockedBy": "unlocked by {{name}}",
       "printed": "Printed"
     },
+    "drawerOpens": {
+      "title": "Drawer opened with no sale",
+      "unknown": "Someone"
+    },
     "closePreviewFailed": "Couldn't load the till's totals"
   },
   "aiChat": {
