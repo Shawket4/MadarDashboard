@@ -151,7 +151,9 @@ export function TableOrderingPage({ tableId }: { tableId: string }) {
   }
 
   // A code for a table that was removed, or whose branch is closed for good.
-  if (table.isError || !table.data) {
+  // Only when there is no table to show: a failed POLL keeps the one it had
+  // (TanStack sets isError and keeps data), and must not unmount the menu.
+  if (!table.data) {
     return (
       <StorefrontShell product="ordering">
         <Notice

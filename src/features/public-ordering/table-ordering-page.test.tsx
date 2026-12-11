@@ -146,6 +146,13 @@ describe("TableOrderingPage", () => {
     expect(screen.getByText("We can't find that table")).toBeInTheDocument();
   });
 
+  it("one failed poll keeps the table on screen: TanStack keeps the data and sets isError (WEB-5)", () => {
+    publicTable.mockReturnValue({ data: TABLE, isPending: false, isError: true, refetch: vi.fn() });
+    wrap(<TableOrderingPage tableId="t-7" />);
+    expect(screen.queryByText("We can't find that table")).toBeNull();
+    expect(screen.getByText("Table 7")).toBeInTheDocument();
+  });
+
   it("asks for no branch, no channel, no phone and no address", () => {
     wrap(<TableOrderingPage tableId="t-7" />);
     // The four questions the code on the table already answered. Each was a
