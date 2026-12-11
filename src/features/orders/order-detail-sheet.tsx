@@ -150,8 +150,13 @@ export function OrderDetailSheet({ orderId, open, onOpenChange, onVoid, onSwitch
   // COGS / gross-profit summary — missing line costs are a lower bound, never zero.
   const knownCogs = items.filter((li) => li.line_cost != null).reduce((s, li) => s + (li.line_cost ?? 0), 0);
   const anyMissing = items.some((li) => li.cost_missing || li.line_cost == null);
-  const profit = (order?.total_amount ?? 0) - knownCogs;
-  const profitPct = order && order.total_amount > 0 ? profit / order.total_amount : null;
+  // The server's profit measure (analytics `profit`): net revenue, i.e. the
+  // total less the tax (the state's) and the delivery fee (the courier's),
+  // minus the cost of goods; the % is of that net revenue. The service charge
+  // stays in, as there; a tip was never in the total. Refunds are not known here.
+  const netRevenue = order ? order.total_amount - order.tax_amount - (order.delivery_fee ?? 0) : 0;
+  const profit = netRevenue - knownCogs;
+  const profitPct = order && netRevenue > 0 ? profit / netRevenue : null;
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
