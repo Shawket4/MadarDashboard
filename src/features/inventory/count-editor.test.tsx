@@ -163,3 +163,31 @@ describe("CountEditor: leaving the page (WEB-U10)", () => {
     expect(upsertItems).not.toHaveBeenCalled();
   });
 });
+
+// FDASH-U2: every save sent every row with a figure in this editor's copy, so two people counting one open
+// count on two devices wrote their stale copies over each other's figures (last save wins per row). A save
+// now sends only the rows changed on this screen since the last save that landed.
+describe("CountEditor: two devices on one count (FDASH-U2)", () => {
+  it("a save sends only the rows changed here, never the figures the count opened with", async () => {
+    upsertItems.mockClear();
+    const { unmount } = render(<CountEditor stocktakeId="st-1" onFinalized={vi.fn()} onCancelled={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("Counted Beans"), { target: { value: "480" } });
+    unmount();
+    await waitFor(() => expect(upsertItems).toHaveBeenCalledTimes(1));
+    expect(upsertItems).toHaveBeenCalledWith("st-1", { items: [{ org_ingredient_id: "beans", counted_qty: 480, variance_reason: null }] });
+  });
+
+  it("a row whose save failed is sent again with the next one", async () => {
+    upsertItems.mockClear();
+    upsertItems.mockRejectedValueOnce(new Error("offline"));
+    render(<CountEditor stocktakeId="st-1" onFinalized={vi.fn()} onCancelled={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("Counted Beans"), { target: { value: "480" } });
+    fireEvent.click(screen.getByRole("button", { name: "Review & finalize" }));
+    await waitFor(() => expect(upsertItems).toHaveBeenCalledTimes(1));
+    fireEvent.change(screen.getByLabelText("Counted Milk"), { target: { value: "970" } });
+    fireEvent.click(screen.getByRole("button", { name: "Review & finalize" }));
+    await waitFor(() => expect(upsertItems).toHaveBeenCalledTimes(2));
+    const ids = (upsertItems.mock.calls[1][1] as { items: { org_ingredient_id: string }[] }).items.map((i) => i.org_ingredient_id);
+    expect(ids.sort()).toEqual(["beans", "milk"]);
+  });
+});

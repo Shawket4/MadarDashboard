@@ -60,7 +60,8 @@ type Row = Pick<
  * The count editor: every catalog ingredient in scope, counted against live
  * book stock. Autosave is queued so a keystroke can never race a save, and
  * finalize flushes the queue first, so the server always judges the numbers
- * on screen.
+ * on screen. A save sends only the rows changed here, so two people counting
+ * the same count on two devices never write over each other's figures.
  */
 export function CountEditor({ stocktakeId, onFinalized, onCancelled }: Props) {
   const { t } = useTranslation();
@@ -106,6 +107,11 @@ export function CountEditor({ stocktakeId, onFinalized, onCancelled }: Props) {
   const latest = useRef({ counts, reasons, rowIds: [] as string[] });
   /** Rows the server holds a figure for, as far as this screen has seen or sent: clearing one un-counts it. */
   const held = useRef(new Set<string>());
+  /**
+   * Rows changed on this screen since the last save that landed: the only ones a save sends. Sending every
+   * row with a figure wrote this copy's stale figures over another device's on the same count (FDASH-U2).
+   */
+  const changed = useRef(new Set<string>());
 
   useEffect(() => {
     if (data && !hydrated.current) {
@@ -146,7 +152,14 @@ export function CountEditor({ stocktakeId, onFinalized, onCancelled }: Props) {
     if (!dirty.current) return true;
     dirty.current = false;
     const { counts: c, reasons: r, rowIds } = latest.current;
-    const items = buildCountPayload(rowIds, c, r, held.current);
+    const sending = new Set(changed.current);
+    changed.current.clear();
+    const items = buildCountPayload(
+      rowIds.filter((id) => sending.has(id)),
+      c,
+      r,
+      held.current,
+    );
     if (items.length === 0) return true;
     setSaving(true);
     const p = upsertItems(stocktakeId, { items })
@@ -158,6 +171,8 @@ export function CountEditor({ stocktakeId, onFinalized, onCancelled }: Props) {
         return true;
       })
       .catch((e: unknown) => {
+        // Still unsent: the next save carries them (with anything changed since).
+        for (const id of sending) changed.current.add(id);
         dirty.current = true;
         toast.error(getErrorMessage(e));
         return false;
@@ -441,7 +456,10 @@ export function CountEditor({ stocktakeId, onFinalized, onCancelled }: Props) {
                           value={raw}
                           disabled={!canCount}
                           aria-label={`${t("inventory.stocktakes.counted", "Counted")} ${it.ingredient_name}`}
-                          onChange={(e) => setCounts((prev) => ({ ...prev, [id]: e.target.value }))}
+                          onChange={(e) => {
+                            changed.current.add(id);
+                            setCounts((prev) => ({ ...prev, [id]: e.target.value }));
+                          }}
                           className="ms-auto h-10 w-28 text-base tabular"
                         />
                       </TableCell>
@@ -451,7 +469,10 @@ export function CountEditor({ stocktakeId, onFinalized, onCancelled }: Props) {
                       <TableCell className="text-end font-mono tabular"><bdi>{value != null ? fmtMoney(value) : "—"}</bdi></TableCell>
                       <TableCell>
                         {flagged ? (
-                          <Select disabled={!canCount} value={reasons[id] ?? ""} onValueChange={(v) => setReasons((prev) => ({ ...prev, [id]: v }))}>
+                          <Select disabled={!canCount} value={reasons[id] ?? ""} onValueChange={(v) => {
+                              changed.current.add(id);
+                              setReasons((prev) => ({ ...prev, [id]: v }));
+                            }}>
                             <SelectTrigger className={cn("h-10 w-44", needsReason && "border-destructive")}
                               aria-invalid={needsReason || undefined}>
                               <SelectValue placeholder={t("inventory.stocktakes.reason", "Reason")} />
