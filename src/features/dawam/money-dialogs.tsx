@@ -788,7 +788,7 @@ export function OverrideDialog({
     <FormDialog
       open={!!deductionId}
       onOpenChange={onOpenChange}
-      form={form}
+      form={f}
       title={t("dawam.overrideTitle", { line: label, defaultValue: `Override "${label}"` })}
       description={t("dawam.overrideHint", "The rule's figure stays on record. Lowering is a partial waiver; raising counts against your deduction limit.")}
       saveLabel={t("dawam.override", "Override")}
