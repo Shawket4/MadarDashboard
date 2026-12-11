@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import i18n from "@/i18n";
 import { useAppStore } from "@/data/stores/app.store";
-import { fmtElapsedMs, fmtHour, fmtMoney, fmtMoneyRange, fmtMoneySigned, fmtStamp, fmtNumber, fmtWireTime } from "./format";
+import { fmtElapsedMs, fmtHour, fmtMoney, fmtMoneyRange, fmtMoneySigned, fmtPeriod, fmtStamp, fmtNumber, fmtWireTime } from "./format";
 
 const setLang = async (l: "en" | "ar") => {
   await i18n.changeLanguage(l);
@@ -82,5 +82,34 @@ describe("elapsed + stamps", () => {
     expect(fmtHour(9)).toBe("09:00 ص");
     expect(fmtHour(18)).toBe("06:00 م");
     await setLang("en");
+  });
+});
+
+// FDR-O1: the server buckets periods AT TIME ZONE the branch's zone and sends the bucket's naive wall
+// clock ("2026-12-01T13:00:00", no offset). Reading it as the device's local time and then moving it
+// into the branch zone shifted every label by (branch − device). Four zones far apart, so the old
+// reading fails whatever zone this machine is in.
+describe("chart periods (FDR-O1)", () => {
+  afterEach(() => useAppStore.getState().setActiveTimezone("Africa/Cairo"));
+
+  it("a period with no offset is the server's wall clock, in any branch zone", async () => {
+    await setLang("en");
+    for (const tz of ["Africa/Cairo", "Pacific/Kiritimati", "Pacific/Pago_Pago", "Asia/Kolkata"]) {
+      useAppStore.getState().setActiveTimezone(tz);
+      expect(fmtPeriod("2026-12-01T13:00:00", "hourly"), tz).toMatch(/^1 Dec,? 01:00 PM$/);
+      expect(fmtPeriod("2026-12-01T00:00:00", "daily"), tz).toBe("1 Dec");
+      expect(fmtPeriod("2026-12-01", "daily"), tz).toBe("1 Dec");
+      expect(fmtPeriod("2026-12-01T00:00:00", "monthly"), tz).toBe("Dec 2026");
+    }
+  });
+
+  it("an instant with an offset is still read in the branch zone", async () => {
+    await setLang("en");
+    useAppStore.getState().setActiveTimezone("Africa/Cairo");
+    // 22:30 UTC on 30 Nov is 00:30 on 1 Dec in Cairo.
+    expect(fmtPeriod("2026-11-30T22:30:00Z", "daily")).toBe("1 Dec");
+    // The payroll header passes noon UTC of a period start: the same calendar day in every zone.
+    useAppStore.getState().setActiveTimezone("Pacific/Pago_Pago");
+    expect(fmtPeriod("2026-12-01T12:00:00Z", "monthly")).toBe("Dec 2026");
   });
 });
