@@ -28,6 +28,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Clock, ShoppingBag, UtensilsCrossed } from "lucide-react";
+import { isAxiosError } from "axios";
 
 import {
   usePublicTable,
@@ -56,6 +57,7 @@ import { toCartLineInput } from "./utils";
 import { fmtMoney } from "@/lib/format";
 import { CartCount } from "./components/cart-count";
 import { fmtMoneyFigure } from "./ordering-motion";
+import { useAttemptKeys } from "@/lib/attempt-key";
 
 /** Re-read the bill on this beat, so a round somebody else sent turns up. */
 const BILL_POLL_MS = 20_000;
@@ -105,29 +107,36 @@ export function TableOrderingPage({ tableId }: { tableId: string }) {
     cart.remove(uid);
   };
 
-  // A fresh key per basket, so a resend of the SAME basket after a dropped
-  // connection lands once. It is the only protection there is — a phone has no
-  // outbox to dedup against.
-  const [sendKey, setSendKey] = useState(() => crypto.randomUUID());
+  // One key per basket, so a resend of the SAME basket after a dropped
+  // connection lands once, and a basket changed since is a new round (the old
+  // key would have the server answer with the old round and drop the change).
+  // It is the only protection there is — a phone has no outbox to dedup against.
+  const roundKeys = useAttemptKeys();
 
   const handleSend = () => {
     if (cart.lines.length === 0 || send.isPending) return;
+    const items = cart.lines.map(toCartLineInput);
     send.mutate(
       {
         data: {
           table_id: tableId,
-          idempotency_key: sendKey,
-          items: cart.lines.map(toCartLineInput),
+          idempotency_key: roundKeys.keyFor({ table: tableId, items }),
+          items,
         },
       },
       {
         onSuccess: () => {
           cart.clear();
           setCartOpen(false);
-          setSendKey(crypto.randomUUID());
+          roundKeys.reset();
           // A receipt of the tap, not a state to dismiss: it clears itself.
           toast.success(t("table.sent", "Sent to the kitchen"));
           void table.refetch();
+        },
+        onError: (e) => {
+          // No answer at all: the round may have reached the kitchen. Re-read the
+          // bill, so the table sees it there before anyone sends it again.
+          if (isAxiosError(e) && !e.response) void table.refetch();
         },
       },
     );

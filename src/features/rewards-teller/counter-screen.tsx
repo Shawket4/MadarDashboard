@@ -55,6 +55,7 @@ import { feedback } from "./feedback";
 import { MemberCard } from "./member-card";
 import { type Activity, type Setup, loadRecent, pushRecent } from "./session";
 import { useOnline } from "./use-online";
+import { useAttemptKeys } from "@/lib/attempt-key";
 import {
   MAX_ITEMS,
   type LookupBy,
@@ -92,12 +93,12 @@ export function CounterScreen({ setup, onExpired }: { setup: Setup; onExpired: (
   // Camera found the last member: "Next customer" opens it again.
   const [fromCamera, setFromCamera] = useState(false);
   const answer = useRef<((yes: boolean) => void) | null>(null);
-  // One key per attempt; kept across a failed try so the retry is the same act.
-  const stampKey = useRef(crypto.randomUUID());
-  // One per track: a retry of track 2 must not reuse track 3's key.
-  const redeemKeys = useRef<Record<number, string>>({});
-  const redeemKey = (position: number) => (redeemKeys.current[position] ??= crypto.randomUUID());
-  const giftKey = useRef(crypto.randomUUID());
+  // One key per act (`@/lib/attempt-key`), kept across a failed try so the retry
+  // is the same act; a new member found starts every act afresh. Redeem is one
+  // act per track: a retry of track 2 must not reuse track 3's key.
+  const stampKeys = useAttemptKeys();
+  const redeemKeys = useAttemptKeys();
+  const giftKeys = useAttemptKeys();
   const cardRef = useRef<HTMLElement>(null);
   const noticeRef = useRef<HTMLDivElement>(null);
   const [okSignal, setOkSignal] = useState(0);
@@ -191,9 +192,9 @@ export function CounterScreen({ setup, onExpired }: { setup: Setup; onExpired: (
             setFromCamera(viaCamera);
             setItems(1);
             setRaw("");
-            stampKey.current = crypto.randomUUID();
-            redeemKeys.current = {};
-            giftKey.current = crypto.randomUUID();
+            stampKeys.reset();
+            redeemKeys.reset();
+            giftKeys.reset();
             feedback("ok");
           },
           onError: (e) => fail(e, run),
@@ -272,12 +273,12 @@ export function CounterScreen({ setup, onExpired }: { setup: Setup; onExpired: (
     setNotice(null);
     const run = () =>
       stamp.mutate(
-        { data: { branch_id: setup.branchId, customer_id: member.id, items, idempotency_key: stampKey.current } },
+        { data: { branch_id: setup.branchId, customer_id: member.id, items, idempotency_key: stampKeys.keyFor("stamp") } },
         {
           onSuccess: (r) => {
             setMember(r.member);
             setItems(1);
-            stampKey.current = crypto.randomUUID();
+            stampKeys.settle("stamp");
             const [tr] = tracksOf(r.member);
             if (!r.already) remember({ memberId: r.member.id, name, kind: "stamp", count: r.stamps });
             succeed({
@@ -316,7 +317,7 @@ export function CounterScreen({ setup, onExpired }: { setup: Setup; onExpired: (
           data: {
             branch_id: setup.branchId,
             customer_id: member.id,
-            idempotency_key: redeemKey(track.position),
+            idempotency_key: redeemKeys.keyFor(track.position),
             // Track 1 is the card itself: the body old servers know, unchanged.
             ...(track.position > 1 ? { track: track.position } : {}),
           },
@@ -324,7 +325,7 @@ export function CounterScreen({ setup, onExpired }: { setup: Setup; onExpired: (
         {
           onSuccess: (r) => {
             setMember(r.member);
-            delete redeemKeys.current[track.position];
+            redeemKeys.settle(track.position);
             if (!r.already) remember({ memberId: r.member.id, name, kind: "redeem", count: track.size });
             succeed({
               tone: "ok",
@@ -352,12 +353,12 @@ export function CounterScreen({ setup, onExpired }: { setup: Setup; onExpired: (
     setNotice(null);
     const run = () =>
       claimGift.mutate(
-        { data: { branch_id: setup.branchId, customer_id: member.id, idempotency_key: giftKey.current } },
+        { data: { branch_id: setup.branchId, customer_id: member.id, idempotency_key: giftKeys.keyFor("gift") } },
         {
           onSuccess: (r) => {
             setMember(r.member);
             setGift(giftState(r.birthday_gift));
-            giftKey.current = crypto.randomUUID();
+            giftKeys.settle("gift");
             if (!r.already) remember({ memberId: r.member.id, name, kind: "gift", count: 0 });
             succeed({
               tone: "ok",

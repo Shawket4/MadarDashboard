@@ -24,7 +24,8 @@ import { isFlatChannel, type CartLine, type Channel, type Step } from "./types";
 import { locationStepRequired } from "./location-rules";
 import { stepSwap, useStepDirection } from "@/features/public-shell/motion";
 import { STEP_ORDER } from "./ordering-motion";
-import { asChannel, branchZone, calcDiscount, clearCart, loadCart, newUid, saveCart, toCartLineInput } from "./utils";
+import { asChannel, branchZone, calcDiscount, clearCart, loadCart, orderActOf, saveCart, toCartLineInput } from "./utils";
+import { useAttemptKeys } from "@/lib/attempt-key";
 import { getDeviceToken, setDeviceToken } from "@/features/public-shell/guest";
 import { canonicalPhone, formatPhoneInput, isValidPhone, samePhone } from "@/lib/phone";
 import { FIELD_LIMITS } from "./limits";
@@ -246,7 +247,9 @@ export function PublicOrderingPage({
   useErrorToast(submitError);
   useErrorToast(phoneError);
   useErrorToast(otpError);
-  const idempotencyKey = useRef<string>(newUid());
+  // One Idempotency-Key per order, kept across every retry of that order (a lost
+  // response, a refusal, a second tap) and new when the order changes.
+  const orderKeys = useAttemptKeys();
 
   // ── Resolve the selected branch object (needed by channel step) ───────────
   // Browsing lists every branch: a shop with ordering off still has a menu.
@@ -497,15 +500,16 @@ export function PublicOrderingPage({
   // ── Mutations ─────────────────────────────────────────────────────────────
   // Checkout's OTP talks to the same endpoints as the phone step, through the same transport.
   const otp = useOtpTransport();
-  // Custom mutationFn so the per-attempt Idempotency-Key (a uuid in a ref) is read
-  // at call time and merged into the request headers — the server dedupes retries.
+  // Custom mutationFn so the order's Idempotency-Key is taken from what is being
+  // sent, at call time: the server answers a key it has seen with that order, so
+  // a retry after a lost response does not book a second one.
   const createOrder = useCreateDeliveryOrder({
     mutation: {
       mutationFn: ({ data }: { data: DeliveryOrderInput }) =>
         createDeliveryOrder(data, {
           headers: {
             "Content-Type": "application/json",
-            "Idempotency-Key": idempotencyKey.current,
+            "Idempotency-Key": orderKeys.keyFor(orderActOf(data)),
           },
         }),
     },
@@ -734,7 +738,9 @@ export function PublicOrderingPage({
     try {
       const order = await createOrder.mutateAsync({ data: { ...buildInput(identity.device_token), ...identity } });
       setOtpOpen(false);
-      // Order placed — forget the persisted cart so a return visit starts clean.
+      // Order placed — its key is spent, and the persisted cart is forgotten so a
+      // return visit starts clean.
+      orderKeys.reset();
       if (branchId) clearCart(orgId, branchId);
       setLines([]);
       // Route to the live tracking page (dynamic link with the order UUID). The
@@ -743,8 +749,8 @@ export function PublicOrderingPage({
       return { ok: true };
     } catch (e) {
       setOtpOpen(false);
-      // Fresh idempotency key for the retry (this attempt failed).
-      idempotencyKey.current = newUid();
+      // The key stays: the order may have gone through with only the answer
+      // lost, and a retry has to say it is the same order.
       const { status, code } = identityRefusal(e);
       // A coded refusal reads in the customer's language (a combo missing
       // its picks, an item that just sold out) rather than "try again".
@@ -846,7 +852,6 @@ export function PublicOrderingPage({
       setSubmitError(err);
       return;
     }
-    idempotencyKey.current = newUid();
     // From a card the customer is already proved; what is left to settle is
     // whether the name or number they typed is theirs.
     if (orderNow) {

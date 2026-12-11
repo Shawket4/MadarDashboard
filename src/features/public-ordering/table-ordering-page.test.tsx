@@ -475,3 +475,48 @@ describe("TableOrderingPage — a drink with a dose", () => {
     expect(mutate.mock.calls[0][0].data.items).toEqual([expect.objectContaining({ menu_item_id: "latte", quantity: 1, addons: [dose] })]);
   });
 });
+
+/* ── Sending a round again (WEB-8: one key per basket, not per page) ── */
+
+describe("TableOrderingPage — sending again after a failure", () => {
+  beforeEach(() => {
+    publicTableMenu.mockReturnValue({ data: COMBO_MENU, isLoading: false, isError: false });
+  });
+
+  /** The connection dropped: nobody knows whether the round reached the kitchen. */
+  const lost = () => new AxiosError("Network Error", "ERR_NETWORK");
+  const keys = (mutate: ReturnType<typeof vi.fn>) =>
+    mutate.mock.calls.map((c) => (c[0] as { data: { idempotency_key: string } }).data.idempotency_key);
+  const addBrownies = () => {
+    fireEvent.click(screen.getByRole("button", { name: /Brownie Box/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Add · .*320\.00/ }));
+  };
+  const sendRound = () => fireEvent.click(screen.getAllByRole("button", { name: "Send to kitchen" })[0]);
+
+  it("the same basket sent again carries the same key; a changed basket carries a new one", () => {
+    const mutate = vi.fn((_v: unknown, o?: { onError?: (e: unknown) => void }) => o?.onError?.(lost()));
+    tableOrder.mockReturnValue({ mutate, reset: vi.fn(), isPending: false, isError: false });
+    wrap(<TableOrderingPage tableId="t-7" />);
+    addBrownies();
+    sendRound();
+    sendRound();
+    // The customer adds a second box after the failed send: a different round.
+    addBrownies();
+    sendRound();
+
+    const [first, again, changed] = keys(mutate);
+    expect(again).toBe(first);
+    expect(changed).not.toBe(first);
+  });
+
+  it("a send whose answer was lost re-reads the bill, so the table sees whether the round landed", () => {
+    const refetch = vi.fn();
+    publicTable.mockReturnValue({ data: TABLE, isPending: false, isError: false, refetch });
+    const mutate = vi.fn((_v: unknown, o?: { onError?: (e: unknown) => void }) => o?.onError?.(lost()));
+    tableOrder.mockReturnValue({ mutate, reset: vi.fn(), isPending: false, isError: false });
+    wrap(<TableOrderingPage tableId="t-7" />);
+    addBrownies();
+    sendRound();
+    expect(refetch).toHaveBeenCalled();
+  });
+});
