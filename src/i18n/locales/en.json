@@ -2249,7 +2249,8 @@
     "serviceMode": {
       "takeaway": "Pickup",
       "dine_in": "Dine in"
-    }
+    },
+    "voidOverLimit": "Beyond your void limit for this sale. A manager can void it, or approve it on the till."
   },
   "ordersExport": {
     "title": "Export Orders",

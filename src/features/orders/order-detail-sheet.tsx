@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Card, CardContent } from "@/components/ui/card";
 import { SummaryLine } from "@/components/app/list-row";
 import { StatusPill } from "@/components/app/status-pill";
@@ -38,6 +39,7 @@ import { ComboHeaderRow, ComboPartNote, DealLineNote } from "@/features/combos/c
 import { orderRewards } from "./reward-lines";
 import { ServiceModeBadge } from "./service-mode-badge";
 import { serviceModeOf } from "./service-mode";
+import { voidAccess, type VoidAccess } from "./void-access";
 import { sellerName, servedByText, signedInOther, tipShares } from "./seller";
 import { OrderStatusBadge } from "./order-status-badge";
 import { addonNormalTotal, orderStaffComp, staffDrinkLine } from "./staff-drink-lines";
@@ -69,7 +71,8 @@ export function OrderDetailSheet({ orderId, open, onOpenChange, onVoid, onSwitch
 
   // The member's name opens the person — a member is a customer under the same
   // id — for someone who may read either side of them.
-  const access = peopleAccess(useAuthz());
+  const authz = useAuthz();
+  const access = peopleAccess(authz);
   const canViewMember = canOpenPerson(access);
   const [openMember, setOpenMember] = useState<string | null>(null);
   // The customer's name opens the customer, for someone who may see customers.
@@ -77,6 +80,7 @@ export function OrderDetailSheet({ orderId, open, onOpenChange, onVoid, onSwitch
 
   const role = useAuthStore((s) => s.user?.role);
   const userOrgId = useAuthStore((s) => s.user?.org_id);
+  const meId = useAuthStore((s) => s.user?.id);
   const selectedOrgId = useAppStore((s) => s.selectedOrgId);
   const orgId = role === "super_admin" ? selectedOrgId : (userOrgId ?? null);
 
@@ -169,10 +173,7 @@ export function OrderDetailSheet({ orderId, open, onOpenChange, onVoid, onSwitch
           </div>
           <div className="flex shrink-0 items-center gap-1">
             {order && order.status === "completed" && onVoid ? (
-              <Button size="sm" variant="outline" className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => onVoid(order)}>
-                <Ban className="size-4" />
-                {t("orders.void", "Void order")}
-              </Button>
+              <VoidButton access={voidAccess(authz, order, meId)} onVoid={() => onVoid(order)} />
             ) : null}
             <SheetClose asChild>
               <Button variant="ghost" size="icon-sm" aria-label={t("common.close", "Close")}>
@@ -700,5 +701,37 @@ function DeliveryTimeline({ order }: { order: DeliveryOrder }) {
         )}
       </CardContent>
     </Card>
+  );
+}
+
+/**
+ * "Void order", as far as the server would take it (`void-access.ts`): not shown
+ * without `orders.void`; shown disabled, saying why, for a sale beyond its
+ * limits (a manager's approval for that is collected on the till).
+ */
+function VoidButton({ access, onVoid }: { access: VoidAccess; onVoid: () => void }) {
+  const { t } = useTranslation();
+  if (access === "none") return null;
+  const button = (
+    <Button
+      size="sm"
+      variant="outline"
+      className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+      disabled={access !== "allowed"}
+      onClick={onVoid}
+    >
+      <Ban className="size-4" />
+      {t("orders.void", "Void order")}
+    </Button>
+  );
+  if (access === "allowed") return button;
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        {/* A span keeps the tooltip reachable while the button is disabled. */}
+        <span tabIndex={0}>{button}</span>
+      </TooltipTrigger>
+      <TooltipContent>{t("orders.voidOverLimit", "Beyond your void limit for this sale. A manager can void it, or approve it on the till.")}</TooltipContent>
+    </Tooltip>
   );
 }

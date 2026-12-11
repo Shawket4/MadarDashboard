@@ -295,3 +295,30 @@ describe("OrderDetailSheet — a sale split across the people who served it", ()
     expect(screen.queryByTestId("tip-split")).not.toBeInTheDocument();
   });
 });
+
+/**
+ * "Void order" asks what the server asks: `orders.void`, and that this sale is
+ * within its limits (own sales only, a maximum age). It was shown to everyone
+ * on every completed sale, so a manager whose void right was off or limited
+ * filled in the reason and got a 403 (sweep WEB-11).
+ */
+describe("OrderDetailSheet — Void order", () => {
+  const mountWithVoid = () =>
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <OrderDetailSheet orderId="o-1" open onOpenChange={() => {}} onVoid={vi.fn()} />
+      </QueryClientProvider>,
+    );
+
+  it("is not offered without orders.void", () => {
+    held = [];
+    mountWithVoid();
+    expect(screen.queryByRole("button", { name: "Void order" })).toBeNull();
+  });
+
+  it("is offered with orders.void", () => {
+    held = ["orders.void"];
+    mountWithVoid();
+    expect(screen.getByRole("button", { name: "Void order" })).toBeEnabled();
+  });
+});
