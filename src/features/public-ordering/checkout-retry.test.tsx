@@ -16,6 +16,8 @@ import userEvent from "@testing-library/user-event";
 import { AxiosError, AxiosHeaders } from "axios";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { getDeviceToken, setDeviceToken } from "@/features/public-shell/guest";
+
 import type { CartLine } from "./types";
 
 const sendOrder = vi.fn();
@@ -184,5 +186,28 @@ describe("placing an order again after a failure", () => {
     await waitFor(() => expect(sendOrder).toHaveBeenCalledTimes(2));
     expect(keyOf(sendOrder.mock.calls[1])).not.toBe(keyOf(sendOrder.mock.calls[0]));
     expect((sendOrder.mock.calls[1][0] as { items: unknown[] }).items).toHaveLength(2);
+  });
+});
+
+describe("a device token the server no longer honours (WEB-4)", () => {
+  it("is forgotten and a WhatsApp code is asked for, instead of the same refusal on every tap", async () => {
+    setDeviceToken("201000004567", "tok-1");
+    sendOrder.mockRejectedValueOnce(refused(401, { error: "Phone not verified on this device." }));
+    await toCheckout("Add latte");
+
+    await place();
+    await waitFor(() => expect(sendOrder).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(requestCode).toHaveBeenCalledWith({ data: { phone: "201000004567" } }));
+    expect(getDeviceToken("201000004567")).toBeNull();
+    expect(await screen.findByText("Verify your phone")).toBeInTheDocument();
+  });
+
+  it("a named 401 (a different number to prove) is not a dead token: it stays", async () => {
+    setDeviceToken("201000004567", "tok-1");
+    sendOrder.mockRejectedValueOnce(refused(401, { code: "CONTACT_VERIFICATION_REQUIRED", error: "Verify the phone number this order is going to." }));
+    await toCheckout("Add latte");
+    await place();
+    await waitFor(() => expect(sendOrder).toHaveBeenCalledTimes(1));
+    expect(getDeviceToken("201000004567")).toBe("tok-1");
   });
 });

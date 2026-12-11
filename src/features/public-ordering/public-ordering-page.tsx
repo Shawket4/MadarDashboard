@@ -26,7 +26,7 @@ import { stepSwap, useStepDirection } from "@/features/public-shell/motion";
 import { STEP_ORDER } from "./ordering-motion";
 import { asChannel, branchZone, calcDiscount, clearCart, loadCart, orderActOf, saveCart, toCartLineInput } from "./utils";
 import { useAttemptKeys } from "@/lib/attempt-key";
-import { getDeviceToken, setDeviceToken } from "@/features/public-shell/guest";
+import { clearDeviceToken, getDeviceToken, setDeviceToken } from "@/features/public-shell/guest";
 import { canonicalPhone, formatPhoneInput, isValidPhone, samePhone } from "@/lib/phone";
 import { FIELD_LIMITS } from "./limits";
 import { usePublicTheme } from "@/features/public-shell/use-public-theme";
@@ -770,7 +770,34 @@ export function PublicOrderingPage({
     );
   };
 
-  const submitOrder = async (deviceToken: string) => reportOutcome(await sendOrder({ device_token: deviceToken }));
+  const submitOrder = async (deviceToken: string) => {
+    const outcome = await sendOrder({ device_token: deviceToken });
+    if (!outcome.ok && outcome.status === 401 && !outcome.code && deviceToken) {
+      // "Phone not verified on this device": the token we sent is no longer
+      // honoured (its 90 days ran out, or the secret behind it changed). Forget
+      // it and ask for a code, or every tap would send it and be refused again.
+      clearDeviceToken(form.phone);
+      if (resolvedPhone) clearDeviceToken(resolvedPhone.phone);
+      setResolvedPhone((prev) => (prev && prev.deviceToken === deviceToken ? { ...prev, deviceToken: "" } : prev));
+      await askForCode();
+      return;
+    }
+    reportOutcome(outcome);
+  };
+
+  // No trusted device → request an OTP, then open the verify dialog.
+  const askForCode = async () => {
+    setOtpError(null);
+    setPhoneError(null);
+    try {
+      await otp.requestCode(wirePhone(form.phone));
+      setOtpOpen(true);
+    } catch (err) {
+      const refused = otpRefusal(err);
+      if (refused) setPhoneError(refused);
+      else setSubmitError(t("order.otp.errSend"));
+    }
+  };
 
   const identity = useOrderIdentity({
     session: orderNow ?? null,
@@ -875,17 +902,7 @@ export function PublicOrderingPage({
       await submitOrder(existing);
       return;
     }
-    // No trusted device → request an OTP, then open the verify dialog.
-    setOtpError(null);
-    setPhoneError(null);
-    try {
-      await otp.requestCode(wirePhone(form.phone));
-      setOtpOpen(true);
-    } catch (err) {
-      const refused = otpRefusal(err);
-      if (refused) setPhoneError(refused);
-      else setSubmitError(t("order.otp.errSend"));
-    }
+    await askForCode();
   };
 
   const handleVerify = async (code: string) => {

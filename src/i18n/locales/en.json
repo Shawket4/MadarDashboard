@@ -5094,7 +5094,8 @@
       "title": "Scan to book a table",
       "body": "Scan the code at the door or on your table to see what times are free.",
       "hint": "Point your phone's camera at the Madar code"
-    }
+    },
+    "proveAgain": "Please confirm your number with a WhatsApp code. Tap “Confirm booking” again and we'll send you one."
   },
   "bookings": {
     "title": "Bookings",
