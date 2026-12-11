@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAddCashMovement } from "./api";
 import { getErrorMessage } from "@/data/api/errors";
+import { useAttemptKeys } from "@/lib/attempt-key";
 import { egpToPiastres } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -30,14 +31,19 @@ export function CashMovementDialog({ tillId, open, onOpenChange }: Props) {
   const [direction, setDirection] = useState<"in" | "out">("in");
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
+  // One client_ref per movement across retries: the server answers a client_ref
+  // it has seen with that movement, so Save after an answer that never came is
+  // the same pay-out, never a second one (sweep FDASH-W2-11).
+  const keys = useAttemptKeys();
 
   useEffect(() => {
     if (open) {
       setDirection("in");
       setAmount("");
       setNote("");
+      keys.reset();
     }
-  }, [open]);
+  }, [open, keys]);
 
   const { mutate, isPending } = useAddCashMovement();
 
@@ -90,18 +96,21 @@ export function CashMovementDialog({ tillId, open, onOpenChange }: Props) {
           <Button
             loading={isPending}
             disabled={!valid || !tillId}
-            onClick={() =>
-              tillId &&
-              mutate({ tillId, data: { amount: egpToPiastres(num) * (direction === "out" ? -1 : 1), note: note.trim() } },
+            onClick={() => {
+              if (!tillId) return;
+              const act = { till: tillId, amount: egpToPiastres(num) * (direction === "out" ? -1 : 1), note: note.trim() };
+              mutate(
+                { tillId, data: { amount: act.amount, note: act.note, client_ref: keys.keyFor(act) } },
                 {
                   onSuccess: () => {
+                    keys.settle(act);
                     toast.success(t("tills.cashRecorded", "Cash movement recorded"));
                     onOpenChange(false);
                   },
                   onError: (e) => toast.error(getErrorMessage(e)),
                 },
-              )
-            }
+              );
+            }}
           >
             {t("common.save", "Save")}
           </Button>
