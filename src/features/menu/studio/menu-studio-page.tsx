@@ -463,11 +463,29 @@ function MenuStudio() {
           fail(t("menu.studio.sections.sizesTitle", "Sizes, price & recipe"), e);
           return;
         }
-        setPristine((p) => ({ ...p, sizes: sizesSig(blocks) }));
         const idByLabel = new Map(agg.sizes.map((s) => [s.label, s.id]));
-        // Adopt the server ids locally so a later retry treats them as existing.
-        // By label, renamed sizes too: `putSizes` upserts by label, so a renamed
-        // size is a NEW row and the id the block held is gone (or deactivated).
+        // The columns now on another row than before this save: new ones, and
+        // renamed ones (`putSizes` upserts by label, so a renamed size, or one
+        // renamed back, is a NEW row with no recipe and the row it held is gone
+        // or deactivated).
+        const moved = new Set(
+          blocks.filter((b) => {
+            const id = idByLabel.get(b.label.trim());
+            return !!id && id !== b.id;
+          }).map((b) => b.key),
+        );
+        // A moved column's recipe is unsaved until its write lands, so a failed
+        // write leaves the page with it to save (review S1). A linked copy's
+        // recipe is its source's.
+        setPristine((p) => ({
+          ...p,
+          sizes: sizesSig(blocks),
+          recipes: sourceItemId
+            ? p.recipes
+            : Object.fromEntries(Object.entries(p.recipes).filter(([k]) => !moved.has(k))),
+        }));
+        // Adopt the server ids locally so a later retry writes to the row the
+        // server holds now.
         setBlocks((prev) =>
           prev.map((b) => {
             const id = idByLabel.get(b.label.trim());
@@ -475,13 +493,11 @@ function MenuStudio() {
           }),
         );
 
-        // 4 · Recipes — one replace-set per dirty, new or RENAMED size, keyed via
-        // label→id. A renamed size (Small → S, or the one-price row named by "Add
-        // size") is a new row with no recipe: skipping it as "unchanged" dropped
-        // its recipe while the page said saved (sweep WEB-16).
+        // 4 · Recipes — one replace-set per changed column and per column now on
+        // another row (sweep WEB-16; review S1: decided by the row, not by the
+        // label it was seeded with, so renaming back writes too).
         for (const b of hasRecipes ? blocks : []) {
-          const renamed = b.label.trim() !== (b.seededLabel ?? "").trim();
-          if (b.id && !renamed && !recipeDirtyKeys.has(b.key)) continue;
+          if (!moved.has(b.key) && !recipeDirtyKeys.has(b.key)) continue;
           const sizeId = idByLabel.get(b.label.trim());
           if (!sizeId) continue;
           // A linked copy's recipe is owned by its source (the server 409s).
