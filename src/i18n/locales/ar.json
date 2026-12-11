@@ -6095,7 +6095,19 @@
       "reasons": {
         "stale_snapshot": "تمت دون اتصال قبل وصول تغيير الصلاحيات إلى الجهاز",
         "unauthorized_offline": "تمت دون اتصال بلا صلاحية",
-        "pin_wrong_branch": "رقم سري صحيح في فرع لا يعمل فيه"
+        "pin_wrong_branch": "رقم سري صحيح في فرع لا يعمل فيه",
+        "bill_mismatch": "حصّل الجهاز مبلغًا مختلفًا عن الفاتورة",
+        "settled_twice": "دُفعت الفاتورة نفسها على جهازين",
+        "approved_offline": "وافق مدير على الجهاز دون أن يتحقق الخادم من الرقم السري",
+        "author_not_on_device": "سُجّلت باسم من كان مسجّلًا على الجهاز: الشخص المذكور لم يكن مسجّلًا عليه",
+        "discarded": "حُذف سجل مرفوض من الجهاز"
+      },
+      "detail": {
+        "approvedBy": "وافق عليها {{name}}",
+        "claimedAuthor": "كانت باسم {{name}}",
+        "billTotals": "الفاتورة {{server}} · الجهاز حصّل {{till}}",
+        "settledTwice": "المسجّل {{booked}} · الجهاز الآخر حصّل {{other}}",
+        "discardedAmount": "المحذوف: {{amount}}"
       },
       "details": {
         "orders_staff_drink_record": {

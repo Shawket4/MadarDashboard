@@ -5909,7 +5909,19 @@
       "reasons": {
         "stale_snapshot": "Done offline before a permission change reached the till",
         "unauthorized_offline": "Done offline without the permission",
-        "pin_wrong_branch": "Correct PIN at a branch they don't work at"
+        "pin_wrong_branch": "Correct PIN at a branch they don't work at",
+        "bill_mismatch": "The till charged a different total than the bill",
+        "settled_twice": "The same bill was paid on two tills",
+        "approved_offline": "A manager approved on the till without the server checking the PIN",
+        "author_not_on_device": "Recorded under the person signed in: the named person was not signed in on this till",
+        "discarded": "A refused record was thrown away on the till"
+      },
+      "detail": {
+        "approvedBy": "Approved by {{name}}",
+        "claimedAuthor": "It named {{name}}",
+        "billTotals": "Bill {{server}} · the till took {{till}}",
+        "settledTwice": "Booked {{booked}} · the other till took {{other}}",
+        "discardedAmount": "Thrown away: {{amount}}"
       },
       "details": {
         "orders_staff_drink_record": {
