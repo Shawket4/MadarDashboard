@@ -3,7 +3,7 @@
 Astro, prerendered, English (`/en/…`) and Arabic (`/ar/…`, RTL); the Free page is `/free/<lang>/`.
 `README.md` covers running, deploying, the archive and the agent files; this file is the rules.
 Every page is built from one system: the page registry, tokens, one motion engine, the kit.
-Never re-implement any of it in a page. Node 22.18 or newer (scripts import `.ts` directly).
+Never re-implement any of it in a page. Node 22.23.4 or newer (Astro 7; scripts import `.ts` directly).
 
 ## File map
 
