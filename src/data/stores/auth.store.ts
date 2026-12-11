@@ -125,14 +125,15 @@ const updateApiContext = () => {
   const isSuperAdmin = role === "super_admin";
 
   const orgId = isSuperAdmin ? appState.selectedOrgId : (user?.org_id ?? null);
-  const branchId =
-    role === "branch_manager" || role === "teller"
-      ? (user?.branch_id ?? appState.selectedBranchId)
-      : appState.selectedBranchId;
 
   apiContext.setToken(authState.token);
   apiContext.setOrg(orgId);
-  apiContext.setBranch(branchId);
+  // The page's scope, for every role. A branch manager's header used to be pinned
+  // to the branch sign-in named (`user.branch_id`, one of their branches picked by
+  // the server with no order), so the reads that follow it (metrics, Basira)
+  // answered for that branch alone while the page meant all of them (sweep
+  // FDASH-W2-9). No branch = the server's "every branch you work at".
+  apiContext.setBranch(appState.selectedBranchId);
 };
 
 // Subscribe to store updates
