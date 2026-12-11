@@ -91,6 +91,10 @@ export function TillsPage() {
   const authz = useAuthz();
   const canForceClose = authz.can(Cap.tillForceClose);
   const canDelete = authz.can(Cap.tillDelete);
+  // What the server asks (tills:create, tills:update): an owner may switch
+  // either off for a manager, and then the action must not be offered.
+  const canOpen = authz.can(Cap.tillOpen);
+  const canOperate = authz.can(Cap.tillOperate);
   const { branchId, scopeBranchId, isAllBranches } = useScope();
 
   const navigate = useNavigate();
@@ -221,7 +225,7 @@ export function TillsPage() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
         <DropdownMenuItem onClick={() => setReportId(s.id)}>{t("tills.viewReport", "View report")}</DropdownMenuItem>
-        {s.status === "open" && s.id === current.data?.open_till?.id ? (
+        {canOperate && s.status === "open" && s.id === current.data?.open_till?.id ? (
           <>
             <DropdownMenuItem onClick={() => setCashTillId(s.id)}>
               <Wallet className="size-4" />
@@ -279,7 +283,7 @@ export function TillsPage() {
         actions={
           <>
             <ExportButton onExport={handleExport} rowCount={tills.data?.total} loading={exporting} disabled={!tills.data?.total} />
-            {branchId && !myOpen ? (
+            {canOpen && branchId && !myOpen ? (
               <Button onClick={() => setOpenDialog(true)}>
                 <PlusCircle className="size-4" />
                 {t("tills.openTill", "Open till")}
