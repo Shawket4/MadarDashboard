@@ -2146,6 +2146,7 @@
     "discount": "Discount",
     "discountAmount": "Discount Amount",
     "tax": "Tax",
+    "serviceCharge": "Service charge",
     "change": "Change",
     "tip": "Tip",
     "completed": "Completed",
