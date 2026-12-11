@@ -41,18 +41,24 @@ import {
 import { PoolEditor } from "./pool-editor";
 import { dealRuleText } from "./util";
 
-/** One opening's record of what its save already wrote (a retry resumes from it). */
+/**
+ * One opening's record of what its save already WROTE: the deal it created and
+ * each branch row as last written. A retry is measured against it, not the deal
+ * as it was opened, so a row an earlier attempt wrote and the manager then set
+ * back is written back too.
+ */
 function saveProgress() {
   let created: DealRule | null = null;
-  const cleared = new Set<string>();
+  let branches: Record<string, BranchState> | null = null;
   return {
     created: () => created,
     setCreated: (d: DealRule) => {
       created = d;
     },
-    wasCleared: (branchId: string) => cleared.has(branchId),
-    markCleared: (branchId: string) => {
-      cleared.add(branchId);
+    /** The branch rows as the last attempt left them, or null when none wrote one. */
+    branches: () => branches,
+    setBranches: (b: Record<string, BranchState>) => {
+      branches = b;
     },
   };
 }
@@ -123,12 +129,19 @@ export function DealDialog({
       const existing = deal ?? progress.created();
       const saved = existing ? await updateDeal(existing.id, body) : await createDeal(body);
       if (!existing) progress.setCreated(saved);
-      const { put, clear } = branchChanges(initialBranches, values.branches);
-      for (const p of put) await putDealBranch(saved.id, p.branch_id, p.is_active);
+      // From the rows as the server now holds them: as opened, then as each
+      // earlier attempt of this save left them.
+      let rows = progress.branches() ?? initialBranches;
+      const { put, clear } = branchChanges(rows, values.branches);
+      for (const p of put) {
+        await putDealBranch(saved.id, p.branch_id, p.is_active);
+        rows = { ...rows, [p.branch_id]: p.is_active ? "on" : "off" };
+        progress.setBranches(rows);
+      }
       for (const b of clear) {
-        if (progress.wasCleared(b)) continue;
         await deleteDealBranch(saved.id, b);
-        progress.markCleared(b);
+        rows = Object.fromEntries(Object.entries(rows).filter(([id]) => id !== b));
+        progress.setBranches(rows);
       }
       toast.success(deal ? t("common.savedChanges", "Changes saved") : t("deals.created", "Deal created"));
       void invalidateCombos();

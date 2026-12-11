@@ -263,3 +263,60 @@ describe("retrying a save that failed part-way", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });
+
+/*
+ * The branch rows a retry writes are measured against what the earlier
+ * attempts wrote, not the deal as it was opened (review of WEB-19).
+ */
+describe("retrying a save: the branch rows", () => {
+  it("new deal: a branch the first attempt set and the manager set back to follow is cleared", async () => {
+    const user = userEvent.setup();
+    createDeal.mockResolvedValue({ ...existing(), id: "d-new", branch_overrides: [] });
+    updateDeal.mockResolvedValue({ ...existing(), id: "d-new", branch_overrides: [] });
+    // Dokki's PUT goes through, Maadi's fails once.
+    putDealBranch.mockImplementation(async (_d: string, b: string) => {
+      if (b === "b-2" && !putDealBranch.mock.calls.slice(0, -1).some((c) => c[1] === "b-2")) throw new Error("Upstream hiccup");
+    });
+    mount(null);
+    await user.type(screen.getByLabelText("Name"), "Any 2 bites for 90");
+    await user.type(screen.getByLabelText("Price"), "90");
+    const pool = screen.getByRole("list", { name: "Items that count" });
+    await user.click(within(pool).getByRole("radio", { name: "Category" }));
+    await pick(user, "Choose a category", "Bites");
+    await pick(user, "Dokki", "Off here");
+    await pick(user, "Maadi", "On here");
+    await user.click(screen.getByRole("button", { name: "Create deal" }));
+    expect(putDealBranch).toHaveBeenCalledWith("d-new", "b-3", false);
+    expect(onOpenChange).not.toHaveBeenCalledWith(false);
+
+    await pick(user, "Dokki", "Follow the deal");
+    await user.click(screen.getByRole("button", { name: "Create deal" }));
+    expect(deleteDealBranch).toHaveBeenCalledWith("d-new", "b-3");
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("edit: a branch cleared, then put on, then set back to follow is deleted again", async () => {
+    const user = userEvent.setup();
+    updateDeal.mockResolvedValue(existing());
+    // Maadi's DELETE fails twice, so the first two attempts stop after Zamalek's row.
+    let maadiFails = 2;
+    deleteDealBranch.mockImplementation(async (_d: string, b: string) => {
+      if (b === "b-2" && maadiFails-- > 0) throw new Error("Upstream hiccup");
+    });
+    mount(existing());
+
+    // 1: Zamalek and Maadi back to follow. Zamalek's DELETE lands, Maadi's fails.
+    await pick(user, "Zamalek", "Follow the deal");
+    await pick(user, "Maadi", "Follow the deal");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    // 2: Zamalek on here. Its PUT lands, Maadi's DELETE fails again.
+    await pick(user, "Zamalek", "On here");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(putDealBranch).toHaveBeenCalledWith("d-1", "b-1", true);
+    // 3: Zamalek back to follow: the row attempt 2 PUT must be deleted.
+    await pick(user, "Zamalek", "Follow the deal");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(deleteDealBranch.mock.calls.filter((c) => c[1] === "b-1")).toHaveLength(2);
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+});
