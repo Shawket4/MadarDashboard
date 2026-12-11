@@ -453,6 +453,6 @@ describe("a money stat", () => {
 
     const { toPrintDoc } = await import("@/lib/excel");
     const [printed] = toPrintDoc({ filename: "refunds", sheets: [sheet] }).sheets;
-    expect(printed.stats[0].value).toMatch(/1,234\.50/);
+    expect(printed.stats?.[0]?.value).toMatch(/1,234\.50/);
   });
 });
