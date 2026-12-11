@@ -1,11 +1,11 @@
 {
   "about": "Built by madar-shared's scripts/build-wasm.sh at this ref and copied here by `npm run sync:rules`; never edit these files. scripts/check-shared-vectors.sh checks the hashes.",
   "repo": "Shawket4/madar-shared",
-  "ref": "v0.20.2",
+  "ref": "v0.23.0",
   "files": {
-    "madar_web.d.ts": "acfc3c4262643ff25e8e54c4ee96b9ab6f45598fe73c5797482cfb18c364b2c6",
+    "madar_web.d.ts": "7454a2d292c880742f944e2f49ec75e0ef70203b872044a8faa9a6d522bdb65f",
     "madar_web.js": "efbc89c7191b6b2a7fbc555941c80ab92b097e391b2f0944bb1fdf8edb2ffe83",
-    "madar_web_bg.wasm": "afb407fd9ec0c040924e6382414fa157823f2c4733a1df40c7f0dfc0355b9d46",
+    "madar_web_bg.wasm": "a02af1681dc316208632d02cbbdb1a6d9b43dc2318474f73ccb21e230f0962a3",
     "madar_web_bg.wasm.d.ts": "6f9f96e95a39fb0c415d165ebb302de654eb6c11a49de01147a64a7aebbf5f95"
   }
 }
