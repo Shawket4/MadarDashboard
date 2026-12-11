@@ -3,11 +3,22 @@
 import type { OfflineTellerCredential } from './offlineTellerCredential';
 
 export interface OfflineAuthBundle {
+  /**
+     * The device's branch.
+     * @nullable
+     */
+  branch_id?: string | null;
   generated_at: string;
   /**
-     * The org's stable LAN-relay secret, hex-encoded. Devices derive a per-branch
-     * HMAC-SHA256 subkey from it to sign every LAN message (Phase E), so only
-     * branch-provisioned devices are trusted on the shared Wi-Fi.
+     * The branch's LAN key, hex: `HMAC-SHA256(org secret, branch_id)`, exactly
+     * the key a till used to derive from the org secret, so old and new tills
+     * of one branch still talk.
+     * @nullable
+     */
+  lan_branch_key?: string | null;
+  /**
+     * Empty: the org-wide LAN secret no longer leaves the server (sweep
+     * 2026-12-11). Kept on the wire for old readers; see `lan_branch_key`.
      */
   lan_secret: string;
   org_id: string;

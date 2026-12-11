@@ -823,21 +823,36 @@ export const ActivateResponse = zod.object({
  * in on a till, or changed their PIN since the list was fetched) the till,
  * if it is online, asks here instead of refusing.
  *
- * It IDENTIFIES and nothing more: no session is made and no token returned.
- * Whether that person may approve the act is still the till's decision from
- * their grants, and the server's again when the act arrives. Only a signed-in
- * till of the branch may ask, and a wrong PIN counts against the same delay
- * as a wrong PIN sign-in, so this is no easier to grind than the sign-in
- * screen. A correct PIN also writes the person's offline verifier, so the
- * till's own list knows them from its next refresh.
+ * Without `capability` it IDENTIFIES and nothing more (an old till): no
+ * session is made, and whether that person may approve is the till's
+ * decision, and the server's again when the act arrives (flagged as an
+ * approval the server did not check). With `capability` it is the approval
+ * (sweep 2026-12-11, AUTH-8): the server decides whether this person may
+ * approve this act at this branch and answers with a signed token bound to
+ * it (`authz::approval`), which is what a live route and a clean replay now
+ * require. Only a signed-in till of the branch may ask, and a wrong PIN counts
+ * against the same delay as a wrong PIN sign-in, so this is no easier to
+ * grind than the sign-in screen. A correct PIN also writes the person's
+ * offline verifier, so the till's own list knows them from its next refresh.
  * @summary Whose PIN is this? For a manager's approval on a till.
  */
 export const AuthApproverBody = zod.object({
+  "act": zod.string().nullish().describe('What it is for: `order:<id>`, `ticket:<id>`, `line:<item_id>`,\n`till:<id>` or `flags:<branch>`; absent when the till does not know yet\n(a sale not rung, a waste).'),
+  "age_minutes": zod.int().nullish(),
+  "amount_minor": zod.int().nullish().describe('The act\'s figures as the till framed them; the server judges the act it\nis spent on by its own, never more than these.'),
   "branch_id": zod.uuid().describe('The till\'s branch. The organization is derived from it.'),
-  "pin": zod.string().describe('The PIN the approver typed.')
-}).describe('Who a PIN belongs to, asked by a till for a manager\'s approval.')
+  "capability": zod.string().nullish().describe('The act to approve, e.g. `orders.void`. Absent: identify only.'),
+  "own": zod.boolean().nullish(),
+  "percent_bps": zod.int().nullish(),
+  "pin": zod.string().describe('The PIN the approver typed.'),
+  "subject_user_id": zod.uuid().nullish().describe('Who the approval is FOR (the person doing the act). Default: the caller.'),
+  "value_minor": zod.int().nullish()
+}).describe('Who a PIN belongs to, asked by a till for a manager\'s approval.\n\nWith `capability` it is the approval itself (sweep 2026-12-11, AUTH-8): the\nserver checks the PIN AND that its holder may approve this act at this\nbranch, and answers with a token bound to the act. Without it the answer is\nexactly the old one (identify only). Every field after `branch_id` is\nadditive.')
 
 export const AuthApproverResponse = zod.object({
+  "approval_id": zod.uuid().nullish().describe('The approval\'s id, when `capability` was asked (= the token\'s).'),
+  "approval_token": zod.string().nullish().describe('The signed approval to carry on the act (`ReplayApproval.token`). Opaque\nto the till.'),
+  "expires_at": zod.iso.datetime({"offset":true}).nullish().describe('When the approval stops covering an act done after it.'),
   "name": zod.string(),
   "user_id": zod.uuid()
 })
@@ -1121,15 +1136,19 @@ export const ListFlagsQueryParams = zod.object({
 })
 
 export const ListFlagsResponseItem = zod.object({
+  "approver_name": zod.string().nullish().describe('The person whose approval the flag is about (an `approved_offline`\nflag), by name. Additive.'),
   "author_id": zod.uuid(),
   "author_name": zod.string().nullish(),
   "branch_id": zod.uuid().nullish(),
   "capability": zod.string().describe('The `resource:action` cell the author did not hold.'),
   "created_at": zod.iso.datetime({"offset":true}).describe('When it reached us. The gap is the offline window.'),
+  "details": zod.looseObject({
+
+}).describe('What the owner needs beside the reason (additive, sweep 2026-12-11):\n`bill_mismatch` both totals and why; `settled_twice` both tills and the\namount; `approved_offline` the approver and the figures;\n`author_not_on_device` who the op named and the device; `discarded`\nthe op, its amount and whose approval; `pin_wrong_branch` the attempts.\n`{}` when there is nothing more to say.'),
   "id": zod.int(),
   "occurred_at": zod.iso.datetime({"offset":true}).describe('When the act happened on the device.'),
   "op": zod.string().describe('The replayed op, e.g. `CashMovement`.'),
-  "reason": zod.string().describe('`stale_snapshot` — they held it when they acted and the device had not\nheard the revocation yet. `unauthorized_offline` — nothing explains it.\n`pin_wrong_branch` — their correct PIN was typed at a branch they may\nnot sign in at (`op` = `PinSignIn`, `details.attempts` counts the tries).'),
+  "reason": zod.string().describe('`stale_snapshot` — they held it when they acted and the device had not\nheard the revocation yet. `unauthorized_offline` — nothing explains it.\n`pin_wrong_branch` — their correct PIN was typed at a branch they may\nnot sign in at (`op` = `PinSignIn`, `details.attempts` counts the tries).\nAbout a BILL, not a permission: `bill_mismatch` — a queued sale or\nsettle whose total differed from the server\'s bill, booked at what the\ntill took (`details`: both totals and why); `settled_twice` — one bill\npaid on two tills offline (`details`: both tills and the amount).\nAbout trust (sweep 2026-12-11): `approved_offline` — a manager\'s\napproval the server did not check (no token), booked; `details` name the\napprover; `author_not_on_device` — the op named someone not signed in on\nthat till, booked under the sender; `discarded` — a refused record was\nthrown away on the till.'),
   "reviewed_at": zod.iso.datetime({"offset":true}).nullish(),
   "reviewed_by": zod.uuid().nullish()
 }).describe('One offline act that was accepted despite failing the permission re-check\n(PERMISSIONS_ARCHITECTURE §4.4.5). The money already moved; this is the\nowner\'s notice, not a rollback.')
@@ -1150,6 +1169,7 @@ export const BulkReviewFlagsBody = zod.object({
   "capability": zod.string().describe('Capability key, e.g. `orders.void`.'),
   "id": zod.uuid(),
   "percent_bps": zod.int().nullish().describe('Basis points, for an act capped by `max_percent` (a discount). Additive.'),
+  "token": zod.string().nullish().describe('The server\'s signed proof that it checked the approver\'s PIN for this\nact (`POST /auth/approver`, sweep 2026-12-11, AUTH-8). Absent from an\nold till and from an approval made offline: such an approval is booked\non replay and flagged for the owner, and refused on a live call\n(`authz::approval`). Additive.'),
   "value_minor": zod.int().nullish().describe('The value an approval covered (`max_value` limits, e.g. a waste).')
 }).describe('Optional one-time manager approval (the ordinary `ReplayApproval`\nshape, as `live_approval` carries on an order, a refund or a waste).\nAdditive: without it the call behaves exactly as before.'),zod.null()]).optional(),
   "flag_ids": zod.array(zod.int()).describe('Every open flag to resolve at once — a till, a day, or a hand-picked\nselection. Order does not matter; each id is its own transaction.'),
@@ -5591,6 +5611,26 @@ export const DeviceSnapshotResponse = zod.looseObject({
 })
 
 
+/**
+ * The caller must hold `branches.edit` at the device's branch and work there;
+ * the device must be live there and have no credential yet (409
+ * `DEVICE_HAS_CREDENTIAL`: replacing one is re-activation, from the
+ * dashboard). Tellers can never mint one.
+ * @summary A credential for a tablet bound the old way (`/devices/register`, which
+never issued one), minted by a MANAGER signed in on it (sweep 2026-12-11,
+AUTH-3: the offline bundle and a till's word on who signed in on it now
+need the device's credential, never a bare id or a teller's token).
+ */
+export const MintCredentialHeader = zod.object({
+  "X-Madar-Device": zod.string().describe('The tablet\'s install id')
+})
+
+export const MintCredentialResponse = zod.object({
+  "device_id": zod.uuid(),
+  "device_token": zod.string().describe('Store it in the device vault; sent later as `X-Madar-Device-Token`.')
+}).describe('A tablet\'s new credential, returned once.')
+
+
 export const RegisterDeviceBody = zod.object({
   "app_version": zod.string().nullish(),
   "branch_id": zod.uuid(),
@@ -6050,6 +6090,7 @@ export const CreateFloorTableResponse = zod.object({
 
 export const SwapTablesBody = zod.object({
   "branch_id": zod.uuid(),
+  "id": zod.uuid().nullish().describe('The till\'s own id for this swap (its outbox op id). A swap already\napplied under this id answers again without moving anything, so a\nresend after a lost answer cannot swap the parties back. Additive:\nabsent, every call swaps, as before.'),
   "table_a": zod.uuid(),
   "table_b": zod.uuid()
 })
@@ -7893,6 +7934,7 @@ export const RecordWasteBody = zod.object({
   "capability": zod.string().describe('Capability key, e.g. `orders.void`.'),
   "id": zod.uuid(),
   "percent_bps": zod.int().nullish().describe('Basis points, for an act capped by `max_percent` (a discount). Additive.'),
+  "token": zod.string().nullish().describe('The server\'s signed proof that it checked the approver\'s PIN for this\nact (`POST /auth/approver`, sweep 2026-12-11, AUTH-8). Absent from an\nold till and from an approval made offline: such an approval is booked\non replay and flagged for the owner, and refused on a live call\n(`authz::approval`). Additive.'),
   "value_minor": zod.int().nullish().describe('The value an approval covered (`max_value` limits, e.g. a waste).')
 }).describe('A manager\'s one-time PIN approval for the LIVE route (owner,\n2026-09-17), over the person\'s `max_value` limit. Additive.'),zod.null()]).optional(),
   "note": zod.string().nullish(),
@@ -15788,6 +15830,7 @@ export const ListOpenTicketsQueryParams = zod.object({
 
 export const ListOpenTicketsResponseItem = zod.object({
   "bill": zod.object({
+  "deals_amount": zod.int().optional().describe('What the deals a QR table\'s bill takes by itself come to (§11.2, the\nsettle\'s `deals::order::auto` on the QR channel). `subtotal` is\nalready net of them, so `total` is what the customer\'s page quoted and\nwhat the settle books (MONEY-2). 0 on every other bill. Additive.'),
   "discount_amount": zod.int().describe('The waiter\'s discount, resolved (a `discount_id` is looked up the way\nthe settle looks it up). A cashier who clears it at settle will see a\ndifferent total than this one, and that is the point of showing it.'),
   "service_charge_amount": zod.int(),
   "service_charge_rate": zod.number(),
@@ -15876,6 +15919,10 @@ export const CreateOpenTicketBody = zod.object({
   "menu_item_id": zod.uuid().nullish(),
   "notes": zod.string().nullish(),
   "optional_field_ids": zod.array(zod.uuid()).optional(),
+  "optional_prices": zod.array(zod.object({
+  "optional_field_id": zod.uuid(),
+  "unit_price": zod.int()
+}).describe('An optional field AS CHARGED (MONEY-7): its id and the unit price the till\nput on the bill, in piastres. Read only where a line\'s prices are the\ntill\'s (a replay, a table bill\'s frozen line), exactly like an add-on\'s\n`unit_price`.')).optional().describe('What each optional field on `optional_field_ids` was CHARGED (MONEY-7),\nread only where the line\'s prices are the till\'s — a replay, a table\nbill\'s frozen line — as `unit_price` and the add-ons\' prices are. A\ntable line freezes them when it is fired, so a price changed (or a\nfield switched off) before the settle no longer moves the bill.\nAdditive: absent, today\'s catalogue price stands, as before.'),
   "quantity": zod.int(),
   "service_mode": zod.string().nullish().describe('Where THIS line is going, when it differs from the cart:\n`"takeaway"` or `"dine_in"`. Absent (or anything else) ⇒ as the order\'s\n`service_mode` says. Same single effect: no packaging comes off stock\nfor a dine-in line. Additive; older tills omit it.'),
   "size_label": zod.string().nullish(),
@@ -15894,6 +15941,7 @@ export const CreateOpenTicketBody = zod.object({
 
 export const CreateOpenTicketResponse = zod.object({
   "bill": zod.object({
+  "deals_amount": zod.int().optional().describe('What the deals a QR table\'s bill takes by itself come to (§11.2, the\nsettle\'s `deals::order::auto` on the QR channel). `subtotal` is\nalready net of them, so `total` is what the customer\'s page quoted and\nwhat the settle books (MONEY-2). 0 on every other bill. Additive.'),
   "discount_amount": zod.int().describe('The waiter\'s discount, resolved (a `discount_id` is looked up the way\nthe settle looks it up). A cashier who clears it at settle will see a\ndifferent total than this one, and that is the point of showing it.'),
   "service_charge_amount": zod.int(),
   "service_charge_rate": zod.number(),
@@ -15949,6 +15997,7 @@ export const GetOpenTicketParams = zod.object({
 
 export const GetOpenTicketResponse = zod.object({
   "bill": zod.object({
+  "deals_amount": zod.int().optional().describe('What the deals a QR table\'s bill takes by itself come to (§11.2, the\nsettle\'s `deals::order::auto` on the QR channel). `subtotal` is\nalready net of them, so `total` is what the customer\'s page quoted and\nwhat the settle books (MONEY-2). 0 on every other bill. Additive.'),
   "discount_amount": zod.int().describe('The waiter\'s discount, resolved (a `discount_id` is looked up the way\nthe settle looks it up). A cashier who clears it at settle will see a\ndifferent total than this one, and that is the point of showing it.'),
   "service_charge_amount": zod.int(),
   "service_charge_rate": zod.number(),
@@ -16030,6 +16079,7 @@ export const VoidTicketLineBody = zod.object({
 
 export const VoidTicketLineResponse = zod.object({
   "bill": zod.object({
+  "deals_amount": zod.int().optional().describe('What the deals a QR table\'s bill takes by itself come to (§11.2, the\nsettle\'s `deals::order::auto` on the QR channel). `subtotal` is\nalready net of them, so `total` is what the customer\'s page quoted and\nwhat the settle books (MONEY-2). 0 on every other bill. Additive.'),
   "discount_amount": zod.int().describe('The waiter\'s discount, resolved (a `discount_id` is looked up the way\nthe settle looks it up). A cashier who clears it at settle will see a\ndifferent total than this one, and that is the point of showing it.'),
   "service_charge_amount": zod.int(),
   "service_charge_rate": zod.number(),
@@ -16113,6 +16163,10 @@ export const AddRoundBody = zod.object({
   "menu_item_id": zod.uuid().nullish(),
   "notes": zod.string().nullish(),
   "optional_field_ids": zod.array(zod.uuid()).optional(),
+  "optional_prices": zod.array(zod.object({
+  "optional_field_id": zod.uuid(),
+  "unit_price": zod.int()
+}).describe('An optional field AS CHARGED (MONEY-7): its id and the unit price the till\nput on the bill, in piastres. Read only where a line\'s prices are the\ntill\'s (a replay, a table bill\'s frozen line), exactly like an add-on\'s\n`unit_price`.')).optional().describe('What each optional field on `optional_field_ids` was CHARGED (MONEY-7),\nread only where the line\'s prices are the till\'s — a replay, a table\nbill\'s frozen line — as `unit_price` and the add-ons\' prices are. A\ntable line freezes them when it is fired, so a price changed (or a\nfield switched off) before the settle no longer moves the bill.\nAdditive: absent, today\'s catalogue price stands, as before.'),
   "quantity": zod.int(),
   "service_mode": zod.string().nullish().describe('Where THIS line is going, when it differs from the cart:\n`"takeaway"` or `"dine_in"`. Absent (or anything else) ⇒ as the order\'s\n`service_mode` says. Same single effect: no packaging comes off stock\nfor a dine-in line. Additive; older tills omit it.'),
   "size_label": zod.string().nullish(),
@@ -16128,6 +16182,7 @@ export const AddRoundBody = zod.object({
 
 export const AddRoundResponse = zod.object({
   "bill": zod.object({
+  "deals_amount": zod.int().optional().describe('What the deals a QR table\'s bill takes by itself come to (§11.2, the\nsettle\'s `deals::order::auto` on the QR channel). `subtotal` is\nalready net of them, so `total` is what the customer\'s page quoted and\nwhat the settle books (MONEY-2). 0 on every other bill. Additive.'),
   "discount_amount": zod.int().describe('The waiter\'s discount, resolved (a `discount_id` is looked up the way\nthe settle looks it up). A cashier who clears it at settle will see a\ndifferent total than this one, and that is the point of showing it.'),
   "service_charge_amount": zod.int(),
   "service_charge_rate": zod.number(),
@@ -16209,6 +16264,7 @@ export const SettleOpenTicketBody = zod.object({
   "capability": zod.string().describe('Capability key, e.g. `orders.void`.'),
   "id": zod.uuid(),
   "percent_bps": zod.int().nullish().describe('Basis points, for an act capped by `max_percent` (a discount). Additive.'),
+  "token": zod.string().nullish().describe('The server\'s signed proof that it checked the approver\'s PIN for this\nact (`POST /auth/approver`, sweep 2026-12-11, AUTH-8). Absent from an\nold till and from an approval made offline: such an approval is booked\non replay and flagged for the owner, and refused on a live call\n(`authz::approval`). Additive.'),
   "value_minor": zod.int().nullish().describe('The value an approval covered (`max_value` limits, e.g. a waste).')
 }).describe('A manager\'s one-time PIN approval for the LIVE settle route (owner,\n2026-09-17), same shape and same verification as the replay one.\nAdditive.'),zod.null()]).optional(),
   "loyalty_birthday_gift": zod.union([zod.object({
@@ -16366,6 +16422,7 @@ export const MoveTicketTableBody = zod.object({
 
 export const MoveTicketTableResponse = zod.object({
   "bill": zod.object({
+  "deals_amount": zod.int().optional().describe('What the deals a QR table\'s bill takes by itself come to (§11.2, the\nsettle\'s `deals::order::auto` on the QR channel). `subtotal` is\nalready net of them, so `total` is what the customer\'s page quoted and\nwhat the settle books (MONEY-2). 0 on every other bill. Additive.'),
   "discount_amount": zod.int().describe('The waiter\'s discount, resolved (a `discount_id` is looked up the way\nthe settle looks it up). A cashier who clears it at settle will see a\ndifferent total than this one, and that is the point of showing it.'),
   "service_charge_amount": zod.int(),
   "service_charge_rate": zod.number(),
@@ -16426,6 +16483,7 @@ export const VoidOpenTicketBody = zod.object({
 
 export const VoidOpenTicketResponse = zod.object({
   "bill": zod.object({
+  "deals_amount": zod.int().optional().describe('What the deals a QR table\'s bill takes by itself come to (§11.2, the\nsettle\'s `deals::order::auto` on the QR channel). `subtotal` is\nalready net of them, so `total` is what the customer\'s page quoted and\nwhat the settle books (MONEY-2). 0 on every other bill. Additive.'),
   "discount_amount": zod.int().describe('The waiter\'s discount, resolved (a `discount_id` is looked up the way\nthe settle looks it up). A cashier who clears it at settle will see a\ndifferent total than this one, and that is the point of showing it.'),
   "service_charge_amount": zod.int(),
   "service_charge_rate": zod.number(),
@@ -16819,6 +16877,10 @@ export const CreateOrderBody = zod.object({
   "menu_item_id": zod.uuid().nullish(),
   "notes": zod.string().nullish(),
   "optional_field_ids": zod.array(zod.uuid()).optional(),
+  "optional_prices": zod.array(zod.object({
+  "optional_field_id": zod.uuid(),
+  "unit_price": zod.int()
+}).describe('An optional field AS CHARGED (MONEY-7): its id and the unit price the till\nput on the bill, in piastres. Read only where a line\'s prices are the\ntill\'s (a replay, a table bill\'s frozen line), exactly like an add-on\'s\n`unit_price`.')).optional().describe('What each optional field on `optional_field_ids` was CHARGED (MONEY-7),\nread only where the line\'s prices are the till\'s — a replay, a table\nbill\'s frozen line — as `unit_price` and the add-ons\' prices are. A\ntable line freezes them when it is fired, so a price changed (or a\nfield switched off) before the settle no longer moves the bill.\nAdditive: absent, today\'s catalogue price stands, as before.'),
   "quantity": zod.int(),
   "service_mode": zod.string().nullish().describe('Where THIS line is going, when it differs from the cart:\n`"takeaway"` or `"dine_in"`. Absent (or anything else) ⇒ as the order\'s\n`service_mode` says. Same single effect: no packaging comes off stock\nfor a dine-in line. Additive; older tills omit it.'),
   "size_label": zod.string().nullish(),
@@ -16836,6 +16898,7 @@ export const CreateOrderBody = zod.object({
   "capability": zod.string().describe('Capability key, e.g. `orders.void`.'),
   "id": zod.uuid(),
   "percent_bps": zod.int().nullish().describe('Basis points, for an act capped by `max_percent` (a discount). Additive.'),
+  "token": zod.string().nullish().describe('The server\'s signed proof that it checked the approver\'s PIN for this\nact (`POST /auth/approver`, sweep 2026-12-11, AUTH-8). Absent from an\nold till and from an approval made offline: such an approval is booked\non replay and flagged for the owner, and refused on a live call\n(`authz::approval`). Additive.'),
   "value_minor": zod.int().nullish().describe('The value an approval covered (`max_value` limits, e.g. a waste).')
 }).describe('A manager\'s one-time PIN approval for the LIVE route (owner,\n2026-09-17): the offline queue has always carried an `approval` on the\nreplay envelope; this is the same object, sent with the live request\ninstead, so a live over-cap discount need not queue to be approved.\nVerified the same way replay verifies one; `discount_approval_id`\nabove is set from its `id` once verified. Additive.'),zod.null()]).optional(),
   "loyalty_birthday_gift": zod.union([zod.object({
@@ -17549,6 +17612,7 @@ export const VoidOrderBody = zod.object({
   "capability": zod.string().describe('Capability key, e.g. `orders.void`.'),
   "id": zod.uuid(),
   "percent_bps": zod.int().nullish().describe('Basis points, for an act capped by `max_percent` (a discount). Additive.'),
+  "token": zod.string().nullish().describe('The server\'s signed proof that it checked the approver\'s PIN for this\nact (`POST /auth/approver`, sweep 2026-12-11, AUTH-8). Absent from an\nold till and from an approval made offline: such an approval is booked\non replay and flagged for the owner, and refused on a live call\n(`authz::approval`). Additive.'),
   "value_minor": zod.int().nullish().describe('The value an approval covered (`max_value` limits, e.g. a waste).')
 }).describe('A manager\'s on-the-spot unlock for a void the teller\'s own limits do not\nallow (someone else\'s sale, or one older than their window). Additive:\nan older till never sends it and is refused exactly as before.'),zod.null()]).optional(),
   "note": zod.string().nullish().describe('Free-text explanation. Required when `reason` is "other".'),
@@ -18388,14 +18452,25 @@ export const OfflineAuthBundleParams = zod.object({
   "id": zod.uuid().describe('Organization ID')
 })
 
+export const OfflineAuthBundleHeader = zod.object({
+  "X-Madar-Device": zod.string().describe('The device id'),
+  "X-Madar-Device-Token": zod.string().describe('The device credential (activation, or `POST /devices/me/credential`)')
+})
+
 export const OfflineAuthBundleResponse = zod.object({
+  "branch_id": zod.uuid().nullish().describe('The device\'s branch.'),
   "generated_at": zod.iso.datetime({"offset":true}),
-  "lan_secret": zod.string().describe('The org\'s stable LAN-relay secret, hex-encoded. Devices derive a per-branch\nHMAC-SHA256 subkey from it to sign every LAN message (Phase E), so only\nbranch-provisioned devices are trusted on the shared Wi-Fi.'),
+  "lan_branch_key": zod.string().nullish().describe('The branch\'s LAN key, hex: `HMAC-SHA256(org secret, branch_id)`, exactly\nthe key a till used to derive from the org secret, so old and new tills\nof one branch still talk.'),
+  "lan_secret": zod.string().describe('Empty: the org-wide LAN secret no longer leaves the server (sweep\n2026-12-11). Kept on the wire for old readers; see `lan_branch_key`.'),
   "org_id": zod.uuid(),
   "tellers": zod.array(zod.object({
   "is_active": zod.boolean(),
   "name": zod.string(),
-  "offline_pin_hash": zod.string().nullish().describe('argon2id verifier of the user\'s PIN (derived at online login). `null`\nuntil the user has logged in online at least once.'),
+  "offline_pin_hash": zod.string().nullish().describe('argon2id verifier of the user\'s PIN (derived at online login). `null`\nuntil the user has logged in online at least once. Always `null` in a\nbundle served to a device (sweep 2026-12-11, AUTH-3): its verifier is\n`offline_pin_v2`, which only that device can use.'),
+  "offline_pin_v2": zod.union([zod.object({
+  "phc": zod.string().describe('argon2id over that, with this device\'s key as the secret.'),
+  "pre": zod.string().describe('The person\'s stored verifier without its hash: argon2id parameters and\nsalt to recompute it from a typed PIN.')
+}).describe('This device\'s own verifier for the person (see `auth::offline`):\nrecompute `pre` from the typed PIN, then check `phc` with the device\'s\nkey. Additive; absent when the person has no verifier yet.'),zod.null()]).optional(),
   "role": zod.string().describe('PIN-login role: `teller`, `waiter`, or `kitchen`. The device uses this to\nroute the offline session (a waiter lands on tickets, a kitchen device on\nthe KDS) without re-querying the backend.'),
   "user_id": zod.uuid()
 })).describe('All PIN-login credentials for the org (tellers, waiters, and kitchen\ndevices). Field name kept as `tellers` for wire compatibility; it carries\nevery offline-capable role, distinguished by `role`.')
@@ -19226,6 +19301,10 @@ export const PublicBranchCartQuoteBody = zod.object({
   "menu_item_id": zod.uuid().nullish(),
   "notes": zod.string().nullish(),
   "optional_field_ids": zod.array(zod.uuid()).optional(),
+  "optional_prices": zod.array(zod.object({
+  "optional_field_id": zod.uuid(),
+  "unit_price": zod.int()
+}).describe('An optional field AS CHARGED (MONEY-7): its id and the unit price the till\nput on the bill, in piastres. Read only where a line\'s prices are the\ntill\'s (a replay, a table bill\'s frozen line), exactly like an add-on\'s\n`unit_price`.')).optional().describe('What each optional field on `optional_field_ids` was CHARGED (MONEY-7),\nread only where the line\'s prices are the till\'s — a replay, a table\nbill\'s frozen line — as `unit_price` and the add-ons\' prices are. A\ntable line freezes them when it is fired, so a price changed (or a\nfield switched off) before the settle no longer moves the bill.\nAdditive: absent, today\'s catalogue price stands, as before.'),
   "quantity": zod.int(),
   "service_mode": zod.string().nullish().describe('Where THIS line is going, when it differs from the cart:\n`"takeaway"` or `"dine_in"`. Absent (or anything else) ⇒ as the order\'s\n`service_mode` says. Same single effect: no packaging comes off stock\nfor a dine-in line. Additive; older tills omit it.'),
   "size_label": zod.string().nullish(),
@@ -21018,6 +21097,10 @@ export const PublicTableOrderBody = zod.object({
   "menu_item_id": zod.uuid().nullish(),
   "notes": zod.string().nullish(),
   "optional_field_ids": zod.array(zod.uuid()).optional(),
+  "optional_prices": zod.array(zod.object({
+  "optional_field_id": zod.uuid(),
+  "unit_price": zod.int()
+}).describe('An optional field AS CHARGED (MONEY-7): its id and the unit price the till\nput on the bill, in piastres. Read only where a line\'s prices are the\ntill\'s (a replay, a table bill\'s frozen line), exactly like an add-on\'s\n`unit_price`.')).optional().describe('What each optional field on `optional_field_ids` was CHARGED (MONEY-7),\nread only where the line\'s prices are the till\'s — a replay, a table\nbill\'s frozen line — as `unit_price` and the add-ons\' prices are. A\ntable line freezes them when it is fired, so a price changed (or a\nfield switched off) before the settle no longer moves the bill.\nAdditive: absent, today\'s catalogue price stands, as before.'),
   "quantity": zod.int(),
   "service_mode": zod.string().nullish().describe('Where THIS line is going, when it differs from the cart:\n`"takeaway"` or `"dine_in"`. Absent (or anything else) ⇒ as the order\'s\n`service_mode` says. Same single effect: no packaging comes off stock\nfor a dine-in line. Additive; older tills omit it.'),
   "size_label": zod.string().nullish(),
@@ -21122,6 +21205,10 @@ export const PublicTableCartQuoteBody = zod.object({
   "menu_item_id": zod.uuid().nullish(),
   "notes": zod.string().nullish(),
   "optional_field_ids": zod.array(zod.uuid()).optional(),
+  "optional_prices": zod.array(zod.object({
+  "optional_field_id": zod.uuid(),
+  "unit_price": zod.int()
+}).describe('An optional field AS CHARGED (MONEY-7): its id and the unit price the till\nput on the bill, in piastres. Read only where a line\'s prices are the\ntill\'s (a replay, a table bill\'s frozen line), exactly like an add-on\'s\n`unit_price`.')).optional().describe('What each optional field on `optional_field_ids` was CHARGED (MONEY-7),\nread only where the line\'s prices are the till\'s — a replay, a table\nbill\'s frozen line — as `unit_price` and the add-ons\' prices are. A\ntable line freezes them when it is fired, so a price changed (or a\nfield switched off) before the settle no longer moves the bill.\nAdditive: absent, today\'s catalogue price stands, as before.'),
   "quantity": zod.int(),
   "service_mode": zod.string().nullish().describe('Where THIS line is going, when it differs from the cart:\n`"takeaway"` or `"dine_in"`. Absent (or anything else) ⇒ as the order\'s\n`service_mode` says. Same single effect: no packaging comes off stock\nfor a dine-in line. Additive; older tills omit it.'),
   "size_label": zod.string().nullish(),
@@ -22316,6 +22403,7 @@ export const CreateRefundBody = zod.object({
   "capability": zod.string().describe('Capability key, e.g. `orders.void`.'),
   "id": zod.uuid(),
   "percent_bps": zod.int().nullish().describe('Basis points, for an act capped by `max_percent` (a discount). Additive.'),
+  "token": zod.string().nullish().describe('The server\'s signed proof that it checked the approver\'s PIN for this\nact (`POST /auth/approver`, sweep 2026-12-11, AUTH-8). Absent from an\nold till and from an approval made offline: such an approval is booked\non replay and flagged for the owner, and refused on a live call\n(`authz::approval`). Additive.'),
   "value_minor": zod.int().nullish().describe('The value an approval covered (`max_value` limits, e.g. a waste).')
 }).describe('A manager\'s on-the-spot unlock for a refund over the issuer\'s own\n`max_amount` (the teller default is 0, so every refund asks). Additive.'),zod.null()]).optional(),
   "method": zod.string().describe('How the money went back — a name from the org\'s payment-method\nvocabulary. One tender per refund; a split is two refunds.'),
@@ -24597,6 +24685,14 @@ export const GetShiftReportResponse = zod.object({
   "cash_movements_net": zod.int(),
   "cash_movements_out": zod.int(),
   "cash_tips": zod.int(),
+  "drawer_opens": zod.array(zod.object({
+  "device_code": zod.string().nullish().describe('The device\'s short code (`T1`), when it is registered.'),
+  "device_id": zod.uuid().nullish(),
+  "id": zod.uuid(),
+  "opened_at": zod.iso.datetime({"offset":true}),
+  "opened_by": zod.uuid(),
+  "opened_by_name": zod.string().nullish()
+}).describe('One press of "Open drawer", as the till report lists it.')).optional().describe('Every press of the till\'s own "Open drawer" button (no sale behind it):\nwho, when, which device. Oldest first. Additive (sweep 2026-12-11).'),
   "expected_cash": zod.int(),
   "net_payments": zod.int(),
   "non_cash_tips": zod.int(),
@@ -30164,6 +30260,14 @@ export const GetTillReportResponse = zod.object({
   "cash_movements_net": zod.int(),
   "cash_movements_out": zod.int(),
   "cash_tips": zod.int(),
+  "drawer_opens": zod.array(zod.object({
+  "device_code": zod.string().nullish().describe('The device\'s short code (`T1`), when it is registered.'),
+  "device_id": zod.uuid().nullish(),
+  "id": zod.uuid(),
+  "opened_at": zod.iso.datetime({"offset":true}),
+  "opened_by": zod.uuid(),
+  "opened_by_name": zod.string().nullish()
+}).describe('One press of "Open drawer", as the till report lists it.')).optional().describe('Every press of the till\'s own "Open drawer" button (no sale behind it):\nwho, when, which device. Oldest first. Additive (sweep 2026-12-11).'),
   "expected_cash": zod.int(),
   "net_payments": zod.int(),
   "non_cash_tips": zod.int(),
@@ -30301,7 +30405,8 @@ export const CreateSpotViewBody = zod.object({
   "approval": zod.union([zod.object({
   "approver_id": zod.uuid(),
   "capability": zod.string().describe('Always `till.cash_spot_check`.'),
-  "id": zod.uuid()
+  "id": zod.uuid(),
+  "token": zod.string().nullish().describe('The server\'s token for it (`POST /auth/approver`): required live since\nthe sweep 2026-12-11 (`authz::approval`).')
 }).describe('Live route: the one-time unlock, when the caller does not hold\n`till.cash_spot_check`. (Replay carries it on the envelope.)'),zod.null()]).optional(),
   "approval_id": zod.uuid().nullish().describe('Set by replay from a verified envelope approval (ignored live).'),
   "approved_by": zod.uuid().nullish().describe('Set by replay from a verified envelope approval (ignored live).'),
