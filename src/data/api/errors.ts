@@ -226,6 +226,10 @@ export const getErrorMessage = (
     // to the status's own words below (an English line on an Arabic screen).
     if (sentence !== undefined && !(isArabicUi() && !ARABIC_LETTER.test(sentence))) return sentence;
 
+    // A save that got no answer may have been done (client.ts): never "network
+    // error", which invites the retry that records it twice.
+    if (err.code === "SAVE_MAYBE_SAVED") return t("errors.saveMaybeSaved");
+    if (!err.response && (err as { saveUnconfirmed?: boolean }).saveUnconfirmed) return t("errors.saveUnconfirmed");
     // Network / offline
     if (!err.response) return t("errors.networkError");
 

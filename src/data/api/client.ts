@@ -1,4 +1,4 @@
-import axios, { type AxiosInstance, type InternalAxiosRequestConfig } from "axios";
+import axios, { AxiosError, type AxiosInstance, type InternalAxiosRequestConfig } from "axios";
 import { env } from "@/data/config/env";
 import { LS_KEYS } from "@/data/config/constants";
 import { reportApiError } from "@/lib/report-error";
@@ -13,6 +13,8 @@ interface AmbientContext {
   orgId: string | null;
   branchId: string | null;
   onUnauthorized: (() => void) | null;
+  /** Read again what the open pages show (after a save with no answer). */
+  onUnconfirmedSave: (() => Promise<unknown>) | null;
 }
 
 const ctx: AmbientContext = {
@@ -20,6 +22,7 @@ const ctx: AmbientContext = {
   orgId: null,
   branchId: null,
   onUnauthorized: null,
+  onUnconfirmedSave: null,
 };
 
 export const apiContext = {
@@ -35,7 +38,125 @@ export const apiContext = {
   setOnUnauthorized: (fn: (() => void) | null) => {
     ctx.onUnauthorized = fn;
   },
+  setOnUnconfirmedSave: (fn: (() => Promise<unknown>) | null) => {
+    ctx.onUnconfirmedSave = fn;
+  },
 };
+
+// ── A save that gets no answer ───────────────────────────────────────────────
+// The same rule as the Flutter dashboard's OfflineTransport (sweep FDASH-W2-11,
+// review B1/S2): a write that got no answer (no network, a timeout, a dropped
+// connection after it was sent) may have been done. It is never worded "network
+// error" (which invites the retry that records it twice): it says "Couldn't
+// confirm the save — checking…" and the open pages are read again, so the person
+// sees whether it landed. A POST that READS is never a save. The same save of an
+// endpoint that takes no client key, sent again before anyone looked, is held
+// until the re-read lands and refused once; the next press goes through.
+
+/** POST endpoints that READ (a preview, a price check, a report query, a render, a lookup). */
+export const READ_POSTS = [
+  "/ai/chat",
+  "/ai/chat/stream",
+  "/auth/resolve-branch",
+  "/combos/economics",
+  "/exports/pdf",
+  "/loyalty/birthday-preview",
+  "/loyalty/broadcasts/audience",
+  "/loyalty/card-design/preview",
+  "/loyalty/lookup",
+  "/loyalty/members/query",
+  "/menu-items/{id}/preview",
+  "/metrics/query",
+  "/orders/preview-recipe",
+  "/public/branches/{id}/cart-quote",
+  "/public/tables/{id}/cart-quote",
+  "/sync/pull",
+] as const;
+
+const readPostPatterns = READ_POSTS.map((t) => new RegExp(`^${t.replace(/\{[^}]+\}/g, "[^/]+")}$`));
+
+/** Whether a request is a POST that reads ([READ_POSTS]). */
+export const isReadPost = (method: string | undefined, url: string | undefined): boolean =>
+  (method ?? "get").toLowerCase() === "post" && readPostPatterns.some((r) => r.test(String(url ?? "").split("?")[0]));
+
+/** The axios code of a save held once because the same save got no answer a moment ago. */
+export const SAVE_MAYBE_SAVED = "SAVE_MAYBE_SAVED";
+
+type SaveConfig = InternalAxiosRequestConfig & { saveSignature?: string };
+type SaveError = AxiosError & { saveUnconfirmed?: boolean };
+
+/** A write that may have been done: one whose staff (not public) request got no answer. */
+const confirmable = (config: InternalAxiosRequestConfig | undefined): boolean => {
+  const method = (config?.method ?? "get").toLowerCase();
+  if (method === "get" || method === "head" || method === "options") return false;
+  if (String(config?.url ?? "").includes("/public/")) return false;
+  return !isReadPost(method, config?.url);
+};
+
+/** JSON with sorted keys, so one save always names itself the same way. */
+const stable = (v: unknown): string =>
+  JSON.stringify(v, (_k, x: unknown) =>
+    x && typeof x === "object" && !Array.isArray(x)
+      ? Object.fromEntries(Object.entries(x as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      : x,
+  ) ?? "";
+
+/** What a save sent, for a POST whose endpoint takes no client key (a keyed POST is answered by the server; PUT, PATCH, DELETE say what the record is; an upload replaces). */
+export function saveSignature(config: InternalAxiosRequestConfig): string | undefined {
+  if ((config.method ?? "get").toLowerCase() !== "post" || !confirmable(config)) return undefined;
+  const data = config.data as unknown;
+  if (typeof FormData !== "undefined" && data instanceof FormData) return undefined;
+  if (data && typeof data === "object" && ("client_ref" in data || "idempotency_key" in data)) {
+    const keyed = data as { client_ref?: unknown; idempotency_key?: unknown };
+    if (keyed.client_ref != null || keyed.idempotency_key != null) return undefined;
+  }
+  const h = config.headers as { has?: (k: string) => boolean } | undefined;
+  if (h?.has?.("Idempotency-Key")) return undefined;
+  try {
+    return `${config.url} ${stable(data)}`;
+  } catch {
+    return `${config.url}`;
+  }
+}
+
+const pendingSaves = new Set<string>();
+let checking: Promise<void> | null = null;
+let checkedAt = 0;
+/** No second re-read sooner than this after one ends. */
+const RECHECK_COOLDOWN_MS = 2_000;
+
+/** The re-read after a save with no answer: one at a time (a save failing meanwhile shares it), never back to back. Reads never start one. */
+export function recheckAfterUnconfirmedSave(): Promise<void> {
+  if (checking) return checking;
+  if (Date.now() - checkedAt < RECHECK_COOLDOWN_MS || !ctx.onUnconfirmedSave) return Promise.resolve();
+  const run = ctx.onUnconfirmedSave;
+  checking = Promise.resolve()
+    .then(run)
+    .then(
+      () => undefined,
+      () => undefined,
+    )
+    .finally(() => {
+      checking = null;
+      checkedAt = Date.now();
+    });
+  return checking;
+}
+
+/** The save held after it got no answer was looked for and is not there: send it again without asking. */
+export const forgetUnconfirmedSave = (signature: string | undefined): void => {
+  if (signature) pendingSaves.delete(signature);
+};
+
+/** Whether `err` is a save that got no answer (worded "Couldn't confirm the save"). */
+export const isUnconfirmedSave = (err: unknown): boolean => err instanceof AxiosError && !!(err as SaveError).saveUnconfirmed;
+
+/** For tests: forget every held save and the re-read clock. */
+export function resetUnconfirmedSaves(): void {
+  pendingSaves.clear();
+  checking = null;
+  checkedAt = 0;
+}
 
 // Bootstrap from localStorage synchronously so the first request after a hard refresh
 // already has the token — the Zustand store rehydrates in a microtask, by which point
@@ -82,15 +203,33 @@ export function scopeHeaders(): Record<string, string> {
   return h;
 }
 
-apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+apiClient.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
   askForWarehouses(config);
   for (const [k, v] of Object.entries(scopeHeaders())) config.headers.set(k, v);
+  const sig = saveSignature(config);
+  (config as SaveConfig).saveSignature = sig;
+  if (sig && pendingSaves.has(sig)) {
+    // The same save got no answer a moment ago: wait for the re-read, then ask once.
+    await (checking ?? Promise.resolve());
+    if (pendingSaves.delete(sig)) throw new AxiosError("This may already be saved", SAVE_MAYBE_SAVED, config);
+  }
   return config;
 });
 
 apiClient.interceptors.response.use(
-  (res) => res,
+  (res) => {
+    const sig = (res.config as SaveConfig).saveSignature;
+    if (sig) pendingSaves.delete(sig);
+    return res;
+  },
   (err) => {
+    // A save with no answer (not a refusal, not a cancel, not the hold above).
+    if (err instanceof AxiosError && !err.response && err.code !== SAVE_MAYBE_SAVED && !axios.isCancel(err) && confirmable(err.config)) {
+      (err as SaveError).saveUnconfirmed = true;
+      const sig = (err.config as SaveConfig | undefined)?.saveSignature;
+      if (sig) pendingSaves.add(sig);
+      void recheckAfterUnconfirmedSave();
+    }
     // The ERROR FUNNEL. Every API failure in this app passes through here on
     // its way to `getErrorMessage` and a toast, so this is the one place that
     // can see them all — and until now none of them were reported anywhere.
