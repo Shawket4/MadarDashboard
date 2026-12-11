@@ -180,7 +180,7 @@ describe("PurchaseOrderDialog: a line without a total", () => {
     fireEvent.change(totals[1], { target: { value: "12.50" } });
     fireEvent.click(screen.getByRole("button", { name: "Place order" }));
     await waitFor(() => expect(posted()).toHaveLength(1));
-    const body = (posted()[0][0] as { data: { lines: { org_ingredient_id: string; line_cost: number }[] } }).data;
+    const body = (posted()[0][0] as unknown as { data: { lines: { org_ingredient_id: string; line_cost: number }[] } }).data;
     expect(body.lines.map((l) => [l.org_ingredient_id, l.line_cost])).toEqual([["flour", 9000], ["salt", 1250]]);
   });
 });
