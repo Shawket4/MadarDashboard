@@ -107,3 +107,47 @@ describe("the group editor: a retry after a partial failure", () => {
     expect(createdNamed("Vanilla").every((c) => c.url === "/modifier-groups/g-new/options")).toBe(true);
   });
 });
+
+/*
+ * The retry is measured against what the earlier attempt WROTE, not the group
+ * as it was opened (review of WEB-19): an option the first attempt created and
+ * the manager then removed is deleted; an option the first attempt changed and
+ * the manager changed back is written back.
+ */
+describe("the group editor: a retry undoes what the manager undid", () => {
+  it("deletes an option the first attempt created and the manager then removed", async () => {
+    mount(group());
+    await addOption("Vanilla");
+    await addOption("Hazelnut");
+    failNextOptionNamed = "Hazelnut";
+    save();
+    await waitFor(() => expect(createdNamed("Hazelnut")).toHaveLength(1));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeEnabled());
+
+    // Vanilla went through as o-1; the manager takes it out again, then saves.
+    fireEvent.click(screen.getAllByRole("button", { name: "Remove option" })[0]);
+    save();
+    await waitFor(() => expect(createdNamed("Hazelnut")).toHaveLength(2));
+    expect(sent("DELETE", "/modifier-options/o-1")).toHaveLength(1);
+  });
+
+  it("writes back an option the first attempt changed and the manager changed back", async () => {
+    const vanilla = { id: "o-old", name: "Vanilla", name_translations: {}, price: 1000, is_active: true, is_default: false, sort: 0, recipe: [] };
+    mount(group({ options: [vanilla] }));
+    const price = await screen.findByDisplayValue("10");
+    fireEvent.change(price, { target: { value: "12" } });
+    await addOption("Hazelnut");
+    failNextOptionNamed = "Hazelnut";
+    save();
+    await waitFor(() => expect(createdNamed("Hazelnut")).toHaveLength(1));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeEnabled());
+    expect(sent("PATCH", "/modifier-options/o-old").map((c) => (c.data as { price?: number }).price)).toEqual([1200]);
+
+    fireEvent.change(screen.getByDisplayValue("12"), { target: { value: "10" } });
+    save();
+    await waitFor(() => expect(createdNamed("Hazelnut")).toHaveLength(2));
+    await waitFor(() =>
+      expect(sent("PATCH", "/modifier-options/o-old").map((c) => (c.data as { price?: number }).price)).toEqual([1200, 1000]),
+    );
+  });
+});

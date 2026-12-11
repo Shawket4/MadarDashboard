@@ -46,7 +46,7 @@ import { draftRecipeCost } from "@/lib/recipe-cost";
 import { cn } from "@/lib/utils";
 import { arOf, invalidateCatalog } from "../util";
 import { OptionSizeGrid } from "./option-size-grid";
-import { DOSE_OFF, amountPlaces, doseBody, doseDraftOf, sameRule } from "./dose";
+import { DOSE_OFF, amountPlaces, doseBody, doseDraftOf, sameRule, type DoseRule } from "./dose";
 import { useConfirm } from "@/components/app/confirm-dialog";
 import { DoseSection, doseMessages } from "./dose-section";
 import { useGroupSizeLabels } from "./use-group-usage";
@@ -111,10 +111,42 @@ const hasSizeAmounts = async (groupId: string): Promise<boolean> => {
 const recipeSig = (lines: { ingredient_id: string; quantity: number; unit: string; size_label: string | null }[]) =>
   JSON.stringify(lines.map((l) => [l.ingredient_id, Number(l.quantity), l.unit, l.size_label]));
 
-/** One opening's record of what its save already wrote (a retry resumes from it). */
+/** An option as the server holds it: what a save compares against, and writes. */
+interface OptionState {
+  name: string;
+  name_ar: string;
+  price: number;
+  is_active: boolean;
+  is_default: boolean;
+  sort: number;
+  replaces: string | null;
+  removes: string | null;
+  /** `recipeSig` of its recipe lines. */
+  recipe: string;
+}
+
+const sameOptionFields = (a: OptionState, b: OptionState): boolean =>
+  a.name === b.name &&
+  a.name_ar === b.name_ar &&
+  a.price === b.price &&
+  a.is_active === b.is_active &&
+  a.is_default === b.is_default &&
+  a.sort === b.sort &&
+  a.replaces === b.replaces &&
+  a.removes === b.removes;
+
+/**
+ * One opening's record of what its save already WROTE: the group it created,
+ * each option it created or changed (as written), the options it deleted and
+ * the dose rule it stored or cleared. A retry after a partial failure resumes
+ * from it and is measured against it, not against the group as it was opened,
+ * so what the manager undid in between is undone on the server too.
+ */
 function saveProgress() {
   let group: GroupOut | null = null;
   const deleted = new Set<string>();
+  const written = new Map<string, OptionState>();
+  let dose: DoseRule | null | undefined;
   return {
     group: () => group,
     setGroup: (g: GroupOut) => {
@@ -123,6 +155,16 @@ function saveProgress() {
     wasDeleted: (optionId: string) => deleted.has(optionId),
     markDeleted: (optionId: string) => {
       deleted.add(optionId);
+    },
+    written: (optionId: string) => written.get(optionId),
+    writtenIds: () => [...written.keys()],
+    wrote: (optionId: string, state: OptionState) => {
+      written.set(optionId, state);
+    },
+    /** The rule an attempt stored (`null`: cleared), or undefined when none touched it. */
+    dose: () => dose,
+    setDose: (rule: DoseRule | null) => {
+      dose = rule;
     },
   };
 }
@@ -308,8 +350,37 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
 
       const originals = new Map((group?.options ?? []).map((o) => [o.id, o]));
       const seededById = new Map((seeded?.options ?? []).filter((o) => o.id).map((o) => [o.id!, o]));
+      // What the server holds for an option: what an earlier attempt of this
+      // save wrote, else what the group was opened with.
+      const baseline = (id: string): OptionState | undefined => {
+        const w = progress.written(id);
+        if (w) return w;
+        const o = originals.get(id);
+        if (!o) return undefined;
+        const before = seededById.get(id);
+        return {
+          name: o.name,
+          name_ar: arOf(o.name_translations),
+          price: o.price,
+          is_active: o.is_active,
+          is_default: o.is_default,
+          sort: o.sort,
+          replaces: o.replaces_ingredient_id ?? null,
+          removes: o.removes_ingredient_id ?? null,
+          recipe: recipeSig(
+            before
+              ? optionRecipeLines(
+                  (seeded?.effect ?? v.effect) as GroupFormValues["effect"],
+                  before as GroupFormValues["options"][number],
+                  unitOf,
+                )
+              : [],
+          ),
+        };
+      };
       const kept = new Set(v.options.map((o) => o.id).filter(Boolean));
-      for (const id of originals.keys()) {
+      // Gone from the form: the group's own options and any an earlier attempt created.
+      for (const id of new Set([...originals.keys(), ...progress.writtenIds()])) {
         if (kept.has(id) || progress.wasDeleted(id)) continue;
         await deleteOption(id);
         progress.markDeleted(id);
@@ -320,44 +391,21 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
         const swapIng = v.effect === "swaps" && o.swap_ingredient_id ? o.swap_ingredient_id : null;
         // Kept whatever the effect: the picker is only shown off swaps, and a hidden value is not dropped.
         const removesIng = o.removes_ingredient_id || null;
+        const next = optionRecipeLines(v.effect, o, unitOf);
+        const want: OptionState = {
+          name: o.name,
+          name_ar: o.name_ar,
+          price,
+          is_active: o.is_active,
+          is_default: o.is_default,
+          sort,
+          replaces: swapIng,
+          removes: removesIng,
+          recipe: recipeSig(next),
+        };
         let optionId = o.id;
-        const prev = optionId ? originals.get(optionId) : undefined;
-        if (optionId && !prev) {
-          // Created by an earlier attempt of this save: bring it up to date.
-          await patchOption(optionId, {
-            name: o.name,
-            name_translations: o.name_ar ? { ar: o.name_ar } : {},
-            price,
-            is_active: o.is_active,
-            is_default: o.is_default,
-            sort,
-            replaces_ingredient_id: swapIng,
-            removes_ingredient_id: removesIng,
-          });
-        } else if (optionId && prev) {
-          if (
-            prev.name !== o.name ||
-            arOf(prev.name_translations) !== o.name_ar ||
-            prev.price !== price ||
-            prev.is_active !== o.is_active ||
-            prev.is_default !== o.is_default ||
-            prev.sort !== sort ||
-            (prev.replaces_ingredient_id ?? null) !== swapIng ||
-            (prev.removes_ingredient_id ?? null) !== removesIng
-          ) {
-            await patchOption(optionId, {
-              name: o.name,
-              name_translations: { ...(prev.name_translations as object), ar: o.name_ar },
-              price,
-              is_active: o.is_active,
-              is_default: o.is_default,
-              sort,
-              // `null` clears the swap link (e.g. the group stopped swapping).
-              replaces_ingredient_id: swapIng,
-              removes_ingredient_id: removesIng,
-            });
-          }
-        } else {
+        let held: OptionState;
+        if (!optionId) {
           optionId = (
             await createOption(saved.id, {
               name: o.name,
@@ -370,31 +418,52 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
           ).id;
           // A retry patches it from here on, never creates it again.
           form.setValue(`options.${sort}.id`, optionId);
+          held = { ...want, sort: 0, is_default: false, recipe: recipeSig([]) };
+          progress.wrote(optionId, held);
           // CreateOptionRequest has no sort/is_default: set them right after.
           await patchOption(optionId, { sort, is_default: o.is_default });
+          held = { ...held, sort, is_default: o.is_default };
+          progress.wrote(optionId, held);
+        } else {
+          const base = baseline(optionId);
+          held = base ?? { ...want, recipe: recipeSig([]) };
+          if (!base || !sameOptionFields(base, want)) {
+            const prevTranslations = originals.get(optionId)?.name_translations;
+            await patchOption(optionId, {
+              name: o.name,
+              name_translations: prevTranslations ? { ...(prevTranslations as object), ar: o.name_ar } : o.name_ar ? { ar: o.name_ar } : {},
+              price,
+              is_active: o.is_active,
+              is_default: o.is_default,
+              sort,
+              // `null` clears the swap link (e.g. the group stopped swapping).
+              replaces_ingredient_id: swapIng,
+              removes_ingredient_id: removesIng,
+            });
+            held = { ...want, recipe: held.recipe };
+            progress.wrote(optionId, held);
+          }
         }
-        const next = optionRecipeLines(v.effect, o, unitOf);
-        const before = o.id ? seededById.get(o.id) : undefined;
-        const prevLines = before
-          ? optionRecipeLines(
-              (seeded?.effect ?? v.effect) as GroupFormValues["effect"],
-              before as GroupFormValues["options"][number],
-              unitOf,
-            )
-          : [];
-        if (recipeSig(next) !== recipeSig(prevLines)) {
+        if (want.recipe !== held.recipe) {
           await putOptionRecipe(optionId, next);
+          progress.wrote(optionId, { ...held, recipe: want.recipe });
         }
       }
 
       // The dose rule, last: by now the group adds ingredients and its option is saved.
       // Switching a dose off also deletes its items' per-size starting amounts.
-      const storedRule = group?.amount ?? null;
+      // Measured against what an earlier attempt stored, else the group as opened.
+      const written = progress.dose();
+      const storedRule = written !== undefined ? written : (group?.amount ?? null);
       if (v.amount.on) {
         const rule = doseBody(v.amount);
-        if (!storedRule || !sameRule(storedRule, rule)) await putModifierGroupAmount(saved.id, rule);
+        if (!storedRule || !sameRule(storedRule, rule)) {
+          await putModifierGroupAmount(saved.id, rule);
+          progress.setDose(rule);
+        }
       } else if (storedRule) {
         await deleteModifierGroupAmount(saved.id);
+        progress.setDose(null);
       }
 
       toast.success(t("common.savedChanges", "Changes saved"));
