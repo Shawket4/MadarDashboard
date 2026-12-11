@@ -99,6 +99,8 @@ export function CountEditor({ stocktakeId, onFinalized, onCancelled }: Props) {
   useShake(finalizeRef, refused);
 
   const hydrated = useRef(false);
+  // What the count was opened with: a state equal to it is not an edit, and must not autosave.
+  const hydratedState = useRef<{ counts: Record<string, string>; reasons: Record<string, string> } | null>(null);
   const inFlight = useRef<Promise<boolean> | null>(null);
   const dirty = useRef(false);
   const latest = useRef({ counts, reasons, rowIds: [] as string[] });
@@ -119,6 +121,7 @@ export function CountEditor({ stocktakeId, onFinalized, onCancelled }: Props) {
       setCounts(c);
       setReasons(r);
       hydrated.current = true;
+      hydratedState.current = { counts: c, reasons: r };
     }
   }, [data]);
 
@@ -135,6 +138,8 @@ export function CountEditor({ stocktakeId, onFinalized, onCancelled }: Props) {
 
   /** Send the latest local state. Serialised: a save in flight is awaited first. */
   const flush = useCallback(async (): Promise<boolean> => {
+    // Read-only (no inventory.counts.edit): nothing can be typed, nothing is sent.
+    if (!canCount) return true;
     if (inFlight.current) {
       await inFlight.current;
     }
@@ -163,11 +168,14 @@ export function CountEditor({ stocktakeId, onFinalized, onCancelled }: Props) {
       });
     inFlight.current = p;
     return p;
-  }, [stocktakeId]);
+  }, [stocktakeId, canCount]);
 
-  // Debounced autosave whenever the manager edits counts / reasons.
+  // Debounced autosave whenever the manager edits counts / reasons. Not for the
+  // figures the count was opened with (they were never typed), and never
+  // without inventory.counts.edit: that save was a 403 toast on every open.
   useEffect(() => {
-    if (!hydrated.current) return;
+    if (!hydrated.current || !canCount) return;
+    if (counts === hydratedState.current?.counts && reasons === hydratedState.current?.reasons) return;
     dirty.current = true;
     const tmr = setTimeout(() => void flush(), 1200);
     return () => clearTimeout(tmr);

@@ -107,3 +107,37 @@ describe("CountEditor without inventory.counts.edit", () => {
     catalog = [];
   });
 });
+
+/*
+ * Opening a count is not an edit: the figures it loads were never typed, so
+ * nothing is saved until someone types (review of WEB-21). For someone without
+ * inventory.counts.edit the hydration's save was a 403 toast on every open.
+ */
+describe("CountEditor autosave", () => {
+  const settle = () => new Promise((r) => setTimeout(r, 1600));
+
+  it("opening a count saves nothing", async () => {
+    upsertItems.mockClear();
+    render(<CountEditor stocktakeId="st-1" onFinalized={vi.fn()} onCancelled={vi.fn()} />);
+    await settle();
+    expect(upsertItems).not.toHaveBeenCalled();
+  });
+
+  it("without inventory.counts.edit nothing is ever saved", async () => {
+    upsertItems.mockClear();
+    held = ["inventory.counts.read"];
+    render(<CountEditor stocktakeId="st-1" onFinalized={vi.fn()} onCancelled={vi.fn()} />);
+    await settle();
+    expect(upsertItems).not.toHaveBeenCalled();
+    held = ["inventory.counts.read", "inventory.counts.edit"];
+  });
+
+  it("a typed figure is still saved", async () => {
+    upsertItems.mockClear();
+    render(<CountEditor stocktakeId="st-1" onFinalized={vi.fn()} onCancelled={vi.fn()} />);
+    await settle();
+    fireEvent.change(screen.getByLabelText("Counted Beans"), { target: { value: "480" } });
+    await waitFor(() => expect(upsertItems).toHaveBeenCalledTimes(1), { timeout: 3000 });
+    expect(upsertItems.mock.calls[0][1].items).toEqual(expect.arrayContaining([expect.objectContaining({ org_ingredient_id: "beans", counted_qty: 480 })]));
+  });
+});
