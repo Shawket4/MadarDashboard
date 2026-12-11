@@ -335,3 +335,39 @@ describe("BranchDialog: the who's serving hint and Dawam", () => {
     }
   });
 });
+
+/**
+ * WEB-U9: the tax override is per field on the server (COALESCE(branch, org) each). A branch with only part
+ * of it set (a tax rate, the rest following the business) was "overridden" in the dialog, which filled the
+ * rest with its defaults on any save (prices exclusive, no service charge): an inclusive business's branch
+ * flipped to exclusive. And the four fields were sent by everyone, though the section is super admin only.
+ */
+describe("BranchDialog: tax override (WEB-U9)", () => {
+  const partial = () => branch({ tax_rate: 0.05, tax_inclusive: null, service_charge_rate: null, service_charge_taxable: null });
+
+  it("someone the tax section is hidden from never writes the tax fields", async () => {
+    const user = userEvent.setup();
+    render(<BranchDialog orgId="o1" branch={partial()} open onOpenChange={vi.fn()} />);
+    expect(screen.queryByText("This branch taxes differently")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(patchBranch).toHaveBeenCalled());
+    const body = patchBranch.mock.calls[0][1] as Record<string, unknown>;
+    for (const k of ["tax_rate", "tax_inclusive", "service_charge_rate", "service_charge_taxable"]) expect(body, k).not.toHaveProperty(k);
+  });
+
+  it("a super admin sees the business's figures for the parts the branch does not set, and saving keeps them", async () => {
+    useAuthStore.setState({ user: { id: "u", name: "Madar", role: "super_admin", org_id: "o1" } as never });
+    currentOrg = { serve_pick: "at_charge", tax_rate: 0.14, tax_inclusive: true, service_charge_rate: 0.12, service_charge_taxable: false } as never;
+    const user = userEvent.setup();
+    render(<BranchDialog orgId="o1" branch={partial()} open onOpenChange={vi.fn()} />);
+    expect(screen.getByRole("switch", { name: "Menu prices include tax" })).toBeChecked();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(patchBranch).toHaveBeenCalled());
+    expect(patchBranch.mock.calls[0][1]).toMatchObject({
+      tax_rate: 0.05,
+      tax_inclusive: true,
+      service_charge_rate: 0.12,
+      service_charge_taxable: false,
+    });
+  });
+});

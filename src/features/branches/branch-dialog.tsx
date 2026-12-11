@@ -126,6 +126,7 @@ export function BranchDialog({ orgId, branch, defaultKind = "branch", open, onOp
   // A warehouse holds stock and never sells: no till, printer or tax settings.
   const isWarehouse = form.watch("kind") === "warehouse";
   const isSuperAdmin = useAuthStore((s) => s.user?.role) === "super_admin";
+  const taxShown = isSuperAdmin && !isWarehouse;
   // Dawam is on as its pages are (nav: module + feature): the plan has it (or an add-on) AND the module is switched on.
   const hasDawam = useHasFeature("dawam");
   const modules = useOrgModules();
@@ -173,6 +174,23 @@ export function BranchDialog({ orgId, branch, defaultKind = "branch", open, onOp
     }
   }, [open, branch, defaultKind, form]);
 
+  // The server's override is per field (COALESCE(branch, org) each): the parts
+  // a branch leaves to the business show the business's figures, so turning
+  // the override on, or saving one that is partly set, keeps them instead of
+  // filling in "exclusive, no service charge" (WEB-U9). Only fields nobody has
+  // touched yet, so a late-loading organisation never overwrites typing.
+  useEffect(() => {
+    if (!open || !org) return;
+    const fill = (name: "tax_rate" | "tax_inclusive" | "service_charge_rate" | "service_charge_taxable", value: number | boolean | undefined) => {
+      if (value !== undefined && !form.getFieldState(name).isDirty) form.setValue(name, value);
+    };
+    const rate = (r: number | undefined) => (typeof r === "number" ? fractionToPercent(r) : undefined);
+    if (branch?.tax_rate == null) fill("tax_rate", rate(org.tax_rate));
+    if (branch?.tax_inclusive == null) fill("tax_inclusive", org.tax_inclusive);
+    if (branch?.service_charge_rate == null) fill("service_charge_rate", rate(org.service_charge_rate));
+    if (branch?.service_charge_taxable == null) fill("service_charge_taxable", org.service_charge_taxable);
+  }, [open, org, branch, form]);
+
   const submit = async (v: Values) => {
     const hasPrinter = v.printer_brand !== "none";
     const base = {
@@ -188,11 +206,17 @@ export function BranchDialog({ orgId, branch, defaultKind = "branch", open, onOp
       geo_radius_meters: numOrNull(v.geo_radius_meters),
       // Explicit nulls when the override is off: that is what returns the
       // branch to inheriting, and it is why these are sent on every save
-      // rather than only when set.
-      tax_rate: v.tax_override ? percentToFraction(v.tax_rate) : null,
-      tax_inclusive: v.tax_override ? v.tax_inclusive : null,
-      service_charge_rate: v.tax_override ? percentToFraction(v.service_charge_rate) : null,
-      service_charge_taxable: v.tax_override ? v.service_charge_taxable : null,
+      // rather than only when set. Only by someone who sees the section
+      // (super admin, a selling branch): anyone else leaves them as they are
+      // (absent = unchanged), never refills a partial override (WEB-U9).
+      ...(taxShown
+        ? {
+            tax_rate: v.tax_override ? percentToFraction(v.tax_rate) : null,
+            tax_inclusive: v.tax_override ? v.tax_inclusive : null,
+            service_charge_rate: v.tax_override ? percentToFraction(v.service_charge_rate) : null,
+            service_charge_taxable: v.tax_override ? v.service_charge_taxable : null,
+          }
+        : {}),
     };
     // The old `pick_teller_at_checkout` is never sent: the server reads it only from older dashboards.
     const tills: Pick<UpdateBranchRequest, "old_bill_hours" | "standard_float" | "serve_pick" | "order_flow_enabled" | "order_flow_receipt_qr" | "order_flow_late_minutes"> = {
