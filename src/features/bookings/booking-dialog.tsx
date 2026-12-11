@@ -139,7 +139,16 @@ export function BookingDialog({ branchId, date, booking, open, onOpenChange, set
     if (!(party > 0)) return setError(t("bookings.errParty", "Party size must be at least 1"));
     setBusy(true);
     try {
-      const table_ids = manualTables ? tableIds : null;
+      // A seated party's tables are moved on the floor: the server refuses any
+      // table_ids on a seated booking, so an edit that leaves them as they were
+      // (a note, a longer stay) sends none (sweep CUST-B3). A changed selection
+      // still goes, and the server says why it cannot.
+      const tablesUnchanged =
+        !!booking &&
+        manualTables === (booking.needs_table || booking.table_ids.length > 0) &&
+        tableIds.length === booking.table_ids.length &&
+        tableIds.every((id) => booking.table_ids.includes(id));
+      const table_ids = manualTables && !(booking?.status === "seated" && tablesUnchanged) ? tableIds : null;
       if (booking) {
         await updateBooking(booking.id, {
           party_size: party,
