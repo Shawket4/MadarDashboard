@@ -1486,7 +1486,8 @@
       "uncategorized": "بدون فئة",
       "yieldPct": "نسبة الاستفادة % (بعد التقشير/الفاقد)",
       "belowZero": "تحت الصفر",
-      "belowZeroHint": "{{qty}} (تحت الصفر)"
+      "belowZeroHint": "{{qty}} (تحت الصفر)",
+      "invalidCost": "أدخل تكلفة صحيحة"
     },
     "stock": {
       "title": "مخزون الفرع",

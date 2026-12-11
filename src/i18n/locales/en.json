@@ -1454,7 +1454,8 @@
       "uncategorized": "Uncategorized",
       "yieldPct": "Yield % (after trim/loss)",
       "belowZero": "Below zero",
-      "belowZeroHint": "{{qty}} (below zero)"
+      "belowZeroHint": "{{qty}} (below zero)",
+      "invalidCost": "Enter a valid cost"
     },
     "stock": {
       "title": "Branch stock",

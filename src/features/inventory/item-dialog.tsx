@@ -19,7 +19,7 @@ import {
   useListIngredientCategories, useListSuppliers,
 } from "@/data/api/generated/api";
 import { getErrorMessage } from "@/data/api/errors";
-import { egpToPiastres, fmtUnit, piastresToEgp } from "@/lib/format";
+import { costPiastresToEgpText, egpTextToCostPiastres, fmtUnit } from "@/lib/format";
 import { UNITS, invalidateInventory, unitsForFamily } from "./lib";
 import { archivedNameHolder, unarchiveIngredient } from "./archive";
 
@@ -71,7 +71,7 @@ export function ItemDialog({ orgId, open, onOpenChange, item, branches }: Props)
     setCategoryId(item?.category_id ?? "");
     setNewCategory("");
     setUnit(item?.unit ?? "g");
-    setCost(item?.cost_per_unit != null ? String(piastresToEgp(item.cost_per_unit)) : "");
+    setCost(item?.cost_per_unit != null ? costPiastresToEgpText(item.cost_per_unit) : "");
     setSupplierId(item?.supplier_id ?? null);
     setDescription(item?.description ?? "");
     setPackUnit(item?.pack_unit ?? "");
@@ -106,7 +106,16 @@ export function ItemDialog({ orgId, open, onOpenChange, item, branches }: Props)
     if (!name.trim()) return;
     if (isNewCategory && !newCategory.trim()) return;
     const trimmed = cost.trim();
-    const cost_per_unit = trimmed === "" ? null : egpToPiastres(parseFloat(trimmed));
+    // To the fraction of a piastre the server keeps (never whole piastres), and
+    // sent on an edit only when it was changed: re-sending the seeded figure
+    // rewrote a cost nobody touched (sweep WEB-17).
+    const cost_per_unit = trimmed === "" ? null : egpTextToCostPiastres(trimmed);
+    if (trimmed !== "" && cost_per_unit === null) {
+      toast.error(t("inventory.catalog.invalidCost", "Enter a valid cost"));
+      return;
+    }
+    const seededCost = item?.cost_per_unit != null ? costPiastresToEgpText(item.cost_per_unit) : "";
+    const costChanged = trimmed !== seededCost;
     const pack_unit = packUnit.trim() || null;
     const pack_size = packSize.trim() === "" ? null : parseFloat(packSize);
     const yield_pct = yieldPct.trim() === "" ? null : parseFloat(yieldPct);
@@ -129,12 +138,13 @@ export function ItemDialog({ orgId, open, onOpenChange, item, branches }: Props)
             pack_unit, pack_size, yield_pct, density_g_per_ml,
           });
           // …then the cost separately, only if the manager actually edited it.
-          if (cost_per_unit !== (item.cost_per_unit ?? null)) {
+          if (costChanged) {
             await updateCatalogItem(orgId, item.id, { cost_per_unit });
           }
         } else {
           await updateCatalogItem(orgId, item.id, {
-            name: name.trim(), category_id, unit, cost_per_unit,
+            name: name.trim(), category_id, unit,
+            ...(costChanged ? { cost_per_unit } : {}),
             description: description.trim() || null,
             supplier_id: supplierId || undefined,
             pack_unit, pack_size, yield_pct, density_g_per_ml,
