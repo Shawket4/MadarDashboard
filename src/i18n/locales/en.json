@@ -4300,7 +4300,8 @@
       "empty": "Nobody has viewed the spot report for this till.",
       "unlockedBy": "unlocked by {{name}}",
       "printed": "Printed"
-    }
+    },
+    "closePreviewFailed": "Couldn't load the till's totals"
   },
   "aiChat": {
     "title": "Ask your data",

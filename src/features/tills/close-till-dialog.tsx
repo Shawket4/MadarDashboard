@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ErrorState } from "@/components/app/empty-state";
 import { Textarea } from "@/components/ui/textarea";
 import { getErrorMessage } from "@/data/api/errors";
 import { egpToPiastres, fmtMoney } from "@/lib/format";
@@ -66,7 +67,16 @@ export function CloseTillDialog({ till, open, onOpenChange }: Props) {
             <DialogTitle>{t("tills.closeTill", "Close till")}</DialogTitle>
             <DialogDescription>{t("tills.closeDesc", "Count the drawer and check each payment method.")}</DialogDescription>
           </DialogHeader>
-          {preview.isLoading || !preview.data ? (
+          {preview.isError && !preview.data ? (
+            // A failed preview says so and offers to try again: a skeleton
+            // for ever left the till unclosable with no reason given.
+            <ErrorState
+              title={t("tills.closePreviewFailed", "Couldn't load the till's totals")}
+              message={getErrorMessage(preview.error)}
+              onRetry={() => void preview.refetch()}
+              retrying={preview.isFetching}
+            />
+          ) : preview.isLoading || !preview.data ? (
             <Skeleton className="h-40 w-full" />
           ) : (
             <CloseTillFormView
