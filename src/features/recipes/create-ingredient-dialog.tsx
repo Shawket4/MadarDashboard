@@ -50,6 +50,10 @@ export function CreateIngredientDialog({ orgId, open, onOpenChange, onCreated }:
     const trimmed = cost.trim();
     // To the fraction of a piastre the server keeps, never whole piastres (sweep WEB-17).
     const cost_per_unit = trimmed === "" ? null : egpTextToCostPiastres(trimmed);
+    if (trimmed !== "" && cost_per_unit === null) {
+      toast.error(t("inventory.catalog.invalidCost", "Enter a valid cost"));
+      return;
+    }
     setBusy(true);
     try {
       const created = await createCatalogItem(orgId, { name: name.trim(), category_id: categoryId || null, unit, cost_per_unit });
