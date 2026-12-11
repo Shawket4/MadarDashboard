@@ -129,3 +129,40 @@ describe("the Teller column in the orders export (TELLER_PICK)", () => {
     expect(teller().accessor(shared)).toBe("Karim Saleh, Sara Ali");
   });
 });
+
+/**
+ * Sweep ADMW-W2-9: the service charge is inside the order's total (madar-money:
+ * subtotal − discount + tax + service charge, plus the delivery fee), so the export
+ * states it, or the accountant's row never adds up to its Total.
+ */
+describe("the service charge in the orders export", () => {
+  // EGP 100 at a 12% service charge, 14% tax on subtotal + service.
+  const served = {
+    ...split,
+    payment_legs: [],
+    subtotal: 10000,
+    discount_amount: 0,
+    service_charge_amount: 1200,
+    tax_amount: 1568,
+    tip_amount: 500,
+    delivery_fee: 0,
+    total_amount: 12768,
+  } as unknown as OrderExport;
+  const col = (key: string) => orderColumns(t).find((c) => c.key === key);
+
+  it("has its own money column, totalled, between the discount and the tax", () => {
+    const keys = orderColumns(t).map((c) => c.key);
+    expect(col("service_charge")).toMatchObject({ type: "money", total: true });
+    expect(keys.indexOf("service_charge")).toBe(keys.indexOf("discount") + 1);
+    expect(keys.indexOf("tax")).toBe(keys.indexOf("service_charge") + 1);
+  });
+
+  it("the row adds up: subtotal − discount + service charge + tax + delivery fee = total", () => {
+    const v = (key: string) => col(key)!.accessor(served) as number;
+    expect(v("subtotal") - v("discount") + v("service_charge") + v("tax") + v("delivery_fee")).toBe(v("total"));
+  });
+
+  it("a bill with no service charge (or an order from before the field) reads 0", () => {
+    expect(col("service_charge")!.accessor({ ...served, service_charge_amount: undefined } as unknown as OrderExport)).toBe(0);
+  });
+});

@@ -2,7 +2,10 @@
 //   node scripts/manifest.mjs [root]        root defaults to /var/www/madar-downloads
 // Writes <root>/files/manifest.json (atomically) and the stable "latest" symlinks
 //   <root>/files/<product>/latest/<file with its version replaced by "latest">
-// A <file>.sha256 beside a file (what CI uploads) is trusted; otherwise the hash is computed.
+// A file is listed only beside its <file>.sha256 (what CI uploads), and only when that names the
+// file's bytes: an upload cut short (its sidecar never sent) or a sidecar for other bytes is left off
+// the page and the latest links. The hashes are remembered in files/.sha256-checked.json by size and
+// mtime, so a rebuild hashes only what is new or changed.
 // scripts/manifest.py is the same thing for the box, which has no Node: keep them equal
 // (scripts/manifest.test.mjs runs both and compares).
 // Also writes the Windows update channels, files/updates/<product>/windows/{stable,beta,history}.json,
@@ -21,6 +24,8 @@ const SIDECARS = [".sha256", ".partial", ".release.json", ".sig"];
 const visible = (n) => !n.startsWith(".") && !SIDECARS.some((s) => n.endsWith(s));
 /** Folders under files/ that are not products. */
 const NOT_PRODUCTS = ["updates"];
+/** In files/: {"<product>/<version>/<name>": [size, "mtime_ns", sha]}, each file's SHA-256 as last hashed. */
+const CHECKED = ".sha256-checked.json";
 const iso = (ms) => new Date(Math.floor(ms / 1000) * 1000).toISOString().replace(".000Z", "Z");
 
 /** 1.10.0 > 1.9.0 > 1.9.0-beta.1: numeric parts, then a release beats its pre-release. */
@@ -41,8 +46,29 @@ async function sha256(file) {
   return h.digest("hex");
 }
 
+function loadChecked(files) {
+  try {
+    const got = JSON.parse(readFileSync(path.join(files, CHECKED), "utf8"));
+    return got && typeof got === "object" && !Array.isArray(got) ? got : {};
+  } catch {
+    return {};
+  }
+}
+
+/** The file's SHA-256: remembered while its size and mtime stay the same, else hashed. */
+async function checkedSha(checked, seen, rel, file) {
+  const st = statSync(file, { bigint: true });
+  const key = [Number(st.size), String(st.mtimeNs)];
+  const hit = checked[rel];
+  const sha = Array.isArray(hit) && hit.length === 3 && hit[0] === key[0] && hit[1] === key[1] ? hit[2] : await sha256(file);
+  seen[rel] = [...key, sha];
+  return sha;
+}
+
 export async function buildManifest(root) {
   const files = path.join(root, "files");
+  const checked = loadChecked(files);
+  const seen = {};
   const products = {};
   const dirs = (d) => readdirSync(d, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith(".")).map((e) => e.name);
   for (const product of existsSync(files) ? dirs(files).sort() : []) {
@@ -57,13 +83,23 @@ export async function buildManifest(root) {
         const st = statSync(f);
         if (!st.isFile()) continue;
         const side = existsSync(`${f}.sha256`) ? readFileSync(`${f}.sha256`, "utf8").trim().split(/\s+/)[0].toLowerCase() : "";
-        list.push({ name, size: st.size, sha256: SHA.test(side) ? side : await sha256(f), url: `/files/${product}/${version}/${name}`, date: iso(st.mtimeMs), tag });
+        const rel = `${product}/${version}/${name}`;
+        if (!SHA.test(side)) {
+          console.error(`not listed: ${rel} has no .sha256 (an upload not finished?)`);
+          continue;
+        }
+        if ((await checkedSha(checked, seen, rel, f)) !== side) {
+          console.error(`not listed: ${rel} is not the bytes its .sha256 names`);
+          continue;
+        }
+        list.push({ name, size: st.size, sha256: side, url: `/files/${product}/${version}/${name}`, date: iso(st.mtimeMs), tag });
       }
       if (list.length) releases.push({ version, tag, date: list.map((x) => x.date).sort().at(-1), files: list });
     }
     releases.sort((a, b) => compareVersions(b.version, a.version));
     if (releases.length) products[product] = { releases };
   }
+  if (existsSync(files)) writeJson(path.join(files, CHECKED), seen);
   return { generated: iso(Date.now()), products };
 }
 

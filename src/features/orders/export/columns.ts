@@ -41,6 +41,15 @@ export const orderColumns = (t: TFunction): ExcelColumn<OrderExport>[] => [
   },
   { key: "subtotal", header: t("common.subtotal", "Subtotal"), accessor: (o) => o.subtotal, type: "money", width: 15, total: true },
   { key: "discount", header: t("orders.discount", "Discount"), accessor: (o) => o.discount_amount, type: "money", width: 15, total: true },
+  // Inside the total (subtotal − discount + service charge + tax + delivery fee); the tip is not.
+  {
+    key: "service_charge",
+    header: t("orders.serviceCharge", "Service charge"),
+    accessor: (o) => o.service_charge_amount ?? 0,
+    type: "money",
+    width: 15,
+    total: true,
+  },
   { key: "tax", header: t("orders.tax", "Tax"), accessor: (o) => o.tax_amount, type: "money", width: 15, total: true },
   { key: "tip", header: t("orders.tip", "Tip"), accessor: (o) => o.tip_amount || 0, type: "money", width: 15, total: true },
   { key: "delivery_fee", header: t("orders.deliveryFee", "Delivery fee"), accessor: (o) => o.delivery_fee || 0, type: "money", width: 15, total: true },

@@ -70,8 +70,9 @@ export function askForWarehouses(config: InternalAxiosRequestConfig): InternalAx
 
 /**
  * The headers that say who is asking and for which scope: the token, the org and
- * the branch (a branch manager's own, else the scope bar's). Every request
- * carries them, the streamed ones too (`stream-auth.ts`), from this one place.
+ * the page's branch (none for "all branches": the server then answers for every
+ * branch the caller works at). Every request carries them, the streamed ones too
+ * (`stream-auth.ts`), from this one place.
  */
 export function scopeHeaders(): Record<string, string> {
   const h: Record<string, string> = {};

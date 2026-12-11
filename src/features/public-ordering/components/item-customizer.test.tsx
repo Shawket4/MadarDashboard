@@ -117,3 +117,49 @@ describe("ItemCustomizer — what it charges (madar-catalog's rule, ../pricing.t
     expect(lineUnitPrice(line)).toBe(3000 + 200);
   });
 });
+
+/**
+ * A reusable group with no add-on type (made through the API or an import; the
+ * Groups page lists and edits them) is not in the org's flat add-on catalog, which
+ * the server builds from typed groups only (delivery/public.rs). The server sells
+ * its options all the same (orders/catalog_view: "a custom group's option is sold
+ * like any other"), but the sheet built the line from the flat catalog, so a ticked
+ * option, a required one included, was silently left off the order (sweep ADMW-W2,
+ * unconfirmed item, confirmed).
+ */
+describe("ItemCustomizer — a group with no add-on type", () => {
+  const untyped = (over: Record<string, unknown>) => ({
+    ...group("House extras", [
+      { option_id: "honey", name: "Honey", price: 700 },
+      { option_id: "cinnamon", name: "Cinnamon", price: 300 },
+    ]),
+    addon_type: null,
+    ...over,
+  });
+  const add = (it: DeliveryMenuItem) => {
+    const onConfirm = vi.fn();
+    render(<ItemCustomizer item={it} addons={CATALOG} open onOpenChange={() => {}} onConfirm={onConfirm} />);
+    return onConfirm;
+  };
+  const picks = (onConfirm: ReturnType<typeof vi.fn>) =>
+    onConfirm.mock.calls[0][0].addons.map((a: { addon_item_id: string; quantity: number; price: number }) => [a.addon_item_id, a.quantity, a.price]);
+
+  it("a required pick-one: the picked option goes on the line, priced", () => {
+    const onConfirm = add(item({ modifier_groups: [untyped({ selection_type: "single", max_selections: 1, min_selections: 1, is_required: true })] as never }));
+    fireEvent.click(screen.getByText("Honey"));
+    fireEvent.click(screen.getByRole("button", { name: /^Add ·/ }));
+    expect(picks(onConfirm)).toEqual([["honey", 1, 700]]);
+    expect(lineUnitPrice(onConfirm.mock.calls[0][0])).toBe(4500 + 700);
+  });
+
+  it("a pick-any: each ticked option goes on the line", () => {
+    const onConfirm = add(item({ modifier_groups: [untyped({})] as never }));
+    fireEvent.click(screen.getByText("Honey"));
+    fireEvent.click(screen.getByText("Cinnamon"));
+    fireEvent.click(screen.getByRole("button", { name: /^Add ·/ }));
+    expect(picks(onConfirm)).toEqual([
+      ["honey", 1, 700],
+      ["cinnamon", 1, 300],
+    ]);
+  });
+});

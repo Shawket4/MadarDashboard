@@ -181,9 +181,11 @@ function Designer({ view, rules, canEdit }: { view: CardDesignView; rules: CardR
   const refresh = () => qc.invalidateQueries({ queryKey: getGetLoyaltyCardDesignQueryKey() });
 
   const saveDraft = async (): Promise<boolean> => {
+    // The grid stays editable while this is in flight: what is saved is what was sent.
+    const sent = design;
     try {
-      await save.mutateAsync({ data: { design } });
-      dispatch({ type: "saved" });
+      await save.mutateAsync({ data: { design: sent } });
+      dispatch({ type: "saved", design: sent });
       void refresh();
       return true;
     } catch (e) {

@@ -74,3 +74,41 @@ describe("every fetch to the API is scoped like the axios client", () => {
     expect(offenders).toEqual([]);
   });
 });
+
+/**
+ * Sweep FDASH-W2-9 (web half): a branch manager who works at several branches.
+ * The branch header used to be pinned to the branch sign-in named (the server
+ * picks one of their branches with no order), so the reads that follow the
+ * header (Reports ▸ Operations' metrics, Basira) answered for that one branch
+ * while the page meant all of them. The header follows the page's scope, as for
+ * everyone: no branch picked = no header, which the server reads as every branch
+ * the caller works at; a branch picked (a link's ?branchId=) = that branch.
+ */
+describe("a branch manager's branch header", () => {
+  it("all of their branches: no branch header, whatever branch sign-in named", () => {
+    useAuthStore.getState().signIn("tok-1", user({ role: "branch_manager", branch_id: "branch-maadi" }));
+    useAppStore.getState().setSelectedBranch(null);
+    expect(authHeaders()["X-Branch-Id"]).toBeUndefined();
+  });
+
+  it("a branch in the scope: that branch, not the sign-in's", () => {
+    useAuthStore.getState().signIn("tok-1", user({ role: "branch_manager", branch_id: "branch-maadi" }));
+    useAppStore.getState().setSelectedBranch("branch-zamalek");
+    expect(authHeaders()["X-Branch-Id"]).toBe("branch-zamalek");
+  });
+
+  it("a teller signed in to the dashboard is scoped the same way", () => {
+    useAuthStore.getState().signIn("tok-1", user({ role: "teller", branch_id: "branch-maadi" }));
+    useAppStore.getState().setSelectedBranch(null);
+    expect(authHeaders()["X-Branch-Id"]).toBeUndefined();
+  });
+
+  // The class: for every role the header is the page's scope, nothing else.
+  it.each(["super_admin", "org_admin", "branch_manager", "teller", "waiter", "kitchen"] as const)("%s: the header is the scope's branch", (role) => {
+    useAuthStore.getState().signIn("tok-1", user({ role, branch_id: "branch-maadi" }));
+    for (const picked of [null, "branch-zamalek"]) {
+      useAppStore.getState().setSelectedBranch(picked);
+      expect(authHeaders()["X-Branch-Id"]).toBe(picked ?? undefined);
+    }
+  });
+});

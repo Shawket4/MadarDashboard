@@ -191,6 +191,14 @@ export function ItemCustomizer({
   // whole add-on catalog (the till's reading of the same list). Only an item
   // that lists no group (never set up in the unified model) keeps the
   // legacy allowlist view with its "show all".
+  // Every option this sheet can put on a line, by id: the flat catalog, then the
+  // item's groups'. A group with no add-on type (made through the API or an import)
+  // is not in the flat catalog, and the server sells its options all the same.
+  const optionById = useMemo(() => {
+    const byId = new Map(addons.map((a) => [a.addon_item_id, a]));
+    for (const g of serverGroups) for (const o of g.options) if (!byId.has(o.addon_item_id)) byId.set(o.addon_item_id, o);
+    return byId;
+  }, [addons, serverGroups]);
   const groupsSet = (item?.modifier_groups?.length ?? 0) > 0;
   const useServerGroups = groupsSet || (serverGroups.length > 0 && !showAll);
 
@@ -329,7 +337,6 @@ export function ItemCustomizer({
   const draft = useMemo<CartLine | null>(() => {
     // Without prices there is no view to price with; the line is the picks.
     if (!item || (showPrices && !view)) return null;
-    const optionById = new Map(addons.map((a) => [a.addon_item_id, a]));
     const picks = Object.entries(selections)
       .filter(([addonId, n]) => n > 0 && optionById.has(addonId) && !doseOptionIds.has(addonId))
       .map(([id, quantity]) => ({ id, quantity }));
@@ -390,7 +397,7 @@ export function ItemCustomizer({
       optionals: opts,
       notes: notes.trim() || null,
     };
-  }, [item, view, showPrices, channelPrice, addons, selections, doses, doseOptionIds, ticksOf, visibleOptionals, optionals, size, qty, notes, editing]);
+  }, [item, view, showPrices, channelPrice, optionById, selections, doses, doseOptionIds, ticksOf, visibleOptionals, optionals, size, qty, notes, editing]);
 
   if (!item) return null;
 

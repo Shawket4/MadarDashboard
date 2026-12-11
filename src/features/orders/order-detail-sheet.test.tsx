@@ -354,3 +354,26 @@ describe("OrderDetailSheet — gross profit", () => {
     expect(line).toMatch(/60\.00/);
   });
 });
+
+/**
+ * Sweep ADMW-W2-9: the service charge is inside the total, so the sheet states it,
+ * or its lines never add up to the Total it shows.
+ */
+describe("OrderDetailSheet — the service charge", () => {
+  const served = { ...baseOrder, subtotal: 10000, discount_amount: 0, service_charge_amount: 1200, tax_amount: 1568, delivery_fee: 0, total_amount: 12768 };
+
+  it("has its own line when the bill carries one", () => {
+    held = [];
+    order = served;
+    mount();
+    const line = screen.getByText("Service charge").parentElement!;
+    expect(line).toHaveTextContent("12.00");
+  });
+
+  it("says nothing when the bill has none", () => {
+    held = [];
+    order = { ...served, service_charge_amount: 0, total_amount: 11400, tax_amount: 1400 };
+    mount();
+    expect(screen.queryByText("Service charge")).not.toBeInTheDocument();
+  });
+});

@@ -41,6 +41,28 @@ const envSchema = z.object({
   VITE_DASHBOARD_URL: z.string().url().optional(),
 });
 
+/**
+ * The API the desktop and Android apps (the Tauri shell) call. The web build's
+ * base is `/api` on its own host; in the shell the page is the app's own bundle,
+ * where `/api` names the app's files, not the server (sweep ADMW-W2-1: nobody
+ * could sign in). The backend must allow the shell's origins in CORS.
+ */
+export const SHELL_API_URL = "https://api.madar-pos.cloud";
+
+/**
+ * Whether the page runs in the Tauri shell: its bundle's own origin
+ * (`tauri://localhost` on macOS, Linux and iOS; `http(s)://tauri.localhost` on
+ * Windows and Android), or the Tauri runtime itself (`tauri dev`).
+ */
+export function isShellPage(page: { protocol: string; hostname: string }, tauriRuntime: boolean): boolean {
+  return tauriRuntime || page.protocol === "tauri:" || page.hostname === "tauri.localhost";
+}
+
+/** The base to call: in the shell a root-relative one becomes the API's origin; anything else as it is. */
+export function apiBaseFor(configured: string, shell: boolean): string {
+  return shell && configured.startsWith("/") ? SHELL_API_URL : configured;
+}
+
 const parsed = envSchema.safeParse(import.meta.env);
 
 if (!parsed.success) {
@@ -48,7 +70,9 @@ if (!parsed.success) {
   throw new Error("Invalid environment variables — see console.");
 }
 
-export const env = parsed.data;
+const inShell = typeof window !== "undefined" && isShellPage(window.location, "__TAURI_INTERNALS__" in window);
+
+export const env = { ...parsed.data, VITE_API_URL: apiBaseFor(parsed.data.VITE_API_URL, inShell) };
 
 /** The schema, exported so a test can check what the deploy actually passes. */
 export const __envSchema = envSchema;

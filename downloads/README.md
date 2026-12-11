@@ -56,6 +56,7 @@ browser           <-- page (static, baked from the manifest at build time)
   site/                         this page (root-owned; npm run deploy)
   files/                        owned by madar-deploy
     manifest.json               served at /manifest.json
+    .sha256-checked.json        the rebuild's memory of each file's hash, by size and mtime (not served)
     <product>/<version>/<file>  and <file>.sha256   (served at /files/..., immutable cache)
     <product>/latest/<file>     symlinks, "latest" in place of the version in the name
 ```
@@ -83,7 +84,7 @@ the name (`src/lib/render.ts`, `platformOf`). A name that contains its version g
             {
               "name": "Madar-POS-0.14.0-android-arm64.apk",
               "size": 58217561,                  // bytes
-              "sha256": "<64 hex>",              // from <name>.sha256 when uploaded, else computed
+              "sha256": "<64 hex>",              // from <name>.sha256, checked against the file's bytes
               "url": "/files/pos/0.14.0/Madar-POS-0.14.0-android-arm64.apk",
               "date": "2026-10-14T06:49:00Z",    // file mtime, UTC
               "tag": "v0.14.0",
@@ -96,6 +97,13 @@ the name (`src/lib/render.ts`, `platformOf`). A name that contains its version g
   }
 }
 ```
+
+**A file is listed only beside its `<file>.sha256`, and only when that names the file's bytes**
+(sweep ADMW-W2-10). An upload cut short (its sidecar, sent after it, never arrived) or a sidecar for
+other bytes stays off the page and the latest links; the rebuild says which on stderr. Each file is
+hashed once and remembered in `files/.sha256-checked.json` by size and mtime, so a rebuild hashes
+only what is new or changed. Uploaders send without `--partial` (rsync then writes a hidden temporary
+file and renames it into place only once it is whole), and always with the sidecar.
 
 Rebuild it anywhere: `node scripts/manifest.mjs <root>` (local tree laid out as above), or on the
 box `ssh madar-deploy@187.124.33.153 rebuild` (what CI runs), or `madar-downloads-rebuild <root>`.

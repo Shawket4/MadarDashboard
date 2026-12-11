@@ -20,7 +20,8 @@ export interface EditorState {
 
 export type Action =
   | { type: "load"; design: CardDesign }
-  | { type: "saved" }
+  /** The design the save SENT: an edit made while it was in flight stays unsaved. */
+  | { type: "saved"; design: CardDesign }
   | { type: "template"; design: CardDesign }
   | { type: "select"; index: number | null }
   | { type: "move"; index: number; dc: number; dr: number }
@@ -65,7 +66,7 @@ export function reducer(s: EditorState, a: Action): EditorState {
     case "load":
       return initEditor(a.design);
     case "saved":
-      return { ...s, saved: JSON.stringify(s.design) };
+      return { ...s, saved: JSON.stringify(a.design) };
     case "template":
       return { ...s, design: a.design, selected: null };
     case "select":

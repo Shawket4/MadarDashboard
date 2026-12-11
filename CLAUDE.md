@@ -535,6 +535,14 @@ these rules:
   root-relative (`/api`, once the dashboard host proxies it). Everything that builds an API
   URL takes it as a prefix and must work with both: a URL built with `new URL()` needs
   `window.location.origin` as its base, and a partner-facing URL is made absolute.
+  Read it from `env` (`@/data/config/env`), never `import.meta.env`: in the desktop and
+  Android apps (Tauri) a root-relative base names the app's own files, so `env` turns it
+  into `SHELL_API_URL` (`https://api.madar-pos.cloud`) there. `release.yml` also builds the
+  apps with that origin and checks the bundle (`scripts/check-shell-api.mjs`); the
+  shell's CSP (`src-tauri/tauri.conf.json`) and the backend's `CORS_ALLOWED_ORIGINS`
+  must allow it (`tauri://localhost`, `http://tauri.localhost`, `https://tauri.localhost`).
+  `src/data/config/shell-api.test.ts` guards all of it. The apps have no updater: a fix
+  reaches an installed app only when it is reinstalled.
 - **Sentry Replay** loads after the first paint (`lib/sentry-replay.ts`), from our own
   chunk: never `lazyLoadIntegration`, whose CDN the CSP refuses.
 

@@ -68,3 +68,44 @@ describe("a CSV file", () => {
     expect(toCsv(sheet, CAIRO)).toBe('﻿"Order, no.",Total\r\nZM-1,45.00\r\nZM-2,12.50\r\n');
   });
 });
+
+/**
+ * The class (sweep ADMW-W2-8): the Dawam reports wrote their CSVs with a writer of
+ * their own that only quoted, so a till note reached the owner's Excel as a live
+ * formula. Every CSV the app makes (a Blob of type text/csv) is written through
+ * this module, whose `csvField` guards formulas, unless the bytes are the server's.
+ */
+describe("every CSV the app writes goes through lib/csv", () => {
+  /** Files that hand over CSV text they did not write: the reason, and who guards it. */
+  const NOT_OURS: Record<string, string> = {
+    // GET /payroll/periods/{id}/export.csv: the server's writer (MadarRust staff payroll), passed through as is.
+    "src/features/dawam/payroll-page.tsx": "the server's payroll CSV",
+  };
+
+  it("a file that makes a text/csv Blob imports the guarded writer", async () => {
+    const { readdirSync, readFileSync, statSync } = await import("node:fs");
+    const { join, relative } = await import("node:path");
+    const root = join(__dirname, "../..");
+    const writers: string[] = [];
+    const walk = (dir: string) => {
+      for (const name of readdirSync(dir)) {
+        const p = join(dir, name);
+        if (statSync(p).isDirectory()) {
+          if (name !== "generated" && name !== "node_modules") walk(p);
+        } else if (/\.(ts|tsx)$/.test(name) && !/\.test\.tsx?$/.test(name)) {
+          const src = readFileSync(p, "utf8");
+          if (/new Blob\([^;]*?type:\s*["'`]text\/csv|data:text\/csv/s.test(src)) writers.push(relative(root, p));
+        }
+      }
+    };
+    walk(join(root, "src"));
+
+    // The walk finds the writers it is meant to (it is not vacuous).
+    expect(writers).toEqual(expect.arrayContaining(["src/lib/excel.ts", "src/features/dawam/reports-page.tsx"]));
+    const unguarded = writers.filter((f) => {
+      if (f === "src/lib/csv.ts" || f in NOT_OURS) return false;
+      return !/from\s+["'](@\/lib\/csv|\.\/csv)["']/.test(readFileSync(join(root, f), "utf8"));
+    });
+    expect(unguarded).toEqual([]);
+  });
+});

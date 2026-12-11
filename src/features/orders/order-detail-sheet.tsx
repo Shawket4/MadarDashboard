@@ -566,6 +566,10 @@ export function OrderDetailSheet({ orderId, open, onOpenChange, onVoid, onSwitch
                       ) : null}
                     </>
                   ) : null}
+                  {(order.service_charge_amount ?? 0) > 0 ? (
+                    // Inside the total, so the lines add up to it.
+                    <SummaryLine label={t("orders.serviceCharge", "Service charge")} value={fmtMoney(order.service_charge_amount ?? 0)} />
+                  ) : null}
                   {order.tax_amount > 0 ? <SummaryLine label={t("orders.tax", "Tax")} value={fmtMoney(order.tax_amount)} /> : null}
                   {order.tip_amount ? <SummaryLine label={t("orders.tip", "Tip")} value={fmtMoney(order.tip_amount)} /> : null}
                   {order.tip_amount && tipShares(order).length > 0 ? (

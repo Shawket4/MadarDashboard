@@ -69,6 +69,10 @@ jobs:
           # The web build (tsc + vite) outgrew Node's default heap on the 7 GB
           # Apple Silicon runner (v1.14.0: "JavaScript heap out of memory").
           NODE_OPTIONS: --max-old-space-size=6144
+          # The shell calls the API at its own origin: .env.production's `/api` is the
+          # web's same-origin proxy, which inside the app names the app's own files
+          # (sweep ADMW-W2-1: nobody could sign in). env.ts falls back to it too.
+          VITE_API_URL: https://api.madar-pos.cloud
         with:
           tagName: ${{ github.ref_name }}
           releaseName: "Madar Dashboard ${{ github.ref_name }}"
@@ -76,6 +80,14 @@ jobs:
           releaseDraft: false
           prerelease: false
           args: --target ${{ matrix.target }}
+
+      # The bundle the shell was built from (tauri.conf.json: frontendDist ../dist) calls
+      # the API's origin. tauri-action builds and uploads in one step, so this cannot stop
+      # this upload; it turns the release red when the build env drifted.
+      - name: Check the shell's API base
+        env:
+          VITE_API_URL: https://api.madar-pos.cloud
+        run: node scripts/check-shell-api.mjs dist
 
   build-android:
     name: Build Android APK
@@ -129,7 +141,15 @@ jobs:
       - name: Build Android APK
         env:
           NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
+          # The shell calls the API at its own origin (see the desktop job).
+          VITE_API_URL: https://api.madar-pos.cloud
         run: npm run tauri android build -- --apk
+
+      # Before the APK goes anywhere: its bundle calls the API's origin, not `/api`.
+      - name: Check the shell's API base
+        env:
+          VITE_API_URL: https://api.madar-pos.cloud
+        run: node scripts/check-shell-api.mjs dist
 
       # Creates the release if it doesn't exist yet, or appends the APK
       # if the desktop jobs already created it — safe for parallel execution.
@@ -192,7 +212,12 @@ jobs:
           printf '%s\n' "$DOWNLOADS_KNOWN_HOSTS" > "$RUNNER_TEMP/dl_kh"
           SSH="ssh -i $RUNNER_TEMP/dl_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$RUNNER_TEMP/dl_kh -o ConnectTimeout=20 -o ServerAliveInterval=30"
           # The box's gate takes only this rsync (jailed to its files/ folder) and "rebuild".
-          if rsync -rt --partial -e "$SSH" "$RUNNER_TEMP/dl/" "madar-deploy@$DOWNLOADS_HOST:" \
+          # No --partial: rsync writes each file to a hidden temporary name, checks it and
+          # only then renames it into place, so an upload cut short leaves nothing under a
+          # real name (--partial kept the cut installer there, and a later rebuild listed it
+          # as "latest": sweep ADMW-W2-10). The rebuild also lists a file only when its
+          # .sha256 names its bytes.
+          if rsync -rt -e "$SSH" "$RUNNER_TEMP/dl/" "madar-deploy@$DOWNLOADS_HOST:" \
              && $SSH "madar-deploy@$DOWNLOADS_HOST" rebuild; then
             echo "Published $P $V to https://downloads.madar-pos.cloud/"
           else
