@@ -3,6 +3,10 @@
 Installed as /usr/local/bin/madar-downloads-rebuild. Keep the two equal
 (manifest.test.mjs runs both on one tree and compares).
 
+A file is listed only beside its <file>.sha256, and only when that names the
+file's bytes (hashed once, then remembered by size and mtime in
+files/.sha256-checked.json): an upload cut short is never on the page.
+
 Also writes the Windows update channels, files/updates/<product>/windows/
 {stable,beta,history}.json, from each release's signed update (CI's
 <zip>.release.json + .sig, madar tool/ota/make_release.py): the release text
@@ -16,6 +20,9 @@ SHA = re.compile(r"^[0-9a-f]{64}$")
 SIDECARS = (".sha256", ".partial", ".release.json", ".sig")
 # Folders under files/ that are not products.
 NOT_PRODUCTS = ("updates",)
+# In files/: each listed file's SHA-256 as last hashed, by its size and mtime, so a
+# rebuild hashes only what is new or changed. {"<product>/<version>/<name>": [size, "mtime_ns", sha]}
+CHECKED = ".sha256-checked.json"
 
 
 def iso(t):
@@ -44,8 +51,31 @@ def dirs(d):
     return sorted(e for e in os.listdir(d) if os.path.isdir(os.path.join(d, e)) and not e.startswith("."))
 
 
+def load_checked(files):
+    try:
+        with open(os.path.join(files, CHECKED)) as f:
+            got = json.load(f)
+        return got if isinstance(got, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def checked_sha(checked, seen, rel, p):
+    """The file's SHA-256: remembered while its size and mtime stay the same, else hashed."""
+    st = os.stat(p)
+    key = [st.st_size, str(st.st_mtime_ns)]
+    hit = checked.get(rel)
+    sha = hit[2] if isinstance(hit, list) and len(hit) == 3 and hit[:2] == key else sha256(p)
+    seen[rel] = key + [sha]
+    return sha
+
+
 def build(root):
+    """A file is listed only beside its <file>.sha256, and only when that names the
+    file's bytes: an upload cut short (its sidecar never sent) or a sidecar for other
+    bytes is left off the page and the latest links."""
     files = os.path.join(root, "files")
+    checked, seen = load_checked(files), {}
     products = {}
     for product in dirs(files) if os.path.isdir(files) else []:
         if product in NOT_PRODUCTS:
@@ -67,13 +97,22 @@ def build(root):
                 if os.path.exists(p + ".sha256"):
                     parts = open(p + ".sha256").read().split()
                     side = parts[0].lower() if parts else ""
-                lst.append({"name": name, "size": os.path.getsize(p), "sha256": side if SHA.match(side) else sha256(p),
+                rel = f"{product}/{version}/{name}"
+                if not SHA.match(side):
+                    print(f"not listed: {rel} has no .sha256 (an upload not finished?)", file=sys.stderr)
+                    continue
+                if checked_sha(checked, seen, rel, p) != side:
+                    print(f"not listed: {rel} is not the bytes its .sha256 names", file=sys.stderr)
+                    continue
+                lst.append({"name": name, "size": os.path.getsize(p), "sha256": side,
                             "url": f"/files/{product}/{version}/{name}", "date": iso(os.path.getmtime(p)), "tag": tag})
             if lst:
                 releases.append({"version": version, "tag": tag, "date": max(x["date"] for x in lst), "files": lst})
         releases.sort(key=lambda r: newer(r["version"]), reverse=True)
         if releases:
             products[product] = {"releases": releases}
+    if os.path.isdir(files):
+        write_json(os.path.join(files, CHECKED), seen)
     return {"generated": iso(time.time()), "products": products}
 
 

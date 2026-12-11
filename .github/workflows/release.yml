@@ -212,7 +212,12 @@ jobs:
           printf '%s\n' "$DOWNLOADS_KNOWN_HOSTS" > "$RUNNER_TEMP/dl_kh"
           SSH="ssh -i $RUNNER_TEMP/dl_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$RUNNER_TEMP/dl_kh -o ConnectTimeout=20 -o ServerAliveInterval=30"
           # The box's gate takes only this rsync (jailed to its files/ folder) and "rebuild".
-          if rsync -rt --partial -e "$SSH" "$RUNNER_TEMP/dl/" "madar-deploy@$DOWNLOADS_HOST:" \
+          # No --partial: rsync writes each file to a hidden temporary name, checks it and
+          # only then renames it into place, so an upload cut short leaves nothing under a
+          # real name (--partial kept the cut installer there, and a later rebuild listed it
+          # as "latest": sweep ADMW-W2-10). The rebuild also lists a file only when its
+          # .sha256 names its bytes.
+          if rsync -rt -e "$SSH" "$RUNNER_TEMP/dl/" "madar-deploy@$DOWNLOADS_HOST:" \
              && $SSH "madar-deploy@$DOWNLOADS_HOST" rebuild; then
             echo "Published $P $V to https://downloads.madar-pos.cloud/"
           else
