@@ -41,6 +41,22 @@ import {
 import { PoolEditor } from "./pool-editor";
 import { dealRuleText } from "./util";
 
+/** One opening's record of what its save already wrote (a retry resumes from it). */
+function saveProgress() {
+  let created: DealRule | null = null;
+  const cleared = new Set<string>();
+  return {
+    created: () => created,
+    setCreated: (d: DealRule) => {
+      created = d;
+    },
+    wasCleared: (branchId: string) => cleared.has(branchId),
+    markCleared: (branchId: string) => {
+      cleared.add(branchId);
+    },
+  };
+}
+
 /** The server's field names, in the dialog's words (DEAL_INVALID {field}). */
 const FIELD_KEYS: Record<string, [string, string]> = {
   name: ["deals.fields.name", "Name"],
@@ -80,6 +96,14 @@ export function DealDialog({
     if (open) form.reset(deal ? dealFromWire(deal) : EMPTY_DEAL);
   }, [open, deal, form]);
 
+  // What an earlier attempt of this save wrote, so Save after a partial
+  // failure updates the deal it created (and skips branch rows it already
+  // cleared) instead of creating a second deal (sweep WEB-19). Fresh per opening.
+  const [progress, setProgress] = useState(saveProgress);
+  useEffect(() => {
+    if (open) setProgress(saveProgress());
+  }, [open]);
+
   const v = useWatch({ control: form.control }) as DealFormInput;
   const errs = form.formState.errors;
   const ro = !canEdit;
@@ -96,10 +120,16 @@ export function DealDialog({
     setSaving(true);
     try {
       const body = dealToWire(values, deal?.sort ?? nextSort);
-      const saved = deal ? await updateDeal(deal.id, body) : await createDeal(body);
+      const existing = deal ?? progress.created();
+      const saved = existing ? await updateDeal(existing.id, body) : await createDeal(body);
+      if (!existing) progress.setCreated(saved);
       const { put, clear } = branchChanges(initialBranches, values.branches);
       for (const p of put) await putDealBranch(saved.id, p.branch_id, p.is_active);
-      for (const b of clear) await deleteDealBranch(saved.id, b);
+      for (const b of clear) {
+        if (progress.wasCleared(b)) continue;
+        await deleteDealBranch(saved.id, b);
+        progress.markCleared(b);
+      }
       toast.success(deal ? t("common.savedChanges", "Changes saved") : t("deals.created", "Deal created"));
       void invalidateCombos();
       onOpenChange(false);

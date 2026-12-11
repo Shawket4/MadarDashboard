@@ -231,3 +231,35 @@ describe("editing a deal", () => {
     expect(screen.queryByRole("button", { name: "Add an item" })).not.toBeInTheDocument();
   });
 });
+
+/**
+ * A new deal whose branch call fails: Save again updates the deal the first
+ * attempt created, never creates a second one (sweep WEB-19).
+ */
+describe("retrying a save that failed part-way", () => {
+  it("updates the deal the first attempt created instead of creating another", async () => {
+    const user = userEvent.setup();
+    createDeal.mockResolvedValue({ ...existing(), id: "d-new", branch_overrides: [] });
+    updateDeal.mockResolvedValue({ ...existing(), id: "d-new", branch_overrides: [] });
+    putDealBranch.mockRejectedValueOnce(new Error("Upstream hiccup")).mockResolvedValue(undefined);
+    mount(null);
+
+    await user.type(screen.getByLabelText("Name"), "Any 2 bites for 90");
+    await user.type(screen.getByLabelText("Price"), "90");
+    const pool = screen.getByRole("list", { name: "Items that count" });
+    await user.click(within(pool).getByRole("radio", { name: "Category" }));
+    await pick(user, "Choose a category", "Bites");
+    await pick(user, "Dokki", "On here");
+
+    await user.click(screen.getByRole("button", { name: "Create deal" }));
+    expect(createDeal).toHaveBeenCalledTimes(1);
+    expect(toast.error).toHaveBeenCalled();
+    expect(onOpenChange).not.toHaveBeenCalledWith(false);
+
+    await user.click(screen.getByRole("button", { name: "Create deal" }));
+    expect(createDeal).toHaveBeenCalledTimes(1);
+    expect(updateDeal).toHaveBeenCalledWith("d-new", expect.objectContaining({ name: "Any 2 bites for 90" }));
+    expect(putDealBranch).toHaveBeenLastCalledWith("d-new", "b-3", true);
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+});

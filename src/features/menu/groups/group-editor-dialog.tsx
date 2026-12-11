@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFieldArray, useForm, useFormContext, useWatch, type Control } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslation } from "react-i18next";
@@ -111,6 +111,22 @@ const hasSizeAmounts = async (groupId: string): Promise<boolean> => {
 const recipeSig = (lines: { ingredient_id: string; quantity: number; unit: string; size_label: string | null }[]) =>
   JSON.stringify(lines.map((l) => [l.ingredient_id, Number(l.quantity), l.unit, l.size_label]));
 
+/** One opening's record of what its save already wrote (a retry resumes from it). */
+function saveProgress() {
+  let group: GroupOut | null = null;
+  const deleted = new Set<string>();
+  return {
+    group: () => group,
+    setGroup: (g: GroupOut) => {
+      group = g;
+    },
+    wasDeleted: (optionId: string) => deleted.has(optionId),
+    markDeleted: (optionId: string) => {
+      deleted.add(optionId);
+    },
+  };
+}
+
 /**
  * The choice-group editor (MENU_MODELING_AUDIT §4.1). One form: name, pick
  * rule, "what does choosing do?", and the options inline with their price and
@@ -198,6 +214,15 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
     };
   }, [group, categories, categoriesQ.isLoading, stock]);
 
+  // What an earlier attempt of this save already wrote, so a retry after a
+  // partial failure resumes instead of creating the group or an option again
+  // (options have no unique name: a second "Vanilla" reached the till, sweep
+  // WEB-19). Created options get their id written into the form as they land.
+  const [progress, setProgress] = useState(saveProgress);
+  useEffect(() => {
+    if (open) setProgress(saveProgress());
+  }, [open]);
+
   // Seed once per opening: a background refetch must not wipe what's typed.
   const seededOnce = useRef(false);
   useEffect(() => {
@@ -250,10 +275,11 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
     }
     try {
       let saved: GroupOut;
-      if (group) {
-        saved = await patchGroup(group.id, {
+      const existing = group ?? progress.group();
+      if (existing) {
+        saved = await patchGroup(existing.id, {
           name: v.name,
-          name_translations: { ...(group.name_translations as object), ar: v.name_ar },
+          name_translations: { ...(existing.name_translations as object), ar: v.name_ar },
           selection_type: sel.selection_type,
           min_selections: sel.min_selections,
           // `null` clears the limit ("any number").
@@ -276,13 +302,18 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
           // Swaps: derived server-side from the category. Others: a name-derived type old tills show as its own section.
           legacy_addon_type: v.effect === "swaps" ? null : effectToLegacyType(v.effect, null, v.name, taken),
         });
+        progress.setGroup(saved);
         if (!v.is_active) saved = await patchGroup(saved.id, { is_active: false });
       }
 
       const originals = new Map((group?.options ?? []).map((o) => [o.id, o]));
       const seededById = new Map((seeded?.options ?? []).filter((o) => o.id).map((o) => [o.id!, o]));
       const kept = new Set(v.options.map((o) => o.id).filter(Boolean));
-      for (const id of originals.keys()) if (!kept.has(id)) await deleteOption(id);
+      for (const id of originals.keys()) {
+        if (kept.has(id) || progress.wasDeleted(id)) continue;
+        await deleteOption(id);
+        progress.markDeleted(id);
+      }
 
       for (const [sort, o] of v.options.entries()) {
         const price = egpToPiastres(o.price);
@@ -290,8 +321,20 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
         // Kept whatever the effect: the picker is only shown off swaps, and a hidden value is not dropped.
         const removesIng = o.removes_ingredient_id || null;
         let optionId = o.id;
-        if (optionId) {
-          const prev = originals.get(optionId)!;
+        const prev = optionId ? originals.get(optionId) : undefined;
+        if (optionId && !prev) {
+          // Created by an earlier attempt of this save: bring it up to date.
+          await patchOption(optionId, {
+            name: o.name,
+            name_translations: o.name_ar ? { ar: o.name_ar } : {},
+            price,
+            is_active: o.is_active,
+            is_default: o.is_default,
+            sort,
+            replaces_ingredient_id: swapIng,
+            removes_ingredient_id: removesIng,
+          });
+        } else if (optionId && prev) {
           if (
             prev.name !== o.name ||
             arOf(prev.name_translations) !== o.name_ar ||
@@ -325,6 +368,8 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
               removes_ingredient_id: removesIng,
             })
           ).id;
+          // A retry patches it from here on, never creates it again.
+          form.setValue(`options.${sort}.id`, optionId);
           // CreateOptionRequest has no sort/is_default: set them right after.
           await patchOption(optionId, { sort, is_default: o.is_default });
         }
