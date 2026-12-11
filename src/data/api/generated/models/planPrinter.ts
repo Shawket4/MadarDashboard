@@ -3,7 +3,7 @@
 import type { PrinterBrand } from './printerBrand';
 
 export interface PlanPrinter {
-  brand?: null | PrinterBrand;
+  brand?: PrinterBrand | null;
   /** `network` | `usb` | `bluetooth` */
   connection: string;
   /**

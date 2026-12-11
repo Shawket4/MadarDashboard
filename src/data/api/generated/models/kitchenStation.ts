@@ -11,7 +11,7 @@ export interface KitchenStation {
   name: string;
   name_translations: unknown;
   org_id: string;
-  printer_brand?: null | PrinterBrand;
+  printer_brand?: PrinterBrand | null;
   /** @nullable */
   printer_ip?: string | null;
   /** @nullable */

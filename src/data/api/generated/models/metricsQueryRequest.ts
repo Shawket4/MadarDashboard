@@ -9,6 +9,6 @@ export interface MetricsQueryRequest {
      * @nullable
      */
   locale?: string | null;
-  period?: null | Period;
+  period?: Period | null;
   widgets: WidgetRequest[];
 }

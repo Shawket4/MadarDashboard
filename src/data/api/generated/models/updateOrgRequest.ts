@@ -48,7 +48,7 @@ export interface UpdateOrgRequest {
   receipt_footer?: string | null;
   /** @nullable */
   require_table_for_orders?: boolean | null;
-  serve_pick?: null | ServePick;
+  serve_pick?: ServePick | null;
   /** @nullable */
   service_charge_rate?: number | null;
   /** @nullable */

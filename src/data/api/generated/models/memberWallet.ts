@@ -9,7 +9,7 @@ export interface MemberWallet {
   apple_devices: number;
   /** @nullable */
   apple_registered_at?: string | null;
-  birthday_gift?: null | BirthdayGiftView;
+  birthday_gift?: BirthdayGiftView | null;
   google_card: boolean;
   marketing_opt_out: boolean;
   /** Dashboard messages this member was sent. */

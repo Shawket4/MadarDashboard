@@ -15,5 +15,5 @@ export interface PingRequest {
   is_mock?: boolean | null;
   latitude: number;
   longitude: number;
-  offline?: null | OfflineStamp;
+  offline?: OfflineStamp | null;
 }

@@ -40,7 +40,7 @@ export interface DealRule {
   qty: number;
   /** buy_get only; `[]` = the rewarded units come from `pool`. */
   reward_pool: DealPoolEntry[];
-  sell?: null | ChannelToggles;
+  sell?: ChannelToggles | null;
   sort: number;
   updated_at: string;
   windows: SaleWindow[];

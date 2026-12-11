@@ -10,5 +10,5 @@ export interface TapLinkResult {
   linked: boolean;
   /** @nullable */
   name?: string | null;
-  tap?: null | WaitingTap;
+  tap?: WaitingTap | null;
 }

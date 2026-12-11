@@ -3,7 +3,7 @@
 import type { SpotViewApproval } from './spotViewApproval';
 
 export interface SpotViewRequest {
-  approval?: null | SpotViewApproval;
+  approval?: SpotViewApproval | null;
   /**
      * Set by replay from a verified envelope approval (ignored live).
      * @nullable

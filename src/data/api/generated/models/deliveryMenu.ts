@@ -19,7 +19,7 @@ export interface DeliveryMenu {
      * best ones automatically (`POST …/cart-quote` shows them). Additive.
      */
   deals: DealRule[];
-  discount?: null | DeliveryMenuDiscount;
+  discount?: DeliveryMenuDiscount | null;
   items: DeliveryMenuItem[];
   /**
      * Every option the menu offers (the add-on catalog and each item's

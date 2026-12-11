@@ -11,7 +11,7 @@ export interface CapabilityAccess {
   effective: boolean;
   /** Role names granting it (for "Inherits from …"). */
   from_roles: string[];
-  limits?: null | LimitsView;
+  limits?: LimitsView | null;
   overrides: OverrideView[];
   /** Where the answer comes from: owner | core | allow | deny | role | none. */
   source: string;

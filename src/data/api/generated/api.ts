@@ -587,6 +587,7 @@ import type {
   PublicOrgLinksParams,
   PublicSlots,
   PublicTable,
+  PublicTableBill,
   PublicTenantShellParams,
   PublishWeek,
   PullParams,
@@ -16229,7 +16230,7 @@ history keeps showing it, no movement is posted and no balance moves.
 export const archiveCatalogItem = (
     orgId: string,
     id: string,
-    nullArchiveIngredientRequest?: null | ArchiveIngredientRequest,
+    archiveIngredientRequestNull?: ArchiveIngredientRequest | null,
  options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
 ) => {
 
@@ -16237,7 +16238,7 @@ export const archiveCatalogItem = (
       return customInstance<OrgIngredient>(
       {url: `/inventory/orgs/${orgId}/catalog/${id}/archive`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
-      data: nullArchiveIngredientRequest, signal
+      data: archiveIngredientRequestNull, signal
     },
       options);
     }
@@ -16275,9 +16276,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type ArchiveCatalogItemMutationResult = NonNullable<Awaited<ReturnType<typeof archiveCatalogItem>>>
-    export type ArchiveCatalogItemMutationBody = null | ArchiveIngredientRequest | undefined
+    export type ArchiveCatalogItemMutationBody = ArchiveIngredientRequest | null | undefined
     export type ArchiveCatalogItemMutationError = ErrorBody
-    export type ArchiveCatalogItemMutationVariables = {orgId: string;id: string;data?: null | ArchiveIngredientRequest}
+    export type ArchiveCatalogItemMutationVariables = {orgId: string;id: string;data?: ArchiveIngredientRequest | null}
 
     /**
  * @summary Archive an ingredient: it leaves pickers, reorder suggestions and (once no
@@ -35311,6 +35312,9 @@ export const useSignupVerify = <TError = ErrorBody | void,
  * Opens the bill if the table has none, adds a round if it does. Both answer
  * with the bill as it now stands, so the page can show what the table has
  * ordered so far — including the rounds somebody else at the table sent.
+ *
+ * The answer is the table's public bill, the same one `GET
+ * /public/tables/{id}` shows.
  * @summary Send this table's order to the kitchen.
  */
 export const publicTableOrder = (
@@ -35319,7 +35323,7 @@ export const publicTableOrder = (
 ) => {
 
 
-      return customInstance<OpenTicketView>(
+      return customInstance<PublicTableBill>(
       {url: `/public/table-orders`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: tableOrderRequest, signal
@@ -35368,6 +35372,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * Opens the bill if the table has none, adds a round if it does. Both answer
  * with the bill as it now stands, so the page can show what the table has
  * ordered so far — including the rounds somebody else at the table sent.
+ *
+ * The answer is the table's public bill, the same one `GET
+ * /public/tables/{id}` shows.
  * @summary Send this table's order to the kitchen.
  */
 export const usePublicTableOrder = <TError = ErrorBody,

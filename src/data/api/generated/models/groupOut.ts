@@ -7,7 +7,7 @@ import type { GroupOptionOut } from './groupOptionOut';
  * A reusable modifier group with its options (org-scoped catalog view).
  */
 export interface GroupOut {
-  amount?: null | GroupAmount;
+  amount?: GroupAmount | null;
   /** What choosing does: `none` | `adds` | `swaps`. */
   effect: string;
   id: string;

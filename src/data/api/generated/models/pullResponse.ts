@@ -11,7 +11,7 @@ import type { SnapshotCursor } from './snapshotCursor';
  * Any `/sync/pull` response (incremental, resync or full).
  */
 export interface PullResponse {
-  asset_bundle?: null | AssetBundleRef;
+  asset_bundle?: AssetBundleRef | null;
   changes?: PullChange[];
   checksums?: PullResponseChecksums;
   data?: PullResponseData;
@@ -23,7 +23,7 @@ export interface PullResponse {
      * @nullable
      */
   ledger_retention_hours?: number | null;
-  ledger_window?: null | LedgerWindow;
+  ledger_window?: LedgerWindow | null;
   /** @nullable */
   next?: number | null;
   /**
@@ -36,6 +36,6 @@ export interface PullResponse {
   server_time: string;
   /** @nullable */
   since?: number | null;
-  snapshot_cursor?: null | SnapshotCursor;
+  snapshot_cursor?: SnapshotCursor | null;
   types?: string[];
 }

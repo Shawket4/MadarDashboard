@@ -3,7 +3,7 @@
 import type { AssetRef } from './assetRef';
 
 export interface AssetJobResult {
-  full?: null | AssetRef;
+  full?: AssetRef | null;
   pos: AssetRef;
   variants: AssetRef[];
 }

@@ -3,7 +3,7 @@
 import type { QuotedCombo } from './quotedCombo';
 
 export interface QuotedLine {
-  combo?: null | QuotedCombo;
+  combo?: QuotedCombo | null;
   /** What the applied deals took off this line. */
   deal_minor: number;
   /** Index into the request's `items[]`. */

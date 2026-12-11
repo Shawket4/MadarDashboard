@@ -20,8 +20,8 @@ export type MenuItemFull = MenuItem & ({
   all_sizes?: ItemSize[];
   /** Explicit per-item addon allowlist. Empty = no restriction (use org catalog). */
   allowed_addon_ids: string[];
-  combo?: null | ComboFeed;
-  meal?: null | MealLink;
+  combo?: ComboFeed | null;
+  meal?: MealLink | null;
   optional_fields: OptionalField[];
   /**
      * How a sale line of this item is priced at the requested branch:

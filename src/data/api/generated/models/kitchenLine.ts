@@ -7,7 +7,7 @@ import type { KitchenComboTag } from './kitchenComboTag';
  * order item or a ticket round line by the caller.
  */
 export interface KitchenLine {
-  combo?: null | KitchenComboTag;
+  combo?: KitchenComboTag | null;
   /** @nullable */
   menu_item_id?: string | null;
   modifiers?: string[];

@@ -4,6 +4,6 @@ import type { SessionCursor } from './sessionCursor';
 import type { SessionRow } from './sessionRow';
 
 export interface SessionPage {
-  next?: null | SessionCursor;
+  next?: SessionCursor | null;
   sessions: SessionRow[];
 }

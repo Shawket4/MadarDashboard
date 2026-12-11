@@ -11,5 +11,5 @@ export interface PayEstimate {
   on_payroll: boolean;
   period_end: string;
   period_start: string;
-  slip?: null | ComputedPayslip;
+  slip?: ComputedPayslip | null;
 }

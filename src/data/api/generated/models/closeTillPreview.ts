@@ -6,7 +6,7 @@ import type { Till } from './till';
 
 export interface CloseTillPreview {
   expected_cash: number;
-  last_till_warning?: null | LastTillWarning;
+  last_till_warning?: LastTillWarning | null;
   methods: CloseTillMethod[];
   till: Till;
 }

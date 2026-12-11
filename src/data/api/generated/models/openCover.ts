@@ -19,6 +19,6 @@ export interface OpenCover {
   latitude?: number | null;
   /** @nullable */
   longitude?: number | null;
-  offline?: null | OfflineStamp;
+  offline?: OfflineStamp | null;
   work_shift_id: string;
 }

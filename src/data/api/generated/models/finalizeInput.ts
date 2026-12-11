@@ -5,7 +5,7 @@ import type { ServeSplitInput } from './serveSplitInput';
 export interface FinalizeInput {
   /** The actual method the customer paid (overrides the hint). Must be an org method. */
   payment_method: string;
-  serve_split?: null | ServeSplitInput;
+  serve_split?: ServeSplitInput | null;
   /**
      * Who was picked as serving at checkout, on a branch that asks
      * (`branches.serve_pick`: at Charge). Same rule as `sold_by` on an

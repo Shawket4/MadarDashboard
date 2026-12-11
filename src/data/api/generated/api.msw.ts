@@ -1001,6 +1001,7 @@ import type {
   PublicMenuDisplay,
   PublicSlots,
   PublicTable,
+  PublicTableBill,
   PublishWeek,
   PullRequest,
   PullResponse,
@@ -3631,8 +3632,8 @@ export const getUpdateCatalogItemMockHandler = (overrideResponse?: OrgIngredient
   }, options)
 }
 
-export const getArchiveCatalogItemMockHandler = (overrideResponse?: OrgIngredient | ((info: Parameters<HttpResponseResolver<{ orgId: string; id: string }, null | ArchiveIngredientRequest>>[0]) => Promise<OrgIngredient> | OrgIngredient), options?: RequestHandlerOptions) => {
-  return http.post<{ orgId: string; id: string }, null | ArchiveIngredientRequest>('*/inventory/orgs/:orgId/catalog/:id/archive', async (info: Parameters<HttpResponseResolver<{ orgId: string; id: string }, null | ArchiveIngredientRequest>>[0]) => {
+export const getArchiveCatalogItemMockHandler = (overrideResponse?: OrgIngredient | ((info: Parameters<HttpResponseResolver<{ orgId: string; id: string }, ArchiveIngredientRequest | null>>[0]) => Promise<OrgIngredient> | OrgIngredient), options?: RequestHandlerOptions) => {
+  return http.post<{ orgId: string; id: string }, ArchiveIngredientRequest | null>('*/inventory/orgs/:orgId/catalog/:id/archive', async (info: Parameters<HttpResponseResolver<{ orgId: string; id: string }, ArchiveIngredientRequest | null>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -6464,7 +6465,7 @@ export const getSignupVerifyMockHandler = (overrideResponse?: SignupVerifyRespon
   }, options)
 }
 
-export const getPublicTableOrderMockHandler = (overrideResponse?: OpenTicketView | ((info: Parameters<HttpResponseResolver<PathParams, TableOrderRequest>>[0]) => Promise<OpenTicketView> | OpenTicketView), options?: RequestHandlerOptions) => {
+export const getPublicTableOrderMockHandler = (overrideResponse?: PublicTableBill | ((info: Parameters<HttpResponseResolver<PathParams, TableOrderRequest>>[0]) => Promise<PublicTableBill> | PublicTableBill), options?: RequestHandlerOptions) => {
   return http.post<PathParams, TableOrderRequest>('*/public/table-orders', async (info: Parameters<HttpResponseResolver<PathParams, TableOrderRequest>>[0]) => {
 
 

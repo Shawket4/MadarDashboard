@@ -17,7 +17,7 @@ export interface MenuItem {
   description?: string | null;
   description_translations: MenuItemDescriptionTranslations;
   id: string;
-  image?: null | AssetGroupRef;
+  image?: AssetGroupRef | null;
   /** @nullable */
   image_url?: string | null;
   is_active: boolean;

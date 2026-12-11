@@ -22,7 +22,7 @@ export interface UpdateBranchRequest {
   geo_radius_meters?: number | null;
   /** @nullable */
   is_active?: boolean | null;
-  kind?: null | BranchKind;
+  kind?: BranchKind | null;
   /** @nullable */
   latitude?: number | null;
   /** @nullable */
@@ -65,14 +65,14 @@ export interface UpdateBranchRequest {
      * @nullable
      */
   pick_teller_at_checkout?: boolean | null;
-  printer_brand?: null | PrinterBrand;
+  printer_brand?: PrinterBrand | null;
   /** @nullable */
   printer_ip?: string | null;
   /** @nullable */
   printer_port?: number | null;
   /** @nullable */
   require_table_for_orders?: boolean | null;
-  serve_pick?: null | ServePick;
+  serve_pick?: ServePick | null;
   /** @nullable */
   service_charge_rate?: number | null;
   /** @nullable */

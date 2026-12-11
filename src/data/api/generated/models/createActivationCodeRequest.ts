@@ -4,7 +4,7 @@ import type { DeviceKind } from './deviceKind';
 
 export interface CreateActivationCodeRequest {
   branch_id: string;
-  kind?: null | DeviceKind;
+  kind?: DeviceKind | null;
   /**
      * A name for the tablet it is meant for ("Front counter").
      * @nullable

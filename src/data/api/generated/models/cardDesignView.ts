@@ -20,7 +20,7 @@ export interface CardDesignView {
   custom_branding: boolean;
   /** The design a shop starts from (madar-card's default for it). */
   default_design: CardDesign;
-  draft?: null | CardDesign;
+  draft?: CardDesign | null;
   /**
      * The card carries the "rewards by madar" footer (true unless the shop
      * took it off with `PUT /loyalty/card-design/endorsement`). The card
@@ -37,7 +37,7 @@ export interface CardDesignView {
   programme_name: string;
   /** @nullable */
   programme_name_ar?: string | null;
-  published?: null | CardDesign;
+  published?: CardDesign | null;
   /** @nullable */
   published_at?: string | null;
   revision: number;

@@ -5,5 +5,5 @@ import type { LimitsView } from './limitsView';
 export interface SetGrantRequest {
   capability: string;
   granted: boolean;
-  limits?: null | LimitsView;
+  limits?: LimitsView | null;
 }

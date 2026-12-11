@@ -11,7 +11,7 @@ export interface LoginResponse {
      */
   addons?: string[];
   currency_code: string;
-  open_till?: null | TillBrief;
+  open_till?: TillBrief | null;
   /**
      * The organization's plan: `free` | `paid` (`madar-plan`; an old client that
      * does not read it behaves as before, and a missing value is `paid`).

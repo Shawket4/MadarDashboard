@@ -11,7 +11,7 @@ export interface PublicTable {
      * instead of letting someone build a basket the kitchen will refuse.
      */
   accepting: boolean;
-  bill?: null | PublicTableBill;
+  bill?: PublicTableBill | null;
   branch_id: string;
   branch_name: string;
   /** What the table is called in the room — "7", "T7", "Terrace 2". */

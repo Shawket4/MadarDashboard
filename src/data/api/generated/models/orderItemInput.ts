@@ -6,7 +6,7 @@ import type { StaffDrinkLine } from './staffDrinkLine';
 
 export interface OrderItemInput {
   addons?: AddonInput[];
-  combo?: null | ComboInput;
+  combo?: ComboInput | null;
   /** @nullable */
   menu_item_id?: string | null;
   /** @nullable */
@@ -23,7 +23,7 @@ export interface OrderItemInput {
   service_mode?: string | null;
   /** @nullable */
   size_label?: string | null;
-  staff_drink?: null | StaffDrinkLine;
+  staff_drink?: StaffDrinkLine | null;
   /**
      * What the customer was actually charged, in piastres.
      *

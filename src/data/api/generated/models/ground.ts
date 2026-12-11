@@ -5,5 +5,5 @@ import type { Pattern } from './pattern';
 
 export interface Ground {
   kind: GroundKind;
-  pattern?: null | Pattern;
+  pattern?: Pattern | null;
 }

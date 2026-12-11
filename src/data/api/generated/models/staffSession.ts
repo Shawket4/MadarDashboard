@@ -27,7 +27,7 @@ export interface StaffSession {
   /** @nullable */
   org_id?: string | null;
   orgs: StaffOrgChoice[];
-  role?: null | UserRole;
+  role?: UserRole | null;
   /**
      * The staff token: `Authorization: Bearer` on `/staff/*` only. It lives
      * an hour; refresh it with `POST /auth/staff/refresh`.

@@ -9,7 +9,7 @@ import type { ComboInput } from './comboInput';
  */
 export interface CartLineInput {
   addons?: AddonInput[];
-  combo?: null | ComboInput;
+  combo?: ComboInput | null;
   menu_item_id: string;
   /** @nullable */
   notes?: string | null;

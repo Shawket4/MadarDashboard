@@ -81,7 +81,7 @@ export interface Branch {
      * than `serve_pick`; a till that knows only this key asks at Charge.
      */
   pick_teller_at_checkout?: boolean;
-  printer_brand?: null | PrinterBrand;
+  printer_brand?: PrinterBrand | null;
   /** @nullable */
   printer_ip?: string | null;
   /** @nullable */
@@ -96,7 +96,7 @@ export interface Branch {
      * @nullable
      */
   require_table_for_orders?: boolean | null;
-  serve_pick?: null | ServePick;
+  serve_pick?: ServePick | null;
   /**
      * The rule that applies here: the branch's own, else the
      * organisation's. Additive.

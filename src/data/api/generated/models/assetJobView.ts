@@ -6,7 +6,7 @@ export interface AssetJobView {
   /** @nullable */
   error?: string | null;
   id: string;
-  result?: null | AssetJobResult;
+  result?: AssetJobResult | null;
   /** queued | running | done | failed */
   status: string;
 }

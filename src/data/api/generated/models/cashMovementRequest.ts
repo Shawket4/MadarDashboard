@@ -18,6 +18,6 @@ export interface CashMovementRequest {
      * @nullable
      */
   expense_advance_to?: string | null;
-  kind?: null | CashMovementKind;
+  kind?: CashMovementKind | null;
   note: string;
 }

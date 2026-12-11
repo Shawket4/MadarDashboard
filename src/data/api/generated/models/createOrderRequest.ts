@@ -75,8 +75,8 @@ export interface CreateOrderRequest {
   /** @nullable */
   idempotency_key?: string | null;
   items: OrderItemInput[];
-  live_approval?: null | ReplayApproval;
-  loyalty_birthday_gift?: null | LoyaltyGiftInput;
+  live_approval?: ReplayApproval | null;
+  loyalty_birthday_gift?: LoyaltyGiftInput | null;
   /**
      * The loyalty member spending a balance on this sale. Required when
      * `loyalty_redemptions` is non-empty, and ONLY for that: earning is a
@@ -126,7 +126,7 @@ export interface CreateOrderRequest {
      * @nullable
      */
   serve_at_handover?: boolean | null;
-  serve_split?: null | ServeSplitInput;
+  serve_split?: ServeSplitInput | null;
   /**
      * Where the drink is going: `"takeaway"` (default) or `"dine_in"`. NOT
      * `order_type`: that is derived from whether a waiter's ticket was settled

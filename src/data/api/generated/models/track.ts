@@ -36,7 +36,7 @@ export interface Track {
      * @minimum 0
      */
   position: number;
-  shape?: null | StampShape;
+  shape?: StampShape | null;
   /**
      * Stamps that fill this track's card. `None` on track 1, whose size is
      * the programme's card size (one number, one place).
