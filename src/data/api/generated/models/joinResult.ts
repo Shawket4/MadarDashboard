@@ -56,14 +56,14 @@ export interface JoinResult {
      */
   name: string;
   next_reward_cost: number;
-  passes?: null | PassLinks;
+  passes?: PassLinks | null;
   /**
      * What one stamp stands for: `order`, `item` or `stamp` (a counter
      * shop); absent for points. The join info's rule (`earn::StampUnit`).
      * @nullable
      */
   stamp_unit?: string | null;
-  tap?: null | WaitingTap;
+  tap?: WaitingTap | null;
   /**
      * Every stamp track of the member's card, when there is more than one:
      * the card page's `CardView.tracks`, the same loader. Absent for a

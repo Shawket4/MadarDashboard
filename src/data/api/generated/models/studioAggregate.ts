@@ -18,7 +18,7 @@ export interface StudioAggregate {
   /** @nullable */
   description?: string | null;
   id: string;
-  image?: null | AssetGroupRef;
+  image?: AssetGroupRef | null;
   /** @nullable */
   image_url?: string | null;
   is_active: boolean;

@@ -10,6 +10,6 @@ export interface AppleFields {
   auxiliary?: FieldSource[];
   /** Top right beside the logo, and the only thing a stacked wallet shows. */
   header?: FieldSource[];
-  primary?: null | FieldSource;
+  primary?: FieldSource | null;
   secondary?: FieldSource[];
 }

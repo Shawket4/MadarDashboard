@@ -16,5 +16,5 @@ import type { VoidReason } from './voidReason';
 export interface VoidOpenTicketRequest {
   /** @nullable */
   note?: string | null;
-  reason?: null | VoidReason;
+  reason?: VoidReason | null;
 }

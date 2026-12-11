@@ -5,7 +5,7 @@ import type { BulkMode } from './bulkMode';
 import type { BulkSummary } from './bulkSummary';
 
 export interface BulkMenuResponse {
-  archived?: null | BulkArchived;
+  archived?: BulkArchived | null;
   dry_run: boolean;
   /**
      * The `menu_imports` row; `None` on a dry run.

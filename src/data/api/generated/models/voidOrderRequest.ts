@@ -3,7 +3,7 @@
 import type { ReplayApproval } from './replayApproval';
 
 export interface VoidOrderRequest {
-  live_approval?: null | ReplayApproval;
+  live_approval?: ReplayApproval | null;
   /**
      * Free-text explanation. Required when `reason` is "other".
      * @nullable

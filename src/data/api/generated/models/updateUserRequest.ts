@@ -36,5 +36,5 @@ export interface UpdateUserRequest {
      * @pattern ^[0-9]{6}$
      */
   pin?: string | null;
-  role?: null | UserRole;
+  role?: UserRole | null;
 }

@@ -11,7 +11,7 @@ export interface RecordWasteRequest {
   device_id?: string | null;
   /** Client-minted; the idempotency key. */
   id: string;
-  live_approval?: null | ReplayApproval;
+  live_approval?: ReplayApproval | null;
   /** @nullable */
   note?: string | null;
   /**

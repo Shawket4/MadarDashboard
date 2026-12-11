@@ -36,7 +36,7 @@ export interface JoinInfo {
   branch_name?: string | null;
   /** Whose programme this is, and how the page should look. */
   brand: CardBrand;
-  card?: null | PublicCard;
+  card?: PublicCard | null;
   /**
      * The card size: how many stamps (or points) fill one card, the cheapest
      * reward on offer (`model::card_size`), the same figure the till and the

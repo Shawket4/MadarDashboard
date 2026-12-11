@@ -71,8 +71,8 @@ export interface SettleOpenTicketRequest {
   discount_type?: string | null;
   /** @nullable */
   discount_value?: number | null;
-  live_approval?: null | ReplayApproval;
-  loyalty_birthday_gift?: null | LoyaltyGiftInput;
+  live_approval?: ReplayApproval | null;
+  loyalty_birthday_gift?: LoyaltyGiftInput | null;
   /**
      * The member spending a balance on this settle, when rewards are applied.
      * @nullable
@@ -99,7 +99,7 @@ export interface SettleOpenTicketRequest {
      * @nullable
      */
   serve_at_handover?: boolean | null;
-  serve_split?: null | ServeSplitInput;
+  serve_split?: ServeSplitInput | null;
   /**
      * When the bill was paid, as the till says. An offline settle replayed
      * later keeps its real time — it becomes the order's `created_at` and the

@@ -25,7 +25,7 @@ export interface PullRequest {
      * @nullable
      */
   protocol?: number | null;
-  snapshot_cursor?: null | SnapshotCursor;
+  snapshot_cursor?: SnapshotCursor | null;
   /**
      * Full-fetch ONLY these types (checksum self-heal). Invalid with `since`.
      * @nullable

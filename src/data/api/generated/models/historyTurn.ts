@@ -23,5 +23,5 @@ export interface HistoryTurn {
      */
   answer?: string | null;
   question: string;
-  spec?: null | QuerySpec;
+  spec?: QuerySpec | null;
 }

@@ -5,7 +5,7 @@ import type { OrderNowFull } from './orderNowFull';
 export interface OrderNowContext {
   /** First word of the name on file. */
   first_name: string;
-  full?: null | OrderNowFull;
+  full?: OrderNowFull | null;
   /**
      * NAME only on the masked path; the full context carries the id.
      * @nullable

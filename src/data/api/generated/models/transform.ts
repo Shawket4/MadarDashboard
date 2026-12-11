@@ -10,5 +10,5 @@ export interface Transform {
   cumulative?: boolean;
   /** Add each row's percentage of the grand total. */
   share?: boolean;
-  top_per?: null | TopPer;
+  top_per?: TopPer | null;
 }

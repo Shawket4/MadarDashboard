@@ -11,7 +11,7 @@ export interface MenuDisplayItem {
   allowed_addon_ids: string[];
   /** @nullable */
   category_id?: string | null;
-  combo?: null | MenuDisplayCombo;
+  combo?: MenuDisplayCombo | null;
   /**
      * The item's base milk, pre-selected as on the till.
      * @nullable

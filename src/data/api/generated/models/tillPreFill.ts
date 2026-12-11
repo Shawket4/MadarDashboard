@@ -17,6 +17,6 @@ export interface TillPreFill {
   open_at_branch?: TillBrief[];
   open_bills_notice: OpenBillsNotice;
   open_elsewhere: TillBrief[];
-  open_till?: null | Till;
+  open_till?: Till | null;
   suggested_opening_cash: number;
 }

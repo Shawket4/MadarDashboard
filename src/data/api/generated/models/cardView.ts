@@ -16,11 +16,11 @@ import type { PublicReward } from './publicReward';
 export interface CardView {
   /** The live balance, in `mode`'s currency. */
   balance: number;
-  birthday_gift?: null | BirthdayGiftView;
+  birthday_gift?: BirthdayGiftView | null;
   /** Whose card this is, and how it should look. */
   brand: CardBrand;
   can_redeem: boolean;
-  card?: null | PublicCard;
+  card?: PublicCard | null;
   /**
      * The card size: how many stamps (or points) fill one card, the cheapest
      * reward on offer (`model::card_size`), the same figure the till and the

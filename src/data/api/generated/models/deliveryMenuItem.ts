@@ -17,7 +17,7 @@ export interface DeliveryMenuItem {
   allowed_addon_ids: string[];
   /** @nullable */
   category_id?: string | null;
-  combo?: null | PublicCombo;
+  combo?: PublicCombo | null;
   /**
      * The item's base/default milk: the `milk_type` addon whose ingredient
      * matches the item recipe's milk ingredient. The online customizer
@@ -33,7 +33,7 @@ export interface DeliveryMenuItem {
   image_url?: string | null;
   /** `item` | `combo` (combos module). Additive. */
   kind: string;
-  meal?: null | MealLink;
+  meal?: MealLink | null;
   /**
      * The item's modifier groups (unified model), channel-effective: every
      * active attached group, a group with no option here included (options

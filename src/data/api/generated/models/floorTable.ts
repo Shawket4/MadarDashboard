@@ -9,7 +9,7 @@ export interface FloorTable {
   id: string;
   is_active: boolean;
   label: string;
-  next_booking?: null | TableBookingHint;
+  next_booking?: TableBookingHint | null;
   org_id: string;
   /**
      * How many sat down (covers) on the live occupancy, when the host counted

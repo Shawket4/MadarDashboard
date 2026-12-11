@@ -33,7 +33,7 @@ export interface MyAttendanceToday {
   can_check_out: boolean;
   /** Records already closed today. */
   closed_records: AttendanceRecord[];
-  open_record?: null | AttendanceRecord;
+  open_record?: AttendanceRecord | null;
   /** Shifts rostered for today. Empty = a rest day. */
   scheduled: ResolvedShift[];
   /**

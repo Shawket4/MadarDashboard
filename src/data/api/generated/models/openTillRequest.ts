@@ -22,5 +22,5 @@ export interface OpenTillRequest {
      * @nullable
      */
   opening_cash_edited?: boolean | null;
-  verification?: null | TillVerification;
+  verification?: TillVerification | null;
 }

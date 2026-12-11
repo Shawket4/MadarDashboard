@@ -14,7 +14,7 @@ export interface Category {
      */
   display_order: number;
   id: string;
-  image?: null | AssetGroupRef;
+  image?: AssetGroupRef | null;
   /**
      * The kind of the built-in catalogue the shop pinned this category to
      * (`PUT /categories/{id}/image`); null when it pinned none.
@@ -27,6 +27,6 @@ export interface Category {
   name: string;
   name_translations: CategoryNameTranslations;
   org_id: string;
-  resolved_image?: null | CategoryImage;
+  resolved_image?: CategoryImage | null;
   updated_at: string;
 }

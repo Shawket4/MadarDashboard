@@ -11,11 +11,11 @@ import type { SyncSize } from './syncSize';
 export interface SyncItem {
   /** @nullable */
   category_id?: string | null;
-  combo?: null | ComboFeed;
+  combo?: ComboFeed | null;
   id: string;
   /** `item` | `combo` (combos module). Additive. */
   kind?: string;
-  meal?: null | MealLink;
+  meal?: MealLink | null;
   modifier_groups: SyncModifierGroup[];
   name: string;
   name_translations: unknown;

@@ -16,7 +16,7 @@ export interface Period {
      * @nullable
      */
   from?: string | null;
-  preset?: null | PeriodPreset;
+  preset?: PeriodPreset | null;
   /**
      * Explicit inclusive upper bound.
      * @nullable

@@ -40,7 +40,7 @@ export interface QuerySpec {
   /** Aggregates to compute. Empty = the dataset's headline measures. */
   measures?: string[];
   period?: Period;
-  sort?: null | Sort;
+  sort?: Sort | null;
   transform?: Transform;
-  viz?: null | Viz;
+  viz?: Viz | null;
 }

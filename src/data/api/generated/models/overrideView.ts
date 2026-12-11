@@ -6,7 +6,7 @@ export interface OverrideView {
   /** @nullable */
   branch_id?: string | null;
   effect: string;
-  limits?: null | LimitsView;
+  limits?: LimitsView | null;
   /** @nullable */
   reason?: string | null;
   /** @nullable */

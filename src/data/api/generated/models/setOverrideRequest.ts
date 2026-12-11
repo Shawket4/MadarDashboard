@@ -8,7 +8,7 @@ export interface SetOverrideRequest {
   capability: string;
   /** inherit | allow | deny */
   effect: string;
-  limits?: null | LimitsView;
+  limits?: LimitsView | null;
   /**
      * Optional audit note. Never required: an absent or empty reason is
      * accepted for every capability. Stored (trimmed) when it is sent.

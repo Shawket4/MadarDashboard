@@ -9,7 +9,7 @@ export interface UpdateStationRequest {
   is_default?: boolean | null;
   /** @nullable */
   name?: string | null;
-  printer_brand?: null | PrinterBrand;
+  printer_brand?: PrinterBrand | null;
   /** @nullable */
   printer_ip?: string | null;
   /** @nullable */

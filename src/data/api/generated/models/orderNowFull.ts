@@ -10,7 +10,7 @@ export interface OrderNowFull {
   /** Most recently used first. */
   addresses: OrderNowAddress[];
   customer_id: string;
-  last_branch?: null | OrderNowBranch;
+  last_branch?: OrderNowBranch | null;
   /**
      * `cash` | `card`, as they last said.
      * @nullable

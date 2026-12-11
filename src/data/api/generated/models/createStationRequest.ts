@@ -9,7 +9,7 @@ export interface CreateStationRequest {
   /** @nullable */
   is_default?: boolean | null;
   name: string;
-  printer_brand?: null | PrinterBrand;
+  printer_brand?: PrinterBrand | null;
   /** @nullable */
   printer_ip?: string | null;
   /** @nullable */

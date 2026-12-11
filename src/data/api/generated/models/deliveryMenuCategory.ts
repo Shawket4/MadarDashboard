@@ -16,5 +16,5 @@ export interface DeliveryMenuCategory {
   image_url?: string | null;
   name: string;
   name_translations: DeliveryMenuCategoryNameTranslations;
-  resolved_image?: null | CategoryImage;
+  resolved_image?: CategoryImage | null;
 }

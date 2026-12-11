@@ -8,5 +8,5 @@ import type { FieldSource } from './fieldSource';
 export interface GoogleFields {
   /** `loyaltyPoints`, the largest text on the card. */
   points: FieldSource;
-  secondary?: null | FieldSource;
+  secondary?: FieldSource | null;
 }

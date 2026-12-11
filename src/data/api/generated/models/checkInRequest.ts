@@ -21,7 +21,7 @@ export interface CheckInRequest {
   latitude?: number | null;
   /** @nullable */
   longitude?: number | null;
-  offline?: null | OfflineStamp;
+  offline?: OfflineStamp | null;
   /**
      * "Always" location was refused: the shift is marked and the manager told
      * (CL-5). Location at the punch is still required.

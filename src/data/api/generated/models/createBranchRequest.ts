@@ -21,7 +21,7 @@ export interface CreateBranchRequest {
   org_id: string;
   /** @nullable */
   phone?: string | null;
-  printer_brand?: null | PrinterBrand;
+  printer_brand?: PrinterBrand | null;
   /** @nullable */
   printer_ip?: string | null;
   /**

@@ -7,7 +7,7 @@ import type { ChannelToggles } from './channelToggles';
  * warning); `channels`, when present, replaces the org-wide toggles.
  */
 export interface ComboSettingsWrite {
-  channels?: null | ChannelToggles;
+  channels?: ChannelToggles | null;
   /**
      * A fraction between "0" and "1", e.g. "0.55".
      * @nullable

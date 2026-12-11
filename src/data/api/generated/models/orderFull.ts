@@ -8,7 +8,7 @@ import type { OrderItemFull } from './orderItemFull';
 export type OrderFull = Order & ({
   /** The deals applied to this sale (combos module). Additive. */
   deals?: OrderDeal[];
-  delivery?: null | OrderDeliveryInfo;
+  delivery?: OrderDeliveryInfo | null;
   items: OrderItemFull[];
   /**
      * Set only on the response to a REPLAYED sale whose rewards the points

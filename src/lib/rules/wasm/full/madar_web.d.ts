@@ -652,6 +652,13 @@ export interface OptionView {
      */
     replaces?: IngredientRef | null;
     /**
+     * The ingredient picking this option takes out of the drink ("Without
+     * cashews"): the item's own recipe lines of it are not deducted. Lines an
+     * add-on brought stay. Any group effect may carry one. Absent for every
+     * other option, and never serialized then.
+     */
+    removes?: IngredientRef;
+    /**
      * Its ingredient lines, in the server's order (ingredient name, then id).
      */
     ingredients?: IngredientLine[];
@@ -966,6 +973,12 @@ export interface PricedOption {
      * The option a swap is charged over (the recipe's own choice).
      */
     over?: Over | null;
+    /**
+     * The recipe ingredient this option takes out ([`OptionView::removes`]):
+     * the item's own lines of it are not deducted, before any swap runs.
+     * Charged like any option. Absent for every other option.
+     */
+    removes?: IngredientRef;
 }
 
 /**

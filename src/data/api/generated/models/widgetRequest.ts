@@ -9,11 +9,11 @@ import type { QuerySpec } from './querySpec';
 export interface WidgetRequest {
   /** Caller-chosen key, echoed back so results can be matched to widgets. */
   key: string;
-  period?: null | Period;
+  period?: Period | null;
   /**
      * A curated metric id from `GET /metrics/schema`.
      * @nullable
      */
   preset?: string | null;
-  spec?: null | QuerySpec;
+  spec?: QuerySpec | null;
 }

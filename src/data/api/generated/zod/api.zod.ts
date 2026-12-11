@@ -335,10 +335,10 @@ export const ListSessionsQueryParams = zod.object({
 })
 
 export const ListSessionsResponse = zod.object({
-  "next": zod.union([zod.null(),zod.object({
+  "next": zod.union([zod.object({
   "before": zod.iso.datetime({"offset":true}),
   "before_id": zod.uuid()
-}).describe('Present when there may be more: pass it back as `before` / `before_id`.')]).optional(),
+}).describe('Present when there may be more: pass it back as `before` / `before_id`.'),zod.null()]).optional(),
   "sessions": zod.array(zod.object({
   "branch_id": zod.uuid().nullish(),
   "branch_name": zod.string().nullish(),
@@ -438,9 +438,9 @@ export const RevokeUserSessionsResponse = zod.object({
 })
 
 
-export const chatBodyHistoryItemSpecTwoLimitMin = 0;
+export const chatBodyHistoryItemSpecOneLimitMin = 0;
 
-export const chatBodyHistoryItemSpecTwoTransformTopPerTwoNMin = 0;
+export const chatBodyHistoryItemSpecOneTransformTopPerOneNMin = 0;
 
 
 
@@ -449,34 +449,34 @@ export const ChatBody = zod.object({
   "history": zod.array(zod.object({
   "answer": zod.string().nullish().describe('What the assistant replied. Optional so a client can send a partial log.'),
   "question": zod.string(),
-  "spec": zod.union([zod.null(),zod.object({
+  "spec": zod.union([zod.object({
   "branch": zod.string().nullish().describe('Narrow to ONE branch by name. Fuzzy-matched *within* the caller\'s\naccessible branches, so it can only ever narrow, never widen. Dashboards\nuse the request-level scope instead and leave this unset.'),
   "compare": zod.enum(['none', 'previous_period', 'previous_year']).optional().describe('Period-over-period comparison.'),
   "dataset": zod.string().describe('Dataset id — fixes the grain. See `GET /metrics/schema`.'),
   "dimensions": zod.array(zod.string()).optional().describe('GROUP BY axes, outermost first. Empty = a single total row.'),
   "filters": zod.record(zod.string(), zod.string()).optional().describe('Filter id → chosen value. Each value selects a pre-written predicate.'),
   "having_min": zod.int().nullish().describe('Only keep groups whose sort measure reaches this value.'),
-  "limit": zod.int().min(chatBodyHistoryItemSpecTwoLimitMin).nullish().describe('Row cap, clamped to [`MAX_LIMIT`].'),
+  "limit": zod.int().min(chatBodyHistoryItemSpecOneLimitMin).nullish().describe('Row cap, clamped to [`MAX_LIMIT`].'),
   "measures": zod.array(zod.string()).optional().describe('Aggregates to compute. Empty = the dataset\'s headline measures.'),
   "period": zod.object({
   "from": zod.string().nullish().describe('Explicit inclusive lower bound.'),
-  "preset": zod.union([zod.null(),zod.enum(['today', 'yesterday', 'this_week', 'last_week', 'this_month', 'last_month', 'this_year', 'last_year', 'last_7_days', 'last_30_days', 'last_90_days', 'last_12_months', 'all_time']).describe('A named relative window. Takes precedence over `from`/`to`.')]).optional(),
+  "preset": zod.union([zod.enum(['today', 'yesterday', 'this_week', 'last_week', 'this_month', 'last_month', 'this_year', 'last_year', 'last_7_days', 'last_30_days', 'last_90_days', 'last_12_months', 'all_time']).describe('A named relative window. Takes precedence over `from`/`to`.'),zod.null()]).optional(),
   "to": zod.string().nullish().describe('Explicit inclusive upper bound.')
 }).optional().describe('The reporting window.\n\nPrefer a [`PeriodPreset`]: it is resolved server-side against the merchant\'s\ntimezone at query time, which means a dashboard widget saying "last 30 days"\nstays correct forever, and a language model never has to do calendar\narithmetic — historically the single largest source of wrong answers.'),
-  "sort": zod.union([zod.null(),zod.object({
+  "sort": zod.union([zod.object({
   "dir": zod.enum(['asc', 'desc']).optional().describe('Sort direction. `Asc` is what unlocks "worst", "slowest", "least" questions.'),
   "measure": zod.string().describe('A measure id from `measures`.')
-}).describe('Which measure orders the result, and in which direction.')]).optional(),
+}).describe('Which measure orders the result, and in which direction.'),zod.null()]).optional(),
   "transform": zod.object({
   "cumulative": zod.boolean().optional().describe('Add a running total in time order. Needs a time dimension.'),
   "share": zod.boolean().optional().describe('Add each row\'s percentage of the grand total.'),
-  "top_per": zod.union([zod.null(),zod.object({
+  "top_per": zod.union([zod.object({
   "dimension": zod.string().describe('Which of the chosen dimensions to rank within.'),
-  "n": zod.int().min(chatBodyHistoryItemSpecTwoTransformTopPerTwoNMin).optional().describe('How many rows to keep per group.')
-}).describe('Keep only the top N rows *within* each value of a dimension — "the best\nseller in every branch".')]).optional()
+  "n": zod.int().min(chatBodyHistoryItemSpecOneTransformTopPerOneNMin).optional().describe('How many rows to keep per group.')
+}).describe('Keep only the top N rows *within* each value of a dimension — "the best\nseller in every branch".'),zod.null()]).optional()
 }).optional().describe('Post-aggregation shaping.'),
-  "viz": zod.union([zod.null(),zod.enum(['auto', 'kpi', 'line', 'area', 'bar', 'row', 'pie', 'donut', 'table', 'heatmap']).describe('Preferred visualization. Omitted or [`Viz::Auto`] lets the backend pick\nfrom the result shape.')]).optional()
-}).describe('The query that produced that answer, from `results[].spec`. Optional so\nan older client, or a turn that ran no query, still works.')]).optional()
+  "viz": zod.union([zod.enum(['auto', 'kpi', 'line', 'area', 'bar', 'row', 'pie', 'donut', 'table', 'heatmap']).describe('Preferred visualization. Omitted or [`Viz::Auto`] lets the backend pick\nfrom the result shape.'),zod.null()]).optional()
+}).describe('The query that produced that answer, from `results[].spec`. Optional so\nan older client, or a turn that ran no query, still works.'),zod.null()]).optional()
 }).describe('One earlier exchange, in compact form.\n\nResult *tables* are never replayed — they are large, and the model does not\nneed last week\'s rows to answer this week\'s question. What it does need is\nthe **query** that answered before, which is why `spec` is here: a follow-up\nlike "and last month?" or "same thing for Marina" is that spec with one\nfield changed. Prose alone forces the model to re-derive the whole query\nfrom its own summary, which is exactly where a follow-up silently drifts\ninto answering a different question.\n\nClients get the spec back on every result block (`results[].spec`) and\nshould echo it here.')).nullish().describe('Recent prior turns, oldest first. The stateless fallback, kept for\nclients that manage their own window and for one-off questions. Ignored\nwhen `conversation_id` is set. The server caps it regardless.'),
   "locale": zod.string().nullish().describe('Answer language — "en" or "ar" (default "en"). Drives translated labels\nand the reply language.'),
   "question": zod.string().describe('The merchant\'s plain-language question, e.g. "top 5 products last month"\nor "أعلى ٥ منتجات الشهر الماضي".')
@@ -486,13 +486,13 @@ export const chatResponseOneOneResultsItemRowCountMin = 0;
 
 export const chatResponseOneOneResultsItemSpecLimitMin = 0;
 
-export const chatResponseOneOneResultsItemSpecTransformTopPerTwoNMin = 0;
+export const chatResponseOneOneResultsItemSpecTransformTopPerOneNMin = 0;
 
 export const chatResponseOneThreeResultsItemRowCountMin = 0;
 
 export const chatResponseOneThreeResultsItemSpecLimitMin = 0;
 
-export const chatResponseOneThreeResultsItemSpecTransformTopPerTwoNMin = 0;
+export const chatResponseOneThreeResultsItemSpecTransformTopPerOneNMin = 0;
 
 
 
@@ -528,22 +528,22 @@ export const ChatResponse = zod.union([zod.object({
   "measures": zod.array(zod.string()).optional().describe('Aggregates to compute. Empty = the dataset\'s headline measures.'),
   "period": zod.object({
   "from": zod.string().nullish().describe('Explicit inclusive lower bound.'),
-  "preset": zod.union([zod.null(),zod.enum(['today', 'yesterday', 'this_week', 'last_week', 'this_month', 'last_month', 'this_year', 'last_year', 'last_7_days', 'last_30_days', 'last_90_days', 'last_12_months', 'all_time']).describe('A named relative window. Takes precedence over `from`/`to`.')]).optional(),
+  "preset": zod.union([zod.enum(['today', 'yesterday', 'this_week', 'last_week', 'this_month', 'last_month', 'this_year', 'last_year', 'last_7_days', 'last_30_days', 'last_90_days', 'last_12_months', 'all_time']).describe('A named relative window. Takes precedence over `from`/`to`.'),zod.null()]).optional(),
   "to": zod.string().nullish().describe('Explicit inclusive upper bound.')
 }).optional().describe('The reporting window.\n\nPrefer a [`PeriodPreset`]: it is resolved server-side against the merchant\'s\ntimezone at query time, which means a dashboard widget saying "last 30 days"\nstays correct forever, and a language model never has to do calendar\narithmetic — historically the single largest source of wrong answers.'),
-  "sort": zod.union([zod.null(),zod.object({
+  "sort": zod.union([zod.object({
   "dir": zod.enum(['asc', 'desc']).optional().describe('Sort direction. `Asc` is what unlocks "worst", "slowest", "least" questions.'),
   "measure": zod.string().describe('A measure id from `measures`.')
-}).describe('Which measure orders the result, and in which direction.')]).optional(),
+}).describe('Which measure orders the result, and in which direction.'),zod.null()]).optional(),
   "transform": zod.object({
   "cumulative": zod.boolean().optional().describe('Add a running total in time order. Needs a time dimension.'),
   "share": zod.boolean().optional().describe('Add each row\'s percentage of the grand total.'),
-  "top_per": zod.union([zod.null(),zod.object({
+  "top_per": zod.union([zod.object({
   "dimension": zod.string().describe('Which of the chosen dimensions to rank within.'),
-  "n": zod.int().min(chatResponseOneOneResultsItemSpecTransformTopPerTwoNMin).optional().describe('How many rows to keep per group.')
-}).describe('Keep only the top N rows *within* each value of a dimension — "the best\nseller in every branch".')]).optional()
+  "n": zod.int().min(chatResponseOneOneResultsItemSpecTransformTopPerOneNMin).optional().describe('How many rows to keep per group.')
+}).describe('Keep only the top N rows *within* each value of a dimension — "the best\nseller in every branch".'),zod.null()]).optional()
 }).optional().describe('Post-aggregation shaping.'),
-  "viz": zod.union([zod.null(),zod.enum(['auto', 'kpi', 'line', 'area', 'bar', 'row', 'pie', 'donut', 'table', 'heatmap']).describe('Preferred visualization. Omitted or [`Viz::Auto`] lets the backend pick\nfrom the result shape.')]).optional()
+  "viz": zod.union([zod.enum(['auto', 'kpi', 'line', 'area', 'bar', 'row', 'pie', 'donut', 'table', 'heatmap']).describe('Preferred visualization. Omitted or [`Viz::Auto`] lets the backend pick\nfrom the result shape.'),zod.null()]).optional()
 }).describe('The exact query that produced this. Sending it back is what makes\n"pin this answer to my dashboard" a single client-side action: the spec\nis already a valid widget definition.'),
   "title": zod.string().nullish().describe('Set when the data came from a curated metric.'),
   "truncated": zod.boolean(),
@@ -585,22 +585,22 @@ export const ChatResponse = zod.union([zod.object({
   "measures": zod.array(zod.string()).optional().describe('Aggregates to compute. Empty = the dataset\'s headline measures.'),
   "period": zod.object({
   "from": zod.string().nullish().describe('Explicit inclusive lower bound.'),
-  "preset": zod.union([zod.null(),zod.enum(['today', 'yesterday', 'this_week', 'last_week', 'this_month', 'last_month', 'this_year', 'last_year', 'last_7_days', 'last_30_days', 'last_90_days', 'last_12_months', 'all_time']).describe('A named relative window. Takes precedence over `from`/`to`.')]).optional(),
+  "preset": zod.union([zod.enum(['today', 'yesterday', 'this_week', 'last_week', 'this_month', 'last_month', 'this_year', 'last_year', 'last_7_days', 'last_30_days', 'last_90_days', 'last_12_months', 'all_time']).describe('A named relative window. Takes precedence over `from`/`to`.'),zod.null()]).optional(),
   "to": zod.string().nullish().describe('Explicit inclusive upper bound.')
 }).optional().describe('The reporting window.\n\nPrefer a [`PeriodPreset`]: it is resolved server-side against the merchant\'s\ntimezone at query time, which means a dashboard widget saying "last 30 days"\nstays correct forever, and a language model never has to do calendar\narithmetic — historically the single largest source of wrong answers.'),
-  "sort": zod.union([zod.null(),zod.object({
+  "sort": zod.union([zod.object({
   "dir": zod.enum(['asc', 'desc']).optional().describe('Sort direction. `Asc` is what unlocks "worst", "slowest", "least" questions.'),
   "measure": zod.string().describe('A measure id from `measures`.')
-}).describe('Which measure orders the result, and in which direction.')]).optional(),
+}).describe('Which measure orders the result, and in which direction.'),zod.null()]).optional(),
   "transform": zod.object({
   "cumulative": zod.boolean().optional().describe('Add a running total in time order. Needs a time dimension.'),
   "share": zod.boolean().optional().describe('Add each row\'s percentage of the grand total.'),
-  "top_per": zod.union([zod.null(),zod.object({
+  "top_per": zod.union([zod.object({
   "dimension": zod.string().describe('Which of the chosen dimensions to rank within.'),
-  "n": zod.int().min(chatResponseOneThreeResultsItemSpecTransformTopPerTwoNMin).optional().describe('How many rows to keep per group.')
-}).describe('Keep only the top N rows *within* each value of a dimension — "the best\nseller in every branch".')]).optional()
+  "n": zod.int().min(chatResponseOneThreeResultsItemSpecTransformTopPerOneNMin).optional().describe('How many rows to keep per group.')
+}).describe('Keep only the top N rows *within* each value of a dimension — "the best\nseller in every branch".'),zod.null()]).optional()
 }).optional().describe('Post-aggregation shaping.'),
-  "viz": zod.union([zod.null(),zod.enum(['auto', 'kpi', 'line', 'area', 'bar', 'row', 'pie', 'donut', 'table', 'heatmap']).describe('Preferred visualization. Omitted or [`Viz::Auto`] lets the backend pick\nfrom the result shape.')]).optional()
+  "viz": zod.union([zod.enum(['auto', 'kpi', 'line', 'area', 'bar', 'row', 'pie', 'donut', 'table', 'heatmap']).describe('Preferred visualization. Omitted or [`Viz::Auto`] lets the backend pick\nfrom the result shape.'),zod.null()]).optional()
 }).describe('The exact query that produced this. Sending it back is what makes\n"pin this answer to my dashboard" a single client-side action: the spec\nis already a valid widget definition.'),
   "title": zod.string().nullish().describe('Set when the data came from a curated metric.'),
   "truncated": zod.boolean(),
@@ -614,9 +614,9 @@ export const ChatResponse = zod.union([zod.object({
 }))
 
 
-export const chatStreamBodyHistoryItemSpecTwoLimitMin = 0;
+export const chatStreamBodyHistoryItemSpecOneLimitMin = 0;
 
-export const chatStreamBodyHistoryItemSpecTwoTransformTopPerTwoNMin = 0;
+export const chatStreamBodyHistoryItemSpecOneTransformTopPerOneNMin = 0;
 
 
 
@@ -625,34 +625,34 @@ export const ChatStreamBody = zod.object({
   "history": zod.array(zod.object({
   "answer": zod.string().nullish().describe('What the assistant replied. Optional so a client can send a partial log.'),
   "question": zod.string(),
-  "spec": zod.union([zod.null(),zod.object({
+  "spec": zod.union([zod.object({
   "branch": zod.string().nullish().describe('Narrow to ONE branch by name. Fuzzy-matched *within* the caller\'s\naccessible branches, so it can only ever narrow, never widen. Dashboards\nuse the request-level scope instead and leave this unset.'),
   "compare": zod.enum(['none', 'previous_period', 'previous_year']).optional().describe('Period-over-period comparison.'),
   "dataset": zod.string().describe('Dataset id — fixes the grain. See `GET /metrics/schema`.'),
   "dimensions": zod.array(zod.string()).optional().describe('GROUP BY axes, outermost first. Empty = a single total row.'),
   "filters": zod.record(zod.string(), zod.string()).optional().describe('Filter id → chosen value. Each value selects a pre-written predicate.'),
   "having_min": zod.int().nullish().describe('Only keep groups whose sort measure reaches this value.'),
-  "limit": zod.int().min(chatStreamBodyHistoryItemSpecTwoLimitMin).nullish().describe('Row cap, clamped to [`MAX_LIMIT`].'),
+  "limit": zod.int().min(chatStreamBodyHistoryItemSpecOneLimitMin).nullish().describe('Row cap, clamped to [`MAX_LIMIT`].'),
   "measures": zod.array(zod.string()).optional().describe('Aggregates to compute. Empty = the dataset\'s headline measures.'),
   "period": zod.object({
   "from": zod.string().nullish().describe('Explicit inclusive lower bound.'),
-  "preset": zod.union([zod.null(),zod.enum(['today', 'yesterday', 'this_week', 'last_week', 'this_month', 'last_month', 'this_year', 'last_year', 'last_7_days', 'last_30_days', 'last_90_days', 'last_12_months', 'all_time']).describe('A named relative window. Takes precedence over `from`/`to`.')]).optional(),
+  "preset": zod.union([zod.enum(['today', 'yesterday', 'this_week', 'last_week', 'this_month', 'last_month', 'this_year', 'last_year', 'last_7_days', 'last_30_days', 'last_90_days', 'last_12_months', 'all_time']).describe('A named relative window. Takes precedence over `from`/`to`.'),zod.null()]).optional(),
   "to": zod.string().nullish().describe('Explicit inclusive upper bound.')
 }).optional().describe('The reporting window.\n\nPrefer a [`PeriodPreset`]: it is resolved server-side against the merchant\'s\ntimezone at query time, which means a dashboard widget saying "last 30 days"\nstays correct forever, and a language model never has to do calendar\narithmetic — historically the single largest source of wrong answers.'),
-  "sort": zod.union([zod.null(),zod.object({
+  "sort": zod.union([zod.object({
   "dir": zod.enum(['asc', 'desc']).optional().describe('Sort direction. `Asc` is what unlocks "worst", "slowest", "least" questions.'),
   "measure": zod.string().describe('A measure id from `measures`.')
-}).describe('Which measure orders the result, and in which direction.')]).optional(),
+}).describe('Which measure orders the result, and in which direction.'),zod.null()]).optional(),
   "transform": zod.object({
   "cumulative": zod.boolean().optional().describe('Add a running total in time order. Needs a time dimension.'),
   "share": zod.boolean().optional().describe('Add each row\'s percentage of the grand total.'),
-  "top_per": zod.union([zod.null(),zod.object({
+  "top_per": zod.union([zod.object({
   "dimension": zod.string().describe('Which of the chosen dimensions to rank within.'),
-  "n": zod.int().min(chatStreamBodyHistoryItemSpecTwoTransformTopPerTwoNMin).optional().describe('How many rows to keep per group.')
-}).describe('Keep only the top N rows *within* each value of a dimension — "the best\nseller in every branch".')]).optional()
+  "n": zod.int().min(chatStreamBodyHistoryItemSpecOneTransformTopPerOneNMin).optional().describe('How many rows to keep per group.')
+}).describe('Keep only the top N rows *within* each value of a dimension — "the best\nseller in every branch".'),zod.null()]).optional()
 }).optional().describe('Post-aggregation shaping.'),
-  "viz": zod.union([zod.null(),zod.enum(['auto', 'kpi', 'line', 'area', 'bar', 'row', 'pie', 'donut', 'table', 'heatmap']).describe('Preferred visualization. Omitted or [`Viz::Auto`] lets the backend pick\nfrom the result shape.')]).optional()
-}).describe('The query that produced that answer, from `results[].spec`. Optional so\nan older client, or a turn that ran no query, still works.')]).optional()
+  "viz": zod.union([zod.enum(['auto', 'kpi', 'line', 'area', 'bar', 'row', 'pie', 'donut', 'table', 'heatmap']).describe('Preferred visualization. Omitted or [`Viz::Auto`] lets the backend pick\nfrom the result shape.'),zod.null()]).optional()
+}).describe('The query that produced that answer, from `results[].spec`. Optional so\nan older client, or a turn that ran no query, still works.'),zod.null()]).optional()
 }).describe('One earlier exchange, in compact form.\n\nResult *tables* are never replayed — they are large, and the model does not\nneed last week\'s rows to answer this week\'s question. What it does need is\nthe **query** that answered before, which is why `spec` is here: a follow-up\nlike "and last month?" or "same thing for Marina" is that spec with one\nfield changed. Prose alone forces the model to re-derive the whole query\nfrom its own summary, which is exactly where a follow-up silently drifts\ninto answering a different question.\n\nClients get the spec back on every result block (`results[].spec`) and\nshould echo it here.')).nullish().describe('Recent prior turns, oldest first. The stateless fallback, kept for\nclients that manage their own window and for one-off questions. Ignored\nwhen `conversation_id` is set. The server caps it regardless.'),
   "locale": zod.string().nullish().describe('Answer language — "en" or "ar" (default "en"). Drives translated labels\nand the reply language.'),
   "question": zod.string().describe('The merchant\'s plain-language question, e.g. "top 5 products last month"\nor "أعلى ٥ منتجات الشهر الماضي".')
@@ -733,8 +733,8 @@ export const GetJobParams = zod.object({
 export const GetJobResponse = zod.object({
   "error": zod.string().nullish(),
   "id": zod.uuid(),
-  "result": zod.union([zod.null(),zod.object({
-  "full": zod.union([zod.null(),zod.object({
+  "result": zod.union([zod.object({
+  "full": zod.union([zod.object({
   "bytes": zod.int(),
   "content_type": zod.string(),
   "ext": zod.string(),
@@ -748,7 +748,7 @@ export const GetJobResponse = zod.object({
   "url": zod.string().describe('Signed, org-scoped (§11.4), 24 h bucketed.'),
   "variant": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
+}),zod.null()]).optional(),
   "pos": zod.object({
   "bytes": zod.int(),
   "content_type": zod.string(),
@@ -779,7 +779,7 @@ export const GetJobResponse = zod.object({
   "variant": zod.string(),
   "width": zod.int().nullish()
 }))
-})]).optional(),
+}),zod.null()]).optional(),
   "status": zod.string().describe('queued | running | done | failed')
 })
 
@@ -873,7 +873,7 @@ export const DeviceSessionHeader = zod.object({
 export const DeviceSessionResponse = zod.object({
   "addons": zod.array(zod.string()).optional().describe('Features the org has as add-ons beside its plan (Rewards by Madar: `["loyalty"]` on\nFree). Additive: an old client ignores it and sees the plan alone.'),
   "currency_code": zod.string(),
-  "open_till": zod.union([zod.null(),zod.object({
+  "open_till": zod.union([zod.object({
   "branch_id": zod.uuid(),
   "device_code": zod.string().nullish(),
   "device_id": zod.uuid().nullish(),
@@ -885,7 +885,7 @@ export const DeviceSessionResponse = zod.object({
   "teller_id": zod.uuid(),
   "teller_name": zod.string(),
   "verification": zod.enum(['server', 'lan', 'unverified', 'legacy']).describe('OpenAPI-only vocabulary for `Till.verification` (`tills_verification` CHECK):\nhow the one-open-till-per-person rule was checked when the till opened.\n`legacy` marks tills opened by pre-rework clients / before the rework.')
-}).describe('The person\'s open till at the branch they signed into (any device), so\nthe device can resume it or show where it is open.')]).optional(),
+}).describe('The person\'s open till at the branch they signed into (any device), so\nthe device can resume it or show where it is open.'),zod.null()]).optional(),
   "plan": zod.string().optional().describe('The organization\'s plan: `free` | `paid` (`madar-plan`; an old client that\ndoes not read it behaves as before, and a missing value is `paid`).\nA till also learns it from the sync feed\'s branch settings.'),
   "require_table_for_orders": zod.boolean().optional().describe('Every dine-in sale belongs to a table.\n\nThe till needs this, not just the server: the rule changes what the POS\nputs in front of a teller — the floor becomes the home screen and a sale\nstarts by picking a table — and a refusal AFTER the items are rung up is\nfar too late to be useful.'),
   "tax_policy": zod.object({
@@ -928,7 +928,7 @@ export const LoginBody = zod.object({
 export const LoginResponse = zod.object({
   "addons": zod.array(zod.string()).optional().describe('Features the org has as add-ons beside its plan (Rewards by Madar: `["loyalty"]` on\nFree). Additive: an old client ignores it and sees the plan alone.'),
   "currency_code": zod.string(),
-  "open_till": zod.union([zod.null(),zod.object({
+  "open_till": zod.union([zod.object({
   "branch_id": zod.uuid(),
   "device_code": zod.string().nullish(),
   "device_id": zod.uuid().nullish(),
@@ -940,7 +940,7 @@ export const LoginResponse = zod.object({
   "teller_id": zod.uuid(),
   "teller_name": zod.string(),
   "verification": zod.enum(['server', 'lan', 'unverified', 'legacy']).describe('OpenAPI-only vocabulary for `Till.verification` (`tills_verification` CHECK):\nhow the one-open-till-per-person rule was checked when the till opened.\n`legacy` marks tills opened by pre-rework clients / before the rework.')
-}).describe('The person\'s open till at the branch they signed into (any device), so\nthe device can resume it or show where it is open.')]).optional(),
+}).describe('The person\'s open till at the branch they signed into (any device), so\nthe device can resume it or show where it is open.'),zod.null()]).optional(),
   "plan": zod.string().optional().describe('The organization\'s plan: `free` | `paid` (`madar-plan`; an old client that\ndoes not read it behaves as before, and a missing value is `paid`).\nA till also learns it from the sync feed\'s branch settings.'),
   "require_table_for_orders": zod.boolean().optional().describe('Every dine-in sale belongs to a table.\n\nThe till needs this, not just the server: the rule changes what the POS\nputs in front of a teller — the floor becomes the home screen and a sale\nstarts by picking a table — and a refusal AFTER the items are rung up is\nfar too late to be useful.'),
   "tax_policy": zod.object({
@@ -1064,7 +1064,7 @@ export const StaffOtpVerifyResponse = zod.object({
   "org_id": zod.uuid(),
   "org_name": zod.string()
 }).describe('A business the number works at.')),
-  "role": zod.union([zod.null(),zod.enum(['super_admin', 'org_admin', 'branch_manager', 'teller', 'waiter', 'kitchen']).describe('The linked account\'s role; null for an employee with no account.')]).optional(),
+  "role": zod.union([zod.enum(['super_admin', 'org_admin', 'branch_manager', 'teller', 'waiter', 'kitchen']).describe('The linked account\'s role; null for an employee with no account.'),zod.null()]).optional(),
   "token": zod.string().nullish().describe('The staff token: `Authorization: Bearer` on `/staff/*` only. It lives\nan hour; refresh it with `POST /auth/staff/refresh`.'),
   "token_expires_at": zod.iso.datetime({"offset":true}).nullish(),
   "user_id": zod.uuid().nullish().describe('Their Madar account when they have one (a manager, a cashier). Manager\nacts in the app go through it.')
@@ -1144,14 +1144,14 @@ semantics (an acknowledgement, not an approval), now with an optional note
 and one id at a time so a bad id among many never loses the rest.
  */
 export const BulkReviewFlagsBody = zod.object({
-  "approval": zod.union([zod.null(),zod.object({
+  "approval": zod.union([zod.object({
   "amount_minor": zod.int().nullish(),
   "approver_id": zod.uuid(),
   "capability": zod.string().describe('Capability key, e.g. `orders.void`.'),
   "id": zod.uuid(),
   "percent_bps": zod.int().nullish().describe('Basis points, for an act capped by `max_percent` (a discount). Additive.'),
   "value_minor": zod.int().nullish().describe('The value an approval covered (`max_value` limits, e.g. a waste).')
-}).describe('Optional one-time manager approval (the ordinary `ReplayApproval`\nshape, as `live_approval` carries on an order, a refund or a waste).\nAdditive: without it the call behaves exactly as before.')]).optional(),
+}).describe('Optional one-time manager approval (the ordinary `ReplayApproval`\nshape, as `live_approval` carries on an order, a refund or a waste).\nAdditive: without it the call behaves exactly as before.'),zod.null()]).optional(),
   "flag_ids": zod.array(zod.int()).describe('Every open flag to resolve at once — a till, a day, or a hand-picked\nselection. Order does not matter; each id is its own transaction.'),
   "note": zod.string().nullish()
 })
@@ -1327,13 +1327,13 @@ export const SetRoleGrantParams = zod.object({
 export const SetRoleGrantBody = zod.object({
   "capability": zod.string(),
   "granted": zod.boolean(),
-  "limits": zod.union([zod.null(),zod.object({
+  "limits": zod.union([zod.object({
   "max_age_minutes": zod.int().nullish().describe('How old the thing acted on may be, in minutes.'),
   "max_amount": zod.int().nullish().describe('Money, minor units.'),
   "max_percent": zod.int().nullish().describe('Basis points (1000 = 10%).'),
   "max_value": zod.int().nullish().describe('Stock value, minor units.'),
   "own": zod.boolean().nullish().describe('Only the person\'s own work. Absent means unrestricted, so a dashboard\nthat predates the field keeps meaning what it always meant.')
-})]).optional()
+}),zod.null()]).optional()
 })
 
 export const SetRoleGrantResponse = zod.object({
@@ -1384,23 +1384,23 @@ export const UserAccessResponse = zod.object({
   "editable": zod.boolean().describe('Can the caller change this row for this person?'),
   "effective": zod.boolean().describe('Held here after everything.'),
   "from_roles": zod.array(zod.string()).describe('Role names granting it (for "Inherits from …").'),
-  "limits": zod.union([zod.null(),zod.object({
+  "limits": zod.union([zod.object({
   "max_age_minutes": zod.int().nullish().describe('How old the thing acted on may be, in minutes.'),
   "max_amount": zod.int().nullish().describe('Money, minor units.'),
   "max_percent": zod.int().nullish().describe('Basis points (1000 = 10%).'),
   "max_value": zod.int().nullish().describe('Stock value, minor units.'),
   "own": zod.boolean().nullish().describe('Only the person\'s own work. Absent means unrestricted, so a dashboard\nthat predates the field keeps meaning what it always meant.')
-})]).optional(),
+}),zod.null()]).optional(),
   "overrides": zod.array(zod.object({
   "branch_id": zod.uuid().nullish(),
   "effect": zod.string(),
-  "limits": zod.union([zod.null(),zod.object({
+  "limits": zod.union([zod.object({
   "max_age_minutes": zod.int().nullish().describe('How old the thing acted on may be, in minutes.'),
   "max_amount": zod.int().nullish().describe('Money, minor units.'),
   "max_percent": zod.int().nullish().describe('Basis points (1000 = 10%).'),
   "max_value": zod.int().nullish().describe('Stock value, minor units.'),
   "own": zod.boolean().nullish().describe('Only the person\'s own work. Absent means unrestricted, so a dashboard\nthat predates the field keeps meaning what it always meant.')
-})]).optional(),
+}),zod.null()]).optional(),
   "reason": zod.string().nullish(),
   "valid_to": zod.iso.datetime({"offset":true}).nullish()
 })),
@@ -1442,23 +1442,23 @@ export const SetAssignmentsResponse = zod.object({
   "editable": zod.boolean().describe('Can the caller change this row for this person?'),
   "effective": zod.boolean().describe('Held here after everything.'),
   "from_roles": zod.array(zod.string()).describe('Role names granting it (for "Inherits from …").'),
-  "limits": zod.union([zod.null(),zod.object({
+  "limits": zod.union([zod.object({
   "max_age_minutes": zod.int().nullish().describe('How old the thing acted on may be, in minutes.'),
   "max_amount": zod.int().nullish().describe('Money, minor units.'),
   "max_percent": zod.int().nullish().describe('Basis points (1000 = 10%).'),
   "max_value": zod.int().nullish().describe('Stock value, minor units.'),
   "own": zod.boolean().nullish().describe('Only the person\'s own work. Absent means unrestricted, so a dashboard\nthat predates the field keeps meaning what it always meant.')
-})]).optional(),
+}),zod.null()]).optional(),
   "overrides": zod.array(zod.object({
   "branch_id": zod.uuid().nullish(),
   "effect": zod.string(),
-  "limits": zod.union([zod.null(),zod.object({
+  "limits": zod.union([zod.object({
   "max_age_minutes": zod.int().nullish().describe('How old the thing acted on may be, in minutes.'),
   "max_amount": zod.int().nullish().describe('Money, minor units.'),
   "max_percent": zod.int().nullish().describe('Basis points (1000 = 10%).'),
   "max_value": zod.int().nullish().describe('Stock value, minor units.'),
   "own": zod.boolean().nullish().describe('Only the person\'s own work. Absent means unrestricted, so a dashboard\nthat predates the field keeps meaning what it always meant.')
-})]).optional(),
+}),zod.null()]).optional(),
   "reason": zod.string().nullish(),
   "valid_to": zod.iso.datetime({"offset":true}).nullish()
 })),
@@ -1479,13 +1479,13 @@ export const SetOverrideBody = zod.object({
   "branch_id": zod.uuid().nullish(),
   "capability": zod.string(),
   "effect": zod.string().describe('inherit | allow | deny'),
-  "limits": zod.union([zod.null(),zod.object({
+  "limits": zod.union([zod.object({
   "max_age_minutes": zod.int().nullish().describe('How old the thing acted on may be, in minutes.'),
   "max_amount": zod.int().nullish().describe('Money, minor units.'),
   "max_percent": zod.int().nullish().describe('Basis points (1000 = 10%).'),
   "max_value": zod.int().nullish().describe('Stock value, minor units.'),
   "own": zod.boolean().nullish().describe('Only the person\'s own work. Absent means unrestricted, so a dashboard\nthat predates the field keeps meaning what it always meant.')
-})]).optional(),
+}),zod.null()]).optional(),
   "reason": zod.string().nullish().describe('Optional audit note. Never required: an absent or empty reason is\naccepted for every capability. Stored (trimmed) when it is sent.'),
   "valid_to": zod.iso.datetime({"offset":true}).nullish()
 })
@@ -1507,23 +1507,23 @@ export const SetOverrideResponse = zod.object({
   "editable": zod.boolean().describe('Can the caller change this row for this person?'),
   "effective": zod.boolean().describe('Held here after everything.'),
   "from_roles": zod.array(zod.string()).describe('Role names granting it (for "Inherits from …").'),
-  "limits": zod.union([zod.null(),zod.object({
+  "limits": zod.union([zod.object({
   "max_age_minutes": zod.int().nullish().describe('How old the thing acted on may be, in minutes.'),
   "max_amount": zod.int().nullish().describe('Money, minor units.'),
   "max_percent": zod.int().nullish().describe('Basis points (1000 = 10%).'),
   "max_value": zod.int().nullish().describe('Stock value, minor units.'),
   "own": zod.boolean().nullish().describe('Only the person\'s own work. Absent means unrestricted, so a dashboard\nthat predates the field keeps meaning what it always meant.')
-})]).optional(),
+}),zod.null()]).optional(),
   "overrides": zod.array(zod.object({
   "branch_id": zod.uuid().nullish(),
   "effect": zod.string(),
-  "limits": zod.union([zod.null(),zod.object({
+  "limits": zod.union([zod.object({
   "max_age_minutes": zod.int().nullish().describe('How old the thing acted on may be, in minutes.'),
   "max_amount": zod.int().nullish().describe('Money, minor units.'),
   "max_percent": zod.int().nullish().describe('Basis points (1000 = 10%).'),
   "max_value": zod.int().nullish().describe('Stock value, minor units.'),
   "own": zod.boolean().nullish().describe('Only the person\'s own work. Absent means unrestricted, so a dashboard\nthat predates the field keeps meaning what it always meant.')
-})]).optional(),
+}),zod.null()]).optional(),
   "reason": zod.string().nullish(),
   "valid_to": zod.iso.datetime({"offset":true}).nullish()
 })),
@@ -2110,7 +2110,7 @@ export const GetPlanResponse = zod.object({
   "y": zod.number()
 })).optional(),
   "printers": zod.array(zod.object({
-  "brand": zod.union([zod.null(),zod.enum(['star', 'epson'])]).optional(),
+  "brand": zod.union([zod.enum(['star', 'epson']),zod.null()]).optional(),
   "connection": zod.string().describe('`network` | `usb` | `bluetooth`'),
   "host_device_id": zod.uuid().nullish().describe('For a USB or Bluetooth printer: the device slot it is plugged into.'),
   "id": zod.uuid(),
@@ -2154,7 +2154,7 @@ export const SavePlanBody = zod.object({
   "y": zod.number()
 })).optional(),
   "printers": zod.array(zod.object({
-  "brand": zod.union([zod.null(),zod.enum(['star', 'epson'])]).optional(),
+  "brand": zod.union([zod.enum(['star', 'epson']),zod.null()]).optional(),
   "connection": zod.string().describe('`network` | `usb` | `bluetooth`'),
   "host_device_id": zod.uuid().nullish().describe('For a USB or Bluetooth printer: the device slot it is plugged into.'),
   "id": zod.uuid(),
@@ -2215,7 +2215,7 @@ export const SavePlanResponse = zod.object({
   "y": zod.number()
 })).optional(),
   "printers": zod.array(zod.object({
-  "brand": zod.union([zod.null(),zod.enum(['star', 'epson'])]).optional(),
+  "brand": zod.union([zod.enum(['star', 'epson']),zod.null()]).optional(),
   "connection": zod.string().describe('`network` | `usb` | `bluetooth`'),
   "host_device_id": zod.uuid().nullish().describe('For a USB or Bluetooth printer: the device slot it is plugged into.'),
   "id": zod.uuid(),
@@ -2261,7 +2261,7 @@ export const ListVersionsResponseItem = zod.object({
   "y": zod.number()
 })).optional(),
   "printers": zod.array(zod.object({
-  "brand": zod.union([zod.null(),zod.enum(['star', 'epson'])]).optional(),
+  "brand": zod.union([zod.enum(['star', 'epson']),zod.null()]).optional(),
   "connection": zod.string().describe('`network` | `usb` | `bluetooth`'),
   "host_device_id": zod.uuid().nullish().describe('For a USB or Bluetooth printer: the device slot it is plugged into.'),
   "id": zod.uuid(),
@@ -2328,11 +2328,11 @@ export const ListBranchesResponseItem = zod.object({
   "org_receipt_footer": zod.string().nullish().describe('Convenience field — the parent org\'s receipt footer text (dashboard\norg settings). `None` → the POS prints its default footer.'),
   "phone": zod.string().nullish(),
   "pick_teller_at_checkout": zod.boolean().optional().describe('Superseded by `serve_pick_effective`: true when a till here asks who is\nserving at all (at Charge or at the handover). Kept for clients older\nthan `serve_pick`; a till that knows only this key asks at Charge.'),
-  "printer_brand": zod.union([zod.null(),zod.enum(['star', 'epson'])]).optional(),
+  "printer_brand": zod.union([zod.enum(['star', 'epson']),zod.null()]).optional(),
   "printer_ip": zod.string().nullish(),
   "printer_port": zod.int().nullish(),
   "require_table_for_orders": zod.boolean().nullish().describe('Whether every dine-in sale here must belong to a table. Same shape as\nthe tax overrides: `null` inherits the organisation, which is not the\nsame as `false`. An explicit `false` lets a counter with two stools by\nthe window keep ringing walk-ups while the org\'s dining rooms seat\neveryone; an explicit `true` does the reverse. This is the OVERRIDE —\nthe resolved answer is `branches::policy::require_table_for_orders`.'),
-  "serve_pick": zod.union([zod.null(),zod.enum(['off', 'at_charge', 'at_handover']).describe('This branch\'s own rule for when to ask "Who\'s serving?". `null`\ninherits the organisation\'s (`Org::serve_pick`), which is not the\nsame as `off`. Additive.')]).optional(),
+  "serve_pick": zod.union([zod.enum(['off', 'at_charge', 'at_handover']).describe('This branch\'s own rule for when to ask "Who\'s serving?". `null`\ninherits the organisation\'s (`Org::serve_pick`), which is not the\nsame as `off`. Additive.'),zod.null()]).optional(),
   "serve_pick_effective": zod.enum(['off', 'at_charge', 'at_handover']).optional().describe('The rule that applies here: the branch\'s own, else the\norganisation\'s. Additive.'),
   "service_charge_rate": zod.number().nullish(),
   "service_charge_taxable": zod.boolean().nullish(),
@@ -2354,7 +2354,7 @@ export const CreateBranchBody = zod.object({
   "name": zod.string(),
   "org_id": zod.uuid(),
   "phone": zod.string().nullish(),
-  "printer_brand": zod.union([zod.null(),zod.enum(['star', 'epson'])]).optional(),
+  "printer_brand": zod.union([zod.enum(['star', 'epson']),zod.null()]).optional(),
   "printer_ip": zod.string().nullish(),
   "printer_port": zod.int().nullish().describe('TCP port for the receipt printer. Defaults to `9100` if absent.'),
   "timezone": zod.string().nullish().describe('IANA timezone name. If absent, the branch inherits the org\'s timezone.')
@@ -2390,11 +2390,11 @@ export const CreateBranchResponse = zod.object({
   "org_receipt_footer": zod.string().nullish().describe('Convenience field — the parent org\'s receipt footer text (dashboard\norg settings). `None` → the POS prints its default footer.'),
   "phone": zod.string().nullish(),
   "pick_teller_at_checkout": zod.boolean().optional().describe('Superseded by `serve_pick_effective`: true when a till here asks who is\nserving at all (at Charge or at the handover). Kept for clients older\nthan `serve_pick`; a till that knows only this key asks at Charge.'),
-  "printer_brand": zod.union([zod.null(),zod.enum(['star', 'epson'])]).optional(),
+  "printer_brand": zod.union([zod.enum(['star', 'epson']),zod.null()]).optional(),
   "printer_ip": zod.string().nullish(),
   "printer_port": zod.int().nullish(),
   "require_table_for_orders": zod.boolean().nullish().describe('Whether every dine-in sale here must belong to a table. Same shape as\nthe tax overrides: `null` inherits the organisation, which is not the\nsame as `false`. An explicit `false` lets a counter with two stools by\nthe window keep ringing walk-ups while the org\'s dining rooms seat\neveryone; an explicit `true` does the reverse. This is the OVERRIDE —\nthe resolved answer is `branches::policy::require_table_for_orders`.'),
-  "serve_pick": zod.union([zod.null(),zod.enum(['off', 'at_charge', 'at_handover']).describe('This branch\'s own rule for when to ask "Who\'s serving?". `null`\ninherits the organisation\'s (`Org::serve_pick`), which is not the\nsame as `off`. Additive.')]).optional(),
+  "serve_pick": zod.union([zod.enum(['off', 'at_charge', 'at_handover']).describe('This branch\'s own rule for when to ask "Who\'s serving?". `null`\ninherits the organisation\'s (`Org::serve_pick`), which is not the\nsame as `off`. Additive.'),zod.null()]).optional(),
   "serve_pick_effective": zod.enum(['off', 'at_charge', 'at_handover']).optional().describe('The rule that applies here: the branch\'s own, else the\norganisation\'s. Additive.'),
   "service_charge_rate": zod.number().nullish(),
   "service_charge_taxable": zod.boolean().nullish(),
@@ -2440,11 +2440,11 @@ export const GetBranchResponse = zod.object({
   "org_receipt_footer": zod.string().nullish().describe('Convenience field — the parent org\'s receipt footer text (dashboard\norg settings). `None` → the POS prints its default footer.'),
   "phone": zod.string().nullish(),
   "pick_teller_at_checkout": zod.boolean().optional().describe('Superseded by `serve_pick_effective`: true when a till here asks who is\nserving at all (at Charge or at the handover). Kept for clients older\nthan `serve_pick`; a till that knows only this key asks at Charge.'),
-  "printer_brand": zod.union([zod.null(),zod.enum(['star', 'epson'])]).optional(),
+  "printer_brand": zod.union([zod.enum(['star', 'epson']),zod.null()]).optional(),
   "printer_ip": zod.string().nullish(),
   "printer_port": zod.int().nullish(),
   "require_table_for_orders": zod.boolean().nullish().describe('Whether every dine-in sale here must belong to a table. Same shape as\nthe tax overrides: `null` inherits the organisation, which is not the\nsame as `false`. An explicit `false` lets a counter with two stools by\nthe window keep ringing walk-ups while the org\'s dining rooms seat\neveryone; an explicit `true` does the reverse. This is the OVERRIDE —\nthe resolved answer is `branches::policy::require_table_for_orders`.'),
-  "serve_pick": zod.union([zod.null(),zod.enum(['off', 'at_charge', 'at_handover']).describe('This branch\'s own rule for when to ask "Who\'s serving?". `null`\ninherits the organisation\'s (`Org::serve_pick`), which is not the\nsame as `off`. Additive.')]).optional(),
+  "serve_pick": zod.union([zod.enum(['off', 'at_charge', 'at_handover']).describe('This branch\'s own rule for when to ask "Who\'s serving?". `null`\ninherits the organisation\'s (`Org::serve_pick`), which is not the\nsame as `off`. Additive.'),zod.null()]).optional(),
   "serve_pick_effective": zod.enum(['off', 'at_charge', 'at_handover']).optional().describe('The rule that applies here: the branch\'s own, else the\norganisation\'s. Additive.'),
   "service_charge_rate": zod.number().nullish(),
   "service_charge_taxable": zod.boolean().nullish(),
@@ -2474,7 +2474,7 @@ export const UpdateBranchBody = zod.object({
   "address": zod.string().nullish(),
   "geo_radius_meters": zod.int().nullish(),
   "is_active": zod.boolean().nullish(),
-  "kind": zod.union([zod.null(),zod.enum(['branch', 'warehouse']).describe('Turn a branch into a warehouse or back (WAREHOUSE_DESIGN.md §4.3).')]).optional(),
+  "kind": zod.union([zod.enum(['branch', 'warehouse']).describe('Turn a branch into a warehouse or back (WAREHOUSE_DESIGN.md §4.3).'),zod.null()]).optional(),
   "latitude": zod.number().nullish(),
   "longitude": zod.number().nullish(),
   "name": zod.string().nullish(),
@@ -2484,11 +2484,11 @@ export const UpdateBranchBody = zod.object({
   "order_flow_receipt_qr": zod.boolean().nullish().describe('The receipt\'s tracking QR. Absent (or `null`) leaves it as it is.'),
   "phone": zod.string().nullish(),
   "pick_teller_at_checkout": zod.boolean().nullish().describe('Superseded by `serve_pick`, kept for older dashboards. Read only when\n`serve_pick` is absent, and only when it changes whether this branch\nasks: `true` then asks at Charge here, `false` asks nobody here. The\nsame answer re-sent with every save changes nothing.'),
-  "printer_brand": zod.union([zod.null(),zod.enum(['star', 'epson'])]).optional(),
+  "printer_brand": zod.union([zod.enum(['star', 'epson']),zod.null()]).optional(),
   "printer_ip": zod.string().nullish(),
   "printer_port": zod.int().nullish(),
   "require_table_for_orders": zod.boolean().nullish(),
-  "serve_pick": zod.union([zod.null(),zod.enum(['off', 'at_charge', 'at_handover']).describe('When to ask "Who\'s serving?" here. Absent leaves it as it is; an\nexplicit `null` returns the branch to the organisation\'s rule; a value\noverrides it.')]).optional(),
+  "serve_pick": zod.union([zod.enum(['off', 'at_charge', 'at_handover']).describe('When to ask "Who\'s serving?" here. Absent leaves it as it is; an\nexplicit `null` returns the branch to the organisation\'s rule; a value\noverrides it.'),zod.null()]).optional(),
   "service_charge_rate": zod.number().nullish(),
   "service_charge_taxable": zod.boolean().nullish(),
   "standard_float": zod.int().min(updateBranchBodyStandardFloatMin).nullish().describe('Standard opening float in minor units (>= 0); explicit `null` clears it.'),
@@ -2527,11 +2527,11 @@ export const UpdateBranchResponse = zod.object({
   "org_receipt_footer": zod.string().nullish().describe('Convenience field — the parent org\'s receipt footer text (dashboard\norg settings). `None` → the POS prints its default footer.'),
   "phone": zod.string().nullish(),
   "pick_teller_at_checkout": zod.boolean().optional().describe('Superseded by `serve_pick_effective`: true when a till here asks who is\nserving at all (at Charge or at the handover). Kept for clients older\nthan `serve_pick`; a till that knows only this key asks at Charge.'),
-  "printer_brand": zod.union([zod.null(),zod.enum(['star', 'epson'])]).optional(),
+  "printer_brand": zod.union([zod.enum(['star', 'epson']),zod.null()]).optional(),
   "printer_ip": zod.string().nullish(),
   "printer_port": zod.int().nullish(),
   "require_table_for_orders": zod.boolean().nullish().describe('Whether every dine-in sale here must belong to a table. Same shape as\nthe tax overrides: `null` inherits the organisation, which is not the\nsame as `false`. An explicit `false` lets a counter with two stools by\nthe window keep ringing walk-ups while the org\'s dining rooms seat\neveryone; an explicit `true` does the reverse. This is the OVERRIDE —\nthe resolved answer is `branches::policy::require_table_for_orders`.'),
-  "serve_pick": zod.union([zod.null(),zod.enum(['off', 'at_charge', 'at_handover']).describe('This branch\'s own rule for when to ask "Who\'s serving?". `null`\ninherits the organisation\'s (`Org::serve_pick`), which is not the\nsame as `off`. Additive.')]).optional(),
+  "serve_pick": zod.union([zod.enum(['off', 'at_charge', 'at_handover']).describe('This branch\'s own rule for when to ask "Who\'s serving?". `null`\ninherits the organisation\'s (`Org::serve_pick`), which is not the\nsame as `off`. Additive.'),zod.null()]).optional(),
   "serve_pick_effective": zod.enum(['off', 'at_charge', 'at_handover']).optional().describe('The rule that applies here: the branch\'s own, else the\norganisation\'s. Additive.'),
   "service_charge_rate": zod.number().nullish(),
   "service_charge_taxable": zod.boolean().nullish(),
@@ -2572,7 +2572,7 @@ export const PatchBranchBody = zod.object({
   "address": zod.string().nullish(),
   "geo_radius_meters": zod.int().nullish(),
   "is_active": zod.boolean().nullish(),
-  "kind": zod.union([zod.null(),zod.enum(['branch', 'warehouse']).describe('Turn a branch into a warehouse or back (WAREHOUSE_DESIGN.md §4.3).')]).optional(),
+  "kind": zod.union([zod.enum(['branch', 'warehouse']).describe('Turn a branch into a warehouse or back (WAREHOUSE_DESIGN.md §4.3).'),zod.null()]).optional(),
   "latitude": zod.number().nullish(),
   "longitude": zod.number().nullish(),
   "name": zod.string().nullish(),
@@ -2582,11 +2582,11 @@ export const PatchBranchBody = zod.object({
   "order_flow_receipt_qr": zod.boolean().nullish().describe('The receipt\'s tracking QR. Absent (or `null`) leaves it as it is.'),
   "phone": zod.string().nullish(),
   "pick_teller_at_checkout": zod.boolean().nullish().describe('Superseded by `serve_pick`, kept for older dashboards. Read only when\n`serve_pick` is absent, and only when it changes whether this branch\nasks: `true` then asks at Charge here, `false` asks nobody here. The\nsame answer re-sent with every save changes nothing.'),
-  "printer_brand": zod.union([zod.null(),zod.enum(['star', 'epson'])]).optional(),
+  "printer_brand": zod.union([zod.enum(['star', 'epson']),zod.null()]).optional(),
   "printer_ip": zod.string().nullish(),
   "printer_port": zod.int().nullish(),
   "require_table_for_orders": zod.boolean().nullish(),
-  "serve_pick": zod.union([zod.null(),zod.enum(['off', 'at_charge', 'at_handover']).describe('When to ask "Who\'s serving?" here. Absent leaves it as it is; an\nexplicit `null` returns the branch to the organisation\'s rule; a value\noverrides it.')]).optional(),
+  "serve_pick": zod.union([zod.enum(['off', 'at_charge', 'at_handover']).describe('When to ask "Who\'s serving?" here. Absent leaves it as it is; an\nexplicit `null` returns the branch to the organisation\'s rule; a value\noverrides it.'),zod.null()]).optional(),
   "service_charge_rate": zod.number().nullish(),
   "service_charge_taxable": zod.boolean().nullish(),
   "standard_float": zod.int().min(patchBranchBodyStandardFloatMin).nullish().describe('Standard opening float in minor units (>= 0); explicit `null` clears it.'),
@@ -2625,11 +2625,11 @@ export const PatchBranchResponse = zod.object({
   "org_receipt_footer": zod.string().nullish().describe('Convenience field — the parent org\'s receipt footer text (dashboard\norg settings). `None` → the POS prints its default footer.'),
   "phone": zod.string().nullish(),
   "pick_teller_at_checkout": zod.boolean().optional().describe('Superseded by `serve_pick_effective`: true when a till here asks who is\nserving at all (at Charge or at the handover). Kept for clients older\nthan `serve_pick`; a till that knows only this key asks at Charge.'),
-  "printer_brand": zod.union([zod.null(),zod.enum(['star', 'epson'])]).optional(),
+  "printer_brand": zod.union([zod.enum(['star', 'epson']),zod.null()]).optional(),
   "printer_ip": zod.string().nullish(),
   "printer_port": zod.int().nullish(),
   "require_table_for_orders": zod.boolean().nullish().describe('Whether every dine-in sale here must belong to a table. Same shape as\nthe tax overrides: `null` inherits the organisation, which is not the\nsame as `false`. An explicit `false` lets a counter with two stools by\nthe window keep ringing walk-ups while the org\'s dining rooms seat\neveryone; an explicit `true` does the reverse. This is the OVERRIDE —\nthe resolved answer is `branches::policy::require_table_for_orders`.'),
-  "serve_pick": zod.union([zod.null(),zod.enum(['off', 'at_charge', 'at_handover']).describe('This branch\'s own rule for when to ask "Who\'s serving?". `null`\ninherits the organisation\'s (`Org::serve_pick`), which is not the\nsame as `off`. Additive.')]).optional(),
+  "serve_pick": zod.union([zod.enum(['off', 'at_charge', 'at_handover']).describe('This branch\'s own rule for when to ask "Who\'s serving?". `null`\ninherits the organisation\'s (`Org::serve_pick`), which is not the\nsame as `off`. Additive.'),zod.null()]).optional(),
   "serve_pick_effective": zod.enum(['off', 'at_charge', 'at_handover']).optional().describe('The rule that applies here: the branch\'s own, else the\norganisation\'s. Additive.'),
   "service_charge_rate": zod.number().nullish(),
   "service_charge_taxable": zod.boolean().nullish(),
@@ -2843,7 +2843,7 @@ export const CatalogSyncResponse = zod.object({
 }).describe('An org ingredient referenced by a returned option recipe.')).optional(),
   "items": zod.array(zod.object({
   "category_id": zod.uuid().nullish(),
-  "combo": zod.union([zod.null(),zod.object({
+  "combo": zod.union([zod.object({
   "is_fixed": zod.boolean(),
   "sell": zod.object({
   "delivery": zod.boolean().optional(),
@@ -2888,13 +2888,13 @@ export const CatalogSyncResponse = zod.object({
   "valid_to": zod.iso.date().nullish(),
   "weekdays": zod.int().optional().describe('bit0 = Sunday … bit6 = Saturday; 127 = every day (the default).')
 }).describe('An availability window. A combo or deal with no window is always\navailable; with windows, it is available while any window that applies to\nthe branch (its own, or an all-branch one) is open.')).describe('Only the windows for this branch or for every branch.')
-}).describe('A kind=combo row: its slots, windows and resolved channel toggles.')]).optional(),
+}).describe('A kind=combo row: its slots, windows and resolved channel toggles.'),zod.null()]).optional(),
   "id": zod.uuid(),
   "kind": zod.string().optional().describe('`item` | `combo` (combos module). Additive.'),
-  "meal": zod.union([zod.null(),zod.object({
+  "meal": zod.union([zod.object({
   "combo_id": zod.uuid(),
   "slot_id": zod.uuid()
-}).describe('A kind=item row: its "make it a meal" upsell (C14).')]).optional(),
+}).describe('A kind=item row: its "make it a meal" upsell (C14).'),zod.null()]).optional(),
   "modifier_groups": zod.array(zod.object({
   "effect": zod.string().optional().describe('What choosing does: `none` | `adds` | `swaps`.'),
   "group_id": zod.uuid(),
@@ -2948,7 +2948,7 @@ export const ListCategoriesResponseItem = zod.object({
   "deleted_at": zod.iso.datetime({"offset":true}).nullish(),
   "display_order": zod.int().describe('Drag-and-drop position (lower first); ties break on name. Set via\n`PUT /categories/order`.'),
   "id": zod.uuid(),
-  "image": zod.union([zod.null(),zod.union([zod.object({
+  "image": zod.union([zod.union([zod.object({
   "group_id": zod.uuid().nullish().describe('Always null while processing.'),
   "job_id": zod.uuid(),
   "status": zod.string().describe('`processing`')
@@ -2958,44 +2958,44 @@ export const ListCategoriesResponseItem = zod.object({
   "height": zod.int().nullish(),
   "label": zod.string().nullish(),
   "variants": zod.object({
-  "animation": zod.union([zod.null(),zod.object({
+  "animation": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "full": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "full": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "original": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "original": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "thumb": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "thumb": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "tile": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "tile": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional()
+}),zod.null()]).optional()
 }),
   "width": zod.int().nullish()
-})]).describe('Asset refs (Track B4, §11.10); null when no asset or not attached by this endpoint.')]).optional(),
+})]).describe('Asset refs (Track B4, §11.10); null when no asset or not attached by this endpoint.'),zod.null()]).optional(),
   "image_catalog_key": zod.string().nullish().describe('The kind of the built-in catalogue the shop pinned this category to\n(`PUT /categories/{id}/image`); null when it pinned none.'),
   "image_url": zod.string().nullish(),
   "is_active": zod.boolean(),
@@ -3004,14 +3004,14 @@ export const ListCategoriesResponseItem = zod.object({
 
 }),
   "org_id": zod.uuid(),
-  "resolved_image": zod.union([zod.null(),zod.object({
+  "resolved_image": zod.union([zod.object({
   "catalog_key": zod.string().nullish().describe('The catalogue kind (`override_catalog`, `matched`): draw its art.'),
   "image_hash": zod.string().nullish().describe('`override_upload` and `item`: the content hash of the picture\'s file\nas a till\'s asset bundle carries it (the `tile`, or the `full` of a\npicture smaller than a tile). Absent for a picture that was never\nthrough the asset pipeline (a bare URL).'),
   "item_id": zod.uuid().nullish().describe('`item` only: the menu item whose picture this is.'),
   "matched_by": zod.string().nullish().describe('`matched` only: `name` (the category\'s own name matched) or `items`\n(a clear majority of its items did).'),
   "source": zod.string().describe('Why this picture: `override_catalog` (the shop picked a catalogue\nkind), `override_upload` (the shop\'s own picture), `matched` (picked\nautomatically), `item` (the picture of one of its items) or `none`.\nA client that meets a value it does not know shows no picture.'),
   "url": zod.string().nullish().describe('Where the picture is: the catalogue art, or the signed address of the\nuploaded or item picture (its `tile` size, or the whole picture when\nit is smaller than a tile). Absent on the till\'s feed rows, which\ncarry `image_hash` instead.')
-}).describe('The picture the category shows and why (`menu::category_image`): the\nshop\'s catalogue pick, its own upload (`image`), the automatic match,\none of its items\' pictures, or none. Absent from a server older than\nthe feature.')]).optional(),
+}).describe('The picture the category shows and why (`menu::category_image`): the\nshop\'s catalogue pick, its own upload (`image`), the automatic match,\none of its items\' pictures, or none. Absent from a server older than\nthe feature.'),zod.null()]).optional(),
   "updated_at": zod.iso.datetime({"offset":true})
 })
 export const ListCategoriesResponse = zod.array(ListCategoriesResponseItem)
@@ -3031,7 +3031,7 @@ export const CreateCategoryResponse = zod.object({
   "deleted_at": zod.iso.datetime({"offset":true}).nullish(),
   "display_order": zod.int().describe('Drag-and-drop position (lower first); ties break on name. Set via\n`PUT /categories/order`.'),
   "id": zod.uuid(),
-  "image": zod.union([zod.null(),zod.union([zod.object({
+  "image": zod.union([zod.union([zod.object({
   "group_id": zod.uuid().nullish().describe('Always null while processing.'),
   "job_id": zod.uuid(),
   "status": zod.string().describe('`processing`')
@@ -3041,44 +3041,44 @@ export const CreateCategoryResponse = zod.object({
   "height": zod.int().nullish(),
   "label": zod.string().nullish(),
   "variants": zod.object({
-  "animation": zod.union([zod.null(),zod.object({
+  "animation": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "full": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "full": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "original": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "original": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "thumb": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "thumb": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "tile": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "tile": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional()
+}),zod.null()]).optional()
 }),
   "width": zod.int().nullish()
-})]).describe('Asset refs (Track B4, §11.10); null when no asset or not attached by this endpoint.')]).optional(),
+})]).describe('Asset refs (Track B4, §11.10); null when no asset or not attached by this endpoint.'),zod.null()]).optional(),
   "image_catalog_key": zod.string().nullish().describe('The kind of the built-in catalogue the shop pinned this category to\n(`PUT /categories/{id}/image`); null when it pinned none.'),
   "image_url": zod.string().nullish(),
   "is_active": zod.boolean(),
@@ -3087,14 +3087,14 @@ export const CreateCategoryResponse = zod.object({
 
 }),
   "org_id": zod.uuid(),
-  "resolved_image": zod.union([zod.null(),zod.object({
+  "resolved_image": zod.union([zod.object({
   "catalog_key": zod.string().nullish().describe('The catalogue kind (`override_catalog`, `matched`): draw its art.'),
   "image_hash": zod.string().nullish().describe('`override_upload` and `item`: the content hash of the picture\'s file\nas a till\'s asset bundle carries it (the `tile`, or the `full` of a\npicture smaller than a tile). Absent for a picture that was never\nthrough the asset pipeline (a bare URL).'),
   "item_id": zod.uuid().nullish().describe('`item` only: the menu item whose picture this is.'),
   "matched_by": zod.string().nullish().describe('`matched` only: `name` (the category\'s own name matched) or `items`\n(a clear majority of its items did).'),
   "source": zod.string().describe('Why this picture: `override_catalog` (the shop picked a catalogue\nkind), `override_upload` (the shop\'s own picture), `matched` (picked\nautomatically), `item` (the picture of one of its items) or `none`.\nA client that meets a value it does not know shows no picture.'),
   "url": zod.string().nullish().describe('Where the picture is: the catalogue art, or the signed address of the\nuploaded or item picture (its `tile` size, or the whole picture when\nit is smaller than a tile). Absent on the till\'s feed rows, which\ncarry `image_hash` instead.')
-}).describe('The picture the category shows and why (`menu::category_image`): the\nshop\'s catalogue pick, its own upload (`image`), the automatic match,\none of its items\' pictures, or none. Absent from a server older than\nthe feature.')]).optional(),
+}).describe('The picture the category shows and why (`menu::category_image`): the\nshop\'s catalogue pick, its own upload (`image`), the automatic match,\none of its items\' pictures, or none. Absent from a server older than\nthe feature.'),zod.null()]).optional(),
   "updated_at": zod.iso.datetime({"offset":true})
 })
 
@@ -3109,7 +3109,7 @@ export const ReorderCategoriesResponseItem = zod.object({
   "deleted_at": zod.iso.datetime({"offset":true}).nullish(),
   "display_order": zod.int().describe('Drag-and-drop position (lower first); ties break on name. Set via\n`PUT /categories/order`.'),
   "id": zod.uuid(),
-  "image": zod.union([zod.null(),zod.union([zod.object({
+  "image": zod.union([zod.union([zod.object({
   "group_id": zod.uuid().nullish().describe('Always null while processing.'),
   "job_id": zod.uuid(),
   "status": zod.string().describe('`processing`')
@@ -3119,44 +3119,44 @@ export const ReorderCategoriesResponseItem = zod.object({
   "height": zod.int().nullish(),
   "label": zod.string().nullish(),
   "variants": zod.object({
-  "animation": zod.union([zod.null(),zod.object({
+  "animation": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "full": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "full": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "original": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "original": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "thumb": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "thumb": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "tile": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "tile": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional()
+}),zod.null()]).optional()
 }),
   "width": zod.int().nullish()
-})]).describe('Asset refs (Track B4, §11.10); null when no asset or not attached by this endpoint.')]).optional(),
+})]).describe('Asset refs (Track B4, §11.10); null when no asset or not attached by this endpoint.'),zod.null()]).optional(),
   "image_catalog_key": zod.string().nullish().describe('The kind of the built-in catalogue the shop pinned this category to\n(`PUT /categories/{id}/image`); null when it pinned none.'),
   "image_url": zod.string().nullish(),
   "is_active": zod.boolean(),
@@ -3165,14 +3165,14 @@ export const ReorderCategoriesResponseItem = zod.object({
 
 }),
   "org_id": zod.uuid(),
-  "resolved_image": zod.union([zod.null(),zod.object({
+  "resolved_image": zod.union([zod.object({
   "catalog_key": zod.string().nullish().describe('The catalogue kind (`override_catalog`, `matched`): draw its art.'),
   "image_hash": zod.string().nullish().describe('`override_upload` and `item`: the content hash of the picture\'s file\nas a till\'s asset bundle carries it (the `tile`, or the `full` of a\npicture smaller than a tile). Absent for a picture that was never\nthrough the asset pipeline (a bare URL).'),
   "item_id": zod.uuid().nullish().describe('`item` only: the menu item whose picture this is.'),
   "matched_by": zod.string().nullish().describe('`matched` only: `name` (the category\'s own name matched) or `items`\n(a clear majority of its items did).'),
   "source": zod.string().describe('Why this picture: `override_catalog` (the shop picked a catalogue\nkind), `override_upload` (the shop\'s own picture), `matched` (picked\nautomatically), `item` (the picture of one of its items) or `none`.\nA client that meets a value it does not know shows no picture.'),
   "url": zod.string().nullish().describe('Where the picture is: the catalogue art, or the signed address of the\nuploaded or item picture (its `tile` size, or the whole picture when\nit is smaller than a tile). Absent on the till\'s feed rows, which\ncarry `image_hash` instead.')
-}).describe('The picture the category shows and why (`menu::category_image`): the\nshop\'s catalogue pick, its own upload (`image`), the automatic match,\none of its items\' pictures, or none. Absent from a server older than\nthe feature.')]).optional(),
+}).describe('The picture the category shows and why (`menu::category_image`): the\nshop\'s catalogue pick, its own upload (`image`), the automatic match,\none of its items\' pictures, or none. Absent from a server older than\nthe feature.'),zod.null()]).optional(),
   "updated_at": zod.iso.datetime({"offset":true})
 })
 export const ReorderCategoriesResponse = zod.array(ReorderCategoriesResponseItem)
@@ -3203,7 +3203,7 @@ export const UpdateCategoryResponse = zod.object({
   "deleted_at": zod.iso.datetime({"offset":true}).nullish(),
   "display_order": zod.int().describe('Drag-and-drop position (lower first); ties break on name. Set via\n`PUT /categories/order`.'),
   "id": zod.uuid(),
-  "image": zod.union([zod.null(),zod.union([zod.object({
+  "image": zod.union([zod.union([zod.object({
   "group_id": zod.uuid().nullish().describe('Always null while processing.'),
   "job_id": zod.uuid(),
   "status": zod.string().describe('`processing`')
@@ -3213,44 +3213,44 @@ export const UpdateCategoryResponse = zod.object({
   "height": zod.int().nullish(),
   "label": zod.string().nullish(),
   "variants": zod.object({
-  "animation": zod.union([zod.null(),zod.object({
+  "animation": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "full": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "full": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "original": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "original": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "thumb": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "thumb": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "tile": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "tile": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional()
+}),zod.null()]).optional()
 }),
   "width": zod.int().nullish()
-})]).describe('Asset refs (Track B4, §11.10); null when no asset or not attached by this endpoint.')]).optional(),
+})]).describe('Asset refs (Track B4, §11.10); null when no asset or not attached by this endpoint.'),zod.null()]).optional(),
   "image_catalog_key": zod.string().nullish().describe('The kind of the built-in catalogue the shop pinned this category to\n(`PUT /categories/{id}/image`); null when it pinned none.'),
   "image_url": zod.string().nullish(),
   "is_active": zod.boolean(),
@@ -3259,14 +3259,14 @@ export const UpdateCategoryResponse = zod.object({
 
 }),
   "org_id": zod.uuid(),
-  "resolved_image": zod.union([zod.null(),zod.object({
+  "resolved_image": zod.union([zod.object({
   "catalog_key": zod.string().nullish().describe('The catalogue kind (`override_catalog`, `matched`): draw its art.'),
   "image_hash": zod.string().nullish().describe('`override_upload` and `item`: the content hash of the picture\'s file\nas a till\'s asset bundle carries it (the `tile`, or the `full` of a\npicture smaller than a tile). Absent for a picture that was never\nthrough the asset pipeline (a bare URL).'),
   "item_id": zod.uuid().nullish().describe('`item` only: the menu item whose picture this is.'),
   "matched_by": zod.string().nullish().describe('`matched` only: `name` (the category\'s own name matched) or `items`\n(a clear majority of its items did).'),
   "source": zod.string().describe('Why this picture: `override_catalog` (the shop picked a catalogue\nkind), `override_upload` (the shop\'s own picture), `matched` (picked\nautomatically), `item` (the picture of one of its items) or `none`.\nA client that meets a value it does not know shows no picture.'),
   "url": zod.string().nullish().describe('Where the picture is: the catalogue art, or the signed address of the\nuploaded or item picture (its `tile` size, or the whole picture when\nit is smaller than a tile). Absent on the till\'s feed rows, which\ncarry `image_hash` instead.')
-}).describe('The picture the category shows and why (`menu::category_image`): the\nshop\'s catalogue pick, its own upload (`image`), the automatic match,\none of its items\' pictures, or none. Absent from a server older than\nthe feature.')]).optional(),
+}).describe('The picture the category shows and why (`menu::category_image`): the\nshop\'s catalogue pick, its own upload (`image`), the automatic match,\none of its items\' pictures, or none. Absent from a server older than\nthe feature.'),zod.null()]).optional(),
   "updated_at": zod.iso.datetime({"offset":true})
 })
 
@@ -3284,7 +3284,7 @@ export const SetCategoryImageResponse = zod.object({
   "deleted_at": zod.iso.datetime({"offset":true}).nullish(),
   "display_order": zod.int().describe('Drag-and-drop position (lower first); ties break on name. Set via\n`PUT /categories/order`.'),
   "id": zod.uuid(),
-  "image": zod.union([zod.null(),zod.union([zod.object({
+  "image": zod.union([zod.union([zod.object({
   "group_id": zod.uuid().nullish().describe('Always null while processing.'),
   "job_id": zod.uuid(),
   "status": zod.string().describe('`processing`')
@@ -3294,44 +3294,44 @@ export const SetCategoryImageResponse = zod.object({
   "height": zod.int().nullish(),
   "label": zod.string().nullish(),
   "variants": zod.object({
-  "animation": zod.union([zod.null(),zod.object({
+  "animation": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "full": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "full": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "original": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "original": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "thumb": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "thumb": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "tile": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "tile": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional()
+}),zod.null()]).optional()
 }),
   "width": zod.int().nullish()
-})]).describe('Asset refs (Track B4, §11.10); null when no asset or not attached by this endpoint.')]).optional(),
+})]).describe('Asset refs (Track B4, §11.10); null when no asset or not attached by this endpoint.'),zod.null()]).optional(),
   "image_catalog_key": zod.string().nullish().describe('The kind of the built-in catalogue the shop pinned this category to\n(`PUT /categories/{id}/image`); null when it pinned none.'),
   "image_url": zod.string().nullish(),
   "is_active": zod.boolean(),
@@ -3340,14 +3340,14 @@ export const SetCategoryImageResponse = zod.object({
 
 }),
   "org_id": zod.uuid(),
-  "resolved_image": zod.union([zod.null(),zod.object({
+  "resolved_image": zod.union([zod.object({
   "catalog_key": zod.string().nullish().describe('The catalogue kind (`override_catalog`, `matched`): draw its art.'),
   "image_hash": zod.string().nullish().describe('`override_upload` and `item`: the content hash of the picture\'s file\nas a till\'s asset bundle carries it (the `tile`, or the `full` of a\npicture smaller than a tile). Absent for a picture that was never\nthrough the asset pipeline (a bare URL).'),
   "item_id": zod.uuid().nullish().describe('`item` only: the menu item whose picture this is.'),
   "matched_by": zod.string().nullish().describe('`matched` only: `name` (the category\'s own name matched) or `items`\n(a clear majority of its items did).'),
   "source": zod.string().describe('Why this picture: `override_catalog` (the shop picked a catalogue\nkind), `override_upload` (the shop\'s own picture), `matched` (picked\nautomatically), `item` (the picture of one of its items) or `none`.\nA client that meets a value it does not know shows no picture.'),
   "url": zod.string().nullish().describe('Where the picture is: the catalogue art, or the signed address of the\nuploaded or item picture (its `tile` size, or the whole picture when\nit is smaller than a tile). Absent on the till\'s feed rows, which\ncarry `image_hash` instead.')
-}).describe('The picture the category shows and why (`menu::category_image`): the\nshop\'s catalogue pick, its own upload (`image`), the automatic match,\none of its items\' pictures, or none. Absent from a server older than\nthe feature.')]).optional(),
+}).describe('The picture the category shows and why (`menu::category_image`): the\nshop\'s catalogue pick, its own upload (`image`), the automatic match,\none of its items\' pictures, or none. Absent from a server older than\nthe feature.'),zod.null()]).optional(),
   "updated_at": zod.iso.datetime({"offset":true})
 })
 
@@ -3361,7 +3361,7 @@ export const ClearCategoryImageResponse = zod.object({
   "deleted_at": zod.iso.datetime({"offset":true}).nullish(),
   "display_order": zod.int().describe('Drag-and-drop position (lower first); ties break on name. Set via\n`PUT /categories/order`.'),
   "id": zod.uuid(),
-  "image": zod.union([zod.null(),zod.union([zod.object({
+  "image": zod.union([zod.union([zod.object({
   "group_id": zod.uuid().nullish().describe('Always null while processing.'),
   "job_id": zod.uuid(),
   "status": zod.string().describe('`processing`')
@@ -3371,44 +3371,44 @@ export const ClearCategoryImageResponse = zod.object({
   "height": zod.int().nullish(),
   "label": zod.string().nullish(),
   "variants": zod.object({
-  "animation": zod.union([zod.null(),zod.object({
+  "animation": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "full": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "full": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "original": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "original": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "thumb": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "thumb": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "tile": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "tile": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional()
+}),zod.null()]).optional()
 }),
   "width": zod.int().nullish()
-})]).describe('Asset refs (Track B4, §11.10); null when no asset or not attached by this endpoint.')]).optional(),
+})]).describe('Asset refs (Track B4, §11.10); null when no asset or not attached by this endpoint.'),zod.null()]).optional(),
   "image_catalog_key": zod.string().nullish().describe('The kind of the built-in catalogue the shop pinned this category to\n(`PUT /categories/{id}/image`); null when it pinned none.'),
   "image_url": zod.string().nullish(),
   "is_active": zod.boolean(),
@@ -3417,14 +3417,14 @@ export const ClearCategoryImageResponse = zod.object({
 
 }),
   "org_id": zod.uuid(),
-  "resolved_image": zod.union([zod.null(),zod.object({
+  "resolved_image": zod.union([zod.object({
   "catalog_key": zod.string().nullish().describe('The catalogue kind (`override_catalog`, `matched`): draw its art.'),
   "image_hash": zod.string().nullish().describe('`override_upload` and `item`: the content hash of the picture\'s file\nas a till\'s asset bundle carries it (the `tile`, or the `full` of a\npicture smaller than a tile). Absent for a picture that was never\nthrough the asset pipeline (a bare URL).'),
   "item_id": zod.uuid().nullish().describe('`item` only: the menu item whose picture this is.'),
   "matched_by": zod.string().nullish().describe('`matched` only: `name` (the category\'s own name matched) or `items`\n(a clear majority of its items did).'),
   "source": zod.string().describe('Why this picture: `override_catalog` (the shop picked a catalogue\nkind), `override_upload` (the shop\'s own picture), `matched` (picked\nautomatically), `item` (the picture of one of its items) or `none`.\nA client that meets a value it does not know shows no picture.'),
   "url": zod.string().nullish().describe('Where the picture is: the catalogue art, or the signed address of the\nuploaded or item picture (its `tile` size, or the whole picture when\nit is smaller than a tile). Absent on the till\'s feed rows, which\ncarry `image_hash` instead.')
-}).describe('The picture the category shows and why (`menu::category_image`): the\nshop\'s catalogue pick, its own upload (`image`), the automatic match,\none of its items\' pictures, or none. Absent from a server older than\nthe feature.')]).optional(),
+}).describe('The picture the category shows and why (`menu::category_image`): the\nshop\'s catalogue pick, its own upload (`image`), the automatic match,\none of its items\' pictures, or none. Absent from a server older than\nthe feature.'),zod.null()]).optional(),
   "updated_at": zod.iso.datetime({"offset":true})
 })
 
@@ -4092,7 +4092,7 @@ export const ListMenuCatalogResponse = zod.object({
 
 }),
   "id": zod.uuid(),
-  "image": zod.union([zod.null(),zod.union([zod.object({
+  "image": zod.union([zod.union([zod.object({
   "group_id": zod.uuid().nullish().describe('Always null while processing.'),
   "job_id": zod.uuid(),
   "status": zod.string().describe('`processing`')
@@ -4102,44 +4102,44 @@ export const ListMenuCatalogResponse = zod.object({
   "height": zod.int().nullish(),
   "label": zod.string().nullish(),
   "variants": zod.object({
-  "animation": zod.union([zod.null(),zod.object({
+  "animation": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "full": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "full": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "original": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "original": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "thumb": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "thumb": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "tile": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "tile": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional()
+}),zod.null()]).optional()
 }),
   "width": zod.int().nullish()
-})]).describe('Asset refs (Track B4, §11.10); null when no asset or not attached by this endpoint.')]).optional(),
+})]).describe('Asset refs (Track B4, §11.10); null when no asset or not attached by this endpoint.'),zod.null()]).optional(),
   "image_url": zod.string().nullish(),
   "is_active": zod.boolean(),
   "kind": zod.string().optional().describe('`item` | `combo` (combos module). A combo\'s price is its `one_size`\nrow like any item; its slots are on `GET /combos/{id}`. Additive.'),
@@ -4507,12 +4507,12 @@ export const ListDealsResponseItem = zod.object({
   "menu_item_id": zod.uuid().nullish(),
   "size_label": zod.string().nullish()
 }).describe('An item or a category (every kind=item item of it) a deal counts, at one\nsize or any (`size_label` null).')).describe('buy_get only; `[]` = the rewarded units come from `pool`.'),
-  "sell": zod.union([zod.null(),zod.object({
+  "sell": zod.union([zod.object({
   "delivery": zod.boolean().optional(),
   "online": zod.boolean().optional(),
   "pos": zod.boolean().optional(),
   "qr": zod.boolean().optional()
-}).describe('Feed rows only: the branch\'s channel toggles (§11.1). Absent elsewhere.')]).optional(),
+}).describe('Feed rows only: the branch\'s channel toggles (§11.1). Absent elsewhere.'),zod.null()]).optional(),
   "sort": zod.int(),
   "updated_at": zod.iso.datetime({"offset":true}),
   "windows": zod.array(zod.object({
@@ -4590,12 +4590,12 @@ export const CreateDealResponse = zod.object({
   "menu_item_id": zod.uuid().nullish(),
   "size_label": zod.string().nullish()
 }).describe('An item or a category (every kind=item item of it) a deal counts, at one\nsize or any (`size_label` null).')).describe('buy_get only; `[]` = the rewarded units come from `pool`.'),
-  "sell": zod.union([zod.null(),zod.object({
+  "sell": zod.union([zod.object({
   "delivery": zod.boolean().optional(),
   "online": zod.boolean().optional(),
   "pos": zod.boolean().optional(),
   "qr": zod.boolean().optional()
-}).describe('Feed rows only: the branch\'s channel toggles (§11.1). Absent elsewhere.')]).optional(),
+}).describe('Feed rows only: the branch\'s channel toggles (§11.1). Absent elsewhere.'),zod.null()]).optional(),
   "sort": zod.int(),
   "updated_at": zod.iso.datetime({"offset":true}),
   "windows": zod.array(zod.object({
@@ -4676,12 +4676,12 @@ export const UpdateDealResponse = zod.object({
   "menu_item_id": zod.uuid().nullish(),
   "size_label": zod.string().nullish()
 }).describe('An item or a category (every kind=item item of it) a deal counts, at one\nsize or any (`size_label` null).')).describe('buy_get only; `[]` = the rewarded units come from `pool`.'),
-  "sell": zod.union([zod.null(),zod.object({
+  "sell": zod.union([zod.object({
   "delivery": zod.boolean().optional(),
   "online": zod.boolean().optional(),
   "pos": zod.boolean().optional(),
   "qr": zod.boolean().optional()
-}).describe('Feed rows only: the branch\'s channel toggles (§11.1). Absent elsewhere.')]).optional(),
+}).describe('Feed rows only: the branch\'s channel toggles (§11.1). Absent elsewhere.'),zod.null()]).optional(),
   "sort": zod.int(),
   "updated_at": zod.iso.datetime({"offset":true}),
   "windows": zod.array(zod.object({
@@ -4927,15 +4927,15 @@ export const FinalizeDeliveryOrderParams = zod.object({
   "id": zod.uuid()
 })
 
-export const finalizeDeliveryOrderBodyServeSplitTwoLinesItemItemIndexMin = 0;
+export const finalizeDeliveryOrderBodyServeSplitOneLinesItemItemIndexMin = 0;
 
 
 
 export const FinalizeDeliveryOrderBody = zod.object({
   "payment_method": zod.string().describe('The actual method the customer paid (overrides the hint). Must be an org method.'),
-  "serve_split": zod.union([zod.null(),zod.object({
+  "serve_split": zod.union([zod.object({
   "lines": zod.array(zod.object({
-  "item_index": zod.int().min(finalizeDeliveryOrderBodyServeSplitTwoLinesItemItemIndexMin).nullish().describe('The line\'s position: in `items` on `POST /orders`, in the order\'s\n`cart.lines` on a delivery finalize (a combo: its header line).'),
+  "item_index": zod.int().min(finalizeDeliveryOrderBodyServeSplitOneLinesItemItemIndexMin).nullish().describe('The line\'s position: in `items` on `POST /orders`, in the order\'s\n`cart.lines` on a delivery finalize (a combo: its header line).'),
   "served_by": zod.array(zod.object({
   "person": zod.uuid(),
   "units": zod.int()
@@ -4946,7 +4946,7 @@ export const FinalizeDeliveryOrderBody = zod.object({
   "amount": zod.int(),
   "person": zod.uuid()
 }).describe('One person\'s part of the tip, in minor units.')).optional().describe('The tip, by person. Used when it names only people of the split and\nadds up to `tip_amount`; otherwise the tip is shared in proportion to\neach person\'s items.')
-}).describe('Who served what, when the order is split across people: the same\nobject as `serve_split` on an order, each line named by its index in\nthis delivery order\'s `cart.lines` (a combo: its header line).\nAttribution only, never a reason to refuse the finalize. Additive.')]).optional(),
+}).describe('Who served what, when the order is split across people: the same\nobject as `serve_split` on an order, each line named by its index in\nthis delivery order\'s `cart.lines` (a combo: its header line).\nAttribution only, never a reason to refuse the finalize. Additive.'),zod.null()]).optional(),
   "sold_by": zod.uuid().nullish().describe('Who was picked as serving at checkout, on a branch that asks\n(`branches.serve_pick`: at Charge). Same rule as `sold_by` on an\norder: attribution only; someone who cannot ring sales at the branch is\nrecorded as nobody, never refused. Additive.'),
   "till_id": zod.uuid()
 })
@@ -5517,7 +5517,7 @@ export const ListCodesResponse = zod.array(ListCodesResponseItem)
 
 export const CreateCodeBody = zod.object({
   "branch_id": zod.uuid(),
-  "kind": zod.union([zod.null(),zod.enum(['pos', 'kds', 'waiter']).describe('`pos` (default) | `kds` | `waiter`')]).optional(),
+  "kind": zod.union([zod.enum(['pos', 'kds', 'waiter']).describe('`pos` (default) | `kds` | `waiter`'),zod.null()]).optional(),
   "label": zod.string().nullish().describe('A name for the tablet it is meant for ("Front counter").'),
   "slot_id": zod.uuid().nullish().describe('A slot of the branch plan (`GET /branch-plan`). The code takes the\nslot\'s kind and name, and the device that uses it fills the slot.')
 })
@@ -5873,7 +5873,7 @@ export const SaveLayoutResponseItem = zod.object({
   "id": zod.uuid(),
   "is_active": zod.boolean(),
   "label": zod.string(),
-  "next_booking": zod.union([zod.null(),zod.object({
+  "next_booking": zod.union([zod.object({
   "booking_id": zod.uuid(),
   "ends_at": zod.iso.datetime({"offset":true}),
   "guest_name": zod.string(),
@@ -5881,7 +5881,7 @@ export const SaveLayoutResponseItem = zod.object({
   "party_size": zod.int(),
   "starts_at": zod.iso.datetime({"offset":true}),
   "status": zod.string().describe('`confirmed` | `seated`.')
-}).describe('The next active booking claiming this table (today\'s service, or the\none in progress). The floor renders "held" from `held_from` by its own\nclock; nothing here is written to `status`. Only the list endpoint fills\nit — single-row writes return `null`.')]).optional(),
+}).describe('The next active booking claiming this table (today\'s service, or the\none in progress). The floor renders "held" from `held_from` by its own\nclock; nothing here is written to `status`. Only the list endpoint fills\nit — single-row writes return `null`.'),zod.null()]).optional(),
   "org_id": zod.uuid(),
   "party_size": zod.int().nullish().describe('How many sat down (covers) on the live occupancy, when the host counted\nthem or the bill carries a guest count. `null` when free or unknown.'),
   "pos_x": zod.number(),
@@ -5979,7 +5979,7 @@ export const ListFloorTablesResponseItem = zod.object({
   "id": zod.uuid(),
   "is_active": zod.boolean(),
   "label": zod.string(),
-  "next_booking": zod.union([zod.null(),zod.object({
+  "next_booking": zod.union([zod.object({
   "booking_id": zod.uuid(),
   "ends_at": zod.iso.datetime({"offset":true}),
   "guest_name": zod.string(),
@@ -5987,7 +5987,7 @@ export const ListFloorTablesResponseItem = zod.object({
   "party_size": zod.int(),
   "starts_at": zod.iso.datetime({"offset":true}),
   "status": zod.string().describe('`confirmed` | `seated`.')
-}).describe('The next active booking claiming this table (today\'s service, or the\none in progress). The floor renders "held" from `held_from` by its own\nclock; nothing here is written to `status`. Only the list endpoint fills\nit — single-row writes return `null`.')]).optional(),
+}).describe('The next active booking claiming this table (today\'s service, or the\none in progress). The floor renders "held" from `held_from` by its own\nclock; nothing here is written to `status`. Only the list endpoint fills\nit — single-row writes return `null`.'),zod.null()]).optional(),
   "org_id": zod.uuid(),
   "party_size": zod.int().nullish().describe('How many sat down (covers) on the live occupancy, when the host counted\nthem or the bill carries a guest count. `null` when free or unknown.'),
   "pos_x": zod.number(),
@@ -6024,7 +6024,7 @@ export const CreateFloorTableResponse = zod.object({
   "id": zod.uuid(),
   "is_active": zod.boolean(),
   "label": zod.string(),
-  "next_booking": zod.union([zod.null(),zod.object({
+  "next_booking": zod.union([zod.object({
   "booking_id": zod.uuid(),
   "ends_at": zod.iso.datetime({"offset":true}),
   "guest_name": zod.string(),
@@ -6032,7 +6032,7 @@ export const CreateFloorTableResponse = zod.object({
   "party_size": zod.int(),
   "starts_at": zod.iso.datetime({"offset":true}),
   "status": zod.string().describe('`confirmed` | `seated`.')
-}).describe('The next active booking claiming this table (today\'s service, or the\none in progress). The floor renders "held" from `held_from` by its own\nclock; nothing here is written to `status`. Only the list endpoint fills\nit — single-row writes return `null`.')]).optional(),
+}).describe('The next active booking claiming this table (today\'s service, or the\none in progress). The floor renders "held" from `held_from` by its own\nclock; nothing here is written to `status`. Only the list endpoint fills\nit — single-row writes return `null`.'),zod.null()]).optional(),
   "org_id": zod.uuid(),
   "party_size": zod.int().nullish().describe('How many sat down (covers) on the live occupancy, when the host counted\nthem or the bill carries a guest count. `null` when free or unknown.'),
   "pos_x": zod.number(),
@@ -6088,7 +6088,7 @@ export const UpdateFloorTableResponse = zod.object({
   "id": zod.uuid(),
   "is_active": zod.boolean(),
   "label": zod.string(),
-  "next_booking": zod.union([zod.null(),zod.object({
+  "next_booking": zod.union([zod.object({
   "booking_id": zod.uuid(),
   "ends_at": zod.iso.datetime({"offset":true}),
   "guest_name": zod.string(),
@@ -6096,7 +6096,7 @@ export const UpdateFloorTableResponse = zod.object({
   "party_size": zod.int(),
   "starts_at": zod.iso.datetime({"offset":true}),
   "status": zod.string().describe('`confirmed` | `seated`.')
-}).describe('The next active booking claiming this table (today\'s service, or the\none in progress). The floor renders "held" from `held_from` by its own\nclock; nothing here is written to `status`. Only the list endpoint fills\nit — single-row writes return `null`.')]).optional(),
+}).describe('The next active booking claiming this table (today\'s service, or the\none in progress). The floor renders "held" from `held_from` by its own\nclock; nothing here is written to `status`. Only the list endpoint fills\nit — single-row writes return `null`.'),zod.null()]).optional(),
   "org_id": zod.uuid(),
   "party_size": zod.int().nullish().describe('How many sat down (covers) on the live occupancy, when the host counted\nthem or the bill carries a guest count. `null` when free or unknown.'),
   "pos_x": zod.number(),
@@ -6861,11 +6861,11 @@ export const ListTransfersQueryParams = zod.object({
 })
 
 export const ListTransfersResponseItem = zod.object({
-  "cancelled": zod.union([zod.null(),zod.object({
+  "cancelled": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
-}).describe('Who did a step and when.')]).optional(),
+}).describe('Who did a step and when.'),zod.null()]).optional(),
   "created": zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
@@ -6874,11 +6874,11 @@ export const ListTransfersResponseItem = zod.object({
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
   "destination_kind": zod.enum(['branch', 'warehouse']).describe('What a `branches` row is. A warehouse holds stock and never sells.'),
-  "dispatched": zod.union([zod.null(),zod.object({
+  "dispatched": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
-}).describe('Who did a step and when.')]).optional(),
+}).describe('Who did a step and when.'),zod.null()]).optional(),
   "id": zod.uuid(),
   "lines": zod.array(zod.object({
   "id": zod.uuid(),
@@ -6892,17 +6892,17 @@ export const ListTransfersResponseItem = zod.object({
 })),
   "note": zod.string().nullish(),
   "org_id": zod.uuid(),
-  "received": zod.union([zod.null(),zod.object({
+  "received": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
-}).describe('Who did a step and when.')]).optional(),
+}).describe('Who did a step and when.'),zod.null()]).optional(),
   "reference": zod.string().describe('`TR-1043`, per org.'),
-  "requested": zod.union([zod.null(),zod.object({
+  "requested": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
-}).describe('Who did a step and when.')]).optional(),
+}).describe('Who did a step and when.'),zod.null()]).optional(),
   "source_branch_id": zod.uuid(),
   "source_branch_name": zod.string(),
   "source_kind": zod.enum(['branch', 'warehouse']).describe('What a `branches` row is. A warehouse holds stock and never sells.'),
@@ -7148,9 +7148,9 @@ export const ArchiveCatalogItemParams = zod.object({
   "id": zod.uuid().describe('Ingredient ID')
 })
 
-export const ArchiveCatalogItemBody = zod.union([zod.null(),zod.object({
+export const ArchiveCatalogItemBody = zod.union([zod.object({
   "confirm": zod.boolean().optional().describe('Required (`true`) when the ingredient is still used or holds stock\n(`GET …/usage` says so); otherwise the archive answers 409\n`ARCHIVE_NEEDS_CONFIRMATION`.')
-})])
+}),zod.null()])
 
 export const ArchiveCatalogItemResponse = zod.object({
   "archived_at": zod.iso.datetime({"offset":true}).nullish().describe('Set when the ingredient is archived: hidden from pickers, stock-count\nsheets (once no branch holds stock) and reorder suggestions, but kept\nfor history and still deducted by any recipe that uses it. `null` =\nactive. Independent of `is_active` (which the POS feed reads).'),
@@ -7393,11 +7393,11 @@ export const CreateTransferBody = zod.object({
 }).describe('`POST /inventory/transfers`. With `request: true` the DESTINATION asks\n(status `requested`); otherwise the SOURCE starts a `draft`.')
 
 export const CreateTransferResponse = zod.object({
-  "cancelled": zod.union([zod.null(),zod.object({
+  "cancelled": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
-}).describe('Who did a step and when.')]).optional(),
+}).describe('Who did a step and when.'),zod.null()]).optional(),
   "created": zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
@@ -7406,11 +7406,11 @@ export const CreateTransferResponse = zod.object({
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
   "destination_kind": zod.enum(['branch', 'warehouse']).describe('What a `branches` row is. A warehouse holds stock and never sells.'),
-  "dispatched": zod.union([zod.null(),zod.object({
+  "dispatched": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
-}).describe('Who did a step and when.')]).optional(),
+}).describe('Who did a step and when.'),zod.null()]).optional(),
   "id": zod.uuid(),
   "lines": zod.array(zod.object({
   "id": zod.uuid(),
@@ -7424,17 +7424,17 @@ export const CreateTransferResponse = zod.object({
 })),
   "note": zod.string().nullish(),
   "org_id": zod.uuid(),
-  "received": zod.union([zod.null(),zod.object({
+  "received": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
-}).describe('Who did a step and when.')]).optional(),
+}).describe('Who did a step and when.'),zod.null()]).optional(),
   "reference": zod.string().describe('`TR-1043`, per org.'),
-  "requested": zod.union([zod.null(),zod.object({
+  "requested": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
-}).describe('Who did a step and when.')]).optional(),
+}).describe('Who did a step and when.'),zod.null()]).optional(),
   "source_branch_id": zod.uuid(),
   "source_branch_name": zod.string(),
   "source_kind": zod.enum(['branch', 'warehouse']).describe('What a `branches` row is. A warehouse holds stock and never sells.'),
@@ -7447,11 +7447,11 @@ export const GetTransferParams = zod.object({
 })
 
 export const GetTransferResponse = zod.object({
-  "cancelled": zod.union([zod.null(),zod.object({
+  "cancelled": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
-}).describe('Who did a step and when.')]).optional(),
+}).describe('Who did a step and when.'),zod.null()]).optional(),
   "created": zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
@@ -7460,11 +7460,11 @@ export const GetTransferResponse = zod.object({
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
   "destination_kind": zod.enum(['branch', 'warehouse']).describe('What a `branches` row is. A warehouse holds stock and never sells.'),
-  "dispatched": zod.union([zod.null(),zod.object({
+  "dispatched": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
-}).describe('Who did a step and when.')]).optional(),
+}).describe('Who did a step and when.'),zod.null()]).optional(),
   "id": zod.uuid(),
   "lines": zod.array(zod.object({
   "id": zod.uuid(),
@@ -7478,17 +7478,17 @@ export const GetTransferResponse = zod.object({
 })),
   "note": zod.string().nullish(),
   "org_id": zod.uuid(),
-  "received": zod.union([zod.null(),zod.object({
+  "received": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
-}).describe('Who did a step and when.')]).optional(),
+}).describe('Who did a step and when.'),zod.null()]).optional(),
   "reference": zod.string().describe('`TR-1043`, per org.'),
-  "requested": zod.union([zod.null(),zod.object({
+  "requested": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
-}).describe('Who did a step and when.')]).optional(),
+}).describe('Who did a step and when.'),zod.null()]).optional(),
   "source_branch_id": zod.uuid(),
   "source_branch_name": zod.string(),
   "source_kind": zod.enum(['branch', 'warehouse']).describe('What a `branches` row is. A warehouse holds stock and never sells.'),
@@ -7510,11 +7510,11 @@ export const UpdateTransferBody = zod.object({
 }).describe('`PATCH /inventory/transfers/{id}`. `lines`, when given, replaces every\nline (only while `requested` or `draft`).')
 
 export const UpdateTransferResponse = zod.object({
-  "cancelled": zod.union([zod.null(),zod.object({
+  "cancelled": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
-}).describe('Who did a step and when.')]).optional(),
+}).describe('Who did a step and when.'),zod.null()]).optional(),
   "created": zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
@@ -7523,11 +7523,11 @@ export const UpdateTransferResponse = zod.object({
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
   "destination_kind": zod.enum(['branch', 'warehouse']).describe('What a `branches` row is. A warehouse holds stock and never sells.'),
-  "dispatched": zod.union([zod.null(),zod.object({
+  "dispatched": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
-}).describe('Who did a step and when.')]).optional(),
+}).describe('Who did a step and when.'),zod.null()]).optional(),
   "id": zod.uuid(),
   "lines": zod.array(zod.object({
   "id": zod.uuid(),
@@ -7541,17 +7541,17 @@ export const UpdateTransferResponse = zod.object({
 })),
   "note": zod.string().nullish(),
   "org_id": zod.uuid(),
-  "received": zod.union([zod.null(),zod.object({
+  "received": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
-}).describe('Who did a step and when.')]).optional(),
+}).describe('Who did a step and when.'),zod.null()]).optional(),
   "reference": zod.string().describe('`TR-1043`, per org.'),
-  "requested": zod.union([zod.null(),zod.object({
+  "requested": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
-}).describe('Who did a step and when.')]).optional(),
+}).describe('Who did a step and when.'),zod.null()]).optional(),
   "source_branch_id": zod.uuid(),
   "source_branch_name": zod.string(),
   "source_kind": zod.enum(['branch', 'warehouse']).describe('What a `branches` row is. A warehouse holds stock and never sells.'),
@@ -7572,11 +7572,11 @@ export const AcceptTransferBody = zod.object({
 }).describe('`POST /inventory/transfers/{id}/accept`: a request becomes the source\'s\ndraft, optionally with its lines changed.')
 
 export const AcceptTransferResponse = zod.object({
-  "cancelled": zod.union([zod.null(),zod.object({
+  "cancelled": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
-}).describe('Who did a step and when.')]).optional(),
+}).describe('Who did a step and when.'),zod.null()]).optional(),
   "created": zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
@@ -7585,11 +7585,11 @@ export const AcceptTransferResponse = zod.object({
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
   "destination_kind": zod.enum(['branch', 'warehouse']).describe('What a `branches` row is. A warehouse holds stock and never sells.'),
-  "dispatched": zod.union([zod.null(),zod.object({
+  "dispatched": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
-}).describe('Who did a step and when.')]).optional(),
+}).describe('Who did a step and when.'),zod.null()]).optional(),
   "id": zod.uuid(),
   "lines": zod.array(zod.object({
   "id": zod.uuid(),
@@ -7603,17 +7603,17 @@ export const AcceptTransferResponse = zod.object({
 })),
   "note": zod.string().nullish(),
   "org_id": zod.uuid(),
-  "received": zod.union([zod.null(),zod.object({
+  "received": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
-}).describe('Who did a step and when.')]).optional(),
+}).describe('Who did a step and when.'),zod.null()]).optional(),
   "reference": zod.string().describe('`TR-1043`, per org.'),
-  "requested": zod.union([zod.null(),zod.object({
+  "requested": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
-}).describe('Who did a step and when.')]).optional(),
+}).describe('Who did a step and when.'),zod.null()]).optional(),
   "source_branch_id": zod.uuid(),
   "source_branch_name": zod.string(),
   "source_kind": zod.enum(['branch', 'warehouse']).describe('What a `branches` row is. A warehouse holds stock and never sells.'),
@@ -7630,11 +7630,11 @@ export const CancelStockTransferBody = zod.object({
 }).describe('`POST /inventory/transfers/{id}/decline` (note required) and\n`POST /inventory/transfers/{id}/cancel` (note optional).')
 
 export const CancelStockTransferResponse = zod.object({
-  "cancelled": zod.union([zod.null(),zod.object({
+  "cancelled": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
-}).describe('Who did a step and when.')]).optional(),
+}).describe('Who did a step and when.'),zod.null()]).optional(),
   "created": zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
@@ -7643,11 +7643,11 @@ export const CancelStockTransferResponse = zod.object({
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
   "destination_kind": zod.enum(['branch', 'warehouse']).describe('What a `branches` row is. A warehouse holds stock and never sells.'),
-  "dispatched": zod.union([zod.null(),zod.object({
+  "dispatched": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
-}).describe('Who did a step and when.')]).optional(),
+}).describe('Who did a step and when.'),zod.null()]).optional(),
   "id": zod.uuid(),
   "lines": zod.array(zod.object({
   "id": zod.uuid(),
@@ -7661,17 +7661,17 @@ export const CancelStockTransferResponse = zod.object({
 })),
   "note": zod.string().nullish(),
   "org_id": zod.uuid(),
-  "received": zod.union([zod.null(),zod.object({
+  "received": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
-}).describe('Who did a step and when.')]).optional(),
+}).describe('Who did a step and when.'),zod.null()]).optional(),
   "reference": zod.string().describe('`TR-1043`, per org.'),
-  "requested": zod.union([zod.null(),zod.object({
+  "requested": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
-}).describe('Who did a step and when.')]).optional(),
+}).describe('Who did a step and when.'),zod.null()]).optional(),
   "source_branch_id": zod.uuid(),
   "source_branch_name": zod.string(),
   "source_kind": zod.enum(['branch', 'warehouse']).describe('What a `branches` row is. A warehouse holds stock and never sells.'),
@@ -7688,11 +7688,11 @@ export const DeclineTransferBody = zod.object({
 }).describe('`POST /inventory/transfers/{id}/decline` (note required) and\n`POST /inventory/transfers/{id}/cancel` (note optional).')
 
 export const DeclineTransferResponse = zod.object({
-  "cancelled": zod.union([zod.null(),zod.object({
+  "cancelled": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
-}).describe('Who did a step and when.')]).optional(),
+}).describe('Who did a step and when.'),zod.null()]).optional(),
   "created": zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
@@ -7701,11 +7701,11 @@ export const DeclineTransferResponse = zod.object({
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
   "destination_kind": zod.enum(['branch', 'warehouse']).describe('What a `branches` row is. A warehouse holds stock and never sells.'),
-  "dispatched": zod.union([zod.null(),zod.object({
+  "dispatched": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
-}).describe('Who did a step and when.')]).optional(),
+}).describe('Who did a step and when.'),zod.null()]).optional(),
   "id": zod.uuid(),
   "lines": zod.array(zod.object({
   "id": zod.uuid(),
@@ -7719,17 +7719,17 @@ export const DeclineTransferResponse = zod.object({
 })),
   "note": zod.string().nullish(),
   "org_id": zod.uuid(),
-  "received": zod.union([zod.null(),zod.object({
+  "received": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
-}).describe('Who did a step and when.')]).optional(),
+}).describe('Who did a step and when.'),zod.null()]).optional(),
   "reference": zod.string().describe('`TR-1043`, per org.'),
-  "requested": zod.union([zod.null(),zod.object({
+  "requested": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
-}).describe('Who did a step and when.')]).optional(),
+}).describe('Who did a step and when.'),zod.null()]).optional(),
   "source_branch_id": zod.uuid(),
   "source_branch_name": zod.string(),
   "source_kind": zod.enum(['branch', 'warehouse']).describe('What a `branches` row is. A warehouse holds stock and never sells.'),
@@ -7742,11 +7742,11 @@ export const DispatchTransferParams = zod.object({
 })
 
 export const DispatchTransferResponse = zod.object({
-  "cancelled": zod.union([zod.null(),zod.object({
+  "cancelled": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
-}).describe('Who did a step and when.')]).optional(),
+}).describe('Who did a step and when.'),zod.null()]).optional(),
   "created": zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
@@ -7755,11 +7755,11 @@ export const DispatchTransferResponse = zod.object({
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
   "destination_kind": zod.enum(['branch', 'warehouse']).describe('What a `branches` row is. A warehouse holds stock and never sells.'),
-  "dispatched": zod.union([zod.null(),zod.object({
+  "dispatched": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
-}).describe('Who did a step and when.')]).optional(),
+}).describe('Who did a step and when.'),zod.null()]).optional(),
   "id": zod.uuid(),
   "lines": zod.array(zod.object({
   "id": zod.uuid(),
@@ -7773,17 +7773,17 @@ export const DispatchTransferResponse = zod.object({
 })),
   "note": zod.string().nullish(),
   "org_id": zod.uuid(),
-  "received": zod.union([zod.null(),zod.object({
+  "received": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
-}).describe('Who did a step and when.')]).optional(),
+}).describe('Who did a step and when.'),zod.null()]).optional(),
   "reference": zod.string().describe('`TR-1043`, per org.'),
-  "requested": zod.union([zod.null(),zod.object({
+  "requested": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
-}).describe('Who did a step and when.')]).optional(),
+}).describe('Who did a step and when.'),zod.null()]).optional(),
   "source_branch_id": zod.uuid(),
   "source_branch_name": zod.string(),
   "source_kind": zod.enum(['branch', 'warehouse']).describe('What a `branches` row is. A warehouse holds stock and never sells.'),
@@ -7805,11 +7805,11 @@ export const ReceiveTransferBody = zod.object({
 }).describe('`POST /inventory/transfers/{id}/receive`: every line, once. Closes it.')
 
 export const ReceiveTransferResponse = zod.object({
-  "cancelled": zod.union([zod.null(),zod.object({
+  "cancelled": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
-}).describe('Who did a step and when.')]).optional(),
+}).describe('Who did a step and when.'),zod.null()]).optional(),
   "created": zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
@@ -7818,11 +7818,11 @@ export const ReceiveTransferResponse = zod.object({
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
   "destination_kind": zod.enum(['branch', 'warehouse']).describe('What a `branches` row is. A warehouse holds stock and never sells.'),
-  "dispatched": zod.union([zod.null(),zod.object({
+  "dispatched": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
-}).describe('Who did a step and when.')]).optional(),
+}).describe('Who did a step and when.'),zod.null()]).optional(),
   "id": zod.uuid(),
   "lines": zod.array(zod.object({
   "id": zod.uuid(),
@@ -7836,17 +7836,17 @@ export const ReceiveTransferResponse = zod.object({
 })),
   "note": zod.string().nullish(),
   "org_id": zod.uuid(),
-  "received": zod.union([zod.null(),zod.object({
+  "received": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
-}).describe('Who did a step and when.')]).optional(),
+}).describe('Who did a step and when.'),zod.null()]).optional(),
   "reference": zod.string().describe('`TR-1043`, per org.'),
-  "requested": zod.union([zod.null(),zod.object({
+  "requested": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
-}).describe('Who did a step and when.')]).optional(),
+}).describe('Who did a step and when.'),zod.null()]).optional(),
   "source_branch_id": zod.uuid(),
   "source_branch_name": zod.string(),
   "source_kind": zod.enum(['branch', 'warehouse']).describe('What a `branches` row is. A warehouse holds stock and never sells.'),
@@ -7887,14 +7887,14 @@ export const RecordWasteBody = zod.object({
   "branch_id": zod.uuid(),
   "device_id": zod.uuid().nullish(),
   "id": zod.uuid().describe('Client-minted; the idempotency key.'),
-  "live_approval": zod.union([zod.null(),zod.object({
+  "live_approval": zod.union([zod.object({
   "amount_minor": zod.int().nullish(),
   "approver_id": zod.uuid(),
   "capability": zod.string().describe('Capability key, e.g. `orders.void`.'),
   "id": zod.uuid(),
   "percent_bps": zod.int().nullish().describe('Basis points, for an act capped by `max_percent` (a discount). Additive.'),
   "value_minor": zod.int().nullish().describe('The value an approval covered (`max_value` limits, e.g. a waste).')
-}).describe('A manager\'s one-time PIN approval for the LIVE route (owner,\n2026-09-17), over the person\'s `max_value` limit. Additive.')]).optional(),
+}).describe('A manager\'s one-time PIN approval for the LIVE route (owner,\n2026-09-17), over the person\'s `max_value` limit. Additive.'),zod.null()]).optional(),
   "note": zod.string().nullish(),
   "occurred_at": zod.iso.datetime({"offset":true}).nullish().describe('When it happened on the device. Default: now.'),
   "quantity": zod.number().describe('In `unit`. Whole units for a menu item.'),
@@ -8071,7 +8071,7 @@ export const ListStationsResponseItem = zod.object({
   "name": zod.string(),
   "name_translations": zod.unknown(),
   "org_id": zod.uuid(),
-  "printer_brand": zod.union([zod.null(),zod.enum(['star', 'epson'])]).optional(),
+  "printer_brand": zod.union([zod.enum(['star', 'epson']),zod.null()]).optional(),
   "printer_ip": zod.string().nullish(),
   "printer_port": zod.int().nullish(),
   "sort_order": zod.int(),
@@ -8085,7 +8085,7 @@ export const CreateStationBody = zod.object({
   "is_active": zod.boolean().nullish(),
   "is_default": zod.boolean().nullish(),
   "name": zod.string(),
-  "printer_brand": zod.union([zod.null(),zod.enum(['star', 'epson'])]).optional(),
+  "printer_brand": zod.union([zod.enum(['star', 'epson']),zod.null()]).optional(),
   "printer_ip": zod.string().nullish(),
   "printer_port": zod.int().nullish(),
   "sort_order": zod.int().nullish()
@@ -8100,7 +8100,7 @@ export const CreateStationResponse = zod.object({
   "name": zod.string(),
   "name_translations": zod.unknown(),
   "org_id": zod.uuid(),
-  "printer_brand": zod.union([zod.null(),zod.enum(['star', 'epson'])]).optional(),
+  "printer_brand": zod.union([zod.enum(['star', 'epson']),zod.null()]).optional(),
   "printer_ip": zod.string().nullish(),
   "printer_port": zod.int().nullish(),
   "sort_order": zod.int(),
@@ -8123,7 +8123,7 @@ export const UpdateStationBody = zod.object({
   "is_active": zod.boolean().nullish(),
   "is_default": zod.boolean().nullish(),
   "name": zod.string().nullish(),
-  "printer_brand": zod.union([zod.null(),zod.enum(['star', 'epson'])]).optional(),
+  "printer_brand": zod.union([zod.enum(['star', 'epson']),zod.null()]).optional(),
   "printer_ip": zod.string().nullish(),
   "printer_port": zod.int().nullish(),
   "sort_order": zod.int().nullish()
@@ -8138,7 +8138,7 @@ export const UpdateStationResponse = zod.object({
   "name": zod.string(),
   "name_translations": zod.unknown(),
   "org_id": zod.uuid(),
-  "printer_brand": zod.union([zod.null(),zod.enum(['star', 'epson'])]).optional(),
+  "printer_brand": zod.union([zod.enum(['star', 'epson']),zod.null()]).optional(),
   "printer_ip": zod.string().nullish(),
   "printer_port": zod.int().nullish(),
   "sort_order": zod.int(),
@@ -8834,11 +8834,11 @@ export const getLoyaltyCardDesignResponseDefaultDesignAppleHeaderItemTwoTrackMin
 
 export const getLoyaltyCardDesignResponseDefaultDesignAppleHeaderItemThreeTrackMin = 0;
 
-export const getLoyaltyCardDesignResponseDefaultDesignApplePrimaryTwoOneTrackMin = 0;
+export const getLoyaltyCardDesignResponseDefaultDesignApplePrimaryOneOneTrackMin = 0;
 
-export const getLoyaltyCardDesignResponseDefaultDesignApplePrimaryTwoTwoTrackMin = 0;
+export const getLoyaltyCardDesignResponseDefaultDesignApplePrimaryOneTwoTrackMin = 0;
 
-export const getLoyaltyCardDesignResponseDefaultDesignApplePrimaryTwoThreeTrackMin = 0;
+export const getLoyaltyCardDesignResponseDefaultDesignApplePrimaryOneThreeTrackMin = 0;
 
 export const getLoyaltyCardDesignResponseDefaultDesignAppleSecondaryItemOneTrackMin = 0;
 
@@ -8866,117 +8866,117 @@ export const getLoyaltyCardDesignResponseDefaultDesignGooglePointsTwoTrackMin = 
 
 export const getLoyaltyCardDesignResponseDefaultDesignGooglePointsThreeTrackMin = 0;
 
-export const getLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryTwoOneTrackMin = 0;
+export const getLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryOneOneTrackMin = 0;
 
-export const getLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryTwoTwoTrackMin = 0;
+export const getLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryOneTwoTrackMin = 0;
 
-export const getLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryTwoThreeTrackMin = 0;
+export const getLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryOneThreeTrackMin = 0;
 
 export const getLoyaltyCardDesignResponseDefaultDesignVersionMin = 0;
 
-export const getLoyaltyCardDesignResponseDraftTwoAppleAuxiliaryItemOneTrackMin = 0;
+export const getLoyaltyCardDesignResponseDraftOneAppleAuxiliaryItemOneTrackMin = 0;
 
-export const getLoyaltyCardDesignResponseDraftTwoAppleAuxiliaryItemTwoTrackMin = 0;
+export const getLoyaltyCardDesignResponseDraftOneAppleAuxiliaryItemTwoTrackMin = 0;
 
-export const getLoyaltyCardDesignResponseDraftTwoAppleAuxiliaryItemThreeTrackMin = 0;
+export const getLoyaltyCardDesignResponseDraftOneAppleAuxiliaryItemThreeTrackMin = 0;
 
-export const getLoyaltyCardDesignResponseDraftTwoAppleHeaderItemOneTrackMin = 0;
+export const getLoyaltyCardDesignResponseDraftOneAppleHeaderItemOneTrackMin = 0;
 
-export const getLoyaltyCardDesignResponseDraftTwoAppleHeaderItemTwoTrackMin = 0;
+export const getLoyaltyCardDesignResponseDraftOneAppleHeaderItemTwoTrackMin = 0;
 
-export const getLoyaltyCardDesignResponseDraftTwoAppleHeaderItemThreeTrackMin = 0;
+export const getLoyaltyCardDesignResponseDraftOneAppleHeaderItemThreeTrackMin = 0;
 
-export const getLoyaltyCardDesignResponseDraftTwoApplePrimaryTwoOneTrackMin = 0;
+export const getLoyaltyCardDesignResponseDraftOneApplePrimaryOneOneTrackMin = 0;
 
-export const getLoyaltyCardDesignResponseDraftTwoApplePrimaryTwoTwoTrackMin = 0;
+export const getLoyaltyCardDesignResponseDraftOneApplePrimaryOneTwoTrackMin = 0;
 
-export const getLoyaltyCardDesignResponseDraftTwoApplePrimaryTwoThreeTrackMin = 0;
+export const getLoyaltyCardDesignResponseDraftOneApplePrimaryOneThreeTrackMin = 0;
 
-export const getLoyaltyCardDesignResponseDraftTwoAppleSecondaryItemOneTrackMin = 0;
+export const getLoyaltyCardDesignResponseDraftOneAppleSecondaryItemOneTrackMin = 0;
 
-export const getLoyaltyCardDesignResponseDraftTwoAppleSecondaryItemTwoTrackMin = 0;
+export const getLoyaltyCardDesignResponseDraftOneAppleSecondaryItemTwoTrackMin = 0;
 
-export const getLoyaltyCardDesignResponseDraftTwoAppleSecondaryItemThreeTrackMin = 0;
+export const getLoyaltyCardDesignResponseDraftOneAppleSecondaryItemThreeTrackMin = 0;
 
-export const getLoyaltyCardDesignResponseDraftTwoElementsItemCellColMin = 0;
+export const getLoyaltyCardDesignResponseDraftOneElementsItemCellColMin = 0;
 
-export const getLoyaltyCardDesignResponseDraftTwoElementsItemCellHMin = 0;
+export const getLoyaltyCardDesignResponseDraftOneElementsItemCellHMin = 0;
 
-export const getLoyaltyCardDesignResponseDraftTwoElementsItemCellRowMin = 0;
+export const getLoyaltyCardDesignResponseDraftOneElementsItemCellRowMin = 0;
 
-export const getLoyaltyCardDesignResponseDraftTwoElementsItemCellWMin = 0;
+export const getLoyaltyCardDesignResponseDraftOneElementsItemCellWMin = 0;
 
-export const getLoyaltyCardDesignResponseDraftTwoElementsItemKindOneTrackMin = 0;
+export const getLoyaltyCardDesignResponseDraftOneElementsItemKindOneTrackMin = 0;
 
-export const getLoyaltyCardDesignResponseDraftTwoElementsItemKindTwoTrackMin = 0;
+export const getLoyaltyCardDesignResponseDraftOneElementsItemKindTwoTrackMin = 0;
 
-export const getLoyaltyCardDesignResponseDraftTwoElementsItemKindThreeTrackMin = 0;
+export const getLoyaltyCardDesignResponseDraftOneElementsItemKindThreeTrackMin = 0;
 
-export const getLoyaltyCardDesignResponseDraftTwoGooglePointsOneTrackMin = 0;
+export const getLoyaltyCardDesignResponseDraftOneGooglePointsOneTrackMin = 0;
 
-export const getLoyaltyCardDesignResponseDraftTwoGooglePointsTwoTrackMin = 0;
+export const getLoyaltyCardDesignResponseDraftOneGooglePointsTwoTrackMin = 0;
 
-export const getLoyaltyCardDesignResponseDraftTwoGooglePointsThreeTrackMin = 0;
+export const getLoyaltyCardDesignResponseDraftOneGooglePointsThreeTrackMin = 0;
 
-export const getLoyaltyCardDesignResponseDraftTwoGoogleSecondaryTwoOneTrackMin = 0;
+export const getLoyaltyCardDesignResponseDraftOneGoogleSecondaryOneOneTrackMin = 0;
 
-export const getLoyaltyCardDesignResponseDraftTwoGoogleSecondaryTwoTwoTrackMin = 0;
+export const getLoyaltyCardDesignResponseDraftOneGoogleSecondaryOneTwoTrackMin = 0;
 
-export const getLoyaltyCardDesignResponseDraftTwoGoogleSecondaryTwoThreeTrackMin = 0;
+export const getLoyaltyCardDesignResponseDraftOneGoogleSecondaryOneThreeTrackMin = 0;
 
-export const getLoyaltyCardDesignResponseDraftTwoVersionMin = 0;
+export const getLoyaltyCardDesignResponseDraftOneVersionMin = 0;
 
-export const getLoyaltyCardDesignResponsePublishedTwoAppleAuxiliaryItemOneTrackMin = 0;
+export const getLoyaltyCardDesignResponsePublishedOneAppleAuxiliaryItemOneTrackMin = 0;
 
-export const getLoyaltyCardDesignResponsePublishedTwoAppleAuxiliaryItemTwoTrackMin = 0;
+export const getLoyaltyCardDesignResponsePublishedOneAppleAuxiliaryItemTwoTrackMin = 0;
 
-export const getLoyaltyCardDesignResponsePublishedTwoAppleAuxiliaryItemThreeTrackMin = 0;
+export const getLoyaltyCardDesignResponsePublishedOneAppleAuxiliaryItemThreeTrackMin = 0;
 
-export const getLoyaltyCardDesignResponsePublishedTwoAppleHeaderItemOneTrackMin = 0;
+export const getLoyaltyCardDesignResponsePublishedOneAppleHeaderItemOneTrackMin = 0;
 
-export const getLoyaltyCardDesignResponsePublishedTwoAppleHeaderItemTwoTrackMin = 0;
+export const getLoyaltyCardDesignResponsePublishedOneAppleHeaderItemTwoTrackMin = 0;
 
-export const getLoyaltyCardDesignResponsePublishedTwoAppleHeaderItemThreeTrackMin = 0;
+export const getLoyaltyCardDesignResponsePublishedOneAppleHeaderItemThreeTrackMin = 0;
 
-export const getLoyaltyCardDesignResponsePublishedTwoApplePrimaryTwoOneTrackMin = 0;
+export const getLoyaltyCardDesignResponsePublishedOneApplePrimaryOneOneTrackMin = 0;
 
-export const getLoyaltyCardDesignResponsePublishedTwoApplePrimaryTwoTwoTrackMin = 0;
+export const getLoyaltyCardDesignResponsePublishedOneApplePrimaryOneTwoTrackMin = 0;
 
-export const getLoyaltyCardDesignResponsePublishedTwoApplePrimaryTwoThreeTrackMin = 0;
+export const getLoyaltyCardDesignResponsePublishedOneApplePrimaryOneThreeTrackMin = 0;
 
-export const getLoyaltyCardDesignResponsePublishedTwoAppleSecondaryItemOneTrackMin = 0;
+export const getLoyaltyCardDesignResponsePublishedOneAppleSecondaryItemOneTrackMin = 0;
 
-export const getLoyaltyCardDesignResponsePublishedTwoAppleSecondaryItemTwoTrackMin = 0;
+export const getLoyaltyCardDesignResponsePublishedOneAppleSecondaryItemTwoTrackMin = 0;
 
-export const getLoyaltyCardDesignResponsePublishedTwoAppleSecondaryItemThreeTrackMin = 0;
+export const getLoyaltyCardDesignResponsePublishedOneAppleSecondaryItemThreeTrackMin = 0;
 
-export const getLoyaltyCardDesignResponsePublishedTwoElementsItemCellColMin = 0;
+export const getLoyaltyCardDesignResponsePublishedOneElementsItemCellColMin = 0;
 
-export const getLoyaltyCardDesignResponsePublishedTwoElementsItemCellHMin = 0;
+export const getLoyaltyCardDesignResponsePublishedOneElementsItemCellHMin = 0;
 
-export const getLoyaltyCardDesignResponsePublishedTwoElementsItemCellRowMin = 0;
+export const getLoyaltyCardDesignResponsePublishedOneElementsItemCellRowMin = 0;
 
-export const getLoyaltyCardDesignResponsePublishedTwoElementsItemCellWMin = 0;
+export const getLoyaltyCardDesignResponsePublishedOneElementsItemCellWMin = 0;
 
-export const getLoyaltyCardDesignResponsePublishedTwoElementsItemKindOneTrackMin = 0;
+export const getLoyaltyCardDesignResponsePublishedOneElementsItemKindOneTrackMin = 0;
 
-export const getLoyaltyCardDesignResponsePublishedTwoElementsItemKindTwoTrackMin = 0;
+export const getLoyaltyCardDesignResponsePublishedOneElementsItemKindTwoTrackMin = 0;
 
-export const getLoyaltyCardDesignResponsePublishedTwoElementsItemKindThreeTrackMin = 0;
+export const getLoyaltyCardDesignResponsePublishedOneElementsItemKindThreeTrackMin = 0;
 
-export const getLoyaltyCardDesignResponsePublishedTwoGooglePointsOneTrackMin = 0;
+export const getLoyaltyCardDesignResponsePublishedOneGooglePointsOneTrackMin = 0;
 
-export const getLoyaltyCardDesignResponsePublishedTwoGooglePointsTwoTrackMin = 0;
+export const getLoyaltyCardDesignResponsePublishedOneGooglePointsTwoTrackMin = 0;
 
-export const getLoyaltyCardDesignResponsePublishedTwoGooglePointsThreeTrackMin = 0;
+export const getLoyaltyCardDesignResponsePublishedOneGooglePointsThreeTrackMin = 0;
 
-export const getLoyaltyCardDesignResponsePublishedTwoGoogleSecondaryTwoOneTrackMin = 0;
+export const getLoyaltyCardDesignResponsePublishedOneGoogleSecondaryOneOneTrackMin = 0;
 
-export const getLoyaltyCardDesignResponsePublishedTwoGoogleSecondaryTwoTwoTrackMin = 0;
+export const getLoyaltyCardDesignResponsePublishedOneGoogleSecondaryOneTwoTrackMin = 0;
 
-export const getLoyaltyCardDesignResponsePublishedTwoGoogleSecondaryTwoThreeTrackMin = 0;
+export const getLoyaltyCardDesignResponsePublishedOneGoogleSecondaryOneThreeTrackMin = 0;
 
-export const getLoyaltyCardDesignResponsePublishedTwoVersionMin = 0;
+export const getLoyaltyCardDesignResponsePublishedOneVersionMin = 0;
 
 export const getLoyaltyCardDesignResponseTracksItemPositionMin = 0;
 
@@ -9023,18 +9023,18 @@ export const GetLoyaltyCardDesignResponse = zod.object({
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('What an OS-drawn field shows.')).optional().describe('Top right beside the logo, and the only thing a stacked wallet shows.'),
-  "primary": zod.union([zod.null(),zod.union([zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponseDefaultDesignApplePrimaryTwoOneTrackMin),
+  "primary": zod.union([zod.union([zod.object({
+  "track": zod.int().min(getLoyaltyCardDesignResponseDefaultDesignApplePrimaryOneOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponseDefaultDesignApplePrimaryTwoTwoTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponseDefaultDesignApplePrimaryOneTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponseDefaultDesignApplePrimaryTwoThreeTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponseDefaultDesignApplePrimaryOneThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
-}).describe('The member\'s name.')]).describe('Written over the strip\'s leading top two thirds.')]).optional(),
+}).describe('The member\'s name.')]).describe('Written over the strip\'s leading top two thirds.'),zod.null()]).optional(),
   "secondary": zod.array(zod.union([zod.object({
   "track": zod.int().min(getLoyaltyCardDesignResponseDefaultDesignAppleSecondaryItemOneTrackMin),
   "type": zod.enum(['balance'])
@@ -9092,22 +9092,22 @@ export const GetLoyaltyCardDesignResponse = zod.object({
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('`loyaltyPoints`, the largest text on the card.'),
-  "secondary": zod.union([zod.null(),zod.union([zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryTwoOneTrackMin),
+  "secondary": zod.union([zod.union([zod.object({
+  "track": zod.int().min(getLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryOneOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryTwoTwoTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryOneTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryTwoThreeTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryOneThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
-}).describe('The member\'s name.')]).describe('`secondaryLoyaltyPoints`.')]).optional()
+}).describe('The member\'s name.')]).describe('`secondaryLoyaltyPoints`.'),zod.null()]).optional()
 }).describe('Google\'s two slots on the face of the card.'),
   "ground": zod.object({
   "kind": zod.enum(['colour', 'photo', 'pattern']).describe('What lies under the elements.'),
-  "pattern": zod.union([zod.null(),zod.enum(['dots', 'lines', 'grid']).describe('Which pattern, when `kind` is `pattern`.')]).optional()
+  "pattern": zod.union([zod.enum(['dots', 'lines', 'grid']).describe('Which pattern, when `kind` is `pattern`.'),zod.null()]).optional()
 }),
   "stamp": zod.object({
   "empty": zod.enum(['outline', 'faint']).describe('How a stamp not yet earned looks.'),
@@ -9116,52 +9116,52 @@ export const GetLoyaltyCardDesignResponse = zod.object({
   "template": zod.string().optional().describe('The template it started from (informational: `classic`, `stamps`, …).'),
   "version": zod.int().min(getLoyaltyCardDesignResponseDefaultDesignVersionMin)
 }).describe('The design a shop starts from (madar-card\'s default for it).'),
-  "draft": zod.union([zod.null(),zod.object({
+  "draft": zod.union([zod.object({
   "apple": zod.object({
   "auxiliary": zod.array(zod.union([zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponseDraftTwoAppleAuxiliaryItemOneTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponseDraftOneAppleAuxiliaryItemOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponseDraftTwoAppleAuxiliaryItemTwoTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponseDraftOneAppleAuxiliaryItemTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponseDraftTwoAppleAuxiliaryItemThreeTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponseDraftOneAppleAuxiliaryItemThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('What an OS-drawn field shows.')).optional(),
   "header": zod.array(zod.union([zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponseDraftTwoAppleHeaderItemOneTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponseDraftOneAppleHeaderItemOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponseDraftTwoAppleHeaderItemTwoTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponseDraftOneAppleHeaderItemTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponseDraftTwoAppleHeaderItemThreeTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponseDraftOneAppleHeaderItemThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('What an OS-drawn field shows.')).optional().describe('Top right beside the logo, and the only thing a stacked wallet shows.'),
-  "primary": zod.union([zod.null(),zod.union([zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponseDraftTwoApplePrimaryTwoOneTrackMin),
+  "primary": zod.union([zod.union([zod.object({
+  "track": zod.int().min(getLoyaltyCardDesignResponseDraftOneApplePrimaryOneOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponseDraftTwoApplePrimaryTwoTwoTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponseDraftOneApplePrimaryOneTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponseDraftTwoApplePrimaryTwoThreeTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponseDraftOneApplePrimaryOneThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
-}).describe('The member\'s name.')]).describe('Written over the strip\'s leading top two thirds.')]).optional(),
+}).describe('The member\'s name.')]).describe('Written over the strip\'s leading top two thirds.'),zod.null()]).optional(),
   "secondary": zod.array(zod.union([zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponseDraftTwoAppleSecondaryItemOneTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponseDraftOneAppleSecondaryItemOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponseDraftTwoAppleSecondaryItemTwoTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponseDraftOneAppleSecondaryItemTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponseDraftTwoAppleSecondaryItemThreeTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponseDraftOneAppleSecondaryItemThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
@@ -9174,19 +9174,19 @@ export const GetLoyaltyCardDesignResponse = zod.object({
 }).describe('The pass\'s colours, `#RRGGBB`. Apple writes field values in `foreground`\nand labels in `label` on `background`; Google takes `background` only.'),
   "elements": zod.array(zod.object({
   "cell": zod.object({
-  "col": zod.int().min(getLoyaltyCardDesignResponseDraftTwoElementsItemCellColMin),
-  "h": zod.int().min(getLoyaltyCardDesignResponseDraftTwoElementsItemCellHMin),
-  "row": zod.int().min(getLoyaltyCardDesignResponseDraftTwoElementsItemCellRowMin),
-  "w": zod.int().min(getLoyaltyCardDesignResponseDraftTwoElementsItemCellWMin)
+  "col": zod.int().min(getLoyaltyCardDesignResponseDraftOneElementsItemCellColMin),
+  "h": zod.int().min(getLoyaltyCardDesignResponseDraftOneElementsItemCellHMin),
+  "row": zod.int().min(getLoyaltyCardDesignResponseDraftOneElementsItemCellRowMin),
+  "w": zod.int().min(getLoyaltyCardDesignResponseDraftOneElementsItemCellWMin)
 }).describe('A rectangle of whole cells: `col`/`row` from the leading top corner,\n`w`×`h` cells.'),
   "kind": zod.union([zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponseDraftTwoElementsItemKindOneTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponseDraftOneElementsItemKindOneTrackMin),
   "type": zod.enum(['stamps'])
 }).describe('A track\'s stamps, filled up to its progress on the current card.'),zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponseDraftTwoElementsItemKindTwoTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponseDraftOneElementsItemKindTwoTrackMin),
   "type": zod.enum(['bar'])
 }).describe('A track\'s progress as a bar (segmented up to 12 steps).'),zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponseDraftTwoElementsItemKindThreeTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponseDraftOneElementsItemKindThreeTrackMin),
   "type": zod.enum(['count'])
 }).describe('A track\'s progress as figures, "3/8", baked with the bundled font.'),zod.object({
   "align": zod.enum(['start', 'centre', 'end']).describe('Alignment in reading order (`start` is the right edge on an Arabic pass).'),
@@ -9200,92 +9200,92 @@ export const GetLoyaltyCardDesignResponse = zod.object({
 }).describe('One thing on the strip, and where.')).optional().describe('What the strip (Apple) and the hero (Google) show, on the grid.'),
   "google": zod.object({
   "points": zod.union([zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponseDraftTwoGooglePointsOneTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponseDraftOneGooglePointsOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponseDraftTwoGooglePointsTwoTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponseDraftOneGooglePointsTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponseDraftTwoGooglePointsThreeTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponseDraftOneGooglePointsThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('`loyaltyPoints`, the largest text on the card.'),
-  "secondary": zod.union([zod.null(),zod.union([zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponseDraftTwoGoogleSecondaryTwoOneTrackMin),
+  "secondary": zod.union([zod.union([zod.object({
+  "track": zod.int().min(getLoyaltyCardDesignResponseDraftOneGoogleSecondaryOneOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponseDraftTwoGoogleSecondaryTwoTwoTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponseDraftOneGoogleSecondaryOneTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponseDraftTwoGoogleSecondaryTwoThreeTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponseDraftOneGoogleSecondaryOneThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
-}).describe('The member\'s name.')]).describe('`secondaryLoyaltyPoints`.')]).optional()
+}).describe('The member\'s name.')]).describe('`secondaryLoyaltyPoints`.'),zod.null()]).optional()
 }).describe('Google\'s two slots on the face of the card.'),
   "ground": zod.object({
   "kind": zod.enum(['colour', 'photo', 'pattern']).describe('What lies under the elements.'),
-  "pattern": zod.union([zod.null(),zod.enum(['dots', 'lines', 'grid']).describe('Which pattern, when `kind` is `pattern`.')]).optional()
+  "pattern": zod.union([zod.enum(['dots', 'lines', 'grid']).describe('Which pattern, when `kind` is `pattern`.'),zod.null()]).optional()
 }),
   "stamp": zod.object({
   "empty": zod.enum(['outline', 'faint']).describe('How a stamp not yet earned looks.'),
   "shape": zod.enum(['circle', 'square', 'star', 'heart', 'cup', 'gift', 'check']).describe('The stamp\'s shape.')
 }),
   "template": zod.string().optional().describe('The template it started from (informational: `classic`, `stamps`, …).'),
-  "version": zod.int().min(getLoyaltyCardDesignResponseDraftTwoVersionMin)
-}).describe('The design being edited, if one was saved.')]).optional(),
+  "version": zod.int().min(getLoyaltyCardDesignResponseDraftOneVersionMin)
+}).describe('The design being edited, if one was saved.'),zod.null()]).optional(),
   "endorsement": zod.boolean().describe('The card carries the "rewards by madar" footer (true unless the shop\ntook it off with `PUT /loyalty/card-design/endorsement`). The card\nonly, classic or designed; nothing else on any page reads it.'),
   "logo_url": zod.string().nullish(),
   "photo_url": zod.string().nullish().describe('The shop\'s card photograph and logo (upload URLs) for the live preview.'),
   "programme_name": zod.string(),
   "programme_name_ar": zod.string().nullish(),
-  "published": zod.union([zod.null(),zod.object({
+  "published": zod.union([zod.object({
   "apple": zod.object({
   "auxiliary": zod.array(zod.union([zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedTwoAppleAuxiliaryItemOneTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedOneAppleAuxiliaryItemOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedTwoAppleAuxiliaryItemTwoTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedOneAppleAuxiliaryItemTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedTwoAppleAuxiliaryItemThreeTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedOneAppleAuxiliaryItemThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('What an OS-drawn field shows.')).optional(),
   "header": zod.array(zod.union([zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedTwoAppleHeaderItemOneTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedOneAppleHeaderItemOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedTwoAppleHeaderItemTwoTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedOneAppleHeaderItemTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedTwoAppleHeaderItemThreeTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedOneAppleHeaderItemThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('What an OS-drawn field shows.')).optional().describe('Top right beside the logo, and the only thing a stacked wallet shows.'),
-  "primary": zod.union([zod.null(),zod.union([zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedTwoApplePrimaryTwoOneTrackMin),
+  "primary": zod.union([zod.union([zod.object({
+  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedOneApplePrimaryOneOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedTwoApplePrimaryTwoTwoTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedOneApplePrimaryOneTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedTwoApplePrimaryTwoThreeTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedOneApplePrimaryOneThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
-}).describe('The member\'s name.')]).describe('Written over the strip\'s leading top two thirds.')]).optional(),
+}).describe('The member\'s name.')]).describe('Written over the strip\'s leading top two thirds.'),zod.null()]).optional(),
   "secondary": zod.array(zod.union([zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedTwoAppleSecondaryItemOneTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedOneAppleSecondaryItemOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedTwoAppleSecondaryItemTwoTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedOneAppleSecondaryItemTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedTwoAppleSecondaryItemThreeTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedOneAppleSecondaryItemThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
@@ -9298,19 +9298,19 @@ export const GetLoyaltyCardDesignResponse = zod.object({
 }).describe('The pass\'s colours, `#RRGGBB`. Apple writes field values in `foreground`\nand labels in `label` on `background`; Google takes `background` only.'),
   "elements": zod.array(zod.object({
   "cell": zod.object({
-  "col": zod.int().min(getLoyaltyCardDesignResponsePublishedTwoElementsItemCellColMin),
-  "h": zod.int().min(getLoyaltyCardDesignResponsePublishedTwoElementsItemCellHMin),
-  "row": zod.int().min(getLoyaltyCardDesignResponsePublishedTwoElementsItemCellRowMin),
-  "w": zod.int().min(getLoyaltyCardDesignResponsePublishedTwoElementsItemCellWMin)
+  "col": zod.int().min(getLoyaltyCardDesignResponsePublishedOneElementsItemCellColMin),
+  "h": zod.int().min(getLoyaltyCardDesignResponsePublishedOneElementsItemCellHMin),
+  "row": zod.int().min(getLoyaltyCardDesignResponsePublishedOneElementsItemCellRowMin),
+  "w": zod.int().min(getLoyaltyCardDesignResponsePublishedOneElementsItemCellWMin)
 }).describe('A rectangle of whole cells: `col`/`row` from the leading top corner,\n`w`×`h` cells.'),
   "kind": zod.union([zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedTwoElementsItemKindOneTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedOneElementsItemKindOneTrackMin),
   "type": zod.enum(['stamps'])
 }).describe('A track\'s stamps, filled up to its progress on the current card.'),zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedTwoElementsItemKindTwoTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedOneElementsItemKindTwoTrackMin),
   "type": zod.enum(['bar'])
 }).describe('A track\'s progress as a bar (segmented up to 12 steps).'),zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedTwoElementsItemKindThreeTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedOneElementsItemKindThreeTrackMin),
   "type": zod.enum(['count'])
 }).describe('A track\'s progress as figures, "3/8", baked with the bundled font.'),zod.object({
   "align": zod.enum(['start', 'centre', 'end']).describe('Alignment in reading order (`start` is the right edge on an Arabic pass).'),
@@ -9324,41 +9324,41 @@ export const GetLoyaltyCardDesignResponse = zod.object({
 }).describe('One thing on the strip, and where.')).optional().describe('What the strip (Apple) and the hero (Google) show, on the grid.'),
   "google": zod.object({
   "points": zod.union([zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedTwoGooglePointsOneTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedOneGooglePointsOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedTwoGooglePointsTwoTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedOneGooglePointsTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedTwoGooglePointsThreeTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedOneGooglePointsThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('`loyaltyPoints`, the largest text on the card.'),
-  "secondary": zod.union([zod.null(),zod.union([zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedTwoGoogleSecondaryTwoOneTrackMin),
+  "secondary": zod.union([zod.union([zod.object({
+  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedOneGoogleSecondaryOneOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedTwoGoogleSecondaryTwoTwoTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedOneGoogleSecondaryOneTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedTwoGoogleSecondaryTwoThreeTrackMin),
+  "track": zod.int().min(getLoyaltyCardDesignResponsePublishedOneGoogleSecondaryOneThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
-}).describe('The member\'s name.')]).describe('`secondaryLoyaltyPoints`.')]).optional()
+}).describe('The member\'s name.')]).describe('`secondaryLoyaltyPoints`.'),zod.null()]).optional()
 }).describe('Google\'s two slots on the face of the card.'),
   "ground": zod.object({
   "kind": zod.enum(['colour', 'photo', 'pattern']).describe('What lies under the elements.'),
-  "pattern": zod.union([zod.null(),zod.enum(['dots', 'lines', 'grid']).describe('Which pattern, when `kind` is `pattern`.')]).optional()
+  "pattern": zod.union([zod.enum(['dots', 'lines', 'grid']).describe('Which pattern, when `kind` is `pattern`.'),zod.null()]).optional()
 }),
   "stamp": zod.object({
   "empty": zod.enum(['outline', 'faint']).describe('How a stamp not yet earned looks.'),
   "shape": zod.enum(['circle', 'square', 'star', 'heart', 'cup', 'gift', 'check']).describe('The stamp\'s shape.')
 }),
   "template": zod.string().optional().describe('The template it started from (informational: `classic`, `stamps`, …).'),
-  "version": zod.int().min(getLoyaltyCardDesignResponsePublishedTwoVersionMin)
-}).describe('The design the passes wear; `None` = the classic look (or, with\nseveral tracks, the automatic one).')]).optional(),
+  "version": zod.int().min(getLoyaltyCardDesignResponsePublishedOneVersionMin)
+}).describe('The design the passes wear; `None` = the classic look (or, with\nseveral tracks, the automatic one).'),zod.null()]).optional(),
   "published_at": zod.iso.datetime({"offset":true}).nullish(),
   "revision": zod.int(),
   "stamp_unit": zod.string().describe('What a unit of the card counts: `points`, `order`, `item` or `stamp`.'),
@@ -9370,7 +9370,7 @@ export const GetLoyaltyCardDesignResponse = zod.object({
   "name_en": zod.string().optional().describe('Shown on the pass and the teller page; required from track 2 on.'),
   "per_item": zod.boolean().optional().describe('Tracks 2–4: a stamp per unit of its items (default), or one per sale\nholding any. Track 1 follows the programme\'s own setting.'),
   "position": zod.int().min(getLoyaltyCardDesignResponseTracksItemPositionMin).describe('1 to 4, in order. Track 1 is the programme\'s own counter.'),
-  "shape": zod.union([zod.null(),zod.enum(['circle', 'square', 'star', 'heart', 'cup', 'gift', 'check']).describe('This track\'s stamp, else the design\'s.')]).optional(),
+  "shape": zod.union([zod.enum(['circle', 'square', 'star', 'heart', 'cup', 'gift', 'check']).describe('This track\'s stamp, else the design\'s.'),zod.null()]).optional(),
   "size": zod.int().nullish().describe('Stamps that fill this track\'s card. `None` on track 1, whose size is\nthe programme\'s card size (one number, one place).')
 }).describe('A track as the owner defines it.')).describe('The tracks, for labels and colours in the preview.')
 }).describe('Everything the designer needs to open.')
@@ -9388,11 +9388,11 @@ export const putLoyaltyCardDesignBodyDesignAppleHeaderItemTwoTrackMin = 0;
 
 export const putLoyaltyCardDesignBodyDesignAppleHeaderItemThreeTrackMin = 0;
 
-export const putLoyaltyCardDesignBodyDesignApplePrimaryTwoOneTrackMin = 0;
+export const putLoyaltyCardDesignBodyDesignApplePrimaryOneOneTrackMin = 0;
 
-export const putLoyaltyCardDesignBodyDesignApplePrimaryTwoTwoTrackMin = 0;
+export const putLoyaltyCardDesignBodyDesignApplePrimaryOneTwoTrackMin = 0;
 
-export const putLoyaltyCardDesignBodyDesignApplePrimaryTwoThreeTrackMin = 0;
+export const putLoyaltyCardDesignBodyDesignApplePrimaryOneThreeTrackMin = 0;
 
 export const putLoyaltyCardDesignBodyDesignAppleSecondaryItemOneTrackMin = 0;
 
@@ -9420,11 +9420,11 @@ export const putLoyaltyCardDesignBodyDesignGooglePointsTwoTrackMin = 0;
 
 export const putLoyaltyCardDesignBodyDesignGooglePointsThreeTrackMin = 0;
 
-export const putLoyaltyCardDesignBodyDesignGoogleSecondaryTwoOneTrackMin = 0;
+export const putLoyaltyCardDesignBodyDesignGoogleSecondaryOneOneTrackMin = 0;
 
-export const putLoyaltyCardDesignBodyDesignGoogleSecondaryTwoTwoTrackMin = 0;
+export const putLoyaltyCardDesignBodyDesignGoogleSecondaryOneTwoTrackMin = 0;
 
-export const putLoyaltyCardDesignBodyDesignGoogleSecondaryTwoThreeTrackMin = 0;
+export const putLoyaltyCardDesignBodyDesignGoogleSecondaryOneThreeTrackMin = 0;
 
 export const putLoyaltyCardDesignBodyDesignVersionMin = 0;
 
@@ -9457,18 +9457,18 @@ export const PutLoyaltyCardDesignBody = zod.object({
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('What an OS-drawn field shows.')).optional().describe('Top right beside the logo, and the only thing a stacked wallet shows.'),
-  "primary": zod.union([zod.null(),zod.union([zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignBodyDesignApplePrimaryTwoOneTrackMin),
+  "primary": zod.union([zod.union([zod.object({
+  "track": zod.int().min(putLoyaltyCardDesignBodyDesignApplePrimaryOneOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignBodyDesignApplePrimaryTwoTwoTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignBodyDesignApplePrimaryOneTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignBodyDesignApplePrimaryTwoThreeTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignBodyDesignApplePrimaryOneThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
-}).describe('The member\'s name.')]).describe('Written over the strip\'s leading top two thirds.')]).optional(),
+}).describe('The member\'s name.')]).describe('Written over the strip\'s leading top two thirds.'),zod.null()]).optional(),
   "secondary": zod.array(zod.union([zod.object({
   "track": zod.int().min(putLoyaltyCardDesignBodyDesignAppleSecondaryItemOneTrackMin),
   "type": zod.enum(['balance'])
@@ -9526,22 +9526,22 @@ export const PutLoyaltyCardDesignBody = zod.object({
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('`loyaltyPoints`, the largest text on the card.'),
-  "secondary": zod.union([zod.null(),zod.union([zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignBodyDesignGoogleSecondaryTwoOneTrackMin),
+  "secondary": zod.union([zod.union([zod.object({
+  "track": zod.int().min(putLoyaltyCardDesignBodyDesignGoogleSecondaryOneOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignBodyDesignGoogleSecondaryTwoTwoTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignBodyDesignGoogleSecondaryOneTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignBodyDesignGoogleSecondaryTwoThreeTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignBodyDesignGoogleSecondaryOneThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
-}).describe('The member\'s name.')]).describe('`secondaryLoyaltyPoints`.')]).optional()
+}).describe('The member\'s name.')]).describe('`secondaryLoyaltyPoints`.'),zod.null()]).optional()
 }).describe('Google\'s two slots on the face of the card.'),
   "ground": zod.object({
   "kind": zod.enum(['colour', 'photo', 'pattern']).describe('What lies under the elements.'),
-  "pattern": zod.union([zod.null(),zod.enum(['dots', 'lines', 'grid']).describe('Which pattern, when `kind` is `pattern`.')]).optional()
+  "pattern": zod.union([zod.enum(['dots', 'lines', 'grid']).describe('Which pattern, when `kind` is `pattern`.'),zod.null()]).optional()
 }),
   "stamp": zod.object({
   "empty": zod.enum(['outline', 'faint']).describe('How a stamp not yet earned looks.'),
@@ -9566,11 +9566,11 @@ export const putLoyaltyCardDesignResponseDefaultDesignAppleHeaderItemTwoTrackMin
 
 export const putLoyaltyCardDesignResponseDefaultDesignAppleHeaderItemThreeTrackMin = 0;
 
-export const putLoyaltyCardDesignResponseDefaultDesignApplePrimaryTwoOneTrackMin = 0;
+export const putLoyaltyCardDesignResponseDefaultDesignApplePrimaryOneOneTrackMin = 0;
 
-export const putLoyaltyCardDesignResponseDefaultDesignApplePrimaryTwoTwoTrackMin = 0;
+export const putLoyaltyCardDesignResponseDefaultDesignApplePrimaryOneTwoTrackMin = 0;
 
-export const putLoyaltyCardDesignResponseDefaultDesignApplePrimaryTwoThreeTrackMin = 0;
+export const putLoyaltyCardDesignResponseDefaultDesignApplePrimaryOneThreeTrackMin = 0;
 
 export const putLoyaltyCardDesignResponseDefaultDesignAppleSecondaryItemOneTrackMin = 0;
 
@@ -9598,117 +9598,117 @@ export const putLoyaltyCardDesignResponseDefaultDesignGooglePointsTwoTrackMin = 
 
 export const putLoyaltyCardDesignResponseDefaultDesignGooglePointsThreeTrackMin = 0;
 
-export const putLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryTwoOneTrackMin = 0;
+export const putLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryOneOneTrackMin = 0;
 
-export const putLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryTwoTwoTrackMin = 0;
+export const putLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryOneTwoTrackMin = 0;
 
-export const putLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryTwoThreeTrackMin = 0;
+export const putLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryOneThreeTrackMin = 0;
 
 export const putLoyaltyCardDesignResponseDefaultDesignVersionMin = 0;
 
-export const putLoyaltyCardDesignResponseDraftTwoAppleAuxiliaryItemOneTrackMin = 0;
+export const putLoyaltyCardDesignResponseDraftOneAppleAuxiliaryItemOneTrackMin = 0;
 
-export const putLoyaltyCardDesignResponseDraftTwoAppleAuxiliaryItemTwoTrackMin = 0;
+export const putLoyaltyCardDesignResponseDraftOneAppleAuxiliaryItemTwoTrackMin = 0;
 
-export const putLoyaltyCardDesignResponseDraftTwoAppleAuxiliaryItemThreeTrackMin = 0;
+export const putLoyaltyCardDesignResponseDraftOneAppleAuxiliaryItemThreeTrackMin = 0;
 
-export const putLoyaltyCardDesignResponseDraftTwoAppleHeaderItemOneTrackMin = 0;
+export const putLoyaltyCardDesignResponseDraftOneAppleHeaderItemOneTrackMin = 0;
 
-export const putLoyaltyCardDesignResponseDraftTwoAppleHeaderItemTwoTrackMin = 0;
+export const putLoyaltyCardDesignResponseDraftOneAppleHeaderItemTwoTrackMin = 0;
 
-export const putLoyaltyCardDesignResponseDraftTwoAppleHeaderItemThreeTrackMin = 0;
+export const putLoyaltyCardDesignResponseDraftOneAppleHeaderItemThreeTrackMin = 0;
 
-export const putLoyaltyCardDesignResponseDraftTwoApplePrimaryTwoOneTrackMin = 0;
+export const putLoyaltyCardDesignResponseDraftOneApplePrimaryOneOneTrackMin = 0;
 
-export const putLoyaltyCardDesignResponseDraftTwoApplePrimaryTwoTwoTrackMin = 0;
+export const putLoyaltyCardDesignResponseDraftOneApplePrimaryOneTwoTrackMin = 0;
 
-export const putLoyaltyCardDesignResponseDraftTwoApplePrimaryTwoThreeTrackMin = 0;
+export const putLoyaltyCardDesignResponseDraftOneApplePrimaryOneThreeTrackMin = 0;
 
-export const putLoyaltyCardDesignResponseDraftTwoAppleSecondaryItemOneTrackMin = 0;
+export const putLoyaltyCardDesignResponseDraftOneAppleSecondaryItemOneTrackMin = 0;
 
-export const putLoyaltyCardDesignResponseDraftTwoAppleSecondaryItemTwoTrackMin = 0;
+export const putLoyaltyCardDesignResponseDraftOneAppleSecondaryItemTwoTrackMin = 0;
 
-export const putLoyaltyCardDesignResponseDraftTwoAppleSecondaryItemThreeTrackMin = 0;
+export const putLoyaltyCardDesignResponseDraftOneAppleSecondaryItemThreeTrackMin = 0;
 
-export const putLoyaltyCardDesignResponseDraftTwoElementsItemCellColMin = 0;
+export const putLoyaltyCardDesignResponseDraftOneElementsItemCellColMin = 0;
 
-export const putLoyaltyCardDesignResponseDraftTwoElementsItemCellHMin = 0;
+export const putLoyaltyCardDesignResponseDraftOneElementsItemCellHMin = 0;
 
-export const putLoyaltyCardDesignResponseDraftTwoElementsItemCellRowMin = 0;
+export const putLoyaltyCardDesignResponseDraftOneElementsItemCellRowMin = 0;
 
-export const putLoyaltyCardDesignResponseDraftTwoElementsItemCellWMin = 0;
+export const putLoyaltyCardDesignResponseDraftOneElementsItemCellWMin = 0;
 
-export const putLoyaltyCardDesignResponseDraftTwoElementsItemKindOneTrackMin = 0;
+export const putLoyaltyCardDesignResponseDraftOneElementsItemKindOneTrackMin = 0;
 
-export const putLoyaltyCardDesignResponseDraftTwoElementsItemKindTwoTrackMin = 0;
+export const putLoyaltyCardDesignResponseDraftOneElementsItemKindTwoTrackMin = 0;
 
-export const putLoyaltyCardDesignResponseDraftTwoElementsItemKindThreeTrackMin = 0;
+export const putLoyaltyCardDesignResponseDraftOneElementsItemKindThreeTrackMin = 0;
 
-export const putLoyaltyCardDesignResponseDraftTwoGooglePointsOneTrackMin = 0;
+export const putLoyaltyCardDesignResponseDraftOneGooglePointsOneTrackMin = 0;
 
-export const putLoyaltyCardDesignResponseDraftTwoGooglePointsTwoTrackMin = 0;
+export const putLoyaltyCardDesignResponseDraftOneGooglePointsTwoTrackMin = 0;
 
-export const putLoyaltyCardDesignResponseDraftTwoGooglePointsThreeTrackMin = 0;
+export const putLoyaltyCardDesignResponseDraftOneGooglePointsThreeTrackMin = 0;
 
-export const putLoyaltyCardDesignResponseDraftTwoGoogleSecondaryTwoOneTrackMin = 0;
+export const putLoyaltyCardDesignResponseDraftOneGoogleSecondaryOneOneTrackMin = 0;
 
-export const putLoyaltyCardDesignResponseDraftTwoGoogleSecondaryTwoTwoTrackMin = 0;
+export const putLoyaltyCardDesignResponseDraftOneGoogleSecondaryOneTwoTrackMin = 0;
 
-export const putLoyaltyCardDesignResponseDraftTwoGoogleSecondaryTwoThreeTrackMin = 0;
+export const putLoyaltyCardDesignResponseDraftOneGoogleSecondaryOneThreeTrackMin = 0;
 
-export const putLoyaltyCardDesignResponseDraftTwoVersionMin = 0;
+export const putLoyaltyCardDesignResponseDraftOneVersionMin = 0;
 
-export const putLoyaltyCardDesignResponsePublishedTwoAppleAuxiliaryItemOneTrackMin = 0;
+export const putLoyaltyCardDesignResponsePublishedOneAppleAuxiliaryItemOneTrackMin = 0;
 
-export const putLoyaltyCardDesignResponsePublishedTwoAppleAuxiliaryItemTwoTrackMin = 0;
+export const putLoyaltyCardDesignResponsePublishedOneAppleAuxiliaryItemTwoTrackMin = 0;
 
-export const putLoyaltyCardDesignResponsePublishedTwoAppleAuxiliaryItemThreeTrackMin = 0;
+export const putLoyaltyCardDesignResponsePublishedOneAppleAuxiliaryItemThreeTrackMin = 0;
 
-export const putLoyaltyCardDesignResponsePublishedTwoAppleHeaderItemOneTrackMin = 0;
+export const putLoyaltyCardDesignResponsePublishedOneAppleHeaderItemOneTrackMin = 0;
 
-export const putLoyaltyCardDesignResponsePublishedTwoAppleHeaderItemTwoTrackMin = 0;
+export const putLoyaltyCardDesignResponsePublishedOneAppleHeaderItemTwoTrackMin = 0;
 
-export const putLoyaltyCardDesignResponsePublishedTwoAppleHeaderItemThreeTrackMin = 0;
+export const putLoyaltyCardDesignResponsePublishedOneAppleHeaderItemThreeTrackMin = 0;
 
-export const putLoyaltyCardDesignResponsePublishedTwoApplePrimaryTwoOneTrackMin = 0;
+export const putLoyaltyCardDesignResponsePublishedOneApplePrimaryOneOneTrackMin = 0;
 
-export const putLoyaltyCardDesignResponsePublishedTwoApplePrimaryTwoTwoTrackMin = 0;
+export const putLoyaltyCardDesignResponsePublishedOneApplePrimaryOneTwoTrackMin = 0;
 
-export const putLoyaltyCardDesignResponsePublishedTwoApplePrimaryTwoThreeTrackMin = 0;
+export const putLoyaltyCardDesignResponsePublishedOneApplePrimaryOneThreeTrackMin = 0;
 
-export const putLoyaltyCardDesignResponsePublishedTwoAppleSecondaryItemOneTrackMin = 0;
+export const putLoyaltyCardDesignResponsePublishedOneAppleSecondaryItemOneTrackMin = 0;
 
-export const putLoyaltyCardDesignResponsePublishedTwoAppleSecondaryItemTwoTrackMin = 0;
+export const putLoyaltyCardDesignResponsePublishedOneAppleSecondaryItemTwoTrackMin = 0;
 
-export const putLoyaltyCardDesignResponsePublishedTwoAppleSecondaryItemThreeTrackMin = 0;
+export const putLoyaltyCardDesignResponsePublishedOneAppleSecondaryItemThreeTrackMin = 0;
 
-export const putLoyaltyCardDesignResponsePublishedTwoElementsItemCellColMin = 0;
+export const putLoyaltyCardDesignResponsePublishedOneElementsItemCellColMin = 0;
 
-export const putLoyaltyCardDesignResponsePublishedTwoElementsItemCellHMin = 0;
+export const putLoyaltyCardDesignResponsePublishedOneElementsItemCellHMin = 0;
 
-export const putLoyaltyCardDesignResponsePublishedTwoElementsItemCellRowMin = 0;
+export const putLoyaltyCardDesignResponsePublishedOneElementsItemCellRowMin = 0;
 
-export const putLoyaltyCardDesignResponsePublishedTwoElementsItemCellWMin = 0;
+export const putLoyaltyCardDesignResponsePublishedOneElementsItemCellWMin = 0;
 
-export const putLoyaltyCardDesignResponsePublishedTwoElementsItemKindOneTrackMin = 0;
+export const putLoyaltyCardDesignResponsePublishedOneElementsItemKindOneTrackMin = 0;
 
-export const putLoyaltyCardDesignResponsePublishedTwoElementsItemKindTwoTrackMin = 0;
+export const putLoyaltyCardDesignResponsePublishedOneElementsItemKindTwoTrackMin = 0;
 
-export const putLoyaltyCardDesignResponsePublishedTwoElementsItemKindThreeTrackMin = 0;
+export const putLoyaltyCardDesignResponsePublishedOneElementsItemKindThreeTrackMin = 0;
 
-export const putLoyaltyCardDesignResponsePublishedTwoGooglePointsOneTrackMin = 0;
+export const putLoyaltyCardDesignResponsePublishedOneGooglePointsOneTrackMin = 0;
 
-export const putLoyaltyCardDesignResponsePublishedTwoGooglePointsTwoTrackMin = 0;
+export const putLoyaltyCardDesignResponsePublishedOneGooglePointsTwoTrackMin = 0;
 
-export const putLoyaltyCardDesignResponsePublishedTwoGooglePointsThreeTrackMin = 0;
+export const putLoyaltyCardDesignResponsePublishedOneGooglePointsThreeTrackMin = 0;
 
-export const putLoyaltyCardDesignResponsePublishedTwoGoogleSecondaryTwoOneTrackMin = 0;
+export const putLoyaltyCardDesignResponsePublishedOneGoogleSecondaryOneOneTrackMin = 0;
 
-export const putLoyaltyCardDesignResponsePublishedTwoGoogleSecondaryTwoTwoTrackMin = 0;
+export const putLoyaltyCardDesignResponsePublishedOneGoogleSecondaryOneTwoTrackMin = 0;
 
-export const putLoyaltyCardDesignResponsePublishedTwoGoogleSecondaryTwoThreeTrackMin = 0;
+export const putLoyaltyCardDesignResponsePublishedOneGoogleSecondaryOneThreeTrackMin = 0;
 
-export const putLoyaltyCardDesignResponsePublishedTwoVersionMin = 0;
+export const putLoyaltyCardDesignResponsePublishedOneVersionMin = 0;
 
 export const putLoyaltyCardDesignResponseTracksItemPositionMin = 0;
 
@@ -9755,18 +9755,18 @@ export const PutLoyaltyCardDesignResponse = zod.object({
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('What an OS-drawn field shows.')).optional().describe('Top right beside the logo, and the only thing a stacked wallet shows.'),
-  "primary": zod.union([zod.null(),zod.union([zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponseDefaultDesignApplePrimaryTwoOneTrackMin),
+  "primary": zod.union([zod.union([zod.object({
+  "track": zod.int().min(putLoyaltyCardDesignResponseDefaultDesignApplePrimaryOneOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponseDefaultDesignApplePrimaryTwoTwoTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponseDefaultDesignApplePrimaryOneTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponseDefaultDesignApplePrimaryTwoThreeTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponseDefaultDesignApplePrimaryOneThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
-}).describe('The member\'s name.')]).describe('Written over the strip\'s leading top two thirds.')]).optional(),
+}).describe('The member\'s name.')]).describe('Written over the strip\'s leading top two thirds.'),zod.null()]).optional(),
   "secondary": zod.array(zod.union([zod.object({
   "track": zod.int().min(putLoyaltyCardDesignResponseDefaultDesignAppleSecondaryItemOneTrackMin),
   "type": zod.enum(['balance'])
@@ -9824,22 +9824,22 @@ export const PutLoyaltyCardDesignResponse = zod.object({
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('`loyaltyPoints`, the largest text on the card.'),
-  "secondary": zod.union([zod.null(),zod.union([zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryTwoOneTrackMin),
+  "secondary": zod.union([zod.union([zod.object({
+  "track": zod.int().min(putLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryOneOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryTwoTwoTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryOneTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryTwoThreeTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryOneThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
-}).describe('The member\'s name.')]).describe('`secondaryLoyaltyPoints`.')]).optional()
+}).describe('The member\'s name.')]).describe('`secondaryLoyaltyPoints`.'),zod.null()]).optional()
 }).describe('Google\'s two slots on the face of the card.'),
   "ground": zod.object({
   "kind": zod.enum(['colour', 'photo', 'pattern']).describe('What lies under the elements.'),
-  "pattern": zod.union([zod.null(),zod.enum(['dots', 'lines', 'grid']).describe('Which pattern, when `kind` is `pattern`.')]).optional()
+  "pattern": zod.union([zod.enum(['dots', 'lines', 'grid']).describe('Which pattern, when `kind` is `pattern`.'),zod.null()]).optional()
 }),
   "stamp": zod.object({
   "empty": zod.enum(['outline', 'faint']).describe('How a stamp not yet earned looks.'),
@@ -9848,52 +9848,52 @@ export const PutLoyaltyCardDesignResponse = zod.object({
   "template": zod.string().optional().describe('The template it started from (informational: `classic`, `stamps`, …).'),
   "version": zod.int().min(putLoyaltyCardDesignResponseDefaultDesignVersionMin)
 }).describe('The design a shop starts from (madar-card\'s default for it).'),
-  "draft": zod.union([zod.null(),zod.object({
+  "draft": zod.union([zod.object({
   "apple": zod.object({
   "auxiliary": zod.array(zod.union([zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponseDraftTwoAppleAuxiliaryItemOneTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponseDraftOneAppleAuxiliaryItemOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponseDraftTwoAppleAuxiliaryItemTwoTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponseDraftOneAppleAuxiliaryItemTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponseDraftTwoAppleAuxiliaryItemThreeTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponseDraftOneAppleAuxiliaryItemThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('What an OS-drawn field shows.')).optional(),
   "header": zod.array(zod.union([zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponseDraftTwoAppleHeaderItemOneTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponseDraftOneAppleHeaderItemOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponseDraftTwoAppleHeaderItemTwoTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponseDraftOneAppleHeaderItemTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponseDraftTwoAppleHeaderItemThreeTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponseDraftOneAppleHeaderItemThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('What an OS-drawn field shows.')).optional().describe('Top right beside the logo, and the only thing a stacked wallet shows.'),
-  "primary": zod.union([zod.null(),zod.union([zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponseDraftTwoApplePrimaryTwoOneTrackMin),
+  "primary": zod.union([zod.union([zod.object({
+  "track": zod.int().min(putLoyaltyCardDesignResponseDraftOneApplePrimaryOneOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponseDraftTwoApplePrimaryTwoTwoTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponseDraftOneApplePrimaryOneTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponseDraftTwoApplePrimaryTwoThreeTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponseDraftOneApplePrimaryOneThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
-}).describe('The member\'s name.')]).describe('Written over the strip\'s leading top two thirds.')]).optional(),
+}).describe('The member\'s name.')]).describe('Written over the strip\'s leading top two thirds.'),zod.null()]).optional(),
   "secondary": zod.array(zod.union([zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponseDraftTwoAppleSecondaryItemOneTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponseDraftOneAppleSecondaryItemOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponseDraftTwoAppleSecondaryItemTwoTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponseDraftOneAppleSecondaryItemTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponseDraftTwoAppleSecondaryItemThreeTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponseDraftOneAppleSecondaryItemThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
@@ -9906,19 +9906,19 @@ export const PutLoyaltyCardDesignResponse = zod.object({
 }).describe('The pass\'s colours, `#RRGGBB`. Apple writes field values in `foreground`\nand labels in `label` on `background`; Google takes `background` only.'),
   "elements": zod.array(zod.object({
   "cell": zod.object({
-  "col": zod.int().min(putLoyaltyCardDesignResponseDraftTwoElementsItemCellColMin),
-  "h": zod.int().min(putLoyaltyCardDesignResponseDraftTwoElementsItemCellHMin),
-  "row": zod.int().min(putLoyaltyCardDesignResponseDraftTwoElementsItemCellRowMin),
-  "w": zod.int().min(putLoyaltyCardDesignResponseDraftTwoElementsItemCellWMin)
+  "col": zod.int().min(putLoyaltyCardDesignResponseDraftOneElementsItemCellColMin),
+  "h": zod.int().min(putLoyaltyCardDesignResponseDraftOneElementsItemCellHMin),
+  "row": zod.int().min(putLoyaltyCardDesignResponseDraftOneElementsItemCellRowMin),
+  "w": zod.int().min(putLoyaltyCardDesignResponseDraftOneElementsItemCellWMin)
 }).describe('A rectangle of whole cells: `col`/`row` from the leading top corner,\n`w`×`h` cells.'),
   "kind": zod.union([zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponseDraftTwoElementsItemKindOneTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponseDraftOneElementsItemKindOneTrackMin),
   "type": zod.enum(['stamps'])
 }).describe('A track\'s stamps, filled up to its progress on the current card.'),zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponseDraftTwoElementsItemKindTwoTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponseDraftOneElementsItemKindTwoTrackMin),
   "type": zod.enum(['bar'])
 }).describe('A track\'s progress as a bar (segmented up to 12 steps).'),zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponseDraftTwoElementsItemKindThreeTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponseDraftOneElementsItemKindThreeTrackMin),
   "type": zod.enum(['count'])
 }).describe('A track\'s progress as figures, "3/8", baked with the bundled font.'),zod.object({
   "align": zod.enum(['start', 'centre', 'end']).describe('Alignment in reading order (`start` is the right edge on an Arabic pass).'),
@@ -9932,92 +9932,92 @@ export const PutLoyaltyCardDesignResponse = zod.object({
 }).describe('One thing on the strip, and where.')).optional().describe('What the strip (Apple) and the hero (Google) show, on the grid.'),
   "google": zod.object({
   "points": zod.union([zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponseDraftTwoGooglePointsOneTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponseDraftOneGooglePointsOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponseDraftTwoGooglePointsTwoTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponseDraftOneGooglePointsTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponseDraftTwoGooglePointsThreeTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponseDraftOneGooglePointsThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('`loyaltyPoints`, the largest text on the card.'),
-  "secondary": zod.union([zod.null(),zod.union([zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponseDraftTwoGoogleSecondaryTwoOneTrackMin),
+  "secondary": zod.union([zod.union([zod.object({
+  "track": zod.int().min(putLoyaltyCardDesignResponseDraftOneGoogleSecondaryOneOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponseDraftTwoGoogleSecondaryTwoTwoTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponseDraftOneGoogleSecondaryOneTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponseDraftTwoGoogleSecondaryTwoThreeTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponseDraftOneGoogleSecondaryOneThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
-}).describe('The member\'s name.')]).describe('`secondaryLoyaltyPoints`.')]).optional()
+}).describe('The member\'s name.')]).describe('`secondaryLoyaltyPoints`.'),zod.null()]).optional()
 }).describe('Google\'s two slots on the face of the card.'),
   "ground": zod.object({
   "kind": zod.enum(['colour', 'photo', 'pattern']).describe('What lies under the elements.'),
-  "pattern": zod.union([zod.null(),zod.enum(['dots', 'lines', 'grid']).describe('Which pattern, when `kind` is `pattern`.')]).optional()
+  "pattern": zod.union([zod.enum(['dots', 'lines', 'grid']).describe('Which pattern, when `kind` is `pattern`.'),zod.null()]).optional()
 }),
   "stamp": zod.object({
   "empty": zod.enum(['outline', 'faint']).describe('How a stamp not yet earned looks.'),
   "shape": zod.enum(['circle', 'square', 'star', 'heart', 'cup', 'gift', 'check']).describe('The stamp\'s shape.')
 }),
   "template": zod.string().optional().describe('The template it started from (informational: `classic`, `stamps`, …).'),
-  "version": zod.int().min(putLoyaltyCardDesignResponseDraftTwoVersionMin)
-}).describe('The design being edited, if one was saved.')]).optional(),
+  "version": zod.int().min(putLoyaltyCardDesignResponseDraftOneVersionMin)
+}).describe('The design being edited, if one was saved.'),zod.null()]).optional(),
   "endorsement": zod.boolean().describe('The card carries the "rewards by madar" footer (true unless the shop\ntook it off with `PUT /loyalty/card-design/endorsement`). The card\nonly, classic or designed; nothing else on any page reads it.'),
   "logo_url": zod.string().nullish(),
   "photo_url": zod.string().nullish().describe('The shop\'s card photograph and logo (upload URLs) for the live preview.'),
   "programme_name": zod.string(),
   "programme_name_ar": zod.string().nullish(),
-  "published": zod.union([zod.null(),zod.object({
+  "published": zod.union([zod.object({
   "apple": zod.object({
   "auxiliary": zod.array(zod.union([zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedTwoAppleAuxiliaryItemOneTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedOneAppleAuxiliaryItemOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedTwoAppleAuxiliaryItemTwoTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedOneAppleAuxiliaryItemTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedTwoAppleAuxiliaryItemThreeTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedOneAppleAuxiliaryItemThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('What an OS-drawn field shows.')).optional(),
   "header": zod.array(zod.union([zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedTwoAppleHeaderItemOneTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedOneAppleHeaderItemOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedTwoAppleHeaderItemTwoTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedOneAppleHeaderItemTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedTwoAppleHeaderItemThreeTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedOneAppleHeaderItemThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('What an OS-drawn field shows.')).optional().describe('Top right beside the logo, and the only thing a stacked wallet shows.'),
-  "primary": zod.union([zod.null(),zod.union([zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedTwoApplePrimaryTwoOneTrackMin),
+  "primary": zod.union([zod.union([zod.object({
+  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedOneApplePrimaryOneOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedTwoApplePrimaryTwoTwoTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedOneApplePrimaryOneTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedTwoApplePrimaryTwoThreeTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedOneApplePrimaryOneThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
-}).describe('The member\'s name.')]).describe('Written over the strip\'s leading top two thirds.')]).optional(),
+}).describe('The member\'s name.')]).describe('Written over the strip\'s leading top two thirds.'),zod.null()]).optional(),
   "secondary": zod.array(zod.union([zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedTwoAppleSecondaryItemOneTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedOneAppleSecondaryItemOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedTwoAppleSecondaryItemTwoTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedOneAppleSecondaryItemTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedTwoAppleSecondaryItemThreeTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedOneAppleSecondaryItemThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
@@ -10030,19 +10030,19 @@ export const PutLoyaltyCardDesignResponse = zod.object({
 }).describe('The pass\'s colours, `#RRGGBB`. Apple writes field values in `foreground`\nand labels in `label` on `background`; Google takes `background` only.'),
   "elements": zod.array(zod.object({
   "cell": zod.object({
-  "col": zod.int().min(putLoyaltyCardDesignResponsePublishedTwoElementsItemCellColMin),
-  "h": zod.int().min(putLoyaltyCardDesignResponsePublishedTwoElementsItemCellHMin),
-  "row": zod.int().min(putLoyaltyCardDesignResponsePublishedTwoElementsItemCellRowMin),
-  "w": zod.int().min(putLoyaltyCardDesignResponsePublishedTwoElementsItemCellWMin)
+  "col": zod.int().min(putLoyaltyCardDesignResponsePublishedOneElementsItemCellColMin),
+  "h": zod.int().min(putLoyaltyCardDesignResponsePublishedOneElementsItemCellHMin),
+  "row": zod.int().min(putLoyaltyCardDesignResponsePublishedOneElementsItemCellRowMin),
+  "w": zod.int().min(putLoyaltyCardDesignResponsePublishedOneElementsItemCellWMin)
 }).describe('A rectangle of whole cells: `col`/`row` from the leading top corner,\n`w`×`h` cells.'),
   "kind": zod.union([zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedTwoElementsItemKindOneTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedOneElementsItemKindOneTrackMin),
   "type": zod.enum(['stamps'])
 }).describe('A track\'s stamps, filled up to its progress on the current card.'),zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedTwoElementsItemKindTwoTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedOneElementsItemKindTwoTrackMin),
   "type": zod.enum(['bar'])
 }).describe('A track\'s progress as a bar (segmented up to 12 steps).'),zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedTwoElementsItemKindThreeTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedOneElementsItemKindThreeTrackMin),
   "type": zod.enum(['count'])
 }).describe('A track\'s progress as figures, "3/8", baked with the bundled font.'),zod.object({
   "align": zod.enum(['start', 'centre', 'end']).describe('Alignment in reading order (`start` is the right edge on an Arabic pass).'),
@@ -10056,41 +10056,41 @@ export const PutLoyaltyCardDesignResponse = zod.object({
 }).describe('One thing on the strip, and where.')).optional().describe('What the strip (Apple) and the hero (Google) show, on the grid.'),
   "google": zod.object({
   "points": zod.union([zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedTwoGooglePointsOneTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedOneGooglePointsOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedTwoGooglePointsTwoTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedOneGooglePointsTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedTwoGooglePointsThreeTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedOneGooglePointsThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('`loyaltyPoints`, the largest text on the card.'),
-  "secondary": zod.union([zod.null(),zod.union([zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedTwoGoogleSecondaryTwoOneTrackMin),
+  "secondary": zod.union([zod.union([zod.object({
+  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedOneGoogleSecondaryOneOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedTwoGoogleSecondaryTwoTwoTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedOneGoogleSecondaryOneTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedTwoGoogleSecondaryTwoThreeTrackMin),
+  "track": zod.int().min(putLoyaltyCardDesignResponsePublishedOneGoogleSecondaryOneThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
-}).describe('The member\'s name.')]).describe('`secondaryLoyaltyPoints`.')]).optional()
+}).describe('The member\'s name.')]).describe('`secondaryLoyaltyPoints`.'),zod.null()]).optional()
 }).describe('Google\'s two slots on the face of the card.'),
   "ground": zod.object({
   "kind": zod.enum(['colour', 'photo', 'pattern']).describe('What lies under the elements.'),
-  "pattern": zod.union([zod.null(),zod.enum(['dots', 'lines', 'grid']).describe('Which pattern, when `kind` is `pattern`.')]).optional()
+  "pattern": zod.union([zod.enum(['dots', 'lines', 'grid']).describe('Which pattern, when `kind` is `pattern`.'),zod.null()]).optional()
 }),
   "stamp": zod.object({
   "empty": zod.enum(['outline', 'faint']).describe('How a stamp not yet earned looks.'),
   "shape": zod.enum(['circle', 'square', 'star', 'heart', 'cup', 'gift', 'check']).describe('The stamp\'s shape.')
 }),
   "template": zod.string().optional().describe('The template it started from (informational: `classic`, `stamps`, …).'),
-  "version": zod.int().min(putLoyaltyCardDesignResponsePublishedTwoVersionMin)
-}).describe('The design the passes wear; `None` = the classic look (or, with\nseveral tracks, the automatic one).')]).optional(),
+  "version": zod.int().min(putLoyaltyCardDesignResponsePublishedOneVersionMin)
+}).describe('The design the passes wear; `None` = the classic look (or, with\nseveral tracks, the automatic one).'),zod.null()]).optional(),
   "published_at": zod.iso.datetime({"offset":true}).nullish(),
   "revision": zod.int(),
   "stamp_unit": zod.string().describe('What a unit of the card counts: `points`, `order`, `item` or `stamp`.'),
@@ -10102,7 +10102,7 @@ export const PutLoyaltyCardDesignResponse = zod.object({
   "name_en": zod.string().optional().describe('Shown on the pass and the teller page; required from track 2 on.'),
   "per_item": zod.boolean().optional().describe('Tracks 2–4: a stamp per unit of its items (default), or one per sale\nholding any. Track 1 follows the programme\'s own setting.'),
   "position": zod.int().min(putLoyaltyCardDesignResponseTracksItemPositionMin).describe('1 to 4, in order. Track 1 is the programme\'s own counter.'),
-  "shape": zod.union([zod.null(),zod.enum(['circle', 'square', 'star', 'heart', 'cup', 'gift', 'check']).describe('This track\'s stamp, else the design\'s.')]).optional(),
+  "shape": zod.union([zod.enum(['circle', 'square', 'star', 'heart', 'cup', 'gift', 'check']).describe('This track\'s stamp, else the design\'s.'),zod.null()]).optional(),
   "size": zod.int().nullish().describe('Stamps that fill this track\'s card. `None` on track 1, whose size is\nthe programme\'s card size (one number, one place).')
 }).describe('A track as the owner defines it.')).describe('The tracks, for labels and colours in the preview.')
 }).describe('Everything the designer needs to open.')
@@ -10135,11 +10135,11 @@ export const putLoyaltyCardEndorsementResponseDefaultDesignAppleHeaderItemTwoTra
 
 export const putLoyaltyCardEndorsementResponseDefaultDesignAppleHeaderItemThreeTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponseDefaultDesignApplePrimaryTwoOneTrackMin = 0;
+export const putLoyaltyCardEndorsementResponseDefaultDesignApplePrimaryOneOneTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponseDefaultDesignApplePrimaryTwoTwoTrackMin = 0;
+export const putLoyaltyCardEndorsementResponseDefaultDesignApplePrimaryOneTwoTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponseDefaultDesignApplePrimaryTwoThreeTrackMin = 0;
+export const putLoyaltyCardEndorsementResponseDefaultDesignApplePrimaryOneThreeTrackMin = 0;
 
 export const putLoyaltyCardEndorsementResponseDefaultDesignAppleSecondaryItemOneTrackMin = 0;
 
@@ -10167,117 +10167,117 @@ export const putLoyaltyCardEndorsementResponseDefaultDesignGooglePointsTwoTrackM
 
 export const putLoyaltyCardEndorsementResponseDefaultDesignGooglePointsThreeTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponseDefaultDesignGoogleSecondaryTwoOneTrackMin = 0;
+export const putLoyaltyCardEndorsementResponseDefaultDesignGoogleSecondaryOneOneTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponseDefaultDesignGoogleSecondaryTwoTwoTrackMin = 0;
+export const putLoyaltyCardEndorsementResponseDefaultDesignGoogleSecondaryOneTwoTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponseDefaultDesignGoogleSecondaryTwoThreeTrackMin = 0;
+export const putLoyaltyCardEndorsementResponseDefaultDesignGoogleSecondaryOneThreeTrackMin = 0;
 
 export const putLoyaltyCardEndorsementResponseDefaultDesignVersionMin = 0;
 
-export const putLoyaltyCardEndorsementResponseDraftTwoAppleAuxiliaryItemOneTrackMin = 0;
+export const putLoyaltyCardEndorsementResponseDraftOneAppleAuxiliaryItemOneTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponseDraftTwoAppleAuxiliaryItemTwoTrackMin = 0;
+export const putLoyaltyCardEndorsementResponseDraftOneAppleAuxiliaryItemTwoTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponseDraftTwoAppleAuxiliaryItemThreeTrackMin = 0;
+export const putLoyaltyCardEndorsementResponseDraftOneAppleAuxiliaryItemThreeTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponseDraftTwoAppleHeaderItemOneTrackMin = 0;
+export const putLoyaltyCardEndorsementResponseDraftOneAppleHeaderItemOneTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponseDraftTwoAppleHeaderItemTwoTrackMin = 0;
+export const putLoyaltyCardEndorsementResponseDraftOneAppleHeaderItemTwoTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponseDraftTwoAppleHeaderItemThreeTrackMin = 0;
+export const putLoyaltyCardEndorsementResponseDraftOneAppleHeaderItemThreeTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponseDraftTwoApplePrimaryTwoOneTrackMin = 0;
+export const putLoyaltyCardEndorsementResponseDraftOneApplePrimaryOneOneTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponseDraftTwoApplePrimaryTwoTwoTrackMin = 0;
+export const putLoyaltyCardEndorsementResponseDraftOneApplePrimaryOneTwoTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponseDraftTwoApplePrimaryTwoThreeTrackMin = 0;
+export const putLoyaltyCardEndorsementResponseDraftOneApplePrimaryOneThreeTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponseDraftTwoAppleSecondaryItemOneTrackMin = 0;
+export const putLoyaltyCardEndorsementResponseDraftOneAppleSecondaryItemOneTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponseDraftTwoAppleSecondaryItemTwoTrackMin = 0;
+export const putLoyaltyCardEndorsementResponseDraftOneAppleSecondaryItemTwoTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponseDraftTwoAppleSecondaryItemThreeTrackMin = 0;
+export const putLoyaltyCardEndorsementResponseDraftOneAppleSecondaryItemThreeTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponseDraftTwoElementsItemCellColMin = 0;
+export const putLoyaltyCardEndorsementResponseDraftOneElementsItemCellColMin = 0;
 
-export const putLoyaltyCardEndorsementResponseDraftTwoElementsItemCellHMin = 0;
+export const putLoyaltyCardEndorsementResponseDraftOneElementsItemCellHMin = 0;
 
-export const putLoyaltyCardEndorsementResponseDraftTwoElementsItemCellRowMin = 0;
+export const putLoyaltyCardEndorsementResponseDraftOneElementsItemCellRowMin = 0;
 
-export const putLoyaltyCardEndorsementResponseDraftTwoElementsItemCellWMin = 0;
+export const putLoyaltyCardEndorsementResponseDraftOneElementsItemCellWMin = 0;
 
-export const putLoyaltyCardEndorsementResponseDraftTwoElementsItemKindOneTrackMin = 0;
+export const putLoyaltyCardEndorsementResponseDraftOneElementsItemKindOneTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponseDraftTwoElementsItemKindTwoTrackMin = 0;
+export const putLoyaltyCardEndorsementResponseDraftOneElementsItemKindTwoTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponseDraftTwoElementsItemKindThreeTrackMin = 0;
+export const putLoyaltyCardEndorsementResponseDraftOneElementsItemKindThreeTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponseDraftTwoGooglePointsOneTrackMin = 0;
+export const putLoyaltyCardEndorsementResponseDraftOneGooglePointsOneTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponseDraftTwoGooglePointsTwoTrackMin = 0;
+export const putLoyaltyCardEndorsementResponseDraftOneGooglePointsTwoTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponseDraftTwoGooglePointsThreeTrackMin = 0;
+export const putLoyaltyCardEndorsementResponseDraftOneGooglePointsThreeTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponseDraftTwoGoogleSecondaryTwoOneTrackMin = 0;
+export const putLoyaltyCardEndorsementResponseDraftOneGoogleSecondaryOneOneTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponseDraftTwoGoogleSecondaryTwoTwoTrackMin = 0;
+export const putLoyaltyCardEndorsementResponseDraftOneGoogleSecondaryOneTwoTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponseDraftTwoGoogleSecondaryTwoThreeTrackMin = 0;
+export const putLoyaltyCardEndorsementResponseDraftOneGoogleSecondaryOneThreeTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponseDraftTwoVersionMin = 0;
+export const putLoyaltyCardEndorsementResponseDraftOneVersionMin = 0;
 
-export const putLoyaltyCardEndorsementResponsePublishedTwoAppleAuxiliaryItemOneTrackMin = 0;
+export const putLoyaltyCardEndorsementResponsePublishedOneAppleAuxiliaryItemOneTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponsePublishedTwoAppleAuxiliaryItemTwoTrackMin = 0;
+export const putLoyaltyCardEndorsementResponsePublishedOneAppleAuxiliaryItemTwoTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponsePublishedTwoAppleAuxiliaryItemThreeTrackMin = 0;
+export const putLoyaltyCardEndorsementResponsePublishedOneAppleAuxiliaryItemThreeTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponsePublishedTwoAppleHeaderItemOneTrackMin = 0;
+export const putLoyaltyCardEndorsementResponsePublishedOneAppleHeaderItemOneTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponsePublishedTwoAppleHeaderItemTwoTrackMin = 0;
+export const putLoyaltyCardEndorsementResponsePublishedOneAppleHeaderItemTwoTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponsePublishedTwoAppleHeaderItemThreeTrackMin = 0;
+export const putLoyaltyCardEndorsementResponsePublishedOneAppleHeaderItemThreeTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponsePublishedTwoApplePrimaryTwoOneTrackMin = 0;
+export const putLoyaltyCardEndorsementResponsePublishedOneApplePrimaryOneOneTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponsePublishedTwoApplePrimaryTwoTwoTrackMin = 0;
+export const putLoyaltyCardEndorsementResponsePublishedOneApplePrimaryOneTwoTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponsePublishedTwoApplePrimaryTwoThreeTrackMin = 0;
+export const putLoyaltyCardEndorsementResponsePublishedOneApplePrimaryOneThreeTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponsePublishedTwoAppleSecondaryItemOneTrackMin = 0;
+export const putLoyaltyCardEndorsementResponsePublishedOneAppleSecondaryItemOneTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponsePublishedTwoAppleSecondaryItemTwoTrackMin = 0;
+export const putLoyaltyCardEndorsementResponsePublishedOneAppleSecondaryItemTwoTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponsePublishedTwoAppleSecondaryItemThreeTrackMin = 0;
+export const putLoyaltyCardEndorsementResponsePublishedOneAppleSecondaryItemThreeTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponsePublishedTwoElementsItemCellColMin = 0;
+export const putLoyaltyCardEndorsementResponsePublishedOneElementsItemCellColMin = 0;
 
-export const putLoyaltyCardEndorsementResponsePublishedTwoElementsItemCellHMin = 0;
+export const putLoyaltyCardEndorsementResponsePublishedOneElementsItemCellHMin = 0;
 
-export const putLoyaltyCardEndorsementResponsePublishedTwoElementsItemCellRowMin = 0;
+export const putLoyaltyCardEndorsementResponsePublishedOneElementsItemCellRowMin = 0;
 
-export const putLoyaltyCardEndorsementResponsePublishedTwoElementsItemCellWMin = 0;
+export const putLoyaltyCardEndorsementResponsePublishedOneElementsItemCellWMin = 0;
 
-export const putLoyaltyCardEndorsementResponsePublishedTwoElementsItemKindOneTrackMin = 0;
+export const putLoyaltyCardEndorsementResponsePublishedOneElementsItemKindOneTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponsePublishedTwoElementsItemKindTwoTrackMin = 0;
+export const putLoyaltyCardEndorsementResponsePublishedOneElementsItemKindTwoTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponsePublishedTwoElementsItemKindThreeTrackMin = 0;
+export const putLoyaltyCardEndorsementResponsePublishedOneElementsItemKindThreeTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponsePublishedTwoGooglePointsOneTrackMin = 0;
+export const putLoyaltyCardEndorsementResponsePublishedOneGooglePointsOneTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponsePublishedTwoGooglePointsTwoTrackMin = 0;
+export const putLoyaltyCardEndorsementResponsePublishedOneGooglePointsTwoTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponsePublishedTwoGooglePointsThreeTrackMin = 0;
+export const putLoyaltyCardEndorsementResponsePublishedOneGooglePointsThreeTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponsePublishedTwoGoogleSecondaryTwoOneTrackMin = 0;
+export const putLoyaltyCardEndorsementResponsePublishedOneGoogleSecondaryOneOneTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponsePublishedTwoGoogleSecondaryTwoTwoTrackMin = 0;
+export const putLoyaltyCardEndorsementResponsePublishedOneGoogleSecondaryOneTwoTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponsePublishedTwoGoogleSecondaryTwoThreeTrackMin = 0;
+export const putLoyaltyCardEndorsementResponsePublishedOneGoogleSecondaryOneThreeTrackMin = 0;
 
-export const putLoyaltyCardEndorsementResponsePublishedTwoVersionMin = 0;
+export const putLoyaltyCardEndorsementResponsePublishedOneVersionMin = 0;
 
 export const putLoyaltyCardEndorsementResponseTracksItemPositionMin = 0;
 
@@ -10324,18 +10324,18 @@ export const PutLoyaltyCardEndorsementResponse = zod.object({
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('What an OS-drawn field shows.')).optional().describe('Top right beside the logo, and the only thing a stacked wallet shows.'),
-  "primary": zod.union([zod.null(),zod.union([zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponseDefaultDesignApplePrimaryTwoOneTrackMin),
+  "primary": zod.union([zod.union([zod.object({
+  "track": zod.int().min(putLoyaltyCardEndorsementResponseDefaultDesignApplePrimaryOneOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponseDefaultDesignApplePrimaryTwoTwoTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponseDefaultDesignApplePrimaryOneTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponseDefaultDesignApplePrimaryTwoThreeTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponseDefaultDesignApplePrimaryOneThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
-}).describe('The member\'s name.')]).describe('Written over the strip\'s leading top two thirds.')]).optional(),
+}).describe('The member\'s name.')]).describe('Written over the strip\'s leading top two thirds.'),zod.null()]).optional(),
   "secondary": zod.array(zod.union([zod.object({
   "track": zod.int().min(putLoyaltyCardEndorsementResponseDefaultDesignAppleSecondaryItemOneTrackMin),
   "type": zod.enum(['balance'])
@@ -10393,22 +10393,22 @@ export const PutLoyaltyCardEndorsementResponse = zod.object({
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('`loyaltyPoints`, the largest text on the card.'),
-  "secondary": zod.union([zod.null(),zod.union([zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponseDefaultDesignGoogleSecondaryTwoOneTrackMin),
+  "secondary": zod.union([zod.union([zod.object({
+  "track": zod.int().min(putLoyaltyCardEndorsementResponseDefaultDesignGoogleSecondaryOneOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponseDefaultDesignGoogleSecondaryTwoTwoTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponseDefaultDesignGoogleSecondaryOneTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponseDefaultDesignGoogleSecondaryTwoThreeTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponseDefaultDesignGoogleSecondaryOneThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
-}).describe('The member\'s name.')]).describe('`secondaryLoyaltyPoints`.')]).optional()
+}).describe('The member\'s name.')]).describe('`secondaryLoyaltyPoints`.'),zod.null()]).optional()
 }).describe('Google\'s two slots on the face of the card.'),
   "ground": zod.object({
   "kind": zod.enum(['colour', 'photo', 'pattern']).describe('What lies under the elements.'),
-  "pattern": zod.union([zod.null(),zod.enum(['dots', 'lines', 'grid']).describe('Which pattern, when `kind` is `pattern`.')]).optional()
+  "pattern": zod.union([zod.enum(['dots', 'lines', 'grid']).describe('Which pattern, when `kind` is `pattern`.'),zod.null()]).optional()
 }),
   "stamp": zod.object({
   "empty": zod.enum(['outline', 'faint']).describe('How a stamp not yet earned looks.'),
@@ -10417,52 +10417,52 @@ export const PutLoyaltyCardEndorsementResponse = zod.object({
   "template": zod.string().optional().describe('The template it started from (informational: `classic`, `stamps`, …).'),
   "version": zod.int().min(putLoyaltyCardEndorsementResponseDefaultDesignVersionMin)
 }).describe('The design a shop starts from (madar-card\'s default for it).'),
-  "draft": zod.union([zod.null(),zod.object({
+  "draft": zod.union([zod.object({
   "apple": zod.object({
   "auxiliary": zod.array(zod.union([zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftTwoAppleAuxiliaryItemOneTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftOneAppleAuxiliaryItemOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftTwoAppleAuxiliaryItemTwoTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftOneAppleAuxiliaryItemTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftTwoAppleAuxiliaryItemThreeTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftOneAppleAuxiliaryItemThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('What an OS-drawn field shows.')).optional(),
   "header": zod.array(zod.union([zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftTwoAppleHeaderItemOneTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftOneAppleHeaderItemOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftTwoAppleHeaderItemTwoTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftOneAppleHeaderItemTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftTwoAppleHeaderItemThreeTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftOneAppleHeaderItemThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('What an OS-drawn field shows.')).optional().describe('Top right beside the logo, and the only thing a stacked wallet shows.'),
-  "primary": zod.union([zod.null(),zod.union([zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftTwoApplePrimaryTwoOneTrackMin),
+  "primary": zod.union([zod.union([zod.object({
+  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftOneApplePrimaryOneOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftTwoApplePrimaryTwoTwoTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftOneApplePrimaryOneTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftTwoApplePrimaryTwoThreeTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftOneApplePrimaryOneThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
-}).describe('The member\'s name.')]).describe('Written over the strip\'s leading top two thirds.')]).optional(),
+}).describe('The member\'s name.')]).describe('Written over the strip\'s leading top two thirds.'),zod.null()]).optional(),
   "secondary": zod.array(zod.union([zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftTwoAppleSecondaryItemOneTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftOneAppleSecondaryItemOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftTwoAppleSecondaryItemTwoTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftOneAppleSecondaryItemTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftTwoAppleSecondaryItemThreeTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftOneAppleSecondaryItemThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
@@ -10475,19 +10475,19 @@ export const PutLoyaltyCardEndorsementResponse = zod.object({
 }).describe('The pass\'s colours, `#RRGGBB`. Apple writes field values in `foreground`\nand labels in `label` on `background`; Google takes `background` only.'),
   "elements": zod.array(zod.object({
   "cell": zod.object({
-  "col": zod.int().min(putLoyaltyCardEndorsementResponseDraftTwoElementsItemCellColMin),
-  "h": zod.int().min(putLoyaltyCardEndorsementResponseDraftTwoElementsItemCellHMin),
-  "row": zod.int().min(putLoyaltyCardEndorsementResponseDraftTwoElementsItemCellRowMin),
-  "w": zod.int().min(putLoyaltyCardEndorsementResponseDraftTwoElementsItemCellWMin)
+  "col": zod.int().min(putLoyaltyCardEndorsementResponseDraftOneElementsItemCellColMin),
+  "h": zod.int().min(putLoyaltyCardEndorsementResponseDraftOneElementsItemCellHMin),
+  "row": zod.int().min(putLoyaltyCardEndorsementResponseDraftOneElementsItemCellRowMin),
+  "w": zod.int().min(putLoyaltyCardEndorsementResponseDraftOneElementsItemCellWMin)
 }).describe('A rectangle of whole cells: `col`/`row` from the leading top corner,\n`w`×`h` cells.'),
   "kind": zod.union([zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftTwoElementsItemKindOneTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftOneElementsItemKindOneTrackMin),
   "type": zod.enum(['stamps'])
 }).describe('A track\'s stamps, filled up to its progress on the current card.'),zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftTwoElementsItemKindTwoTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftOneElementsItemKindTwoTrackMin),
   "type": zod.enum(['bar'])
 }).describe('A track\'s progress as a bar (segmented up to 12 steps).'),zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftTwoElementsItemKindThreeTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftOneElementsItemKindThreeTrackMin),
   "type": zod.enum(['count'])
 }).describe('A track\'s progress as figures, "3/8", baked with the bundled font.'),zod.object({
   "align": zod.enum(['start', 'centre', 'end']).describe('Alignment in reading order (`start` is the right edge on an Arabic pass).'),
@@ -10501,92 +10501,92 @@ export const PutLoyaltyCardEndorsementResponse = zod.object({
 }).describe('One thing on the strip, and where.')).optional().describe('What the strip (Apple) and the hero (Google) show, on the grid.'),
   "google": zod.object({
   "points": zod.union([zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftTwoGooglePointsOneTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftOneGooglePointsOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftTwoGooglePointsTwoTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftOneGooglePointsTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftTwoGooglePointsThreeTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftOneGooglePointsThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('`loyaltyPoints`, the largest text on the card.'),
-  "secondary": zod.union([zod.null(),zod.union([zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftTwoGoogleSecondaryTwoOneTrackMin),
+  "secondary": zod.union([zod.union([zod.object({
+  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftOneGoogleSecondaryOneOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftTwoGoogleSecondaryTwoTwoTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftOneGoogleSecondaryOneTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftTwoGoogleSecondaryTwoThreeTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponseDraftOneGoogleSecondaryOneThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
-}).describe('The member\'s name.')]).describe('`secondaryLoyaltyPoints`.')]).optional()
+}).describe('The member\'s name.')]).describe('`secondaryLoyaltyPoints`.'),zod.null()]).optional()
 }).describe('Google\'s two slots on the face of the card.'),
   "ground": zod.object({
   "kind": zod.enum(['colour', 'photo', 'pattern']).describe('What lies under the elements.'),
-  "pattern": zod.union([zod.null(),zod.enum(['dots', 'lines', 'grid']).describe('Which pattern, when `kind` is `pattern`.')]).optional()
+  "pattern": zod.union([zod.enum(['dots', 'lines', 'grid']).describe('Which pattern, when `kind` is `pattern`.'),zod.null()]).optional()
 }),
   "stamp": zod.object({
   "empty": zod.enum(['outline', 'faint']).describe('How a stamp not yet earned looks.'),
   "shape": zod.enum(['circle', 'square', 'star', 'heart', 'cup', 'gift', 'check']).describe('The stamp\'s shape.')
 }),
   "template": zod.string().optional().describe('The template it started from (informational: `classic`, `stamps`, …).'),
-  "version": zod.int().min(putLoyaltyCardEndorsementResponseDraftTwoVersionMin)
-}).describe('The design being edited, if one was saved.')]).optional(),
+  "version": zod.int().min(putLoyaltyCardEndorsementResponseDraftOneVersionMin)
+}).describe('The design being edited, if one was saved.'),zod.null()]).optional(),
   "endorsement": zod.boolean().describe('The card carries the "rewards by madar" footer (true unless the shop\ntook it off with `PUT /loyalty/card-design/endorsement`). The card\nonly, classic or designed; nothing else on any page reads it.'),
   "logo_url": zod.string().nullish(),
   "photo_url": zod.string().nullish().describe('The shop\'s card photograph and logo (upload URLs) for the live preview.'),
   "programme_name": zod.string(),
   "programme_name_ar": zod.string().nullish(),
-  "published": zod.union([zod.null(),zod.object({
+  "published": zod.union([zod.object({
   "apple": zod.object({
   "auxiliary": zod.array(zod.union([zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedTwoAppleAuxiliaryItemOneTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedOneAppleAuxiliaryItemOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedTwoAppleAuxiliaryItemTwoTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedOneAppleAuxiliaryItemTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedTwoAppleAuxiliaryItemThreeTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedOneAppleAuxiliaryItemThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('What an OS-drawn field shows.')).optional(),
   "header": zod.array(zod.union([zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedTwoAppleHeaderItemOneTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedOneAppleHeaderItemOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedTwoAppleHeaderItemTwoTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedOneAppleHeaderItemTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedTwoAppleHeaderItemThreeTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedOneAppleHeaderItemThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('What an OS-drawn field shows.')).optional().describe('Top right beside the logo, and the only thing a stacked wallet shows.'),
-  "primary": zod.union([zod.null(),zod.union([zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedTwoApplePrimaryTwoOneTrackMin),
+  "primary": zod.union([zod.union([zod.object({
+  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedOneApplePrimaryOneOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedTwoApplePrimaryTwoTwoTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedOneApplePrimaryOneTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedTwoApplePrimaryTwoThreeTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedOneApplePrimaryOneThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
-}).describe('The member\'s name.')]).describe('Written over the strip\'s leading top two thirds.')]).optional(),
+}).describe('The member\'s name.')]).describe('Written over the strip\'s leading top two thirds.'),zod.null()]).optional(),
   "secondary": zod.array(zod.union([zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedTwoAppleSecondaryItemOneTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedOneAppleSecondaryItemOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedTwoAppleSecondaryItemTwoTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedOneAppleSecondaryItemTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedTwoAppleSecondaryItemThreeTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedOneAppleSecondaryItemThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
@@ -10599,19 +10599,19 @@ export const PutLoyaltyCardEndorsementResponse = zod.object({
 }).describe('The pass\'s colours, `#RRGGBB`. Apple writes field values in `foreground`\nand labels in `label` on `background`; Google takes `background` only.'),
   "elements": zod.array(zod.object({
   "cell": zod.object({
-  "col": zod.int().min(putLoyaltyCardEndorsementResponsePublishedTwoElementsItemCellColMin),
-  "h": zod.int().min(putLoyaltyCardEndorsementResponsePublishedTwoElementsItemCellHMin),
-  "row": zod.int().min(putLoyaltyCardEndorsementResponsePublishedTwoElementsItemCellRowMin),
-  "w": zod.int().min(putLoyaltyCardEndorsementResponsePublishedTwoElementsItemCellWMin)
+  "col": zod.int().min(putLoyaltyCardEndorsementResponsePublishedOneElementsItemCellColMin),
+  "h": zod.int().min(putLoyaltyCardEndorsementResponsePublishedOneElementsItemCellHMin),
+  "row": zod.int().min(putLoyaltyCardEndorsementResponsePublishedOneElementsItemCellRowMin),
+  "w": zod.int().min(putLoyaltyCardEndorsementResponsePublishedOneElementsItemCellWMin)
 }).describe('A rectangle of whole cells: `col`/`row` from the leading top corner,\n`w`×`h` cells.'),
   "kind": zod.union([zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedTwoElementsItemKindOneTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedOneElementsItemKindOneTrackMin),
   "type": zod.enum(['stamps'])
 }).describe('A track\'s stamps, filled up to its progress on the current card.'),zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedTwoElementsItemKindTwoTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedOneElementsItemKindTwoTrackMin),
   "type": zod.enum(['bar'])
 }).describe('A track\'s progress as a bar (segmented up to 12 steps).'),zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedTwoElementsItemKindThreeTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedOneElementsItemKindThreeTrackMin),
   "type": zod.enum(['count'])
 }).describe('A track\'s progress as figures, "3/8", baked with the bundled font.'),zod.object({
   "align": zod.enum(['start', 'centre', 'end']).describe('Alignment in reading order (`start` is the right edge on an Arabic pass).'),
@@ -10625,41 +10625,41 @@ export const PutLoyaltyCardEndorsementResponse = zod.object({
 }).describe('One thing on the strip, and where.')).optional().describe('What the strip (Apple) and the hero (Google) show, on the grid.'),
   "google": zod.object({
   "points": zod.union([zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedTwoGooglePointsOneTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedOneGooglePointsOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedTwoGooglePointsTwoTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedOneGooglePointsTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedTwoGooglePointsThreeTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedOneGooglePointsThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('`loyaltyPoints`, the largest text on the card.'),
-  "secondary": zod.union([zod.null(),zod.union([zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedTwoGoogleSecondaryTwoOneTrackMin),
+  "secondary": zod.union([zod.union([zod.object({
+  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedOneGoogleSecondaryOneOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedTwoGoogleSecondaryTwoTwoTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedOneGoogleSecondaryOneTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedTwoGoogleSecondaryTwoThreeTrackMin),
+  "track": zod.int().min(putLoyaltyCardEndorsementResponsePublishedOneGoogleSecondaryOneThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
-}).describe('The member\'s name.')]).describe('`secondaryLoyaltyPoints`.')]).optional()
+}).describe('The member\'s name.')]).describe('`secondaryLoyaltyPoints`.'),zod.null()]).optional()
 }).describe('Google\'s two slots on the face of the card.'),
   "ground": zod.object({
   "kind": zod.enum(['colour', 'photo', 'pattern']).describe('What lies under the elements.'),
-  "pattern": zod.union([zod.null(),zod.enum(['dots', 'lines', 'grid']).describe('Which pattern, when `kind` is `pattern`.')]).optional()
+  "pattern": zod.union([zod.enum(['dots', 'lines', 'grid']).describe('Which pattern, when `kind` is `pattern`.'),zod.null()]).optional()
 }),
   "stamp": zod.object({
   "empty": zod.enum(['outline', 'faint']).describe('How a stamp not yet earned looks.'),
   "shape": zod.enum(['circle', 'square', 'star', 'heart', 'cup', 'gift', 'check']).describe('The stamp\'s shape.')
 }),
   "template": zod.string().optional().describe('The template it started from (informational: `classic`, `stamps`, …).'),
-  "version": zod.int().min(putLoyaltyCardEndorsementResponsePublishedTwoVersionMin)
-}).describe('The design the passes wear; `None` = the classic look (or, with\nseveral tracks, the automatic one).')]).optional(),
+  "version": zod.int().min(putLoyaltyCardEndorsementResponsePublishedOneVersionMin)
+}).describe('The design the passes wear; `None` = the classic look (or, with\nseveral tracks, the automatic one).'),zod.null()]).optional(),
   "published_at": zod.iso.datetime({"offset":true}).nullish(),
   "revision": zod.int(),
   "stamp_unit": zod.string().describe('What a unit of the card counts: `points`, `order`, `item` or `stamp`.'),
@@ -10671,7 +10671,7 @@ export const PutLoyaltyCardEndorsementResponse = zod.object({
   "name_en": zod.string().optional().describe('Shown on the pass and the teller page; required from track 2 on.'),
   "per_item": zod.boolean().optional().describe('Tracks 2–4: a stamp per unit of its items (default), or one per sale\nholding any. Track 1 follows the programme\'s own setting.'),
   "position": zod.int().min(putLoyaltyCardEndorsementResponseTracksItemPositionMin).describe('1 to 4, in order. Track 1 is the programme\'s own counter.'),
-  "shape": zod.union([zod.null(),zod.enum(['circle', 'square', 'star', 'heart', 'cup', 'gift', 'check']).describe('This track\'s stamp, else the design\'s.')]).optional(),
+  "shape": zod.union([zod.enum(['circle', 'square', 'star', 'heart', 'cup', 'gift', 'check']).describe('This track\'s stamp, else the design\'s.'),zod.null()]).optional(),
   "size": zod.int().nullish().describe('Stamps that fill this track\'s card. `None` on track 1, whose size is\nthe programme\'s card size (one number, one place).')
 }).describe('A track as the owner defines it.')).describe('The tracks, for labels and colours in the preview.')
 }).describe('Everything the designer needs to open.')
@@ -10695,11 +10695,11 @@ export const previewLoyaltyCardDesignBodyDesignAppleHeaderItemTwoTrackMin = 0;
 
 export const previewLoyaltyCardDesignBodyDesignAppleHeaderItemThreeTrackMin = 0;
 
-export const previewLoyaltyCardDesignBodyDesignApplePrimaryTwoOneTrackMin = 0;
+export const previewLoyaltyCardDesignBodyDesignApplePrimaryOneOneTrackMin = 0;
 
-export const previewLoyaltyCardDesignBodyDesignApplePrimaryTwoTwoTrackMin = 0;
+export const previewLoyaltyCardDesignBodyDesignApplePrimaryOneTwoTrackMin = 0;
 
-export const previewLoyaltyCardDesignBodyDesignApplePrimaryTwoThreeTrackMin = 0;
+export const previewLoyaltyCardDesignBodyDesignApplePrimaryOneThreeTrackMin = 0;
 
 export const previewLoyaltyCardDesignBodyDesignAppleSecondaryItemOneTrackMin = 0;
 
@@ -10727,11 +10727,11 @@ export const previewLoyaltyCardDesignBodyDesignGooglePointsTwoTrackMin = 0;
 
 export const previewLoyaltyCardDesignBodyDesignGooglePointsThreeTrackMin = 0;
 
-export const previewLoyaltyCardDesignBodyDesignGoogleSecondaryTwoOneTrackMin = 0;
+export const previewLoyaltyCardDesignBodyDesignGoogleSecondaryOneOneTrackMin = 0;
 
-export const previewLoyaltyCardDesignBodyDesignGoogleSecondaryTwoTwoTrackMin = 0;
+export const previewLoyaltyCardDesignBodyDesignGoogleSecondaryOneTwoTrackMin = 0;
 
-export const previewLoyaltyCardDesignBodyDesignGoogleSecondaryTwoThreeTrackMin = 0;
+export const previewLoyaltyCardDesignBodyDesignGoogleSecondaryOneThreeTrackMin = 0;
 
 export const previewLoyaltyCardDesignBodyDesignVersionMin = 0;
 
@@ -10769,18 +10769,18 @@ export const PreviewLoyaltyCardDesignBody = zod.object({
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('What an OS-drawn field shows.')).optional().describe('Top right beside the logo, and the only thing a stacked wallet shows.'),
-  "primary": zod.union([zod.null(),zod.union([zod.object({
-  "track": zod.int().min(previewLoyaltyCardDesignBodyDesignApplePrimaryTwoOneTrackMin),
+  "primary": zod.union([zod.union([zod.object({
+  "track": zod.int().min(previewLoyaltyCardDesignBodyDesignApplePrimaryOneOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(previewLoyaltyCardDesignBodyDesignApplePrimaryTwoTwoTrackMin),
+  "track": zod.int().min(previewLoyaltyCardDesignBodyDesignApplePrimaryOneTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(previewLoyaltyCardDesignBodyDesignApplePrimaryTwoThreeTrackMin),
+  "track": zod.int().min(previewLoyaltyCardDesignBodyDesignApplePrimaryOneThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
-}).describe('The member\'s name.')]).describe('Written over the strip\'s leading top two thirds.')]).optional(),
+}).describe('The member\'s name.')]).describe('Written over the strip\'s leading top two thirds.'),zod.null()]).optional(),
   "secondary": zod.array(zod.union([zod.object({
   "track": zod.int().min(previewLoyaltyCardDesignBodyDesignAppleSecondaryItemOneTrackMin),
   "type": zod.enum(['balance'])
@@ -10838,22 +10838,22 @@ export const PreviewLoyaltyCardDesignBody = zod.object({
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('`loyaltyPoints`, the largest text on the card.'),
-  "secondary": zod.union([zod.null(),zod.union([zod.object({
-  "track": zod.int().min(previewLoyaltyCardDesignBodyDesignGoogleSecondaryTwoOneTrackMin),
+  "secondary": zod.union([zod.union([zod.object({
+  "track": zod.int().min(previewLoyaltyCardDesignBodyDesignGoogleSecondaryOneOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(previewLoyaltyCardDesignBodyDesignGoogleSecondaryTwoTwoTrackMin),
+  "track": zod.int().min(previewLoyaltyCardDesignBodyDesignGoogleSecondaryOneTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(previewLoyaltyCardDesignBodyDesignGoogleSecondaryTwoThreeTrackMin),
+  "track": zod.int().min(previewLoyaltyCardDesignBodyDesignGoogleSecondaryOneThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
-}).describe('The member\'s name.')]).describe('`secondaryLoyaltyPoints`.')]).optional()
+}).describe('The member\'s name.')]).describe('`secondaryLoyaltyPoints`.'),zod.null()]).optional()
 }).describe('Google\'s two slots on the face of the card.'),
   "ground": zod.object({
   "kind": zod.enum(['colour', 'photo', 'pattern']).describe('What lies under the elements.'),
-  "pattern": zod.union([zod.null(),zod.enum(['dots', 'lines', 'grid']).describe('Which pattern, when `kind` is `pattern`.')]).optional()
+  "pattern": zod.union([zod.enum(['dots', 'lines', 'grid']).describe('Which pattern, when `kind` is `pattern`.'),zod.null()]).optional()
 }),
   "stamp": zod.object({
   "empty": zod.enum(['outline', 'faint']).describe('How a stamp not yet earned looks.'),
@@ -10882,11 +10882,11 @@ export const publishLoyaltyCardDesignResponseDefaultDesignAppleHeaderItemTwoTrac
 
 export const publishLoyaltyCardDesignResponseDefaultDesignAppleHeaderItemThreeTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponseDefaultDesignApplePrimaryTwoOneTrackMin = 0;
+export const publishLoyaltyCardDesignResponseDefaultDesignApplePrimaryOneOneTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponseDefaultDesignApplePrimaryTwoTwoTrackMin = 0;
+export const publishLoyaltyCardDesignResponseDefaultDesignApplePrimaryOneTwoTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponseDefaultDesignApplePrimaryTwoThreeTrackMin = 0;
+export const publishLoyaltyCardDesignResponseDefaultDesignApplePrimaryOneThreeTrackMin = 0;
 
 export const publishLoyaltyCardDesignResponseDefaultDesignAppleSecondaryItemOneTrackMin = 0;
 
@@ -10914,117 +10914,117 @@ export const publishLoyaltyCardDesignResponseDefaultDesignGooglePointsTwoTrackMi
 
 export const publishLoyaltyCardDesignResponseDefaultDesignGooglePointsThreeTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryTwoOneTrackMin = 0;
+export const publishLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryOneOneTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryTwoTwoTrackMin = 0;
+export const publishLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryOneTwoTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryTwoThreeTrackMin = 0;
+export const publishLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryOneThreeTrackMin = 0;
 
 export const publishLoyaltyCardDesignResponseDefaultDesignVersionMin = 0;
 
-export const publishLoyaltyCardDesignResponseDraftTwoAppleAuxiliaryItemOneTrackMin = 0;
+export const publishLoyaltyCardDesignResponseDraftOneAppleAuxiliaryItemOneTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponseDraftTwoAppleAuxiliaryItemTwoTrackMin = 0;
+export const publishLoyaltyCardDesignResponseDraftOneAppleAuxiliaryItemTwoTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponseDraftTwoAppleAuxiliaryItemThreeTrackMin = 0;
+export const publishLoyaltyCardDesignResponseDraftOneAppleAuxiliaryItemThreeTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponseDraftTwoAppleHeaderItemOneTrackMin = 0;
+export const publishLoyaltyCardDesignResponseDraftOneAppleHeaderItemOneTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponseDraftTwoAppleHeaderItemTwoTrackMin = 0;
+export const publishLoyaltyCardDesignResponseDraftOneAppleHeaderItemTwoTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponseDraftTwoAppleHeaderItemThreeTrackMin = 0;
+export const publishLoyaltyCardDesignResponseDraftOneAppleHeaderItemThreeTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponseDraftTwoApplePrimaryTwoOneTrackMin = 0;
+export const publishLoyaltyCardDesignResponseDraftOneApplePrimaryOneOneTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponseDraftTwoApplePrimaryTwoTwoTrackMin = 0;
+export const publishLoyaltyCardDesignResponseDraftOneApplePrimaryOneTwoTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponseDraftTwoApplePrimaryTwoThreeTrackMin = 0;
+export const publishLoyaltyCardDesignResponseDraftOneApplePrimaryOneThreeTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponseDraftTwoAppleSecondaryItemOneTrackMin = 0;
+export const publishLoyaltyCardDesignResponseDraftOneAppleSecondaryItemOneTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponseDraftTwoAppleSecondaryItemTwoTrackMin = 0;
+export const publishLoyaltyCardDesignResponseDraftOneAppleSecondaryItemTwoTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponseDraftTwoAppleSecondaryItemThreeTrackMin = 0;
+export const publishLoyaltyCardDesignResponseDraftOneAppleSecondaryItemThreeTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponseDraftTwoElementsItemCellColMin = 0;
+export const publishLoyaltyCardDesignResponseDraftOneElementsItemCellColMin = 0;
 
-export const publishLoyaltyCardDesignResponseDraftTwoElementsItemCellHMin = 0;
+export const publishLoyaltyCardDesignResponseDraftOneElementsItemCellHMin = 0;
 
-export const publishLoyaltyCardDesignResponseDraftTwoElementsItemCellRowMin = 0;
+export const publishLoyaltyCardDesignResponseDraftOneElementsItemCellRowMin = 0;
 
-export const publishLoyaltyCardDesignResponseDraftTwoElementsItemCellWMin = 0;
+export const publishLoyaltyCardDesignResponseDraftOneElementsItemCellWMin = 0;
 
-export const publishLoyaltyCardDesignResponseDraftTwoElementsItemKindOneTrackMin = 0;
+export const publishLoyaltyCardDesignResponseDraftOneElementsItemKindOneTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponseDraftTwoElementsItemKindTwoTrackMin = 0;
+export const publishLoyaltyCardDesignResponseDraftOneElementsItemKindTwoTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponseDraftTwoElementsItemKindThreeTrackMin = 0;
+export const publishLoyaltyCardDesignResponseDraftOneElementsItemKindThreeTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponseDraftTwoGooglePointsOneTrackMin = 0;
+export const publishLoyaltyCardDesignResponseDraftOneGooglePointsOneTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponseDraftTwoGooglePointsTwoTrackMin = 0;
+export const publishLoyaltyCardDesignResponseDraftOneGooglePointsTwoTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponseDraftTwoGooglePointsThreeTrackMin = 0;
+export const publishLoyaltyCardDesignResponseDraftOneGooglePointsThreeTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponseDraftTwoGoogleSecondaryTwoOneTrackMin = 0;
+export const publishLoyaltyCardDesignResponseDraftOneGoogleSecondaryOneOneTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponseDraftTwoGoogleSecondaryTwoTwoTrackMin = 0;
+export const publishLoyaltyCardDesignResponseDraftOneGoogleSecondaryOneTwoTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponseDraftTwoGoogleSecondaryTwoThreeTrackMin = 0;
+export const publishLoyaltyCardDesignResponseDraftOneGoogleSecondaryOneThreeTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponseDraftTwoVersionMin = 0;
+export const publishLoyaltyCardDesignResponseDraftOneVersionMin = 0;
 
-export const publishLoyaltyCardDesignResponsePublishedTwoAppleAuxiliaryItemOneTrackMin = 0;
+export const publishLoyaltyCardDesignResponsePublishedOneAppleAuxiliaryItemOneTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponsePublishedTwoAppleAuxiliaryItemTwoTrackMin = 0;
+export const publishLoyaltyCardDesignResponsePublishedOneAppleAuxiliaryItemTwoTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponsePublishedTwoAppleAuxiliaryItemThreeTrackMin = 0;
+export const publishLoyaltyCardDesignResponsePublishedOneAppleAuxiliaryItemThreeTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponsePublishedTwoAppleHeaderItemOneTrackMin = 0;
+export const publishLoyaltyCardDesignResponsePublishedOneAppleHeaderItemOneTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponsePublishedTwoAppleHeaderItemTwoTrackMin = 0;
+export const publishLoyaltyCardDesignResponsePublishedOneAppleHeaderItemTwoTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponsePublishedTwoAppleHeaderItemThreeTrackMin = 0;
+export const publishLoyaltyCardDesignResponsePublishedOneAppleHeaderItemThreeTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponsePublishedTwoApplePrimaryTwoOneTrackMin = 0;
+export const publishLoyaltyCardDesignResponsePublishedOneApplePrimaryOneOneTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponsePublishedTwoApplePrimaryTwoTwoTrackMin = 0;
+export const publishLoyaltyCardDesignResponsePublishedOneApplePrimaryOneTwoTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponsePublishedTwoApplePrimaryTwoThreeTrackMin = 0;
+export const publishLoyaltyCardDesignResponsePublishedOneApplePrimaryOneThreeTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponsePublishedTwoAppleSecondaryItemOneTrackMin = 0;
+export const publishLoyaltyCardDesignResponsePublishedOneAppleSecondaryItemOneTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponsePublishedTwoAppleSecondaryItemTwoTrackMin = 0;
+export const publishLoyaltyCardDesignResponsePublishedOneAppleSecondaryItemTwoTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponsePublishedTwoAppleSecondaryItemThreeTrackMin = 0;
+export const publishLoyaltyCardDesignResponsePublishedOneAppleSecondaryItemThreeTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponsePublishedTwoElementsItemCellColMin = 0;
+export const publishLoyaltyCardDesignResponsePublishedOneElementsItemCellColMin = 0;
 
-export const publishLoyaltyCardDesignResponsePublishedTwoElementsItemCellHMin = 0;
+export const publishLoyaltyCardDesignResponsePublishedOneElementsItemCellHMin = 0;
 
-export const publishLoyaltyCardDesignResponsePublishedTwoElementsItemCellRowMin = 0;
+export const publishLoyaltyCardDesignResponsePublishedOneElementsItemCellRowMin = 0;
 
-export const publishLoyaltyCardDesignResponsePublishedTwoElementsItemCellWMin = 0;
+export const publishLoyaltyCardDesignResponsePublishedOneElementsItemCellWMin = 0;
 
-export const publishLoyaltyCardDesignResponsePublishedTwoElementsItemKindOneTrackMin = 0;
+export const publishLoyaltyCardDesignResponsePublishedOneElementsItemKindOneTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponsePublishedTwoElementsItemKindTwoTrackMin = 0;
+export const publishLoyaltyCardDesignResponsePublishedOneElementsItemKindTwoTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponsePublishedTwoElementsItemKindThreeTrackMin = 0;
+export const publishLoyaltyCardDesignResponsePublishedOneElementsItemKindThreeTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponsePublishedTwoGooglePointsOneTrackMin = 0;
+export const publishLoyaltyCardDesignResponsePublishedOneGooglePointsOneTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponsePublishedTwoGooglePointsTwoTrackMin = 0;
+export const publishLoyaltyCardDesignResponsePublishedOneGooglePointsTwoTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponsePublishedTwoGooglePointsThreeTrackMin = 0;
+export const publishLoyaltyCardDesignResponsePublishedOneGooglePointsThreeTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponsePublishedTwoGoogleSecondaryTwoOneTrackMin = 0;
+export const publishLoyaltyCardDesignResponsePublishedOneGoogleSecondaryOneOneTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponsePublishedTwoGoogleSecondaryTwoTwoTrackMin = 0;
+export const publishLoyaltyCardDesignResponsePublishedOneGoogleSecondaryOneTwoTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponsePublishedTwoGoogleSecondaryTwoThreeTrackMin = 0;
+export const publishLoyaltyCardDesignResponsePublishedOneGoogleSecondaryOneThreeTrackMin = 0;
 
-export const publishLoyaltyCardDesignResponsePublishedTwoVersionMin = 0;
+export const publishLoyaltyCardDesignResponsePublishedOneVersionMin = 0;
 
 export const publishLoyaltyCardDesignResponseTracksItemPositionMin = 0;
 
@@ -11071,18 +11071,18 @@ export const PublishLoyaltyCardDesignResponse = zod.object({
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('What an OS-drawn field shows.')).optional().describe('Top right beside the logo, and the only thing a stacked wallet shows.'),
-  "primary": zod.union([zod.null(),zod.union([zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponseDefaultDesignApplePrimaryTwoOneTrackMin),
+  "primary": zod.union([zod.union([zod.object({
+  "track": zod.int().min(publishLoyaltyCardDesignResponseDefaultDesignApplePrimaryOneOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponseDefaultDesignApplePrimaryTwoTwoTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponseDefaultDesignApplePrimaryOneTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponseDefaultDesignApplePrimaryTwoThreeTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponseDefaultDesignApplePrimaryOneThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
-}).describe('The member\'s name.')]).describe('Written over the strip\'s leading top two thirds.')]).optional(),
+}).describe('The member\'s name.')]).describe('Written over the strip\'s leading top two thirds.'),zod.null()]).optional(),
   "secondary": zod.array(zod.union([zod.object({
   "track": zod.int().min(publishLoyaltyCardDesignResponseDefaultDesignAppleSecondaryItemOneTrackMin),
   "type": zod.enum(['balance'])
@@ -11140,22 +11140,22 @@ export const PublishLoyaltyCardDesignResponse = zod.object({
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('`loyaltyPoints`, the largest text on the card.'),
-  "secondary": zod.union([zod.null(),zod.union([zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryTwoOneTrackMin),
+  "secondary": zod.union([zod.union([zod.object({
+  "track": zod.int().min(publishLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryOneOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryTwoTwoTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryOneTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryTwoThreeTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryOneThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
-}).describe('The member\'s name.')]).describe('`secondaryLoyaltyPoints`.')]).optional()
+}).describe('The member\'s name.')]).describe('`secondaryLoyaltyPoints`.'),zod.null()]).optional()
 }).describe('Google\'s two slots on the face of the card.'),
   "ground": zod.object({
   "kind": zod.enum(['colour', 'photo', 'pattern']).describe('What lies under the elements.'),
-  "pattern": zod.union([zod.null(),zod.enum(['dots', 'lines', 'grid']).describe('Which pattern, when `kind` is `pattern`.')]).optional()
+  "pattern": zod.union([zod.enum(['dots', 'lines', 'grid']).describe('Which pattern, when `kind` is `pattern`.'),zod.null()]).optional()
 }),
   "stamp": zod.object({
   "empty": zod.enum(['outline', 'faint']).describe('How a stamp not yet earned looks.'),
@@ -11164,52 +11164,52 @@ export const PublishLoyaltyCardDesignResponse = zod.object({
   "template": zod.string().optional().describe('The template it started from (informational: `classic`, `stamps`, …).'),
   "version": zod.int().min(publishLoyaltyCardDesignResponseDefaultDesignVersionMin)
 }).describe('The design a shop starts from (madar-card\'s default for it).'),
-  "draft": zod.union([zod.null(),zod.object({
+  "draft": zod.union([zod.object({
   "apple": zod.object({
   "auxiliary": zod.array(zod.union([zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftTwoAppleAuxiliaryItemOneTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftOneAppleAuxiliaryItemOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftTwoAppleAuxiliaryItemTwoTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftOneAppleAuxiliaryItemTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftTwoAppleAuxiliaryItemThreeTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftOneAppleAuxiliaryItemThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('What an OS-drawn field shows.')).optional(),
   "header": zod.array(zod.union([zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftTwoAppleHeaderItemOneTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftOneAppleHeaderItemOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftTwoAppleHeaderItemTwoTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftOneAppleHeaderItemTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftTwoAppleHeaderItemThreeTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftOneAppleHeaderItemThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('What an OS-drawn field shows.')).optional().describe('Top right beside the logo, and the only thing a stacked wallet shows.'),
-  "primary": zod.union([zod.null(),zod.union([zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftTwoApplePrimaryTwoOneTrackMin),
+  "primary": zod.union([zod.union([zod.object({
+  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftOneApplePrimaryOneOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftTwoApplePrimaryTwoTwoTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftOneApplePrimaryOneTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftTwoApplePrimaryTwoThreeTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftOneApplePrimaryOneThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
-}).describe('The member\'s name.')]).describe('Written over the strip\'s leading top two thirds.')]).optional(),
+}).describe('The member\'s name.')]).describe('Written over the strip\'s leading top two thirds.'),zod.null()]).optional(),
   "secondary": zod.array(zod.union([zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftTwoAppleSecondaryItemOneTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftOneAppleSecondaryItemOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftTwoAppleSecondaryItemTwoTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftOneAppleSecondaryItemTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftTwoAppleSecondaryItemThreeTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftOneAppleSecondaryItemThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
@@ -11222,19 +11222,19 @@ export const PublishLoyaltyCardDesignResponse = zod.object({
 }).describe('The pass\'s colours, `#RRGGBB`. Apple writes field values in `foreground`\nand labels in `label` on `background`; Google takes `background` only.'),
   "elements": zod.array(zod.object({
   "cell": zod.object({
-  "col": zod.int().min(publishLoyaltyCardDesignResponseDraftTwoElementsItemCellColMin),
-  "h": zod.int().min(publishLoyaltyCardDesignResponseDraftTwoElementsItemCellHMin),
-  "row": zod.int().min(publishLoyaltyCardDesignResponseDraftTwoElementsItemCellRowMin),
-  "w": zod.int().min(publishLoyaltyCardDesignResponseDraftTwoElementsItemCellWMin)
+  "col": zod.int().min(publishLoyaltyCardDesignResponseDraftOneElementsItemCellColMin),
+  "h": zod.int().min(publishLoyaltyCardDesignResponseDraftOneElementsItemCellHMin),
+  "row": zod.int().min(publishLoyaltyCardDesignResponseDraftOneElementsItemCellRowMin),
+  "w": zod.int().min(publishLoyaltyCardDesignResponseDraftOneElementsItemCellWMin)
 }).describe('A rectangle of whole cells: `col`/`row` from the leading top corner,\n`w`×`h` cells.'),
   "kind": zod.union([zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftTwoElementsItemKindOneTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftOneElementsItemKindOneTrackMin),
   "type": zod.enum(['stamps'])
 }).describe('A track\'s stamps, filled up to its progress on the current card.'),zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftTwoElementsItemKindTwoTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftOneElementsItemKindTwoTrackMin),
   "type": zod.enum(['bar'])
 }).describe('A track\'s progress as a bar (segmented up to 12 steps).'),zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftTwoElementsItemKindThreeTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftOneElementsItemKindThreeTrackMin),
   "type": zod.enum(['count'])
 }).describe('A track\'s progress as figures, "3/8", baked with the bundled font.'),zod.object({
   "align": zod.enum(['start', 'centre', 'end']).describe('Alignment in reading order (`start` is the right edge on an Arabic pass).'),
@@ -11248,92 +11248,92 @@ export const PublishLoyaltyCardDesignResponse = zod.object({
 }).describe('One thing on the strip, and where.')).optional().describe('What the strip (Apple) and the hero (Google) show, on the grid.'),
   "google": zod.object({
   "points": zod.union([zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftTwoGooglePointsOneTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftOneGooglePointsOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftTwoGooglePointsTwoTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftOneGooglePointsTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftTwoGooglePointsThreeTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftOneGooglePointsThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('`loyaltyPoints`, the largest text on the card.'),
-  "secondary": zod.union([zod.null(),zod.union([zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftTwoGoogleSecondaryTwoOneTrackMin),
+  "secondary": zod.union([zod.union([zod.object({
+  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftOneGoogleSecondaryOneOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftTwoGoogleSecondaryTwoTwoTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftOneGoogleSecondaryOneTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftTwoGoogleSecondaryTwoThreeTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponseDraftOneGoogleSecondaryOneThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
-}).describe('The member\'s name.')]).describe('`secondaryLoyaltyPoints`.')]).optional()
+}).describe('The member\'s name.')]).describe('`secondaryLoyaltyPoints`.'),zod.null()]).optional()
 }).describe('Google\'s two slots on the face of the card.'),
   "ground": zod.object({
   "kind": zod.enum(['colour', 'photo', 'pattern']).describe('What lies under the elements.'),
-  "pattern": zod.union([zod.null(),zod.enum(['dots', 'lines', 'grid']).describe('Which pattern, when `kind` is `pattern`.')]).optional()
+  "pattern": zod.union([zod.enum(['dots', 'lines', 'grid']).describe('Which pattern, when `kind` is `pattern`.'),zod.null()]).optional()
 }),
   "stamp": zod.object({
   "empty": zod.enum(['outline', 'faint']).describe('How a stamp not yet earned looks.'),
   "shape": zod.enum(['circle', 'square', 'star', 'heart', 'cup', 'gift', 'check']).describe('The stamp\'s shape.')
 }),
   "template": zod.string().optional().describe('The template it started from (informational: `classic`, `stamps`, …).'),
-  "version": zod.int().min(publishLoyaltyCardDesignResponseDraftTwoVersionMin)
-}).describe('The design being edited, if one was saved.')]).optional(),
+  "version": zod.int().min(publishLoyaltyCardDesignResponseDraftOneVersionMin)
+}).describe('The design being edited, if one was saved.'),zod.null()]).optional(),
   "endorsement": zod.boolean().describe('The card carries the "rewards by madar" footer (true unless the shop\ntook it off with `PUT /loyalty/card-design/endorsement`). The card\nonly, classic or designed; nothing else on any page reads it.'),
   "logo_url": zod.string().nullish(),
   "photo_url": zod.string().nullish().describe('The shop\'s card photograph and logo (upload URLs) for the live preview.'),
   "programme_name": zod.string(),
   "programme_name_ar": zod.string().nullish(),
-  "published": zod.union([zod.null(),zod.object({
+  "published": zod.union([zod.object({
   "apple": zod.object({
   "auxiliary": zod.array(zod.union([zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedTwoAppleAuxiliaryItemOneTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedOneAppleAuxiliaryItemOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedTwoAppleAuxiliaryItemTwoTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedOneAppleAuxiliaryItemTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedTwoAppleAuxiliaryItemThreeTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedOneAppleAuxiliaryItemThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('What an OS-drawn field shows.')).optional(),
   "header": zod.array(zod.union([zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedTwoAppleHeaderItemOneTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedOneAppleHeaderItemOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedTwoAppleHeaderItemTwoTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedOneAppleHeaderItemTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedTwoAppleHeaderItemThreeTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedOneAppleHeaderItemThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('What an OS-drawn field shows.')).optional().describe('Top right beside the logo, and the only thing a stacked wallet shows.'),
-  "primary": zod.union([zod.null(),zod.union([zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedTwoApplePrimaryTwoOneTrackMin),
+  "primary": zod.union([zod.union([zod.object({
+  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedOneApplePrimaryOneOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedTwoApplePrimaryTwoTwoTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedOneApplePrimaryOneTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedTwoApplePrimaryTwoThreeTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedOneApplePrimaryOneThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
-}).describe('The member\'s name.')]).describe('Written over the strip\'s leading top two thirds.')]).optional(),
+}).describe('The member\'s name.')]).describe('Written over the strip\'s leading top two thirds.'),zod.null()]).optional(),
   "secondary": zod.array(zod.union([zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedTwoAppleSecondaryItemOneTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedOneAppleSecondaryItemOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedTwoAppleSecondaryItemTwoTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedOneAppleSecondaryItemTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedTwoAppleSecondaryItemThreeTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedOneAppleSecondaryItemThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
@@ -11346,19 +11346,19 @@ export const PublishLoyaltyCardDesignResponse = zod.object({
 }).describe('The pass\'s colours, `#RRGGBB`. Apple writes field values in `foreground`\nand labels in `label` on `background`; Google takes `background` only.'),
   "elements": zod.array(zod.object({
   "cell": zod.object({
-  "col": zod.int().min(publishLoyaltyCardDesignResponsePublishedTwoElementsItemCellColMin),
-  "h": zod.int().min(publishLoyaltyCardDesignResponsePublishedTwoElementsItemCellHMin),
-  "row": zod.int().min(publishLoyaltyCardDesignResponsePublishedTwoElementsItemCellRowMin),
-  "w": zod.int().min(publishLoyaltyCardDesignResponsePublishedTwoElementsItemCellWMin)
+  "col": zod.int().min(publishLoyaltyCardDesignResponsePublishedOneElementsItemCellColMin),
+  "h": zod.int().min(publishLoyaltyCardDesignResponsePublishedOneElementsItemCellHMin),
+  "row": zod.int().min(publishLoyaltyCardDesignResponsePublishedOneElementsItemCellRowMin),
+  "w": zod.int().min(publishLoyaltyCardDesignResponsePublishedOneElementsItemCellWMin)
 }).describe('A rectangle of whole cells: `col`/`row` from the leading top corner,\n`w`×`h` cells.'),
   "kind": zod.union([zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedTwoElementsItemKindOneTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedOneElementsItemKindOneTrackMin),
   "type": zod.enum(['stamps'])
 }).describe('A track\'s stamps, filled up to its progress on the current card.'),zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedTwoElementsItemKindTwoTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedOneElementsItemKindTwoTrackMin),
   "type": zod.enum(['bar'])
 }).describe('A track\'s progress as a bar (segmented up to 12 steps).'),zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedTwoElementsItemKindThreeTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedOneElementsItemKindThreeTrackMin),
   "type": zod.enum(['count'])
 }).describe('A track\'s progress as figures, "3/8", baked with the bundled font.'),zod.object({
   "align": zod.enum(['start', 'centre', 'end']).describe('Alignment in reading order (`start` is the right edge on an Arabic pass).'),
@@ -11372,41 +11372,41 @@ export const PublishLoyaltyCardDesignResponse = zod.object({
 }).describe('One thing on the strip, and where.')).optional().describe('What the strip (Apple) and the hero (Google) show, on the grid.'),
   "google": zod.object({
   "points": zod.union([zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedTwoGooglePointsOneTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedOneGooglePointsOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedTwoGooglePointsTwoTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedOneGooglePointsTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedTwoGooglePointsThreeTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedOneGooglePointsThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('`loyaltyPoints`, the largest text on the card.'),
-  "secondary": zod.union([zod.null(),zod.union([zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedTwoGoogleSecondaryTwoOneTrackMin),
+  "secondary": zod.union([zod.union([zod.object({
+  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedOneGoogleSecondaryOneOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedTwoGoogleSecondaryTwoTwoTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedOneGoogleSecondaryOneTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedTwoGoogleSecondaryTwoThreeTrackMin),
+  "track": zod.int().min(publishLoyaltyCardDesignResponsePublishedOneGoogleSecondaryOneThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
-}).describe('The member\'s name.')]).describe('`secondaryLoyaltyPoints`.')]).optional()
+}).describe('The member\'s name.')]).describe('`secondaryLoyaltyPoints`.'),zod.null()]).optional()
 }).describe('Google\'s two slots on the face of the card.'),
   "ground": zod.object({
   "kind": zod.enum(['colour', 'photo', 'pattern']).describe('What lies under the elements.'),
-  "pattern": zod.union([zod.null(),zod.enum(['dots', 'lines', 'grid']).describe('Which pattern, when `kind` is `pattern`.')]).optional()
+  "pattern": zod.union([zod.enum(['dots', 'lines', 'grid']).describe('Which pattern, when `kind` is `pattern`.'),zod.null()]).optional()
 }),
   "stamp": zod.object({
   "empty": zod.enum(['outline', 'faint']).describe('How a stamp not yet earned looks.'),
   "shape": zod.enum(['circle', 'square', 'star', 'heart', 'cup', 'gift', 'check']).describe('The stamp\'s shape.')
 }),
   "template": zod.string().optional().describe('The template it started from (informational: `classic`, `stamps`, …).'),
-  "version": zod.int().min(publishLoyaltyCardDesignResponsePublishedTwoVersionMin)
-}).describe('The design the passes wear; `None` = the classic look (or, with\nseveral tracks, the automatic one).')]).optional(),
+  "version": zod.int().min(publishLoyaltyCardDesignResponsePublishedOneVersionMin)
+}).describe('The design the passes wear; `None` = the classic look (or, with\nseveral tracks, the automatic one).'),zod.null()]).optional(),
   "published_at": zod.iso.datetime({"offset":true}).nullish(),
   "revision": zod.int(),
   "stamp_unit": zod.string().describe('What a unit of the card counts: `points`, `order`, `item` or `stamp`.'),
@@ -11418,7 +11418,7 @@ export const PublishLoyaltyCardDesignResponse = zod.object({
   "name_en": zod.string().optional().describe('Shown on the pass and the teller page; required from track 2 on.'),
   "per_item": zod.boolean().optional().describe('Tracks 2–4: a stamp per unit of its items (default), or one per sale\nholding any. Track 1 follows the programme\'s own setting.'),
   "position": zod.int().min(publishLoyaltyCardDesignResponseTracksItemPositionMin).describe('1 to 4, in order. Track 1 is the programme\'s own counter.'),
-  "shape": zod.union([zod.null(),zod.enum(['circle', 'square', 'star', 'heart', 'cup', 'gift', 'check']).describe('This track\'s stamp, else the design\'s.')]).optional(),
+  "shape": zod.union([zod.enum(['circle', 'square', 'star', 'heart', 'cup', 'gift', 'check']).describe('This track\'s stamp, else the design\'s.'),zod.null()]).optional(),
   "size": zod.int().nullish().describe('Stamps that fill this track\'s card. `None` on track 1, whose size is\nthe programme\'s card size (one number, one place).')
 }).describe('A track as the owner defines it.')).describe('The tracks, for labels and colours in the preview.')
 }).describe('Everything the designer needs to open.')
@@ -11438,11 +11438,11 @@ export const unpublishLoyaltyCardDesignResponseDefaultDesignAppleHeaderItemTwoTr
 
 export const unpublishLoyaltyCardDesignResponseDefaultDesignAppleHeaderItemThreeTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponseDefaultDesignApplePrimaryTwoOneTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponseDefaultDesignApplePrimaryOneOneTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponseDefaultDesignApplePrimaryTwoTwoTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponseDefaultDesignApplePrimaryOneTwoTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponseDefaultDesignApplePrimaryTwoThreeTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponseDefaultDesignApplePrimaryOneThreeTrackMin = 0;
 
 export const unpublishLoyaltyCardDesignResponseDefaultDesignAppleSecondaryItemOneTrackMin = 0;
 
@@ -11470,117 +11470,117 @@ export const unpublishLoyaltyCardDesignResponseDefaultDesignGooglePointsTwoTrack
 
 export const unpublishLoyaltyCardDesignResponseDefaultDesignGooglePointsThreeTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryTwoOneTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryOneOneTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryTwoTwoTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryOneTwoTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryTwoThreeTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryOneThreeTrackMin = 0;
 
 export const unpublishLoyaltyCardDesignResponseDefaultDesignVersionMin = 0;
 
-export const unpublishLoyaltyCardDesignResponseDraftTwoAppleAuxiliaryItemOneTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponseDraftOneAppleAuxiliaryItemOneTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponseDraftTwoAppleAuxiliaryItemTwoTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponseDraftOneAppleAuxiliaryItemTwoTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponseDraftTwoAppleAuxiliaryItemThreeTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponseDraftOneAppleAuxiliaryItemThreeTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponseDraftTwoAppleHeaderItemOneTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponseDraftOneAppleHeaderItemOneTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponseDraftTwoAppleHeaderItemTwoTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponseDraftOneAppleHeaderItemTwoTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponseDraftTwoAppleHeaderItemThreeTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponseDraftOneAppleHeaderItemThreeTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponseDraftTwoApplePrimaryTwoOneTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponseDraftOneApplePrimaryOneOneTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponseDraftTwoApplePrimaryTwoTwoTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponseDraftOneApplePrimaryOneTwoTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponseDraftTwoApplePrimaryTwoThreeTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponseDraftOneApplePrimaryOneThreeTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponseDraftTwoAppleSecondaryItemOneTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponseDraftOneAppleSecondaryItemOneTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponseDraftTwoAppleSecondaryItemTwoTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponseDraftOneAppleSecondaryItemTwoTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponseDraftTwoAppleSecondaryItemThreeTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponseDraftOneAppleSecondaryItemThreeTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponseDraftTwoElementsItemCellColMin = 0;
+export const unpublishLoyaltyCardDesignResponseDraftOneElementsItemCellColMin = 0;
 
-export const unpublishLoyaltyCardDesignResponseDraftTwoElementsItemCellHMin = 0;
+export const unpublishLoyaltyCardDesignResponseDraftOneElementsItemCellHMin = 0;
 
-export const unpublishLoyaltyCardDesignResponseDraftTwoElementsItemCellRowMin = 0;
+export const unpublishLoyaltyCardDesignResponseDraftOneElementsItemCellRowMin = 0;
 
-export const unpublishLoyaltyCardDesignResponseDraftTwoElementsItemCellWMin = 0;
+export const unpublishLoyaltyCardDesignResponseDraftOneElementsItemCellWMin = 0;
 
-export const unpublishLoyaltyCardDesignResponseDraftTwoElementsItemKindOneTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponseDraftOneElementsItemKindOneTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponseDraftTwoElementsItemKindTwoTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponseDraftOneElementsItemKindTwoTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponseDraftTwoElementsItemKindThreeTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponseDraftOneElementsItemKindThreeTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponseDraftTwoGooglePointsOneTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponseDraftOneGooglePointsOneTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponseDraftTwoGooglePointsTwoTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponseDraftOneGooglePointsTwoTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponseDraftTwoGooglePointsThreeTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponseDraftOneGooglePointsThreeTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponseDraftTwoGoogleSecondaryTwoOneTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponseDraftOneGoogleSecondaryOneOneTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponseDraftTwoGoogleSecondaryTwoTwoTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponseDraftOneGoogleSecondaryOneTwoTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponseDraftTwoGoogleSecondaryTwoThreeTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponseDraftOneGoogleSecondaryOneThreeTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponseDraftTwoVersionMin = 0;
+export const unpublishLoyaltyCardDesignResponseDraftOneVersionMin = 0;
 
-export const unpublishLoyaltyCardDesignResponsePublishedTwoAppleAuxiliaryItemOneTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponsePublishedOneAppleAuxiliaryItemOneTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponsePublishedTwoAppleAuxiliaryItemTwoTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponsePublishedOneAppleAuxiliaryItemTwoTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponsePublishedTwoAppleAuxiliaryItemThreeTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponsePublishedOneAppleAuxiliaryItemThreeTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponsePublishedTwoAppleHeaderItemOneTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponsePublishedOneAppleHeaderItemOneTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponsePublishedTwoAppleHeaderItemTwoTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponsePublishedOneAppleHeaderItemTwoTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponsePublishedTwoAppleHeaderItemThreeTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponsePublishedOneAppleHeaderItemThreeTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponsePublishedTwoApplePrimaryTwoOneTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponsePublishedOneApplePrimaryOneOneTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponsePublishedTwoApplePrimaryTwoTwoTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponsePublishedOneApplePrimaryOneTwoTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponsePublishedTwoApplePrimaryTwoThreeTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponsePublishedOneApplePrimaryOneThreeTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponsePublishedTwoAppleSecondaryItemOneTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponsePublishedOneAppleSecondaryItemOneTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponsePublishedTwoAppleSecondaryItemTwoTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponsePublishedOneAppleSecondaryItemTwoTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponsePublishedTwoAppleSecondaryItemThreeTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponsePublishedOneAppleSecondaryItemThreeTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponsePublishedTwoElementsItemCellColMin = 0;
+export const unpublishLoyaltyCardDesignResponsePublishedOneElementsItemCellColMin = 0;
 
-export const unpublishLoyaltyCardDesignResponsePublishedTwoElementsItemCellHMin = 0;
+export const unpublishLoyaltyCardDesignResponsePublishedOneElementsItemCellHMin = 0;
 
-export const unpublishLoyaltyCardDesignResponsePublishedTwoElementsItemCellRowMin = 0;
+export const unpublishLoyaltyCardDesignResponsePublishedOneElementsItemCellRowMin = 0;
 
-export const unpublishLoyaltyCardDesignResponsePublishedTwoElementsItemCellWMin = 0;
+export const unpublishLoyaltyCardDesignResponsePublishedOneElementsItemCellWMin = 0;
 
-export const unpublishLoyaltyCardDesignResponsePublishedTwoElementsItemKindOneTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponsePublishedOneElementsItemKindOneTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponsePublishedTwoElementsItemKindTwoTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponsePublishedOneElementsItemKindTwoTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponsePublishedTwoElementsItemKindThreeTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponsePublishedOneElementsItemKindThreeTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponsePublishedTwoGooglePointsOneTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponsePublishedOneGooglePointsOneTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponsePublishedTwoGooglePointsTwoTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponsePublishedOneGooglePointsTwoTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponsePublishedTwoGooglePointsThreeTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponsePublishedOneGooglePointsThreeTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponsePublishedTwoGoogleSecondaryTwoOneTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponsePublishedOneGoogleSecondaryOneOneTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponsePublishedTwoGoogleSecondaryTwoTwoTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponsePublishedOneGoogleSecondaryOneTwoTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponsePublishedTwoGoogleSecondaryTwoThreeTrackMin = 0;
+export const unpublishLoyaltyCardDesignResponsePublishedOneGoogleSecondaryOneThreeTrackMin = 0;
 
-export const unpublishLoyaltyCardDesignResponsePublishedTwoVersionMin = 0;
+export const unpublishLoyaltyCardDesignResponsePublishedOneVersionMin = 0;
 
 export const unpublishLoyaltyCardDesignResponseTracksItemPositionMin = 0;
 
@@ -11627,18 +11627,18 @@ export const UnpublishLoyaltyCardDesignResponse = zod.object({
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('What an OS-drawn field shows.')).optional().describe('Top right beside the logo, and the only thing a stacked wallet shows.'),
-  "primary": zod.union([zod.null(),zod.union([zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDefaultDesignApplePrimaryTwoOneTrackMin),
+  "primary": zod.union([zod.union([zod.object({
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDefaultDesignApplePrimaryOneOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDefaultDesignApplePrimaryTwoTwoTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDefaultDesignApplePrimaryOneTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDefaultDesignApplePrimaryTwoThreeTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDefaultDesignApplePrimaryOneThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
-}).describe('The member\'s name.')]).describe('Written over the strip\'s leading top two thirds.')]).optional(),
+}).describe('The member\'s name.')]).describe('Written over the strip\'s leading top two thirds.'),zod.null()]).optional(),
   "secondary": zod.array(zod.union([zod.object({
   "track": zod.int().min(unpublishLoyaltyCardDesignResponseDefaultDesignAppleSecondaryItemOneTrackMin),
   "type": zod.enum(['balance'])
@@ -11696,22 +11696,22 @@ export const UnpublishLoyaltyCardDesignResponse = zod.object({
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('`loyaltyPoints`, the largest text on the card.'),
-  "secondary": zod.union([zod.null(),zod.union([zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryTwoOneTrackMin),
+  "secondary": zod.union([zod.union([zod.object({
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryOneOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryTwoTwoTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryOneTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryTwoThreeTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDefaultDesignGoogleSecondaryOneThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
-}).describe('The member\'s name.')]).describe('`secondaryLoyaltyPoints`.')]).optional()
+}).describe('The member\'s name.')]).describe('`secondaryLoyaltyPoints`.'),zod.null()]).optional()
 }).describe('Google\'s two slots on the face of the card.'),
   "ground": zod.object({
   "kind": zod.enum(['colour', 'photo', 'pattern']).describe('What lies under the elements.'),
-  "pattern": zod.union([zod.null(),zod.enum(['dots', 'lines', 'grid']).describe('Which pattern, when `kind` is `pattern`.')]).optional()
+  "pattern": zod.union([zod.enum(['dots', 'lines', 'grid']).describe('Which pattern, when `kind` is `pattern`.'),zod.null()]).optional()
 }),
   "stamp": zod.object({
   "empty": zod.enum(['outline', 'faint']).describe('How a stamp not yet earned looks.'),
@@ -11720,52 +11720,52 @@ export const UnpublishLoyaltyCardDesignResponse = zod.object({
   "template": zod.string().optional().describe('The template it started from (informational: `classic`, `stamps`, …).'),
   "version": zod.int().min(unpublishLoyaltyCardDesignResponseDefaultDesignVersionMin)
 }).describe('The design a shop starts from (madar-card\'s default for it).'),
-  "draft": zod.union([zod.null(),zod.object({
+  "draft": zod.union([zod.object({
   "apple": zod.object({
   "auxiliary": zod.array(zod.union([zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftTwoAppleAuxiliaryItemOneTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftOneAppleAuxiliaryItemOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftTwoAppleAuxiliaryItemTwoTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftOneAppleAuxiliaryItemTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftTwoAppleAuxiliaryItemThreeTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftOneAppleAuxiliaryItemThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('What an OS-drawn field shows.')).optional(),
   "header": zod.array(zod.union([zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftTwoAppleHeaderItemOneTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftOneAppleHeaderItemOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftTwoAppleHeaderItemTwoTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftOneAppleHeaderItemTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftTwoAppleHeaderItemThreeTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftOneAppleHeaderItemThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('What an OS-drawn field shows.')).optional().describe('Top right beside the logo, and the only thing a stacked wallet shows.'),
-  "primary": zod.union([zod.null(),zod.union([zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftTwoApplePrimaryTwoOneTrackMin),
+  "primary": zod.union([zod.union([zod.object({
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftOneApplePrimaryOneOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftTwoApplePrimaryTwoTwoTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftOneApplePrimaryOneTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftTwoApplePrimaryTwoThreeTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftOneApplePrimaryOneThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
-}).describe('The member\'s name.')]).describe('Written over the strip\'s leading top two thirds.')]).optional(),
+}).describe('The member\'s name.')]).describe('Written over the strip\'s leading top two thirds.'),zod.null()]).optional(),
   "secondary": zod.array(zod.union([zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftTwoAppleSecondaryItemOneTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftOneAppleSecondaryItemOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftTwoAppleSecondaryItemTwoTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftOneAppleSecondaryItemTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftTwoAppleSecondaryItemThreeTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftOneAppleSecondaryItemThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
@@ -11778,19 +11778,19 @@ export const UnpublishLoyaltyCardDesignResponse = zod.object({
 }).describe('The pass\'s colours, `#RRGGBB`. Apple writes field values in `foreground`\nand labels in `label` on `background`; Google takes `background` only.'),
   "elements": zod.array(zod.object({
   "cell": zod.object({
-  "col": zod.int().min(unpublishLoyaltyCardDesignResponseDraftTwoElementsItemCellColMin),
-  "h": zod.int().min(unpublishLoyaltyCardDesignResponseDraftTwoElementsItemCellHMin),
-  "row": zod.int().min(unpublishLoyaltyCardDesignResponseDraftTwoElementsItemCellRowMin),
-  "w": zod.int().min(unpublishLoyaltyCardDesignResponseDraftTwoElementsItemCellWMin)
+  "col": zod.int().min(unpublishLoyaltyCardDesignResponseDraftOneElementsItemCellColMin),
+  "h": zod.int().min(unpublishLoyaltyCardDesignResponseDraftOneElementsItemCellHMin),
+  "row": zod.int().min(unpublishLoyaltyCardDesignResponseDraftOneElementsItemCellRowMin),
+  "w": zod.int().min(unpublishLoyaltyCardDesignResponseDraftOneElementsItemCellWMin)
 }).describe('A rectangle of whole cells: `col`/`row` from the leading top corner,\n`w`×`h` cells.'),
   "kind": zod.union([zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftTwoElementsItemKindOneTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftOneElementsItemKindOneTrackMin),
   "type": zod.enum(['stamps'])
 }).describe('A track\'s stamps, filled up to its progress on the current card.'),zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftTwoElementsItemKindTwoTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftOneElementsItemKindTwoTrackMin),
   "type": zod.enum(['bar'])
 }).describe('A track\'s progress as a bar (segmented up to 12 steps).'),zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftTwoElementsItemKindThreeTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftOneElementsItemKindThreeTrackMin),
   "type": zod.enum(['count'])
 }).describe('A track\'s progress as figures, "3/8", baked with the bundled font.'),zod.object({
   "align": zod.enum(['start', 'centre', 'end']).describe('Alignment in reading order (`start` is the right edge on an Arabic pass).'),
@@ -11804,92 +11804,92 @@ export const UnpublishLoyaltyCardDesignResponse = zod.object({
 }).describe('One thing on the strip, and where.')).optional().describe('What the strip (Apple) and the hero (Google) show, on the grid.'),
   "google": zod.object({
   "points": zod.union([zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftTwoGooglePointsOneTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftOneGooglePointsOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftTwoGooglePointsTwoTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftOneGooglePointsTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftTwoGooglePointsThreeTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftOneGooglePointsThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('`loyaltyPoints`, the largest text on the card.'),
-  "secondary": zod.union([zod.null(),zod.union([zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftTwoGoogleSecondaryTwoOneTrackMin),
+  "secondary": zod.union([zod.union([zod.object({
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftOneGoogleSecondaryOneOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftTwoGoogleSecondaryTwoTwoTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftOneGoogleSecondaryOneTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftTwoGoogleSecondaryTwoThreeTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponseDraftOneGoogleSecondaryOneThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
-}).describe('The member\'s name.')]).describe('`secondaryLoyaltyPoints`.')]).optional()
+}).describe('The member\'s name.')]).describe('`secondaryLoyaltyPoints`.'),zod.null()]).optional()
 }).describe('Google\'s two slots on the face of the card.'),
   "ground": zod.object({
   "kind": zod.enum(['colour', 'photo', 'pattern']).describe('What lies under the elements.'),
-  "pattern": zod.union([zod.null(),zod.enum(['dots', 'lines', 'grid']).describe('Which pattern, when `kind` is `pattern`.')]).optional()
+  "pattern": zod.union([zod.enum(['dots', 'lines', 'grid']).describe('Which pattern, when `kind` is `pattern`.'),zod.null()]).optional()
 }),
   "stamp": zod.object({
   "empty": zod.enum(['outline', 'faint']).describe('How a stamp not yet earned looks.'),
   "shape": zod.enum(['circle', 'square', 'star', 'heart', 'cup', 'gift', 'check']).describe('The stamp\'s shape.')
 }),
   "template": zod.string().optional().describe('The template it started from (informational: `classic`, `stamps`, …).'),
-  "version": zod.int().min(unpublishLoyaltyCardDesignResponseDraftTwoVersionMin)
-}).describe('The design being edited, if one was saved.')]).optional(),
+  "version": zod.int().min(unpublishLoyaltyCardDesignResponseDraftOneVersionMin)
+}).describe('The design being edited, if one was saved.'),zod.null()]).optional(),
   "endorsement": zod.boolean().describe('The card carries the "rewards by madar" footer (true unless the shop\ntook it off with `PUT /loyalty/card-design/endorsement`). The card\nonly, classic or designed; nothing else on any page reads it.'),
   "logo_url": zod.string().nullish(),
   "photo_url": zod.string().nullish().describe('The shop\'s card photograph and logo (upload URLs) for the live preview.'),
   "programme_name": zod.string(),
   "programme_name_ar": zod.string().nullish(),
-  "published": zod.union([zod.null(),zod.object({
+  "published": zod.union([zod.object({
   "apple": zod.object({
   "auxiliary": zod.array(zod.union([zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedTwoAppleAuxiliaryItemOneTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedOneAppleAuxiliaryItemOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedTwoAppleAuxiliaryItemTwoTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedOneAppleAuxiliaryItemTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedTwoAppleAuxiliaryItemThreeTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedOneAppleAuxiliaryItemThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('What an OS-drawn field shows.')).optional(),
   "header": zod.array(zod.union([zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedTwoAppleHeaderItemOneTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedOneAppleHeaderItemOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedTwoAppleHeaderItemTwoTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedOneAppleHeaderItemTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedTwoAppleHeaderItemThreeTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedOneAppleHeaderItemThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('What an OS-drawn field shows.')).optional().describe('Top right beside the logo, and the only thing a stacked wallet shows.'),
-  "primary": zod.union([zod.null(),zod.union([zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedTwoApplePrimaryTwoOneTrackMin),
+  "primary": zod.union([zod.union([zod.object({
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedOneApplePrimaryOneOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedTwoApplePrimaryTwoTwoTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedOneApplePrimaryOneTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedTwoApplePrimaryTwoThreeTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedOneApplePrimaryOneThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
-}).describe('The member\'s name.')]).describe('Written over the strip\'s leading top two thirds.')]).optional(),
+}).describe('The member\'s name.')]).describe('Written over the strip\'s leading top two thirds.'),zod.null()]).optional(),
   "secondary": zod.array(zod.union([zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedTwoAppleSecondaryItemOneTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedOneAppleSecondaryItemOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedTwoAppleSecondaryItemTwoTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedOneAppleSecondaryItemTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedTwoAppleSecondaryItemThreeTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedOneAppleSecondaryItemThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
@@ -11902,19 +11902,19 @@ export const UnpublishLoyaltyCardDesignResponse = zod.object({
 }).describe('The pass\'s colours, `#RRGGBB`. Apple writes field values in `foreground`\nand labels in `label` on `background`; Google takes `background` only.'),
   "elements": zod.array(zod.object({
   "cell": zod.object({
-  "col": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedTwoElementsItemCellColMin),
-  "h": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedTwoElementsItemCellHMin),
-  "row": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedTwoElementsItemCellRowMin),
-  "w": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedTwoElementsItemCellWMin)
+  "col": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedOneElementsItemCellColMin),
+  "h": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedOneElementsItemCellHMin),
+  "row": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedOneElementsItemCellRowMin),
+  "w": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedOneElementsItemCellWMin)
 }).describe('A rectangle of whole cells: `col`/`row` from the leading top corner,\n`w`×`h` cells.'),
   "kind": zod.union([zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedTwoElementsItemKindOneTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedOneElementsItemKindOneTrackMin),
   "type": zod.enum(['stamps'])
 }).describe('A track\'s stamps, filled up to its progress on the current card.'),zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedTwoElementsItemKindTwoTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedOneElementsItemKindTwoTrackMin),
   "type": zod.enum(['bar'])
 }).describe('A track\'s progress as a bar (segmented up to 12 steps).'),zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedTwoElementsItemKindThreeTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedOneElementsItemKindThreeTrackMin),
   "type": zod.enum(['count'])
 }).describe('A track\'s progress as figures, "3/8", baked with the bundled font.'),zod.object({
   "align": zod.enum(['start', 'centre', 'end']).describe('Alignment in reading order (`start` is the right edge on an Arabic pass).'),
@@ -11928,41 +11928,41 @@ export const UnpublishLoyaltyCardDesignResponse = zod.object({
 }).describe('One thing on the strip, and where.')).optional().describe('What the strip (Apple) and the hero (Google) show, on the grid.'),
   "google": zod.object({
   "points": zod.union([zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedTwoGooglePointsOneTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedOneGooglePointsOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedTwoGooglePointsTwoTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedOneGooglePointsTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedTwoGooglePointsThreeTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedOneGooglePointsThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('`loyaltyPoints`, the largest text on the card.'),
-  "secondary": zod.union([zod.null(),zod.union([zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedTwoGoogleSecondaryTwoOneTrackMin),
+  "secondary": zod.union([zod.union([zod.object({
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedOneGoogleSecondaryOneOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedTwoGoogleSecondaryTwoTwoTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedOneGoogleSecondaryOneTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedTwoGoogleSecondaryTwoThreeTrackMin),
+  "track": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedOneGoogleSecondaryOneThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
-}).describe('The member\'s name.')]).describe('`secondaryLoyaltyPoints`.')]).optional()
+}).describe('The member\'s name.')]).describe('`secondaryLoyaltyPoints`.'),zod.null()]).optional()
 }).describe('Google\'s two slots on the face of the card.'),
   "ground": zod.object({
   "kind": zod.enum(['colour', 'photo', 'pattern']).describe('What lies under the elements.'),
-  "pattern": zod.union([zod.null(),zod.enum(['dots', 'lines', 'grid']).describe('Which pattern, when `kind` is `pattern`.')]).optional()
+  "pattern": zod.union([zod.enum(['dots', 'lines', 'grid']).describe('Which pattern, when `kind` is `pattern`.'),zod.null()]).optional()
 }),
   "stamp": zod.object({
   "empty": zod.enum(['outline', 'faint']).describe('How a stamp not yet earned looks.'),
   "shape": zod.enum(['circle', 'square', 'star', 'heart', 'cup', 'gift', 'check']).describe('The stamp\'s shape.')
 }),
   "template": zod.string().optional().describe('The template it started from (informational: `classic`, `stamps`, …).'),
-  "version": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedTwoVersionMin)
-}).describe('The design the passes wear; `None` = the classic look (or, with\nseveral tracks, the automatic one).')]).optional(),
+  "version": zod.int().min(unpublishLoyaltyCardDesignResponsePublishedOneVersionMin)
+}).describe('The design the passes wear; `None` = the classic look (or, with\nseveral tracks, the automatic one).'),zod.null()]).optional(),
   "published_at": zod.iso.datetime({"offset":true}).nullish(),
   "revision": zod.int(),
   "stamp_unit": zod.string().describe('What a unit of the card counts: `points`, `order`, `item` or `stamp`.'),
@@ -11974,7 +11974,7 @@ export const UnpublishLoyaltyCardDesignResponse = zod.object({
   "name_en": zod.string().optional().describe('Shown on the pass and the teller page; required from track 2 on.'),
   "per_item": zod.boolean().optional().describe('Tracks 2–4: a stamp per unit of its items (default), or one per sale\nholding any. Track 1 follows the programme\'s own setting.'),
   "position": zod.int().min(unpublishLoyaltyCardDesignResponseTracksItemPositionMin).describe('1 to 4, in order. Track 1 is the programme\'s own counter.'),
-  "shape": zod.union([zod.null(),zod.enum(['circle', 'square', 'star', 'heart', 'cup', 'gift', 'check']).describe('This track\'s stamp, else the design\'s.')]).optional(),
+  "shape": zod.union([zod.enum(['circle', 'square', 'star', 'heart', 'cup', 'gift', 'check']).describe('This track\'s stamp, else the design\'s.'),zod.null()]).optional(),
   "size": zod.int().nullish().describe('Stamps that fill this track\'s card. `None` on track 1, whose size is\nthe programme\'s card size (one number, one place).')
 }).describe('A track as the owner defines it.')).describe('The tracks, for labels and colours in the preview.')
 }).describe('Everything the designer needs to open.')
@@ -12223,59 +12223,59 @@ export const LoyaltyLookupBody = zod.object({
   "token": zod.string().nullish().describe('The token from the scanned pass barcode. Preferred.')
 })
 
-export const loyaltyLookupResponseCardTwoDesignAppleAuxiliaryItemOneTrackMin = 0;
+export const loyaltyLookupResponseCardOneDesignAppleAuxiliaryItemOneTrackMin = 0;
 
-export const loyaltyLookupResponseCardTwoDesignAppleAuxiliaryItemTwoTrackMin = 0;
+export const loyaltyLookupResponseCardOneDesignAppleAuxiliaryItemTwoTrackMin = 0;
 
-export const loyaltyLookupResponseCardTwoDesignAppleAuxiliaryItemThreeTrackMin = 0;
+export const loyaltyLookupResponseCardOneDesignAppleAuxiliaryItemThreeTrackMin = 0;
 
-export const loyaltyLookupResponseCardTwoDesignAppleHeaderItemOneTrackMin = 0;
+export const loyaltyLookupResponseCardOneDesignAppleHeaderItemOneTrackMin = 0;
 
-export const loyaltyLookupResponseCardTwoDesignAppleHeaderItemTwoTrackMin = 0;
+export const loyaltyLookupResponseCardOneDesignAppleHeaderItemTwoTrackMin = 0;
 
-export const loyaltyLookupResponseCardTwoDesignAppleHeaderItemThreeTrackMin = 0;
+export const loyaltyLookupResponseCardOneDesignAppleHeaderItemThreeTrackMin = 0;
 
-export const loyaltyLookupResponseCardTwoDesignApplePrimaryTwoOneTrackMin = 0;
+export const loyaltyLookupResponseCardOneDesignApplePrimaryOneOneTrackMin = 0;
 
-export const loyaltyLookupResponseCardTwoDesignApplePrimaryTwoTwoTrackMin = 0;
+export const loyaltyLookupResponseCardOneDesignApplePrimaryOneTwoTrackMin = 0;
 
-export const loyaltyLookupResponseCardTwoDesignApplePrimaryTwoThreeTrackMin = 0;
+export const loyaltyLookupResponseCardOneDesignApplePrimaryOneThreeTrackMin = 0;
 
-export const loyaltyLookupResponseCardTwoDesignAppleSecondaryItemOneTrackMin = 0;
+export const loyaltyLookupResponseCardOneDesignAppleSecondaryItemOneTrackMin = 0;
 
-export const loyaltyLookupResponseCardTwoDesignAppleSecondaryItemTwoTrackMin = 0;
+export const loyaltyLookupResponseCardOneDesignAppleSecondaryItemTwoTrackMin = 0;
 
-export const loyaltyLookupResponseCardTwoDesignAppleSecondaryItemThreeTrackMin = 0;
+export const loyaltyLookupResponseCardOneDesignAppleSecondaryItemThreeTrackMin = 0;
 
-export const loyaltyLookupResponseCardTwoDesignElementsItemCellColMin = 0;
+export const loyaltyLookupResponseCardOneDesignElementsItemCellColMin = 0;
 
-export const loyaltyLookupResponseCardTwoDesignElementsItemCellHMin = 0;
+export const loyaltyLookupResponseCardOneDesignElementsItemCellHMin = 0;
 
-export const loyaltyLookupResponseCardTwoDesignElementsItemCellRowMin = 0;
+export const loyaltyLookupResponseCardOneDesignElementsItemCellRowMin = 0;
 
-export const loyaltyLookupResponseCardTwoDesignElementsItemCellWMin = 0;
+export const loyaltyLookupResponseCardOneDesignElementsItemCellWMin = 0;
 
-export const loyaltyLookupResponseCardTwoDesignElementsItemKindOneTrackMin = 0;
+export const loyaltyLookupResponseCardOneDesignElementsItemKindOneTrackMin = 0;
 
-export const loyaltyLookupResponseCardTwoDesignElementsItemKindTwoTrackMin = 0;
+export const loyaltyLookupResponseCardOneDesignElementsItemKindTwoTrackMin = 0;
 
-export const loyaltyLookupResponseCardTwoDesignElementsItemKindThreeTrackMin = 0;
+export const loyaltyLookupResponseCardOneDesignElementsItemKindThreeTrackMin = 0;
 
-export const loyaltyLookupResponseCardTwoDesignGooglePointsOneTrackMin = 0;
+export const loyaltyLookupResponseCardOneDesignGooglePointsOneTrackMin = 0;
 
-export const loyaltyLookupResponseCardTwoDesignGooglePointsTwoTrackMin = 0;
+export const loyaltyLookupResponseCardOneDesignGooglePointsTwoTrackMin = 0;
 
-export const loyaltyLookupResponseCardTwoDesignGooglePointsThreeTrackMin = 0;
+export const loyaltyLookupResponseCardOneDesignGooglePointsThreeTrackMin = 0;
 
-export const loyaltyLookupResponseCardTwoDesignGoogleSecondaryTwoOneTrackMin = 0;
+export const loyaltyLookupResponseCardOneDesignGoogleSecondaryOneOneTrackMin = 0;
 
-export const loyaltyLookupResponseCardTwoDesignGoogleSecondaryTwoTwoTrackMin = 0;
+export const loyaltyLookupResponseCardOneDesignGoogleSecondaryOneTwoTrackMin = 0;
 
-export const loyaltyLookupResponseCardTwoDesignGoogleSecondaryTwoThreeTrackMin = 0;
+export const loyaltyLookupResponseCardOneDesignGoogleSecondaryOneThreeTrackMin = 0;
 
-export const loyaltyLookupResponseCardTwoDesignVersionMin = 0;
+export const loyaltyLookupResponseCardOneDesignVersionMin = 0;
 
-export const loyaltyLookupResponseCardTwoTracksItemPositionMin = 0;
+export const loyaltyLookupResponseCardOneTracksItemPositionMin = 0;
 
 export const loyaltyLookupResponseMemberTracksItemPositionMin = 0;
 
@@ -12286,59 +12286,59 @@ export const loyaltyLookupResponseTrackRewardsItemPositionMin = 0;
 export const LoyaltyLookupResponse = zod.object({
   "any_item": zod.boolean().describe('The whole menu is claimable, not just `rewards`.\n\nWhen on, `rewards` stops being the list of what MAY be claimed — it is\nonly what happens to be curated — and the till offers every line at\n`any_item_cost`. Sent rather than inferred, because a till cannot tell\n"no catalogue" apart from "any item" without being told.'),
   "any_item_cost": zod.int().describe('What one line costs when `any_item` is on, in the branch\'s currency.'),
-  "birthday_gift": zod.union([zod.null(),zod.object({
+  "birthday_gift": zod.union([zod.object({
   "any_item": zod.boolean().nullish().describe('The till\'s lookup only, while `open`: every line may be the gift\n("any item" is a reward here). Absent elsewhere.'),
   "reward_item_ids": zod.array(zod.uuid()).nullish().describe('The till\'s lookup only, while `open`: the reward items the gift may be\ntaken as, whatever each costs (the whole catalogue, not only what the\nbalance affords). The till runs `madar_loyalty::gift_eligible` over\nthese and `any_item`, the server\'s own claim rule. Absent elsewhere.'),
   "status": zod.string().describe('`open` (ready to claim) or `claimed`.'),
   "valid_until": zod.iso.datetime({"offset":true}).describe('The gift is usable until this instant (end of its last day, shop time).')
-}).describe('The member\'s birthday gift: `open` is one free item to hand over\n(`loyalty_birthday_gift` on the order, or the counter\'s\n`/loyalty/counter/birthday-gift`); `claimed` was used this time. Absent\nwhen there is none or it expired.')]).optional(),
-  "card": zod.union([zod.null(),zod.object({
+}).describe('The member\'s birthday gift: `open` is one free item to hand over\n(`loyalty_birthday_gift` on the order, or the counter\'s\n`/loyalty/counter/birthday-gift`); `claimed` was used this time. Absent\nwhen there is none or it expired.'),zod.null()]).optional(),
+  "card": zod.union([zod.object({
   "design": zod.object({
   "apple": zod.object({
   "auxiliary": zod.array(zod.union([zod.object({
-  "track": zod.int().min(loyaltyLookupResponseCardTwoDesignAppleAuxiliaryItemOneTrackMin),
+  "track": zod.int().min(loyaltyLookupResponseCardOneDesignAppleAuxiliaryItemOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(loyaltyLookupResponseCardTwoDesignAppleAuxiliaryItemTwoTrackMin),
+  "track": zod.int().min(loyaltyLookupResponseCardOneDesignAppleAuxiliaryItemTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(loyaltyLookupResponseCardTwoDesignAppleAuxiliaryItemThreeTrackMin),
+  "track": zod.int().min(loyaltyLookupResponseCardOneDesignAppleAuxiliaryItemThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('What an OS-drawn field shows.')).optional(),
   "header": zod.array(zod.union([zod.object({
-  "track": zod.int().min(loyaltyLookupResponseCardTwoDesignAppleHeaderItemOneTrackMin),
+  "track": zod.int().min(loyaltyLookupResponseCardOneDesignAppleHeaderItemOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(loyaltyLookupResponseCardTwoDesignAppleHeaderItemTwoTrackMin),
+  "track": zod.int().min(loyaltyLookupResponseCardOneDesignAppleHeaderItemTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(loyaltyLookupResponseCardTwoDesignAppleHeaderItemThreeTrackMin),
+  "track": zod.int().min(loyaltyLookupResponseCardOneDesignAppleHeaderItemThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('What an OS-drawn field shows.')).optional().describe('Top right beside the logo, and the only thing a stacked wallet shows.'),
-  "primary": zod.union([zod.null(),zod.union([zod.object({
-  "track": zod.int().min(loyaltyLookupResponseCardTwoDesignApplePrimaryTwoOneTrackMin),
+  "primary": zod.union([zod.union([zod.object({
+  "track": zod.int().min(loyaltyLookupResponseCardOneDesignApplePrimaryOneOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(loyaltyLookupResponseCardTwoDesignApplePrimaryTwoTwoTrackMin),
+  "track": zod.int().min(loyaltyLookupResponseCardOneDesignApplePrimaryOneTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(loyaltyLookupResponseCardTwoDesignApplePrimaryTwoThreeTrackMin),
+  "track": zod.int().min(loyaltyLookupResponseCardOneDesignApplePrimaryOneThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
-}).describe('The member\'s name.')]).describe('Written over the strip\'s leading top two thirds.')]).optional(),
+}).describe('The member\'s name.')]).describe('Written over the strip\'s leading top two thirds.'),zod.null()]).optional(),
   "secondary": zod.array(zod.union([zod.object({
-  "track": zod.int().min(loyaltyLookupResponseCardTwoDesignAppleSecondaryItemOneTrackMin),
+  "track": zod.int().min(loyaltyLookupResponseCardOneDesignAppleSecondaryItemOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(loyaltyLookupResponseCardTwoDesignAppleSecondaryItemTwoTrackMin),
+  "track": zod.int().min(loyaltyLookupResponseCardOneDesignAppleSecondaryItemTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(loyaltyLookupResponseCardTwoDesignAppleSecondaryItemThreeTrackMin),
+  "track": zod.int().min(loyaltyLookupResponseCardOneDesignAppleSecondaryItemThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
@@ -12351,19 +12351,19 @@ export const LoyaltyLookupResponse = zod.object({
 }).describe('The pass\'s colours, `#RRGGBB`. Apple writes field values in `foreground`\nand labels in `label` on `background`; Google takes `background` only.'),
   "elements": zod.array(zod.object({
   "cell": zod.object({
-  "col": zod.int().min(loyaltyLookupResponseCardTwoDesignElementsItemCellColMin),
-  "h": zod.int().min(loyaltyLookupResponseCardTwoDesignElementsItemCellHMin),
-  "row": zod.int().min(loyaltyLookupResponseCardTwoDesignElementsItemCellRowMin),
-  "w": zod.int().min(loyaltyLookupResponseCardTwoDesignElementsItemCellWMin)
+  "col": zod.int().min(loyaltyLookupResponseCardOneDesignElementsItemCellColMin),
+  "h": zod.int().min(loyaltyLookupResponseCardOneDesignElementsItemCellHMin),
+  "row": zod.int().min(loyaltyLookupResponseCardOneDesignElementsItemCellRowMin),
+  "w": zod.int().min(loyaltyLookupResponseCardOneDesignElementsItemCellWMin)
 }).describe('A rectangle of whole cells: `col`/`row` from the leading top corner,\n`w`×`h` cells.'),
   "kind": zod.union([zod.object({
-  "track": zod.int().min(loyaltyLookupResponseCardTwoDesignElementsItemKindOneTrackMin),
+  "track": zod.int().min(loyaltyLookupResponseCardOneDesignElementsItemKindOneTrackMin),
   "type": zod.enum(['stamps'])
 }).describe('A track\'s stamps, filled up to its progress on the current card.'),zod.object({
-  "track": zod.int().min(loyaltyLookupResponseCardTwoDesignElementsItemKindTwoTrackMin),
+  "track": zod.int().min(loyaltyLookupResponseCardOneDesignElementsItemKindTwoTrackMin),
   "type": zod.enum(['bar'])
 }).describe('A track\'s progress as a bar (segmented up to 12 steps).'),zod.object({
-  "track": zod.int().min(loyaltyLookupResponseCardTwoDesignElementsItemKindThreeTrackMin),
+  "track": zod.int().min(loyaltyLookupResponseCardOneDesignElementsItemKindThreeTrackMin),
   "type": zod.enum(['count'])
 }).describe('A track\'s progress as figures, "3/8", baked with the bundled font.'),zod.object({
   "align": zod.enum(['start', 'centre', 'end']).describe('Alignment in reading order (`start` is the right edge on an Arabic pass).'),
@@ -12377,40 +12377,40 @@ export const LoyaltyLookupResponse = zod.object({
 }).describe('One thing on the strip, and where.')).optional().describe('What the strip (Apple) and the hero (Google) show, on the grid.'),
   "google": zod.object({
   "points": zod.union([zod.object({
-  "track": zod.int().min(loyaltyLookupResponseCardTwoDesignGooglePointsOneTrackMin),
+  "track": zod.int().min(loyaltyLookupResponseCardOneDesignGooglePointsOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(loyaltyLookupResponseCardTwoDesignGooglePointsTwoTrackMin),
+  "track": zod.int().min(loyaltyLookupResponseCardOneDesignGooglePointsTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(loyaltyLookupResponseCardTwoDesignGooglePointsThreeTrackMin),
+  "track": zod.int().min(loyaltyLookupResponseCardOneDesignGooglePointsThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('`loyaltyPoints`, the largest text on the card.'),
-  "secondary": zod.union([zod.null(),zod.union([zod.object({
-  "track": zod.int().min(loyaltyLookupResponseCardTwoDesignGoogleSecondaryTwoOneTrackMin),
+  "secondary": zod.union([zod.union([zod.object({
+  "track": zod.int().min(loyaltyLookupResponseCardOneDesignGoogleSecondaryOneOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(loyaltyLookupResponseCardTwoDesignGoogleSecondaryTwoTwoTrackMin),
+  "track": zod.int().min(loyaltyLookupResponseCardOneDesignGoogleSecondaryOneTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(loyaltyLookupResponseCardTwoDesignGoogleSecondaryTwoThreeTrackMin),
+  "track": zod.int().min(loyaltyLookupResponseCardOneDesignGoogleSecondaryOneThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
-}).describe('The member\'s name.')]).describe('`secondaryLoyaltyPoints`.')]).optional()
+}).describe('The member\'s name.')]).describe('`secondaryLoyaltyPoints`.'),zod.null()]).optional()
 }).describe('Google\'s two slots on the face of the card.'),
   "ground": zod.object({
   "kind": zod.enum(['colour', 'photo', 'pattern']).describe('What lies under the elements.'),
-  "pattern": zod.union([zod.null(),zod.enum(['dots', 'lines', 'grid']).describe('Which pattern, when `kind` is `pattern`.')]).optional()
+  "pattern": zod.union([zod.enum(['dots', 'lines', 'grid']).describe('Which pattern, when `kind` is `pattern`.'),zod.null()]).optional()
 }),
   "stamp": zod.object({
   "empty": zod.enum(['outline', 'faint']).describe('How a stamp not yet earned looks.'),
   "shape": zod.enum(['circle', 'square', 'star', 'heart', 'cup', 'gift', 'check']).describe('The stamp\'s shape.')
 }),
   "template": zod.string().optional().describe('The template it started from (informational: `classic`, `stamps`, …).'),
-  "version": zod.int().min(loyaltyLookupResponseCardTwoDesignVersionMin)
+  "version": zod.int().min(loyaltyLookupResponseCardOneDesignVersionMin)
 }).describe('The whole design.'),
   "endorsement": zod.boolean().describe('The card carries the "rewards by madar" footer. False when the shop\ntook it off: draw the card without it (madar-card: no `footer_href`).'),
   "revision": zod.int().describe('The published revision (0: the automatic multi-track design).'),
@@ -12423,11 +12423,11 @@ export const LoyaltyLookupResponse = zod.object({
   "name_ar": zod.string().optional(),
   "name_en": zod.string().optional().describe('Shown on the pass and the teller page; required from track 2 on.'),
   "per_item": zod.boolean().optional().describe('Tracks 2–4: a stamp per unit of its items (default), or one per sale\nholding any. Track 1 follows the programme\'s own setting.'),
-  "position": zod.int().min(loyaltyLookupResponseCardTwoTracksItemPositionMin).describe('1 to 4, in order. Track 1 is the programme\'s own counter.'),
-  "shape": zod.union([zod.null(),zod.enum(['circle', 'square', 'star', 'heart', 'cup', 'gift', 'check']).describe('This track\'s stamp, else the design\'s.')]).optional(),
+  "position": zod.int().min(loyaltyLookupResponseCardOneTracksItemPositionMin).describe('1 to 4, in order. Track 1 is the programme\'s own counter.'),
+  "shape": zod.union([zod.enum(['circle', 'square', 'star', 'heart', 'cup', 'gift', 'check']).describe('This track\'s stamp, else the design\'s.'),zod.null()]).optional(),
   "size": zod.int().nullish().describe('Stamps that fill this track\'s card. `None` on track 1, whose size is\nthe programme\'s card size (one number, one place).')
 }).describe('A track as the owner defines it.')).describe('The tracks, without their menu items.')
-}).describe('The shop\'s card design for the teller\'s member card (absent = classic).')]).optional(),
+}).describe('The shop\'s card design for the teller\'s member card (absent = classic).'),zod.null()]).optional(),
   "max_rewards_per_order": zod.int().nullish().describe('The shop\'s ceiling on reward ITEMS per order, if it set one. The till\nenforces it before Charge so the server\'s refusal is never the first\nthe teller hears of it.'),
   "member": zod.object({
   "balance": zod.int().describe('The live balance, in `mode`\'s currency.'),
@@ -12824,12 +12824,12 @@ export const GetLoyaltyMemberWalletParams = zod.object({
 export const GetLoyaltyMemberWalletResponse = zod.object({
   "apple_devices": zod.int(),
   "apple_registered_at": zod.iso.datetime({"offset":true}).nullish(),
-  "birthday_gift": zod.union([zod.null(),zod.object({
+  "birthday_gift": zod.union([zod.object({
   "any_item": zod.boolean().nullish().describe('The till\'s lookup only, while `open`: every line may be the gift\n("any item" is a reward here). Absent elsewhere.'),
   "reward_item_ids": zod.array(zod.uuid()).nullish().describe('The till\'s lookup only, while `open`: the reward items the gift may be\ntaken as, whatever each costs (the whole catalogue, not only what the\nbalance affords). The till runs `madar_loyalty::gift_eligible` over\nthese and `any_item`, the server\'s own claim rule. Absent elsewhere.'),
   "status": zod.string().describe('`open` (ready to claim) or `claimed`.'),
   "valid_until": zod.iso.datetime({"offset":true}).describe('The gift is usable until this instant (end of its last day, shop time).')
-}).describe('Their birthday gift while open, or claimed and still in its window;\nabsent otherwise (`gifts::current`).')]).optional(),
+}).describe('Their birthday gift while open, or claimed and still in its window;\nabsent otherwise (`gifts::current`).'),zod.null()]).optional(),
   "google_card": zod.boolean(),
   "marketing_opt_out": zod.boolean(),
   "messages_received": zod.int().describe('Dashboard messages this member was sent.'),
@@ -13251,7 +13251,7 @@ export const GetLoyaltyTracksResponse = zod.object({
   "name_en": zod.string().optional().describe('Shown on the pass and the teller page; required from track 2 on.'),
   "per_item": zod.boolean().optional().describe('Tracks 2–4: a stamp per unit of its items (default), or one per sale\nholding any. Track 1 follows the programme\'s own setting.'),
   "position": zod.int().min(getLoyaltyTracksResponseTracksItemPositionMin).describe('1 to 4, in order. Track 1 is the programme\'s own counter.'),
-  "shape": zod.union([zod.null(),zod.enum(['circle', 'square', 'star', 'heart', 'cup', 'gift', 'check']).describe('This track\'s stamp, else the design\'s.')]).optional(),
+  "shape": zod.union([zod.enum(['circle', 'square', 'star', 'heart', 'cup', 'gift', 'check']).describe('This track\'s stamp, else the design\'s.'),zod.null()]).optional(),
   "size": zod.int().nullish().describe('Stamps that fill this track\'s card. `None` on track 1, whose size is\nthe programme\'s card size (one number, one place).')
 }).describe('A track as the owner defines it.')).describe('Every track in position order; track 1 always first. In a points\nprogramme only track 1 (tracks 2–4 are kept but inactive).')
 }).describe('The shop\'s tracks, for the dashboard (and anyone setting up a till).')
@@ -13270,7 +13270,7 @@ export const PutLoyaltyTracksBody = zod.object({
   "name_en": zod.string().optional().describe('Shown on the pass and the teller page; required from track 2 on.'),
   "per_item": zod.boolean().optional().describe('Tracks 2–4: a stamp per unit of its items (default), or one per sale\nholding any. Track 1 follows the programme\'s own setting.'),
   "position": zod.int().min(putLoyaltyTracksBodyTracksItemPositionMin).describe('1 to 4, in order. Track 1 is the programme\'s own counter.'),
-  "shape": zod.union([zod.null(),zod.enum(['circle', 'square', 'star', 'heart', 'cup', 'gift', 'check']).describe('This track\'s stamp, else the design\'s.')]).optional(),
+  "shape": zod.union([zod.enum(['circle', 'square', 'star', 'heart', 'cup', 'gift', 'check']).describe('This track\'s stamp, else the design\'s.'),zod.null()]).optional(),
   "size": zod.int().nullish().describe('Stamps that fill this track\'s card. `None` on track 1, whose size is\nthe programme\'s card size (one number, one place).')
 }).describe('A track as the owner defines it.')).describe('The complete list, in position order, track 1 first. A track left out\nis removed (its members\' balances are kept, and come back with it).')
 })
@@ -13291,7 +13291,7 @@ export const PutLoyaltyTracksResponse = zod.object({
   "name_en": zod.string().optional().describe('Shown on the pass and the teller page; required from track 2 on.'),
   "per_item": zod.boolean().optional().describe('Tracks 2–4: a stamp per unit of its items (default), or one per sale\nholding any. Track 1 follows the programme\'s own setting.'),
   "position": zod.int().min(putLoyaltyTracksResponseTracksItemPositionMin).describe('1 to 4, in order. Track 1 is the programme\'s own counter.'),
-  "shape": zod.union([zod.null(),zod.enum(['circle', 'square', 'star', 'heart', 'cup', 'gift', 'check']).describe('This track\'s stamp, else the design\'s.')]).optional(),
+  "shape": zod.union([zod.enum(['circle', 'square', 'star', 'heart', 'cup', 'gift', 'check']).describe('This track\'s stamp, else the design\'s.'),zod.null()]).optional(),
   "size": zod.int().nullish().describe('Stamps that fill this track\'s card. `None` on track 1, whose size is\nthe programme\'s card size (one number, one place).')
 }).describe('A track as the owner defines it.')).describe('Every track in position order; track 1 always first. In a points\nprogramme only track 1 (tracks 2–4 are kept but inactive).')
 }).describe('The shop\'s tracks, for the dashboard (and anyone setting up a till).')
@@ -13410,7 +13410,7 @@ export const ListMenuItemsResponseItem = zod.object({
 
 }),
   "id": zod.uuid(),
-  "image": zod.union([zod.null(),zod.union([zod.object({
+  "image": zod.union([zod.union([zod.object({
   "group_id": zod.uuid().nullish().describe('Always null while processing.'),
   "job_id": zod.uuid(),
   "status": zod.string().describe('`processing`')
@@ -13420,44 +13420,44 @@ export const ListMenuItemsResponseItem = zod.object({
   "height": zod.int().nullish(),
   "label": zod.string().nullish(),
   "variants": zod.object({
-  "animation": zod.union([zod.null(),zod.object({
+  "animation": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "full": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "full": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "original": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "original": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "thumb": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "thumb": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "tile": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "tile": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional()
+}),zod.null()]).optional()
 }),
   "width": zod.int().nullish()
-})]).describe('Asset refs (Track B4, §11.10); null when no asset or not attached by this endpoint.')]).optional(),
+})]).describe('Asset refs (Track B4, §11.10); null when no asset or not attached by this endpoint.'),zod.null()]).optional(),
   "image_url": zod.string().nullish(),
   "is_active": zod.boolean(),
   "kind": zod.string().optional().describe('`item` | `combo` (combos module). A combo\'s price is its `one_size`\nrow like any item; its slots are on `GET /combos/{id}`. Additive.'),
@@ -13497,7 +13497,7 @@ export const CreateMenuItemResponse = zod.object({
 
 }),
   "id": zod.uuid(),
-  "image": zod.union([zod.null(),zod.union([zod.object({
+  "image": zod.union([zod.union([zod.object({
   "group_id": zod.uuid().nullish().describe('Always null while processing.'),
   "job_id": zod.uuid(),
   "status": zod.string().describe('`processing`')
@@ -13507,44 +13507,44 @@ export const CreateMenuItemResponse = zod.object({
   "height": zod.int().nullish(),
   "label": zod.string().nullish(),
   "variants": zod.object({
-  "animation": zod.union([zod.null(),zod.object({
+  "animation": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "full": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "full": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "original": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "original": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "thumb": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "thumb": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "tile": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "tile": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional()
+}),zod.null()]).optional()
 }),
   "width": zod.int().nullish()
-})]).describe('Asset refs (Track B4, §11.10); null when no asset or not attached by this endpoint.')]).optional(),
+})]).describe('Asset refs (Track B4, §11.10); null when no asset or not attached by this endpoint.'),zod.null()]).optional(),
   "image_url": zod.string().nullish(),
   "is_active": zod.boolean(),
   "kind": zod.string().optional().describe('`item` | `combo` (combos module). A combo\'s price is its `one_size`\nrow like any item; its slots are on `GET /combos/{id}`. Additive.'),
@@ -13576,7 +13576,7 @@ export const CreateMenuItemResponse = zod.object({
   "price_override": zod.int()
 })).optional().describe('Every size row, INCLUDING the synthetic `one_size` one. Additive: this is\nwhere price actually lives, and it is what the dashboard\'s size editor\nand new POS builds read. An item always has at least one entry.'),
   "allowed_addon_ids": zod.array(zod.uuid()).describe('Explicit per-item addon allowlist. Empty = no restriction (use org catalog).'),
-  "combo": zod.union([zod.null(),zod.object({
+  "combo": zod.union([zod.object({
   "is_fixed": zod.boolean(),
   "sell": zod.object({
   "delivery": zod.boolean().optional(),
@@ -13621,11 +13621,11 @@ export const CreateMenuItemResponse = zod.object({
   "valid_to": zod.iso.date().nullish(),
   "weekdays": zod.int().optional().describe('bit0 = Sunday … bit6 = Saturday; 127 = every day (the default).')
 }).describe('An availability window. A combo or deal with no window is always\navailable; with windows, it is available while any window that applies to\nthe branch (its own, or an all-branch one) is open.')).describe('Only the windows for this branch or for every branch.')
-}).describe('A kind=combo row: its slots, windows and channel toggles for the\nrequested branch; `null` for an item. Combo rows are served only to a\nclient that can sell them (a browser, POS ≥ 0.9.0, the KDS).')]).optional(),
-  "meal": zod.union([zod.null(),zod.object({
+}).describe('A kind=combo row: its slots, windows and channel toggles for the\nrequested branch; `null` for an item. Combo rows are served only to a\nclient that can sell them (a browser, POS ≥ 0.9.0, the KDS).'),zod.null()]).optional(),
+  "meal": zod.union([zod.object({
   "combo_id": zod.uuid(),
   "slot_id": zod.uuid()
-}).describe('A kind=item row: its "make it a meal" upsell (C14), or `null`.')]).optional(),
+}).describe('A kind=item row: its "make it a meal" upsell (C14), or `null`.'),zod.null()]).optional(),
   "optional_fields": zod.array(zod.object({
   "created_at": zod.iso.datetime({"offset":true}),
   "id": zod.uuid(),
@@ -13693,7 +13693,7 @@ export const GetMenuItemResponse = zod.object({
 
 }),
   "id": zod.uuid(),
-  "image": zod.union([zod.null(),zod.union([zod.object({
+  "image": zod.union([zod.union([zod.object({
   "group_id": zod.uuid().nullish().describe('Always null while processing.'),
   "job_id": zod.uuid(),
   "status": zod.string().describe('`processing`')
@@ -13703,44 +13703,44 @@ export const GetMenuItemResponse = zod.object({
   "height": zod.int().nullish(),
   "label": zod.string().nullish(),
   "variants": zod.object({
-  "animation": zod.union([zod.null(),zod.object({
+  "animation": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "full": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "full": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "original": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "original": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "thumb": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "thumb": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "tile": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "tile": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional()
+}),zod.null()]).optional()
 }),
   "width": zod.int().nullish()
-})]).describe('Asset refs (Track B4, §11.10); null when no asset or not attached by this endpoint.')]).optional(),
+})]).describe('Asset refs (Track B4, §11.10); null when no asset or not attached by this endpoint.'),zod.null()]).optional(),
   "image_url": zod.string().nullish(),
   "is_active": zod.boolean(),
   "kind": zod.string().optional().describe('`item` | `combo` (combos module). A combo\'s price is its `one_size`\nrow like any item; its slots are on `GET /combos/{id}`. Additive.'),
@@ -13772,7 +13772,7 @@ export const GetMenuItemResponse = zod.object({
   "price_override": zod.int()
 })).optional().describe('Every size row, INCLUDING the synthetic `one_size` one. Additive: this is\nwhere price actually lives, and it is what the dashboard\'s size editor\nand new POS builds read. An item always has at least one entry.'),
   "allowed_addon_ids": zod.array(zod.uuid()).describe('Explicit per-item addon allowlist. Empty = no restriction (use org catalog).'),
-  "combo": zod.union([zod.null(),zod.object({
+  "combo": zod.union([zod.object({
   "is_fixed": zod.boolean(),
   "sell": zod.object({
   "delivery": zod.boolean().optional(),
@@ -13817,11 +13817,11 @@ export const GetMenuItemResponse = zod.object({
   "valid_to": zod.iso.date().nullish(),
   "weekdays": zod.int().optional().describe('bit0 = Sunday … bit6 = Saturday; 127 = every day (the default).')
 }).describe('An availability window. A combo or deal with no window is always\navailable; with windows, it is available while any window that applies to\nthe branch (its own, or an all-branch one) is open.')).describe('Only the windows for this branch or for every branch.')
-}).describe('A kind=combo row: its slots, windows and channel toggles for the\nrequested branch; `null` for an item. Combo rows are served only to a\nclient that can sell them (a browser, POS ≥ 0.9.0, the KDS).')]).optional(),
-  "meal": zod.union([zod.null(),zod.object({
+}).describe('A kind=combo row: its slots, windows and channel toggles for the\nrequested branch; `null` for an item. Combo rows are served only to a\nclient that can sell them (a browser, POS ≥ 0.9.0, the KDS).'),zod.null()]).optional(),
+  "meal": zod.union([zod.object({
   "combo_id": zod.uuid(),
   "slot_id": zod.uuid()
-}).describe('A kind=item row: its "make it a meal" upsell (C14), or `null`.')]).optional(),
+}).describe('A kind=item row: its "make it a meal" upsell (C14), or `null`.'),zod.null()]).optional(),
   "optional_fields": zod.array(zod.object({
   "created_at": zod.iso.datetime({"offset":true}),
   "id": zod.uuid(),
@@ -13911,7 +13911,7 @@ export const UpdateMenuItemResponse = zod.object({
 
 }),
   "id": zod.uuid(),
-  "image": zod.union([zod.null(),zod.union([zod.object({
+  "image": zod.union([zod.union([zod.object({
   "group_id": zod.uuid().nullish().describe('Always null while processing.'),
   "job_id": zod.uuid(),
   "status": zod.string().describe('`processing`')
@@ -13921,44 +13921,44 @@ export const UpdateMenuItemResponse = zod.object({
   "height": zod.int().nullish(),
   "label": zod.string().nullish(),
   "variants": zod.object({
-  "animation": zod.union([zod.null(),zod.object({
+  "animation": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "full": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "full": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "original": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "original": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "thumb": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "thumb": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "tile": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "tile": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional()
+}),zod.null()]).optional()
 }),
   "width": zod.int().nullish()
-})]).describe('Asset refs (Track B4, §11.10); null when no asset or not attached by this endpoint.')]).optional(),
+})]).describe('Asset refs (Track B4, §11.10); null when no asset or not attached by this endpoint.'),zod.null()]).optional(),
   "image_url": zod.string().nullish(),
   "is_active": zod.boolean(),
   "kind": zod.string().optional().describe('`item` | `combo` (combos module). A combo\'s price is its `one_size`\nrow like any item; its slots are on `GET /combos/{id}`. Additive.'),
@@ -14157,7 +14157,7 @@ export const DuplicateItemResponse = zod.object({
   "category_id": zod.uuid().nullish(),
   "description": zod.string().nullish(),
   "id": zod.uuid(),
-  "image": zod.union([zod.null(),zod.union([zod.object({
+  "image": zod.union([zod.union([zod.object({
   "group_id": zod.uuid().nullish().describe('Always null while processing.'),
   "job_id": zod.uuid(),
   "status": zod.string().describe('`processing`')
@@ -14167,44 +14167,44 @@ export const DuplicateItemResponse = zod.object({
   "height": zod.int().nullish(),
   "label": zod.string().nullish(),
   "variants": zod.object({
-  "animation": zod.union([zod.null(),zod.object({
+  "animation": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "full": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "full": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "original": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "original": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "thumb": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "thumb": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "tile": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "tile": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional()
+}),zod.null()]).optional()
 }),
   "width": zod.int().nullish()
-})]).describe('Asset refs (WebP variants, signed), same as `GET /menu-items/{id}`.')]).optional(),
+})]).describe('Asset refs (WebP variants, signed), same as `GET /menu-items/{id}`.'),zod.null()]).optional(),
   "image_url": zod.string().nullish(),
   "is_active": zod.boolean(),
   "linked_copy_ids": zod.array(zod.uuid()).optional().describe('Live items whose recipe follows this one.'),
@@ -14354,7 +14354,7 @@ export const PutModifierGroupsResponse = zod.object({
   "category_id": zod.uuid().nullish(),
   "description": zod.string().nullish(),
   "id": zod.uuid(),
-  "image": zod.union([zod.null(),zod.union([zod.object({
+  "image": zod.union([zod.union([zod.object({
   "group_id": zod.uuid().nullish().describe('Always null while processing.'),
   "job_id": zod.uuid(),
   "status": zod.string().describe('`processing`')
@@ -14364,44 +14364,44 @@ export const PutModifierGroupsResponse = zod.object({
   "height": zod.int().nullish(),
   "label": zod.string().nullish(),
   "variants": zod.object({
-  "animation": zod.union([zod.null(),zod.object({
+  "animation": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "full": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "full": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "original": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "original": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "thumb": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "thumb": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "tile": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "tile": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional()
+}),zod.null()]).optional()
 }),
   "width": zod.int().nullish()
-})]).describe('Asset refs (WebP variants, signed), same as `GET /menu-items/{id}`.')]).optional(),
+})]).describe('Asset refs (WebP variants, signed), same as `GET /menu-items/{id}`.'),zod.null()]).optional(),
   "image_url": zod.string().nullish(),
   "is_active": zod.boolean(),
   "linked_copy_ids": zod.array(zod.uuid()).optional().describe('Live items whose recipe follows this one.'),
@@ -14763,7 +14763,7 @@ export const PutSizesResponse = zod.object({
   "category_id": zod.uuid().nullish(),
   "description": zod.string().nullish(),
   "id": zod.uuid(),
-  "image": zod.union([zod.null(),zod.union([zod.object({
+  "image": zod.union([zod.union([zod.object({
   "group_id": zod.uuid().nullish().describe('Always null while processing.'),
   "job_id": zod.uuid(),
   "status": zod.string().describe('`processing`')
@@ -14773,44 +14773,44 @@ export const PutSizesResponse = zod.object({
   "height": zod.int().nullish(),
   "label": zod.string().nullish(),
   "variants": zod.object({
-  "animation": zod.union([zod.null(),zod.object({
+  "animation": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "full": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "full": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "original": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "original": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "thumb": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "thumb": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "tile": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "tile": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional()
+}),zod.null()]).optional()
 }),
   "width": zod.int().nullish()
-})]).describe('Asset refs (WebP variants, signed), same as `GET /menu-items/{id}`.')]).optional(),
+})]).describe('Asset refs (WebP variants, signed), same as `GET /menu-items/{id}`.'),zod.null()]).optional(),
   "image_url": zod.string().nullish(),
   "is_active": zod.boolean(),
   "linked_copy_ids": zod.array(zod.uuid()).optional().describe('Live items whose recipe follows this one.'),
@@ -14963,7 +14963,7 @@ export const GetStudioResponse = zod.object({
   "category_id": zod.uuid().nullish(),
   "description": zod.string().nullish(),
   "id": zod.uuid(),
-  "image": zod.union([zod.null(),zod.union([zod.object({
+  "image": zod.union([zod.union([zod.object({
   "group_id": zod.uuid().nullish().describe('Always null while processing.'),
   "job_id": zod.uuid(),
   "status": zod.string().describe('`processing`')
@@ -14973,44 +14973,44 @@ export const GetStudioResponse = zod.object({
   "height": zod.int().nullish(),
   "label": zod.string().nullish(),
   "variants": zod.object({
-  "animation": zod.union([zod.null(),zod.object({
+  "animation": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "full": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "full": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "original": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "original": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "thumb": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "thumb": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional(),
-  "tile": zod.union([zod.null(),zod.object({
+}),zod.null()]).optional(),
+  "tile": zod.union([zod.object({
   "bytes": zod.int(),
   "content_hash": zod.string(),
   "height": zod.int().nullish(),
   "url": zod.string(),
   "width": zod.int().nullish()
-})]).optional()
+}),zod.null()]).optional()
 }),
   "width": zod.int().nullish()
-})]).describe('Asset refs (WebP variants, signed), same as `GET /menu-items/{id}`.')]).optional(),
+})]).describe('Asset refs (WebP variants, signed), same as `GET /menu-items/{id}`.'),zod.null()]).optional(),
   "image_url": zod.string().nullish(),
   "is_active": zod.boolean(),
   "linked_copy_ids": zod.array(zod.uuid()).optional().describe('Live items whose recipe follows this one.'),
@@ -15228,11 +15228,11 @@ export const bulkMenuResponseSummarySizesMin = 0;
 
 
 export const BulkMenuResponse = zod.object({
-  "archived": zod.union([zod.null(),zod.object({
+  "archived": zod.union([zod.object({
   "categories": zod.int(),
   "groups": zod.int(),
   "items": zod.int()
-}).describe('`replace` only.')]).optional(),
+}).describe('`replace` only.'),zod.null()]).optional(),
   "dry_run": zod.boolean(),
   "import_id": zod.uuid().nullish().describe('The `menu_imports` row; `None` on a dry run.'),
   "mode": zod.enum(['add', 'replace']),
@@ -15267,55 +15267,55 @@ export const GetMenuLintResponseItem = zod.object({
 export const GetMenuLintResponse = zod.array(GetMenuLintResponseItem)
 
 
-export const runMetricsQueryBodyWidgetsItemSpecTwoLimitMin = 0;
+export const runMetricsQueryBodyWidgetsItemSpecOneLimitMin = 0;
 
-export const runMetricsQueryBodyWidgetsItemSpecTwoTransformTopPerTwoNMin = 0;
+export const runMetricsQueryBodyWidgetsItemSpecOneTransformTopPerOneNMin = 0;
 
 
 
 export const RunMetricsQueryBody = zod.object({
   "locale": zod.string().nullish().describe('Answer language for translated labels ("en" or "ar").'),
-  "period": zod.union([zod.null(),zod.object({
+  "period": zod.union([zod.object({
   "from": zod.string().nullish().describe('Explicit inclusive lower bound.'),
-  "preset": zod.union([zod.null(),zod.enum(['today', 'yesterday', 'this_week', 'last_week', 'this_month', 'last_month', 'this_year', 'last_year', 'last_7_days', 'last_30_days', 'last_90_days', 'last_12_months', 'all_time']).describe('A named relative window. Takes precedence over `from`/`to`.')]).optional(),
+  "preset": zod.union([zod.enum(['today', 'yesterday', 'this_week', 'last_week', 'this_month', 'last_month', 'this_year', 'last_year', 'last_7_days', 'last_30_days', 'last_90_days', 'last_12_months', 'all_time']).describe('A named relative window. Takes precedence over `from`/`to`.'),zod.null()]).optional(),
   "to": zod.string().nullish().describe('Explicit inclusive upper bound.')
-}).describe('Default window for every widget that does not set its own.')]).optional(),
+}).describe('Default window for every widget that does not set its own.'),zod.null()]).optional(),
   "widgets": zod.array(zod.object({
   "key": zod.string().describe('Caller-chosen key, echoed back so results can be matched to widgets.'),
-  "period": zod.union([zod.null(),zod.object({
+  "period": zod.union([zod.object({
   "from": zod.string().nullish().describe('Explicit inclusive lower bound.'),
-  "preset": zod.union([zod.null(),zod.enum(['today', 'yesterday', 'this_week', 'last_week', 'this_month', 'last_month', 'this_year', 'last_year', 'last_7_days', 'last_30_days', 'last_90_days', 'last_12_months', 'all_time']).describe('A named relative window. Takes precedence over `from`/`to`.')]).optional(),
+  "preset": zod.union([zod.enum(['today', 'yesterday', 'this_week', 'last_week', 'this_month', 'last_month', 'this_year', 'last_year', 'last_7_days', 'last_30_days', 'last_90_days', 'last_12_months', 'all_time']).describe('A named relative window. Takes precedence over `from`/`to`.'),zod.null()]).optional(),
   "to": zod.string().nullish().describe('Explicit inclusive upper bound.')
-}).describe('Overrides the batch-level period for this widget alone.')]).optional(),
+}).describe('Overrides the batch-level period for this widget alone.'),zod.null()]).optional(),
   "preset": zod.string().nullish().describe('A curated metric id from `GET /metrics/schema`.'),
-  "spec": zod.union([zod.null(),zod.object({
+  "spec": zod.union([zod.object({
   "branch": zod.string().nullish().describe('Narrow to ONE branch by name. Fuzzy-matched *within* the caller\'s\naccessible branches, so it can only ever narrow, never widen. Dashboards\nuse the request-level scope instead and leave this unset.'),
   "compare": zod.enum(['none', 'previous_period', 'previous_year']).optional().describe('Period-over-period comparison.'),
   "dataset": zod.string().describe('Dataset id — fixes the grain. See `GET /metrics/schema`.'),
   "dimensions": zod.array(zod.string()).optional().describe('GROUP BY axes, outermost first. Empty = a single total row.'),
   "filters": zod.record(zod.string(), zod.string()).optional().describe('Filter id → chosen value. Each value selects a pre-written predicate.'),
   "having_min": zod.int().nullish().describe('Only keep groups whose sort measure reaches this value.'),
-  "limit": zod.int().min(runMetricsQueryBodyWidgetsItemSpecTwoLimitMin).nullish().describe('Row cap, clamped to [`MAX_LIMIT`].'),
+  "limit": zod.int().min(runMetricsQueryBodyWidgetsItemSpecOneLimitMin).nullish().describe('Row cap, clamped to [`MAX_LIMIT`].'),
   "measures": zod.array(zod.string()).optional().describe('Aggregates to compute. Empty = the dataset\'s headline measures.'),
   "period": zod.object({
   "from": zod.string().nullish().describe('Explicit inclusive lower bound.'),
-  "preset": zod.union([zod.null(),zod.enum(['today', 'yesterday', 'this_week', 'last_week', 'this_month', 'last_month', 'this_year', 'last_year', 'last_7_days', 'last_30_days', 'last_90_days', 'last_12_months', 'all_time']).describe('A named relative window. Takes precedence over `from`/`to`.')]).optional(),
+  "preset": zod.union([zod.enum(['today', 'yesterday', 'this_week', 'last_week', 'this_month', 'last_month', 'this_year', 'last_year', 'last_7_days', 'last_30_days', 'last_90_days', 'last_12_months', 'all_time']).describe('A named relative window. Takes precedence over `from`/`to`.'),zod.null()]).optional(),
   "to": zod.string().nullish().describe('Explicit inclusive upper bound.')
 }).optional().describe('The reporting window.\n\nPrefer a [`PeriodPreset`]: it is resolved server-side against the merchant\'s\ntimezone at query time, which means a dashboard widget saying "last 30 days"\nstays correct forever, and a language model never has to do calendar\narithmetic — historically the single largest source of wrong answers.'),
-  "sort": zod.union([zod.null(),zod.object({
+  "sort": zod.union([zod.object({
   "dir": zod.enum(['asc', 'desc']).optional().describe('Sort direction. `Asc` is what unlocks "worst", "slowest", "least" questions.'),
   "measure": zod.string().describe('A measure id from `measures`.')
-}).describe('Which measure orders the result, and in which direction.')]).optional(),
+}).describe('Which measure orders the result, and in which direction.'),zod.null()]).optional(),
   "transform": zod.object({
   "cumulative": zod.boolean().optional().describe('Add a running total in time order. Needs a time dimension.'),
   "share": zod.boolean().optional().describe('Add each row\'s percentage of the grand total.'),
-  "top_per": zod.union([zod.null(),zod.object({
+  "top_per": zod.union([zod.object({
   "dimension": zod.string().describe('Which of the chosen dimensions to rank within.'),
-  "n": zod.int().min(runMetricsQueryBodyWidgetsItemSpecTwoTransformTopPerTwoNMin).optional().describe('How many rows to keep per group.')
-}).describe('Keep only the top N rows *within* each value of a dimension — "the best\nseller in every branch".')]).optional()
+  "n": zod.int().min(runMetricsQueryBodyWidgetsItemSpecOneTransformTopPerOneNMin).optional().describe('How many rows to keep per group.')
+}).describe('Keep only the top N rows *within* each value of a dimension — "the best\nseller in every branch".'),zod.null()]).optional()
 }).optional().describe('Post-aggregation shaping.'),
-  "viz": zod.union([zod.null(),zod.enum(['auto', 'kpi', 'line', 'area', 'bar', 'row', 'pie', 'donut', 'table', 'heatmap']).describe('Preferred visualization. Omitted or [`Viz::Auto`] lets the backend pick\nfrom the result shape.')]).optional()
-}).describe('A fully custom query. Same IR the AI agent produces.')]).optional()
+  "viz": zod.union([zod.enum(['auto', 'kpi', 'line', 'area', 'bar', 'row', 'pie', 'donut', 'table', 'heatmap']).describe('Preferred visualization. Omitted or [`Viz::Auto`] lets the backend pick\nfrom the result shape.'),zod.null()]).optional()
+}).describe('A fully custom query. Same IR the AI agent produces.'),zod.null()]).optional()
 }).describe('One widget in a batch. Exactly one of `preset` or `spec`.'))
 })
 
@@ -15411,19 +15411,19 @@ export const ListGroupsQueryParams = zod.object({
   "include_inactive": zod.boolean().optional().describe('Also list deactivated groups (default false)')
 })
 
-export const listGroupsResponseAmountTwoDecimalsMin = 0;
+export const listGroupsResponseAmountOneDecimalsMin = 0;
 
 
 
 export const ListGroupsResponseItem = zod.object({
-  "amount": zod.union([zod.null(),zod.object({
-  "decimals": zod.int().min(listGroupsResponseAmountTwoDecimalsMin).optional().describe('How many decimal places an amount has: 0 (whole) or 1 (to a tenth).\nEvery number of the rule has at most this many.'),
+  "amount": zod.union([zod.object({
+  "decimals": zod.int().min(listGroupsResponseAmountOneDecimalsMin).optional().describe('How many decimal places an amount has: 0 (whole) or 1 (to a tenth).\nEvery number of the rule has at most this many.'),
   "default": zod.number().describe('Where the dial starts when a size names no amount of its own.'),
   "max": zod.number(),
   "min": zod.number().optional().describe('The least a dose may be. 0 lets the drink be made without.'),
   "step": zod.number().optional().describe('The dial moves in multiples of this, counted from `min` (1, 0.5, 0.1…).'),
   "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.')
-}).describe('Set when the group is a DOSE: its option is sold in an amount the\nteller dials inside this range (`PUT /modifier-groups/{gid}/amount`).\nAbsent for an ordinary group.')]).optional(),
+}).describe('Set when the group is a DOSE: its option is sold in an amount the\nteller dials inside this range (`PUT /modifier-groups/{gid}/amount`).\nAbsent for an ordinary group.'),zod.null()]).optional(),
   "effect": zod.string().describe('What choosing does: `none` | `adds` | `swaps`.'),
   "id": zod.uuid(),
   "is_active": zod.boolean(),
@@ -15475,19 +15475,19 @@ export const CreateGroupBody = zod.object({
   "swap_category_id": zod.uuid().nullish().describe('Required meaning for `effect = swaps`: the ingredient category swapped.')
 })
 
-export const createGroupResponseAmountTwoDecimalsMin = 0;
+export const createGroupResponseAmountOneDecimalsMin = 0;
 
 
 
 export const CreateGroupResponse = zod.object({
-  "amount": zod.union([zod.null(),zod.object({
-  "decimals": zod.int().min(createGroupResponseAmountTwoDecimalsMin).optional().describe('How many decimal places an amount has: 0 (whole) or 1 (to a tenth).\nEvery number of the rule has at most this many.'),
+  "amount": zod.union([zod.object({
+  "decimals": zod.int().min(createGroupResponseAmountOneDecimalsMin).optional().describe('How many decimal places an amount has: 0 (whole) or 1 (to a tenth).\nEvery number of the rule has at most this many.'),
   "default": zod.number().describe('Where the dial starts when a size names no amount of its own.'),
   "max": zod.number(),
   "min": zod.number().optional().describe('The least a dose may be. 0 lets the drink be made without.'),
   "step": zod.number().optional().describe('The dial moves in multiples of this, counted from `min` (1, 0.5, 0.1…).'),
   "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.')
-}).describe('Set when the group is a DOSE: its option is sold in an amount the\nteller dials inside this range (`PUT /modifier-groups/{gid}/amount`).\nAbsent for an ordinary group.')]).optional(),
+}).describe('Set when the group is a DOSE: its option is sold in an amount the\nteller dials inside this range (`PUT /modifier-groups/{gid}/amount`).\nAbsent for an ordinary group.'),zod.null()]).optional(),
   "effect": zod.string().describe('What choosing does: `none` | `adds` | `swaps`.'),
   "id": zod.uuid(),
   "is_active": zod.boolean(),
@@ -15550,19 +15550,19 @@ export const PatchGroupBody = zod.object({
   "swap_category_id": zod.uuid().nullish().describe('Absent = keep; `null` = clear; a category id of this org = set.')
 }).describe('Every field optional — only present keys are updated. Nullable columns that must\nbe clearable (`max_selections`, `swap_category_id`, `legacy_addon_type`) use\npresence: key absent = keep, `null` = clear, value = set.')
 
-export const patchGroupResponseAmountTwoDecimalsMin = 0;
+export const patchGroupResponseAmountOneDecimalsMin = 0;
 
 
 
 export const PatchGroupResponse = zod.object({
-  "amount": zod.union([zod.null(),zod.object({
-  "decimals": zod.int().min(patchGroupResponseAmountTwoDecimalsMin).optional().describe('How many decimal places an amount has: 0 (whole) or 1 (to a tenth).\nEvery number of the rule has at most this many.'),
+  "amount": zod.union([zod.object({
+  "decimals": zod.int().min(patchGroupResponseAmountOneDecimalsMin).optional().describe('How many decimal places an amount has: 0 (whole) or 1 (to a tenth).\nEvery number of the rule has at most this many.'),
   "default": zod.number().describe('Where the dial starts when a size names no amount of its own.'),
   "max": zod.number(),
   "min": zod.number().optional().describe('The least a dose may be. 0 lets the drink be made without.'),
   "step": zod.number().optional().describe('The dial moves in multiples of this, counted from `min` (1, 0.5, 0.1…).'),
   "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.')
-}).describe('Set when the group is a DOSE: its option is sold in an amount the\nteller dials inside this range (`PUT /modifier-groups/{gid}/amount`).\nAbsent for an ordinary group.')]).optional(),
+}).describe('Set when the group is a DOSE: its option is sold in an amount the\nteller dials inside this range (`PUT /modifier-groups/{gid}/amount`).\nAbsent for an ordinary group.'),zod.null()]).optional(),
   "effect": zod.string().describe('What choosing does: `none` | `adds` | `swaps`.'),
   "id": zod.uuid(),
   "is_active": zod.boolean(),
@@ -15855,7 +15855,7 @@ export const CreateOpenTicketBody = zod.object({
   "quantity": zod.int().optional(),
   "unit_price": zod.int().nullish().describe('Charged unit price (piastres) the POS applied for this addon. When present\nit is RECORDED as the addon\'s unit_price; absent → the server\'s expected\n(catalog) price is used.')
 })).optional(),
-  "combo": zod.union([zod.null(),zod.object({
+  "combo": zod.union([zod.object({
   "picks": zod.array(zod.object({
   "addons": zod.array(zod.object({
   "addon_item_id": zod.uuid(),
@@ -15872,19 +15872,19 @@ export const CreateOpenTicketBody = zod.object({
   "slot_id": zod.uuid(),
   "surcharge": zod.int().nullish().describe('Replay only: this pick\'s surcharge (choice + size), per combo unit.')
 }).describe('One pick of a combo line. On replay the till\'s `share` and `surcharge`\n(per combo unit) and add-on prices are stored as charged; live they are\nignored and the server prices every part.'))
-}).describe('A line naming a combo item (`kind=combo`) carries its picks here; see\nCOMBOS_CONTRACT.md §3.1. On replay `unit_price` is P as the till\ncharged it and each pick\'s `share`/`surcharge` are per combo unit.\nAdditive.')]).optional(),
+}).describe('A line naming a combo item (`kind=combo`) carries its picks here; see\nCOMBOS_CONTRACT.md §3.1. On replay `unit_price` is P as the till\ncharged it and each pick\'s `share`/`surcharge` are per combo unit.\nAdditive.'),zod.null()]).optional(),
   "menu_item_id": zod.uuid().nullish(),
   "notes": zod.string().nullish(),
   "optional_field_ids": zod.array(zod.uuid()).optional(),
   "quantity": zod.int(),
   "service_mode": zod.string().nullish().describe('Where THIS line is going, when it differs from the cart:\n`"takeaway"` or `"dine_in"`. Absent (or anything else) ⇒ as the order\'s\n`service_mode` says. Same single effect: no packaging comes off stock\nfor a dine-in line. Additive; older tills omit it.'),
   "size_label": zod.string().nullish(),
-  "staff_drink": zod.union([zod.null(),zod.object({
+  "staff_drink": zod.union([zod.object({
   "comp_minor": zod.int().nullish().describe('What the TILL comped on this line (whole line, minor units). Read ONLY\nwhen a queued offline sale is replayed; live, the server prices the comp\nand this is ignored.'),
   "id": zod.uuid().describe('Client-minted; the idempotency key AND the `staff_drinks` row\'s id. A\nrow an older flow already recorded under this id is reused and the\norder attached to it — never a second drink off the allowance.'),
   "note": zod.string().describe('REQUIRED. Who the drink is for and why, in the teller\'s own words.'),
   "overspent": zod.boolean().nullish().describe('Whether the till believed this drink went past the allowance. Replay\nonly, and only to tell a convergence from a surprise.')
-}).describe('Put this line on the branch\'s STAFF POOL: a normal sale whose base\nconfiguration (cheapest size + the default of each required choice) is\ncomped, extras still charged. Needs `orders.staff_drink.record`. The\nserver prices the comp; see `docs/staff-drink-comp-contract.md`.\nAdditive — a client that omits it rings an ordinary paid line. Not\ncarried by a ticket\'s line.')]).optional(),
+}).describe('Put this line on the branch\'s STAFF POOL: a normal sale whose base\nconfiguration (cheapest size + the default of each required choice) is\ncomped, extras still charged. Needs `orders.staff_drink.record`. The\nserver prices the comp; see `docs/staff-drink-comp-contract.md`.\nAdditive — a client that omits it rings an ordinary paid line. Not\ncarried by a ticket\'s line.'),zod.null()]).optional(),
   "unit_price": zod.int().nullish().describe('What the customer was actually charged, in piastres.\n\nRead ONLY when a queued offline sale is replayed — see [`ClientPrices`].\nOn the live path the server prices the line and this is ignored, so a\ntill cannot charge a price of its own choosing and no manual override\nexists to let anyone try.')
 })).describe('Client-priced items (same shape as a POS order line) — recorded verbatim.'),
   "notes": zod.string().nullish(),
@@ -16025,7 +16025,7 @@ export const VoidTicketLineParams = zod.object({
 
 export const VoidTicketLineBody = zod.object({
   "note": zod.string().nullish(),
-  "reason": zod.union([zod.null(),zod.enum(['customer_request', 'wrong_order', 'quality_issue', 'other']).describe('Why a sale or a bill was torn up — the `void_reason` enum, shared by\n`orders` and `open_tickets` so a void-rate report reads counter and dine-in\nalike without a translation layer. Bound as text and cast in SQL\n(`$n::void_reason`), the way the order void has always done it.')]).optional()
+  "reason": zod.union([zod.enum(['customer_request', 'wrong_order', 'quality_issue', 'other']).describe('Why a sale or a bill was torn up — the `void_reason` enum, shared by\n`orders` and `open_tickets` so a void-rate report reads counter and dine-in\nalike without a translation layer. Bound as text and cast in SQL\n(`$n::void_reason`), the way the order void has always done it.'),zod.null()]).optional()
 }).describe('Why a bill is torn up. `reason` is typed; `note` is what actually happened,\nrequired when the reason is `other`.\n\nDeserialised leniently, because a void queued offline by an older till\narrives here months later with the picker\'s LABEL (`"Order mistake"`, or\n`"Order mistake — burnt"`) where the enum now is, and a queued op that fails\nto parse dead-letters. Those spellings map exactly as migration\n`20260912020000` mapped the stored rows; an unrecognised string is `other`\nwith the whole text as the note, so nothing the waiter wrote is lost.')
 
 export const VoidTicketLineResponse = zod.object({
@@ -16092,7 +16092,7 @@ export const AddRoundBody = zod.object({
   "quantity": zod.int().optional(),
   "unit_price": zod.int().nullish().describe('Charged unit price (piastres) the POS applied for this addon. When present\nit is RECORDED as the addon\'s unit_price; absent → the server\'s expected\n(catalog) price is used.')
 })).optional(),
-  "combo": zod.union([zod.null(),zod.object({
+  "combo": zod.union([zod.object({
   "picks": zod.array(zod.object({
   "addons": zod.array(zod.object({
   "addon_item_id": zod.uuid(),
@@ -16109,19 +16109,19 @@ export const AddRoundBody = zod.object({
   "slot_id": zod.uuid(),
   "surcharge": zod.int().nullish().describe('Replay only: this pick\'s surcharge (choice + size), per combo unit.')
 }).describe('One pick of a combo line. On replay the till\'s `share` and `surcharge`\n(per combo unit) and add-on prices are stored as charged; live they are\nignored and the server prices every part.'))
-}).describe('A line naming a combo item (`kind=combo`) carries its picks here; see\nCOMBOS_CONTRACT.md §3.1. On replay `unit_price` is P as the till\ncharged it and each pick\'s `share`/`surcharge` are per combo unit.\nAdditive.')]).optional(),
+}).describe('A line naming a combo item (`kind=combo`) carries its picks here; see\nCOMBOS_CONTRACT.md §3.1. On replay `unit_price` is P as the till\ncharged it and each pick\'s `share`/`surcharge` are per combo unit.\nAdditive.'),zod.null()]).optional(),
   "menu_item_id": zod.uuid().nullish(),
   "notes": zod.string().nullish(),
   "optional_field_ids": zod.array(zod.uuid()).optional(),
   "quantity": zod.int(),
   "service_mode": zod.string().nullish().describe('Where THIS line is going, when it differs from the cart:\n`"takeaway"` or `"dine_in"`. Absent (or anything else) ⇒ as the order\'s\n`service_mode` says. Same single effect: no packaging comes off stock\nfor a dine-in line. Additive; older tills omit it.'),
   "size_label": zod.string().nullish(),
-  "staff_drink": zod.union([zod.null(),zod.object({
+  "staff_drink": zod.union([zod.object({
   "comp_minor": zod.int().nullish().describe('What the TILL comped on this line (whole line, minor units). Read ONLY\nwhen a queued offline sale is replayed; live, the server prices the comp\nand this is ignored.'),
   "id": zod.uuid().describe('Client-minted; the idempotency key AND the `staff_drinks` row\'s id. A\nrow an older flow already recorded under this id is reused and the\norder attached to it — never a second drink off the allowance.'),
   "note": zod.string().describe('REQUIRED. Who the drink is for and why, in the teller\'s own words.'),
   "overspent": zod.boolean().nullish().describe('Whether the till believed this drink went past the allowance. Replay\nonly, and only to tell a convergence from a surprise.')
-}).describe('Put this line on the branch\'s STAFF POOL: a normal sale whose base\nconfiguration (cheapest size + the default of each required choice) is\ncomped, extras still charged. Needs `orders.staff_drink.record`. The\nserver prices the comp; see `docs/staff-drink-comp-contract.md`.\nAdditive — a client that omits it rings an ordinary paid line. Not\ncarried by a ticket\'s line.')]).optional(),
+}).describe('Put this line on the branch\'s STAFF POOL: a normal sale whose base\nconfiguration (cheapest size + the default of each required choice) is\ncomped, extras still charged. Needs `orders.staff_drink.record`. The\nserver prices the comp; see `docs/staff-drink-comp-contract.md`.\nAdditive — a client that omits it rings an ordinary paid line. Not\ncarried by a ticket\'s line.'),zod.null()]).optional(),
   "unit_price": zod.int().nullish().describe('What the customer was actually charged, in piastres.\n\nRead ONLY when a queued offline sale is replayed — see [`ClientPrices`].\nOn the live path the server prices the line and this is ignored, so a\ntill cannot charge a price of its own choosing and no manual override\nexists to let anyone try.')
 }))
 })
@@ -16181,13 +16181,13 @@ export const SettleOpenTicketParams = zod.object({
   "id": zod.uuid().describe('Open ticket ID')
 })
 
-export const settleOpenTicketBodyLoyaltyBirthdayGiftTwoItemIndexMin = 0;
+export const settleOpenTicketBodyLoyaltyBirthdayGiftOneItemIndexMin = 0;
 
 export const settleOpenTicketBodyLoyaltyRedemptionsItemItemIndexMin = 0;
 
 export const settleOpenTicketBodyLoyaltyRedemptionsItemTrackMin = 0;
 
-export const settleOpenTicketBodyServeSplitTwoLinesItemItemIndexMin = 0;
+export const settleOpenTicketBodyServeSplitOneLinesItemItemIndexMin = 0;
 
 
 
@@ -16203,18 +16203,18 @@ export const SettleOpenTicketBody = zod.object({
   "discount_percent_bps": zod.int().nullish().describe('Basis points for a percentage bill discount (1250 = 12.5%). Additive.'),
   "discount_type": zod.string().nullish(),
   "discount_value": zod.number().nullish(),
-  "live_approval": zod.union([zod.null(),zod.object({
+  "live_approval": zod.union([zod.object({
   "amount_minor": zod.int().nullish(),
   "approver_id": zod.uuid(),
   "capability": zod.string().describe('Capability key, e.g. `orders.void`.'),
   "id": zod.uuid(),
   "percent_bps": zod.int().nullish().describe('Basis points, for an act capped by `max_percent` (a discount). Additive.'),
   "value_minor": zod.int().nullish().describe('The value an approval covered (`max_value` limits, e.g. a waste).')
-}).describe('A manager\'s one-time PIN approval for the LIVE settle route (owner,\n2026-09-17), same shape and same verification as the replay one.\nAdditive.')]).optional(),
-  "loyalty_birthday_gift": zod.union([zod.null(),zod.object({
-  "item_index": zod.int().min(settleOpenTicketBodyLoyaltyBirthdayGiftTwoItemIndexMin).nullish().describe('Index into `items`.'),
+}).describe('A manager\'s one-time PIN approval for the LIVE settle route (owner,\n2026-09-17), same shape and same verification as the replay one.\nAdditive.'),zod.null()]).optional(),
+  "loyalty_birthday_gift": zod.union([zod.object({
+  "item_index": zod.int().min(settleOpenTicketBodyLoyaltyBirthdayGiftOneItemIndexMin).nullish().describe('Index into `items`.'),
   "ticket_line_id": zod.uuid().nullish().describe('A ticket settle names the line by `open_ticket_items.id` instead; the\nserver fills in `item_index`.')
-}).describe('The member\'s birthday gift on one line, named by `ticket_line_id`.')]).optional(),
+}).describe('The member\'s birthday gift on one line, named by `ticket_line_id`.'),zod.null()]).optional(),
   "loyalty_customer_id": zod.uuid().nullish().describe('The member spending a balance on this settle, when rewards are applied.'),
   "loyalty_redemptions": zod.array(zod.object({
   "item_index": zod.int().min(settleOpenTicketBodyLoyaltyRedemptionsItemItemIndexMin).nullish().describe('Index into `items`. An index rather than an id because a cart may hold\nthe same menu item on two lines with different modifiers, and only the\nposition tells them apart.\n\nOptional because a TICKET settle names its lines by id instead (see\n`ticket_line_id`) and the server fills this in — a till settling a ticket\ncannot see the order the server will flatten its rounds into, and a\nguessed index takes the wrong item off the bill.'),
@@ -16229,9 +16229,9 @@ export const SettleOpenTicketBody = zod.object({
   "reference": zod.string().nullish()
 })).nullish().describe('Split tenders, when the party paid with more than one. Carried to the\norder\'s payment legs like a counter sale\'s; they must sum to the total.'),
   "serve_at_handover": zod.boolean().nullish().describe('The branch asks "Who\'s serving?" when each round is handed over, not\nat Charge: the till took the money with nobody named. The bill is\ncredited round by round from the handovers\' picks, now and as later\nrounds are handed over (`orders::serve_pick`); `sold_by` and\n`serve_split` are then ignored. Additive.'),
-  "serve_split": zod.union([zod.null(),zod.object({
+  "serve_split": zod.union([zod.object({
   "lines": zod.array(zod.object({
-  "item_index": zod.int().min(settleOpenTicketBodyServeSplitTwoLinesItemItemIndexMin).nullish().describe('The line\'s position: in `items` on `POST /orders`, in the order\'s\n`cart.lines` on a delivery finalize (a combo: its header line).'),
+  "item_index": zod.int().min(settleOpenTicketBodyServeSplitOneLinesItemItemIndexMin).nullish().describe('The line\'s position: in `items` on `POST /orders`, in the order\'s\n`cart.lines` on a delivery finalize (a combo: its header line).'),
   "served_by": zod.array(zod.object({
   "person": zod.uuid(),
   "units": zod.int()
@@ -16242,7 +16242,7 @@ export const SettleOpenTicketBody = zod.object({
   "amount": zod.int(),
   "person": zod.uuid()
 }).describe('One person\'s part of the tip, in minor units.')).optional().describe('The tip, by person. Used when it names only people of the split and\nadds up to `tip_amount`; otherwise the tip is shared in proportion to\neach person\'s items.')
-}).describe('Who served what, when the bill is split across people: the same object\nas `serve_split` on an order, with each line named by `ticket_line_id`\n(`open_ticket_items.id`). A line that has gone since is left out and\nits units fall to `sold_by`. Attribution only, never a reason to refuse\nthe settle. Additive.')]).optional(),
+}).describe('Who served what, when the bill is split across people: the same object\nas `serve_split` on an order, with each line named by `ticket_line_id`\n(`open_ticket_items.id`). A line that has gone since is left out and\nits units fall to `sold_by`. Attribution only, never a reason to refuse\nthe settle. Additive.'),zod.null()]).optional(),
   "settled_at": zod.iso.datetime({"offset":true}).nullish().describe('When the bill was paid, as the till says. An offline settle replayed\nlater keeps its real time — it becomes the order\'s `created_at` and the\nticket\'s `settled_at`, one instant on both rows. Absent means now; a\nfuture clock is refused.'),
   "sold_by": zod.uuid().nullish().describe('Who was picked as serving at checkout, on a branch that asks\n(`branches.serve_pick`: at Charge). Same rule as `sold_by` on an\norder: attribution only, never a reason to refuse the settle. Additive.'),
   "till_id": zod.uuid(),
@@ -16421,7 +16421,7 @@ export const VoidOpenTicketParams = zod.object({
 
 export const VoidOpenTicketBody = zod.object({
   "note": zod.string().nullish(),
-  "reason": zod.union([zod.null(),zod.enum(['customer_request', 'wrong_order', 'quality_issue', 'other']).describe('Why a sale or a bill was torn up — the `void_reason` enum, shared by\n`orders` and `open_tickets` so a void-rate report reads counter and dine-in\nalike without a translation layer. Bound as text and cast in SQL\n(`$n::void_reason`), the way the order void has always done it.')]).optional()
+  "reason": zod.union([zod.enum(['customer_request', 'wrong_order', 'quality_issue', 'other']).describe('Why a sale or a bill was torn up — the `void_reason` enum, shared by\n`orders` and `open_tickets` so a void-rate report reads counter and dine-in\nalike without a translation layer. Bound as text and cast in SQL\n(`$n::void_reason`), the way the order void has always done it.'),zod.null()]).optional()
 }).describe('Why a bill is torn up. `reason` is typed; `note` is what actually happened,\nrequired when the reason is `other`.\n\nDeserialised leniently, because a void queued offline by an older till\narrives here months later with the picker\'s LABEL (`"Order mistake"`, or\n`"Order mistake — burnt"`) where the enum now is, and a queued op that fails\nto parse dead-letters. Those spellings map exactly as migration\n`20260912020000` mapped the stored rows; an unrecognised string is `other`\nwith the whole text as the note, so nothing the waiter wrote is lost.')
 
 export const VoidOpenTicketResponse = zod.object({
@@ -16754,13 +16754,13 @@ export const ListOrdersResponse = zod.object({
 })
 
 
-export const createOrderBodyLoyaltyBirthdayGiftTwoItemIndexMin = 0;
+export const createOrderBodyLoyaltyBirthdayGiftOneItemIndexMin = 0;
 
 export const createOrderBodyLoyaltyRedemptionsItemItemIndexMin = 0;
 
 export const createOrderBodyLoyaltyRedemptionsItemTrackMin = 0;
 
-export const createOrderBodyServeSplitTwoLinesItemItemIndexMin = 0;
+export const createOrderBodyServeSplitOneLinesItemItemIndexMin = 0;
 
 
 
@@ -16798,7 +16798,7 @@ export const CreateOrderBody = zod.object({
   "quantity": zod.int().optional(),
   "unit_price": zod.int().nullish().describe('Charged unit price (piastres) the POS applied for this addon. When present\nit is RECORDED as the addon\'s unit_price; absent → the server\'s expected\n(catalog) price is used.')
 })).optional(),
-  "combo": zod.union([zod.null(),zod.object({
+  "combo": zod.union([zod.object({
   "picks": zod.array(zod.object({
   "addons": zod.array(zod.object({
   "addon_item_id": zod.uuid(),
@@ -16815,33 +16815,33 @@ export const CreateOrderBody = zod.object({
   "slot_id": zod.uuid(),
   "surcharge": zod.int().nullish().describe('Replay only: this pick\'s surcharge (choice + size), per combo unit.')
 }).describe('One pick of a combo line. On replay the till\'s `share` and `surcharge`\n(per combo unit) and add-on prices are stored as charged; live they are\nignored and the server prices every part.'))
-}).describe('A line naming a combo item (`kind=combo`) carries its picks here; see\nCOMBOS_CONTRACT.md §3.1. On replay `unit_price` is P as the till\ncharged it and each pick\'s `share`/`surcharge` are per combo unit.\nAdditive.')]).optional(),
+}).describe('A line naming a combo item (`kind=combo`) carries its picks here; see\nCOMBOS_CONTRACT.md §3.1. On replay `unit_price` is P as the till\ncharged it and each pick\'s `share`/`surcharge` are per combo unit.\nAdditive.'),zod.null()]).optional(),
   "menu_item_id": zod.uuid().nullish(),
   "notes": zod.string().nullish(),
   "optional_field_ids": zod.array(zod.uuid()).optional(),
   "quantity": zod.int(),
   "service_mode": zod.string().nullish().describe('Where THIS line is going, when it differs from the cart:\n`"takeaway"` or `"dine_in"`. Absent (or anything else) ⇒ as the order\'s\n`service_mode` says. Same single effect: no packaging comes off stock\nfor a dine-in line. Additive; older tills omit it.'),
   "size_label": zod.string().nullish(),
-  "staff_drink": zod.union([zod.null(),zod.object({
+  "staff_drink": zod.union([zod.object({
   "comp_minor": zod.int().nullish().describe('What the TILL comped on this line (whole line, minor units). Read ONLY\nwhen a queued offline sale is replayed; live, the server prices the comp\nand this is ignored.'),
   "id": zod.uuid().describe('Client-minted; the idempotency key AND the `staff_drinks` row\'s id. A\nrow an older flow already recorded under this id is reused and the\norder attached to it — never a second drink off the allowance.'),
   "note": zod.string().describe('REQUIRED. Who the drink is for and why, in the teller\'s own words.'),
   "overspent": zod.boolean().nullish().describe('Whether the till believed this drink went past the allowance. Replay\nonly, and only to tell a convergence from a surprise.')
-}).describe('Put this line on the branch\'s STAFF POOL: a normal sale whose base\nconfiguration (cheapest size + the default of each required choice) is\ncomped, extras still charged. Needs `orders.staff_drink.record`. The\nserver prices the comp; see `docs/staff-drink-comp-contract.md`.\nAdditive — a client that omits it rings an ordinary paid line. Not\ncarried by a ticket\'s line.')]).optional(),
+}).describe('Put this line on the branch\'s STAFF POOL: a normal sale whose base\nconfiguration (cheapest size + the default of each required choice) is\ncomped, extras still charged. Needs `orders.staff_drink.record`. The\nserver prices the comp; see `docs/staff-drink-comp-contract.md`.\nAdditive — a client that omits it rings an ordinary paid line. Not\ncarried by a ticket\'s line.'),zod.null()]).optional(),
   "unit_price": zod.int().nullish().describe('What the customer was actually charged, in piastres.\n\nRead ONLY when a queued offline sale is replayed — see [`ClientPrices`].\nOn the live path the server prices the line and this is ignored, so a\ntill cannot charge a price of its own choosing and no manual override\nexists to let anyone try.')
 })),
-  "live_approval": zod.union([zod.null(),zod.object({
+  "live_approval": zod.union([zod.object({
   "amount_minor": zod.int().nullish(),
   "approver_id": zod.uuid(),
   "capability": zod.string().describe('Capability key, e.g. `orders.void`.'),
   "id": zod.uuid(),
   "percent_bps": zod.int().nullish().describe('Basis points, for an act capped by `max_percent` (a discount). Additive.'),
   "value_minor": zod.int().nullish().describe('The value an approval covered (`max_value` limits, e.g. a waste).')
-}).describe('A manager\'s one-time PIN approval for the LIVE route (owner,\n2026-09-17): the offline queue has always carried an `approval` on the\nreplay envelope; this is the same object, sent with the live request\ninstead, so a live over-cap discount need not queue to be approved.\nVerified the same way replay verifies one; `discount_approval_id`\nabove is set from its `id` once verified. Additive.')]).optional(),
-  "loyalty_birthday_gift": zod.union([zod.null(),zod.object({
-  "item_index": zod.int().min(createOrderBodyLoyaltyBirthdayGiftTwoItemIndexMin).nullish().describe('Index into `items`.'),
+}).describe('A manager\'s one-time PIN approval for the LIVE route (owner,\n2026-09-17): the offline queue has always carried an `approval` on the\nreplay envelope; this is the same object, sent with the live request\ninstead, so a live over-cap discount need not queue to be approved.\nVerified the same way replay verifies one; `discount_approval_id`\nabove is set from its `id` once verified. Additive.'),zod.null()]).optional(),
+  "loyalty_birthday_gift": zod.union([zod.object({
+  "item_index": zod.int().min(createOrderBodyLoyaltyBirthdayGiftOneItemIndexMin).nullish().describe('Index into `items`.'),
   "ticket_line_id": zod.uuid().nullish().describe('A ticket settle names the line by `open_ticket_items.id` instead; the\nserver fills in `item_index`.')
-}).describe('The member\'s birthday gift on ONE line: one unit of it free, whatever\nit costs, no balance spent (`loyalty::gifts`). Needs\n`loyalty_customer_id`. Refused live with `LOYALTY_GIFT_NONE`,\n`LOYALTY_GIFT_NOT_A_REWARD` or `LOYALTY_GIFT_LINE`. Additive.')]).optional(),
+}).describe('The member\'s birthday gift on ONE line: one unit of it free, whatever\nit costs, no balance spent (`loyalty::gifts`). Needs\n`loyalty_customer_id`. Refused live with `LOYALTY_GIFT_NONE`,\n`LOYALTY_GIFT_NOT_A_REWARD` or `LOYALTY_GIFT_LINE`. Additive.'),zod.null()]).optional(),
   "loyalty_customer_id": zod.uuid().nullish().describe('The loyalty member spending a balance on this sale. Required when\n`loyalty_redemptions` is non-empty, and ONLY for that: earning is a\nseparate, later act (`POST /loyalty/award`), so a sale that redeems\nnothing never names a member here.'),
   "loyalty_redemptions": zod.array(zod.object({
   "item_index": zod.int().min(createOrderBodyLoyaltyRedemptionsItemItemIndexMin).nullish().describe('Index into `items`. An index rather than an id because a cart may hold\nthe same menu item on two lines with different modifiers, and only the\nposition tells them apart.\n\nOptional because a TICKET settle names its lines by id instead (see\n`ticket_line_id`) and the server fills this in — a till settling a ticket\ncannot see the order the server will flatten its rounds into, and a\nguessed index takes the wrong item off the bill.'),
@@ -16859,9 +16859,9 @@ export const CreateOrderBody = zod.object({
   "reference": zod.string().nullish()
 })).nullish(),
   "serve_at_handover": zod.boolean().nullish().describe('The branch asks "Who\'s serving?" when the order is handed over, not at\nCharge (`branches.serve_pick` = `at_handover`, with the order flow on):\nthe till took the money with nobody named. The server stores the\nsale\'s basis and credits it from the handover\'s pick when it comes\n(`orders::serve_pick`); `sold_by` and `serve_split` are then ignored.\nCounter sales only (a bill says it on its settle). Additive.'),
-  "serve_split": zod.union([zod.null(),zod.object({
+  "serve_split": zod.union([zod.object({
   "lines": zod.array(zod.object({
-  "item_index": zod.int().min(createOrderBodyServeSplitTwoLinesItemItemIndexMin).nullish().describe('The line\'s position: in `items` on `POST /orders`, in the order\'s\n`cart.lines` on a delivery finalize (a combo: its header line).'),
+  "item_index": zod.int().min(createOrderBodyServeSplitOneLinesItemItemIndexMin).nullish().describe('The line\'s position: in `items` on `POST /orders`, in the order\'s\n`cart.lines` on a delivery finalize (a combo: its header line).'),
   "served_by": zod.array(zod.object({
   "person": zod.uuid(),
   "units": zod.int()
@@ -16872,7 +16872,7 @@ export const CreateOrderBody = zod.object({
   "amount": zod.int(),
   "person": zod.uuid()
 }).describe('One person\'s part of the tip, in minor units.')).optional().describe('The tip, by person. Used when it names only people of the split and\nadds up to `tip_amount`; otherwise the tip is shared in proportion to\neach person\'s items.')
-}).describe('Who served what, when the sale is split across people (the branch asks\nwho is serving, and the answer was more than one person). Each line\nnames people and units by its index in `items`; `sold_by` should then\nbe the person with the largest share (the server sets it so either\nway). Attribution only: what is valid is kept, units left without a\nperson go to `sold_by`, and a split that cannot be read is dropped\nwith a warning, never refused. Additive; older tills omit it.')]).optional(),
+}).describe('Who served what, when the sale is split across people (the branch asks\nwho is serving, and the answer was more than one person). Each line\nnames people and units by its index in `items`; `sold_by` should then\nbe the person with the largest share (the server sets it so either\nway). Attribution only: what is valid is kept, units left without a\nperson go to `sold_by`, and a split that cannot be read is dropped\nwith a warning, never refused. Additive; older tills omit it.'),zod.null()]).optional(),
   "service_mode": zod.string().nullish().describe('Where the drink is going: `"takeaway"` (default) or `"dine_in"`. NOT\n`order_type`: that is derived from whether a waiter\'s ticket was settled\nand decides the service charge. This says only whether the customer is\ndrinking in — so a counter shop with no floor can say it — and its only\neffect is that packaging (cups, lids, straws) is not deducted from\nstock. Absent ⇒ takeaway, which is what every client before this did.'),
   "sold_by": zod.uuid().nullish().describe('Who was picked as serving at checkout, on a branch that asks\n(`branches.serve_pick`: at Charge). Attribution only: `teller_id`\nstays the signed-in person. Recorded when it names someone who can\nring sales at the branch (on replay: someone of the org); anything else\nis recorded as nobody with a warning, never refused. Additive; older\ntills omit it.'),
   "started_by": zod.uuid().nullish().describe('The person who started this sale\'s cart, when the till says it was not\nthe person ringing it (a held order resumed after a teller switch).\nRecorded when it names someone of the same org; anything else is\ndropped with a warning, never refused. Additive; older tills omit it.'),
@@ -16997,7 +16997,7 @@ export const CreateOrderResponse = zod.object({
 }),
   "times": zod.int()
 }).describe('An applied deal as stored: `OrderFull.deals[]`.')).optional().describe('The deals applied to this sale (combos module). Additive.'),
-  "delivery": zod.union([zod.null(),zod.object({
+  "delivery": zod.union([zod.object({
   "address_line": zod.string().nullish(),
   "channel": zod.string().describe('"in_mall" or "outside".'),
   "customer_phone": zod.string(),
@@ -17010,7 +17010,7 @@ export const CreateOrderResponse = zod.object({
   "road_distance_meters": zod.int().nullish().describe('Road distance (meters) used to price the delivery, when known.'),
   "unit_number": zod.string().nullish(),
   "zone_name": zod.string().nullish().describe('Name of the matched delivery zone ring, when an outside order matched one.')
-}).describe('Delivery context (customer phone, address, channel, zone), populated\nonly on the single-order detail endpoint and only when the order\noriginated from a delivery order. `null`/absent for dine-in orders.')]).optional(),
+}).describe('Delivery context (customer phone, address, channel, zone), populated\nonly on the single-order detail endpoint and only when the order\noriginated from a delivery order. `null`/absent for dine-in orders.'),zod.null()]).optional(),
   "items": zod.array(zod.object({
   "combo_line_id": zod.uuid().nullish().describe('A part: its header\'s `id`.'),
   "combo_share": zod.int().optional().describe('A part: its share of the combo price, whole line.'),
@@ -17447,7 +17447,7 @@ export const GetOrderResponse = zod.object({
 }),
   "times": zod.int()
 }).describe('An applied deal as stored: `OrderFull.deals[]`.')).optional().describe('The deals applied to this sale (combos module). Additive.'),
-  "delivery": zod.union([zod.null(),zod.object({
+  "delivery": zod.union([zod.object({
   "address_line": zod.string().nullish(),
   "channel": zod.string().describe('"in_mall" or "outside".'),
   "customer_phone": zod.string(),
@@ -17460,7 +17460,7 @@ export const GetOrderResponse = zod.object({
   "road_distance_meters": zod.int().nullish().describe('Road distance (meters) used to price the delivery, when known.'),
   "unit_number": zod.string().nullish(),
   "zone_name": zod.string().nullish().describe('Name of the matched delivery zone ring, when an outside order matched one.')
-}).describe('Delivery context (customer phone, address, channel, zone), populated\nonly on the single-order detail endpoint and only when the order\noriginated from a delivery order. `null`/absent for dine-in orders.')]).optional(),
+}).describe('Delivery context (customer phone, address, channel, zone), populated\nonly on the single-order detail endpoint and only when the order\noriginated from a delivery order. `null`/absent for dine-in orders.'),zod.null()]).optional(),
   "items": zod.array(zod.object({
   "combo_line_id": zod.uuid().nullish().describe('A part: its header\'s `id`.'),
   "combo_share": zod.int().optional().describe('A part: its share of the combo price, whole line.'),
@@ -17543,14 +17543,14 @@ export const VoidOrderParams = zod.object({
 })
 
 export const VoidOrderBody = zod.object({
-  "live_approval": zod.union([zod.null(),zod.object({
+  "live_approval": zod.union([zod.object({
   "amount_minor": zod.int().nullish(),
   "approver_id": zod.uuid(),
   "capability": zod.string().describe('Capability key, e.g. `orders.void`.'),
   "id": zod.uuid(),
   "percent_bps": zod.int().nullish().describe('Basis points, for an act capped by `max_percent` (a discount). Additive.'),
   "value_minor": zod.int().nullish().describe('The value an approval covered (`max_value` limits, e.g. a waste).')
-}).describe('A manager\'s on-the-spot unlock for a void the teller\'s own limits do not\nallow (someone else\'s sale, or one older than their window). Additive:\nan older till never sends it and is refused exactly as before.')]).optional(),
+}).describe('A manager\'s on-the-spot unlock for a void the teller\'s own limits do not\nallow (someone else\'s sale, or one older than their window). Additive:\nan older till never sends it and is refused exactly as before.'),zod.null()]).optional(),
   "note": zod.string().nullish().describe('Free-text explanation. Required when `reason` is "other".'),
   "reason": zod.string(),
   "restore_inventory": zod.boolean().nullish().describe('Ignored: a void always puts the sale\'s stock back. Kept so older tills\nthat still send it are read, not refused.'),
@@ -17871,7 +17871,7 @@ export const UpdateOrgBody = zod.object({
   "plan": zod.string().nullish().describe('`free` | `paid`. Super admin only. Paid -> Free keeps every branch and\nall data, switches the paid features off (the capability ceiling), and\nleaves ONE till per branch active (the most recently used); Free -> Paid\nswitches every till back on. A repeat of the current plan changes nothing.'),
   "receipt_footer": zod.string().nullish(),
   "require_table_for_orders": zod.boolean().nullish(),
-  "serve_pick": zod.union([zod.null(),zod.enum(['off', 'at_charge', 'at_handover']).describe('When a till asks "Who\'s serving?" (see [`Org`]). The shop\'s own owner\nmay set it (`org.settings.edit`).')]).optional(),
+  "serve_pick": zod.union([zod.enum(['off', 'at_charge', 'at_handover']).describe('When a till asks "Who\'s serving?" (see [`Org`]). The shop\'s own owner\nmay set it (`org.settings.edit`).'),zod.null()]).optional(),
   "service_charge_rate": zod.number().nullish(),
   "service_charge_taxable": zod.boolean().nullish(),
   "slug": zod.string().nullish(),
@@ -19205,7 +19205,7 @@ export const PublicBranchCartQuoteBody = zod.object({
   "quantity": zod.int().optional(),
   "unit_price": zod.int().nullish().describe('Charged unit price (piastres) the POS applied for this addon. When present\nit is RECORDED as the addon\'s unit_price; absent → the server\'s expected\n(catalog) price is used.')
 })).optional(),
-  "combo": zod.union([zod.null(),zod.object({
+  "combo": zod.union([zod.object({
   "picks": zod.array(zod.object({
   "addons": zod.array(zod.object({
   "addon_item_id": zod.uuid(),
@@ -19222,19 +19222,19 @@ export const PublicBranchCartQuoteBody = zod.object({
   "slot_id": zod.uuid(),
   "surcharge": zod.int().nullish().describe('Replay only: this pick\'s surcharge (choice + size), per combo unit.')
 }).describe('One pick of a combo line. On replay the till\'s `share` and `surcharge`\n(per combo unit) and add-on prices are stored as charged; live they are\nignored and the server prices every part.'))
-}).describe('A line naming a combo item (`kind=combo`) carries its picks here; see\nCOMBOS_CONTRACT.md §3.1. On replay `unit_price` is P as the till\ncharged it and each pick\'s `share`/`surcharge` are per combo unit.\nAdditive.')]).optional(),
+}).describe('A line naming a combo item (`kind=combo`) carries its picks here; see\nCOMBOS_CONTRACT.md §3.1. On replay `unit_price` is P as the till\ncharged it and each pick\'s `share`/`surcharge` are per combo unit.\nAdditive.'),zod.null()]).optional(),
   "menu_item_id": zod.uuid().nullish(),
   "notes": zod.string().nullish(),
   "optional_field_ids": zod.array(zod.uuid()).optional(),
   "quantity": zod.int(),
   "service_mode": zod.string().nullish().describe('Where THIS line is going, when it differs from the cart:\n`"takeaway"` or `"dine_in"`. Absent (or anything else) ⇒ as the order\'s\n`service_mode` says. Same single effect: no packaging comes off stock\nfor a dine-in line. Additive; older tills omit it.'),
   "size_label": zod.string().nullish(),
-  "staff_drink": zod.union([zod.null(),zod.object({
+  "staff_drink": zod.union([zod.object({
   "comp_minor": zod.int().nullish().describe('What the TILL comped on this line (whole line, minor units). Read ONLY\nwhen a queued offline sale is replayed; live, the server prices the comp\nand this is ignored.'),
   "id": zod.uuid().describe('Client-minted; the idempotency key AND the `staff_drinks` row\'s id. A\nrow an older flow already recorded under this id is reused and the\norder attached to it — never a second drink off the allowance.'),
   "note": zod.string().describe('REQUIRED. Who the drink is for and why, in the teller\'s own words.'),
   "overspent": zod.boolean().nullish().describe('Whether the till believed this drink went past the allowance. Replay\nonly, and only to tell a convergence from a surprise.')
-}).describe('Put this line on the branch\'s STAFF POOL: a normal sale whose base\nconfiguration (cheapest size + the default of each required choice) is\ncomped, extras still charged. Needs `orders.staff_drink.record`. The\nserver prices the comp; see `docs/staff-drink-comp-contract.md`.\nAdditive — a client that omits it rings an ordinary paid line. Not\ncarried by a ticket\'s line.')]).optional(),
+}).describe('Put this line on the branch\'s STAFF POOL: a normal sale whose base\nconfiguration (cheapest size + the default of each required choice) is\ncomped, extras still charged. Needs `orders.staff_drink.record`. The\nserver prices the comp; see `docs/staff-drink-comp-contract.md`.\nAdditive — a client that omits it rings an ordinary paid line. Not\ncarried by a ticket\'s line.'),zod.null()]).optional(),
   "unit_price": zod.int().nullish().describe('What the customer was actually charged, in piastres.\n\nRead ONLY when a queued offline sale is replayed — see [`ClientPrices`].\nOn the live path the server prices the line and this is ignored, so a\ntill cannot charge a price of its own choosing and no manual override\nexists to let anyone try.')
 }))
 }).describe('`POST /public/branches/{id}/cart-quote` (online) and\n`POST /public/tables/{id}/cart-quote` (QR): the cart priced by the server\nexactly as the order will be, with the best deals applied automatically.')
@@ -19256,7 +19256,7 @@ export const PublicBranchCartQuoteResponse = zod.object({
 }).describe('A deal the server applied to the cart.')),
   "items_total": zod.int().describe('Σ line_total, before deals.'),
   "lines": zod.array(zod.object({
-  "combo": zod.union([zod.null(),zod.object({
+  "combo": zod.union([zod.object({
   "parts": zod.array(zod.object({
   "addons_total": zod.int().describe('Its add-ons and optional fields, whole line.'),
   "combo_share": zod.int(),
@@ -19271,7 +19271,7 @@ export const PublicBranchCartQuoteResponse = zod.object({
   "price": zod.int().describe('P per combo unit.'),
   "saving_unit": zod.int().describe('À la carte value of one combo minus `unit_total` (may be ≤ 0).'),
   "unit_total": zod.int().describe('One combo with its surcharges and add-ons.')
-})]).optional(),
+}),zod.null()]).optional(),
   "deal_minor": zod.int().describe('What the applied deals took off this line.'),
   "index": zod.int().describe('Index into the request\'s `items[]`.'),
   "line_total": zod.int().describe('The whole line with its add-ons, before deals.'),
@@ -19341,14 +19341,14 @@ export const PublicMenuResponse = zod.object({
   "name_translations": zod.looseObject({
 
 }),
-  "resolved_image": zod.union([zod.null(),zod.object({
+  "resolved_image": zod.union([zod.object({
   "catalog_key": zod.string().nullish().describe('The catalogue kind (`override_catalog`, `matched`): draw its art.'),
   "image_hash": zod.string().nullish().describe('`override_upload` and `item`: the content hash of the picture\'s file\nas a till\'s asset bundle carries it (the `tile`, or the `full` of a\npicture smaller than a tile). Absent for a picture that was never\nthrough the asset pipeline (a bare URL).'),
   "item_id": zod.uuid().nullish().describe('`item` only: the menu item whose picture this is.'),
   "matched_by": zod.string().nullish().describe('`matched` only: `name` (the category\'s own name matched) or `items`\n(a clear majority of its items did).'),
   "source": zod.string().describe('Why this picture: `override_catalog` (the shop picked a catalogue\nkind), `override_upload` (the shop\'s own picture), `matched` (picked\nautomatically), `item` (the picture of one of its items) or `none`.\nA client that meets a value it does not know shows no picture.'),
   "url": zod.string().nullish().describe('Where the picture is: the catalogue art, or the signed address of the\nuploaded or item picture (its `tile` size, or the whole picture when\nit is smaller than a tile). Absent on the till\'s feed rows, which\ncarry `image_hash` instead.')
-}).describe('The picture the category resolves to (`menu::category_image`): the\nshop\'s catalogue pick, its own upload (`image_url`), the automatic\nmatch, one of its items\' pictures, or none. Additive: a page that\nshows only `image_url` is unchanged.')]).optional()
+}).describe('The picture the category resolves to (`menu::category_image`): the\nshop\'s catalogue pick, its own upload (`image_url`), the automatic\nmatch, one of its items\' pictures, or none. Additive: a page that\nshows only `image_url` is unchanged.'),zod.null()]).optional()
 })),
   "deals": zod.array(zod.object({
   "branch_overrides": zod.array(zod.object({
@@ -19378,12 +19378,12 @@ export const PublicMenuResponse = zod.object({
   "menu_item_id": zod.uuid().nullish(),
   "size_label": zod.string().nullish()
 }).describe('An item or a category (every kind=item item of it) a deal counts, at one\nsize or any (`size_label` null).')).describe('buy_get only; `[]` = the rewarded units come from `pool`.'),
-  "sell": zod.union([zod.null(),zod.object({
+  "sell": zod.union([zod.object({
   "delivery": zod.boolean().optional(),
   "online": zod.boolean().optional(),
   "pos": zod.boolean().optional(),
   "qr": zod.boolean().optional()
-}).describe('Feed rows only: the branch\'s channel toggles (§11.1). Absent elsewhere.')]).optional(),
+}).describe('Feed rows only: the branch\'s channel toggles (§11.1). Absent elsewhere.'),zod.null()]).optional(),
   "sort": zod.int(),
   "updated_at": zod.iso.datetime({"offset":true}),
   "windows": zod.array(zod.object({
@@ -19396,7 +19396,7 @@ export const PublicMenuResponse = zod.object({
   "weekdays": zod.int().optional().describe('bit0 = Sunday … bit6 = Saturday; 127 = every day (the default).')
 }).describe('An availability window. A combo or deal with no window is always\navailable; with windows, it is available while any window that applies to\nthe branch (its own, or an all-branch one) is open.'))
 }).describe('A deal rule. `n_for_price`: any `qty` units of the pool for `price`.\n`buy_get`: buy `qty`, get `get_qty` at `get_percent`% off (100 = free),\nthe rewarded units drawn from `reward_pool` (or the pool when empty).\nA deal covers the item\'s size price only; add-ons always pay.\n\nAlso the `deal_rule` feed row of `/sync/pull`, where `is_active` is\nresolved for the device\'s branch and `sell` carries the branch\'s channel\ntoggles.')).describe('The deals on offer on this channel now (§11.2): checkout applies the\nbest ones automatically (`POST …/cart-quote` shows them). Additive.'),
-  "discount": zod.union([zod.null(),zod.object({
+  "discount": zod.union([zod.object({
   "dtype": zod.string().describe('"percentage" | "fixed".'),
   "id": zod.uuid(),
   "name": zod.string(),
@@ -19405,11 +19405,11 @@ export const PublicMenuResponse = zod.object({
 }),
   "value": zod.int().describe('LEGACY SPELLING — an integer, 0-100 for a percentage; piastres for\n`fixed`. See `discounts::wire`.'),
   "value_rate": zod.number().describe('The stored fraction, for clients that know to ask.')
-}).describe('The active discount for this channel (customer-facing) or `null`. Applies\nto the item subtotal only — the delivery fee is always charged in full.')]).optional(),
+}).describe('The active discount for this channel (customer-facing) or `null`. Applies\nto the item subtotal only — the delivery fee is always charged in full.'),zod.null()]).optional(),
   "items": zod.array(zod.object({
   "allowed_addon_ids": zod.array(zod.uuid()).describe('Explicit per-item addon allowlist (IDs from `menu_item_allowed_addons`).\nWhen non-empty the customizer filters the global catalog to these IDs by\ndefault, with a "show all" escape hatch. Empty = no restriction.'),
   "category_id": zod.uuid().nullish(),
-  "combo": zod.union([zod.null(),zod.object({
+  "combo": zod.union([zod.object({
   "is_fixed": zod.boolean(),
   "slots": zod.array(zod.object({
   "choices": zod.array(zod.object({
@@ -19440,16 +19440,16 @@ export const PublicMenuResponse = zod.object({
 }),
   "sort": zod.int()
 }))
-}).describe('A kind=combo row: its slots with every choice priced for this channel\n(categories expanded to their available items). The server still\nprices the order.')]).optional(),
+}).describe('A kind=combo row: its slots with every choice priced for this channel\n(categories expanded to their available items). The server still\nprices the order.'),zod.null()]).optional(),
   "default_milk_addon_id": zod.uuid().nullish().describe('The item\'s base/default milk: the `milk_type` addon whose ingredient\nmatches the item recipe\'s milk ingredient. The online customizer\npre-selects it (mirrors the POS default-milk selection). `None` when the\nitem has no milk in its recipe or no matching milk addon exists.'),
   "description": zod.string().nullish(),
   "id": zod.uuid(),
   "image_url": zod.string().nullish(),
   "kind": zod.string().describe('`item` | `combo` (combos module). Additive.'),
-  "meal": zod.union([zod.null(),zod.object({
+  "meal": zod.union([zod.object({
   "combo_id": zod.uuid(),
   "slot_id": zod.uuid()
-}).describe('A kind=item row: its "make it a meal" upsell (C14), when that combo is\non this menu.')]).optional(),
+}).describe('A kind=item row: its "make it a meal" upsell (C14), when that combo is\non this menu.'),zod.null()]).optional(),
   "modifier_groups": zod.array(zod.object({
   "addon_type": zod.string().nullish().describe('The group\'s legacy addon type (`milk_type` / `coffee_type` / `extra` /\ncustom) — the swap-family hint the customizer keys its delta-price\nestimate on. `None` for groups with no legacy lineage.'),
   "group_id": zod.uuid(),
@@ -19525,7 +19525,7 @@ export const CreateDeliveryOrderBody = zod.object({
   "quantity": zod.int().optional(),
   "unit_price": zod.int().nullish().describe('Charged unit price (piastres) the POS applied for this addon. When present\nit is RECORDED as the addon\'s unit_price; absent → the server\'s expected\n(catalog) price is used.')
 })).optional(),
-  "combo": zod.union([zod.null(),zod.object({
+  "combo": zod.union([zod.object({
   "picks": zod.array(zod.object({
   "addons": zod.array(zod.object({
   "addon_item_id": zod.uuid(),
@@ -19542,7 +19542,7 @@ export const CreateDeliveryOrderBody = zod.object({
   "slot_id": zod.uuid(),
   "surcharge": zod.int().nullish().describe('Replay only: this pick\'s surcharge (choice + size), per combo unit.')
 }).describe('One pick of a combo line. On replay the till\'s `share` and `surcharge`\n(per combo unit) and add-on prices are stored as charged; live they are\nignored and the server prices every part.'))
-}).describe('A combo line\'s picks (§3.1); the server prices every part. Additive.')]).optional(),
+}).describe('A combo line\'s picks (§3.1); the server prices every part. Additive.'),zod.null()]).optional(),
   "menu_item_id": zod.uuid(),
   "notes": zod.string().nullish(),
   "optional_field_ids": zod.array(zod.uuid()).optional(),
@@ -19741,59 +19741,59 @@ export const LoyaltyCardParams = zod.object({
   "token": zod.string().describe('Member token from the pass barcode')
 })
 
-export const loyaltyCardResponseCardTwoDesignAppleAuxiliaryItemOneTrackMin = 0;
+export const loyaltyCardResponseCardOneDesignAppleAuxiliaryItemOneTrackMin = 0;
 
-export const loyaltyCardResponseCardTwoDesignAppleAuxiliaryItemTwoTrackMin = 0;
+export const loyaltyCardResponseCardOneDesignAppleAuxiliaryItemTwoTrackMin = 0;
 
-export const loyaltyCardResponseCardTwoDesignAppleAuxiliaryItemThreeTrackMin = 0;
+export const loyaltyCardResponseCardOneDesignAppleAuxiliaryItemThreeTrackMin = 0;
 
-export const loyaltyCardResponseCardTwoDesignAppleHeaderItemOneTrackMin = 0;
+export const loyaltyCardResponseCardOneDesignAppleHeaderItemOneTrackMin = 0;
 
-export const loyaltyCardResponseCardTwoDesignAppleHeaderItemTwoTrackMin = 0;
+export const loyaltyCardResponseCardOneDesignAppleHeaderItemTwoTrackMin = 0;
 
-export const loyaltyCardResponseCardTwoDesignAppleHeaderItemThreeTrackMin = 0;
+export const loyaltyCardResponseCardOneDesignAppleHeaderItemThreeTrackMin = 0;
 
-export const loyaltyCardResponseCardTwoDesignApplePrimaryTwoOneTrackMin = 0;
+export const loyaltyCardResponseCardOneDesignApplePrimaryOneOneTrackMin = 0;
 
-export const loyaltyCardResponseCardTwoDesignApplePrimaryTwoTwoTrackMin = 0;
+export const loyaltyCardResponseCardOneDesignApplePrimaryOneTwoTrackMin = 0;
 
-export const loyaltyCardResponseCardTwoDesignApplePrimaryTwoThreeTrackMin = 0;
+export const loyaltyCardResponseCardOneDesignApplePrimaryOneThreeTrackMin = 0;
 
-export const loyaltyCardResponseCardTwoDesignAppleSecondaryItemOneTrackMin = 0;
+export const loyaltyCardResponseCardOneDesignAppleSecondaryItemOneTrackMin = 0;
 
-export const loyaltyCardResponseCardTwoDesignAppleSecondaryItemTwoTrackMin = 0;
+export const loyaltyCardResponseCardOneDesignAppleSecondaryItemTwoTrackMin = 0;
 
-export const loyaltyCardResponseCardTwoDesignAppleSecondaryItemThreeTrackMin = 0;
+export const loyaltyCardResponseCardOneDesignAppleSecondaryItemThreeTrackMin = 0;
 
-export const loyaltyCardResponseCardTwoDesignElementsItemCellColMin = 0;
+export const loyaltyCardResponseCardOneDesignElementsItemCellColMin = 0;
 
-export const loyaltyCardResponseCardTwoDesignElementsItemCellHMin = 0;
+export const loyaltyCardResponseCardOneDesignElementsItemCellHMin = 0;
 
-export const loyaltyCardResponseCardTwoDesignElementsItemCellRowMin = 0;
+export const loyaltyCardResponseCardOneDesignElementsItemCellRowMin = 0;
 
-export const loyaltyCardResponseCardTwoDesignElementsItemCellWMin = 0;
+export const loyaltyCardResponseCardOneDesignElementsItemCellWMin = 0;
 
-export const loyaltyCardResponseCardTwoDesignElementsItemKindOneTrackMin = 0;
+export const loyaltyCardResponseCardOneDesignElementsItemKindOneTrackMin = 0;
 
-export const loyaltyCardResponseCardTwoDesignElementsItemKindTwoTrackMin = 0;
+export const loyaltyCardResponseCardOneDesignElementsItemKindTwoTrackMin = 0;
 
-export const loyaltyCardResponseCardTwoDesignElementsItemKindThreeTrackMin = 0;
+export const loyaltyCardResponseCardOneDesignElementsItemKindThreeTrackMin = 0;
 
-export const loyaltyCardResponseCardTwoDesignGooglePointsOneTrackMin = 0;
+export const loyaltyCardResponseCardOneDesignGooglePointsOneTrackMin = 0;
 
-export const loyaltyCardResponseCardTwoDesignGooglePointsTwoTrackMin = 0;
+export const loyaltyCardResponseCardOneDesignGooglePointsTwoTrackMin = 0;
 
-export const loyaltyCardResponseCardTwoDesignGooglePointsThreeTrackMin = 0;
+export const loyaltyCardResponseCardOneDesignGooglePointsThreeTrackMin = 0;
 
-export const loyaltyCardResponseCardTwoDesignGoogleSecondaryTwoOneTrackMin = 0;
+export const loyaltyCardResponseCardOneDesignGoogleSecondaryOneOneTrackMin = 0;
 
-export const loyaltyCardResponseCardTwoDesignGoogleSecondaryTwoTwoTrackMin = 0;
+export const loyaltyCardResponseCardOneDesignGoogleSecondaryOneTwoTrackMin = 0;
 
-export const loyaltyCardResponseCardTwoDesignGoogleSecondaryTwoThreeTrackMin = 0;
+export const loyaltyCardResponseCardOneDesignGoogleSecondaryOneThreeTrackMin = 0;
 
-export const loyaltyCardResponseCardTwoDesignVersionMin = 0;
+export const loyaltyCardResponseCardOneDesignVersionMin = 0;
 
-export const loyaltyCardResponseCardTwoTracksItemPositionMin = 0;
+export const loyaltyCardResponseCardOneTracksItemPositionMin = 0;
 
 export const loyaltyCardResponseTracksItemPositionMin = 0;
 
@@ -19801,12 +19801,12 @@ export const loyaltyCardResponseTracksItemPositionMin = 0;
 
 export const LoyaltyCardResponse = zod.object({
   "balance": zod.int().describe('The live balance, in `mode`\'s currency.'),
-  "birthday_gift": zod.union([zod.null(),zod.object({
+  "birthday_gift": zod.union([zod.object({
   "any_item": zod.boolean().nullish().describe('The till\'s lookup only, while `open`: every line may be the gift\n("any item" is a reward here). Absent elsewhere.'),
   "reward_item_ids": zod.array(zod.uuid()).nullish().describe('The till\'s lookup only, while `open`: the reward items the gift may be\ntaken as, whatever each costs (the whole catalogue, not only what the\nbalance affords). The till runs `madar_loyalty::gift_eligible` over\nthese and `any_item`, the server\'s own claim rule. Absent elsewhere.'),
   "status": zod.string().describe('`open` (ready to claim) or `claimed`.'),
   "valid_until": zod.iso.datetime({"offset":true}).describe('The gift is usable until this instant (end of its last day, shop time).')
-}).describe('The member\'s birthday gift while it is open, or claimed and still in\nits window. Absent otherwise.')]).optional(),
+}).describe('The member\'s birthday gift while it is open, or claimed and still in\nits window. Absent otherwise.'),zod.null()]).optional(),
   "brand": zod.object({
   "background_color": zod.string().nullish().describe('`#RRGGBB`, validated on write.'),
   "card_image_url": zod.string().nullish().describe('The wide photograph across the card — Apple\'s strip, Google\'s hero\nimage, and the band at the top of the web card. Absent is a finished\ncard, not a broken one.'),
@@ -19824,53 +19824,53 @@ export const LoyaltyCardResponse = zod.object({
 }).describe('One place the shop can be found, as a page prints it.\n\nThe same three things the wallet passes render (`wallet::apple`,\n`wallet::google`), so the card in the phone and the card on the page list\nthe same links in the same order.')).describe('Where else to find the shop, in the order a card prints them. Empty is\nthe common case, and the page draws nothing for it — no row, no\nplaceholder.\n\nNOT gated on the branding tier, like `OrgBrand::social_links` it is read\nfrom: a shop\'s Instagram is a fact about the shop in the way its name\nis, so a Madar-coloured card carries the links too.')
 }).describe('Whose card this is, and how it should look.'),
   "can_redeem": zod.boolean(),
-  "card": zod.union([zod.null(),zod.object({
+  "card": zod.union([zod.object({
   "design": zod.object({
   "apple": zod.object({
   "auxiliary": zod.array(zod.union([zod.object({
-  "track": zod.int().min(loyaltyCardResponseCardTwoDesignAppleAuxiliaryItemOneTrackMin),
+  "track": zod.int().min(loyaltyCardResponseCardOneDesignAppleAuxiliaryItemOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(loyaltyCardResponseCardTwoDesignAppleAuxiliaryItemTwoTrackMin),
+  "track": zod.int().min(loyaltyCardResponseCardOneDesignAppleAuxiliaryItemTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(loyaltyCardResponseCardTwoDesignAppleAuxiliaryItemThreeTrackMin),
+  "track": zod.int().min(loyaltyCardResponseCardOneDesignAppleAuxiliaryItemThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('What an OS-drawn field shows.')).optional(),
   "header": zod.array(zod.union([zod.object({
-  "track": zod.int().min(loyaltyCardResponseCardTwoDesignAppleHeaderItemOneTrackMin),
+  "track": zod.int().min(loyaltyCardResponseCardOneDesignAppleHeaderItemOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(loyaltyCardResponseCardTwoDesignAppleHeaderItemTwoTrackMin),
+  "track": zod.int().min(loyaltyCardResponseCardOneDesignAppleHeaderItemTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(loyaltyCardResponseCardTwoDesignAppleHeaderItemThreeTrackMin),
+  "track": zod.int().min(loyaltyCardResponseCardOneDesignAppleHeaderItemThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('What an OS-drawn field shows.')).optional().describe('Top right beside the logo, and the only thing a stacked wallet shows.'),
-  "primary": zod.union([zod.null(),zod.union([zod.object({
-  "track": zod.int().min(loyaltyCardResponseCardTwoDesignApplePrimaryTwoOneTrackMin),
+  "primary": zod.union([zod.union([zod.object({
+  "track": zod.int().min(loyaltyCardResponseCardOneDesignApplePrimaryOneOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(loyaltyCardResponseCardTwoDesignApplePrimaryTwoTwoTrackMin),
+  "track": zod.int().min(loyaltyCardResponseCardOneDesignApplePrimaryOneTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(loyaltyCardResponseCardTwoDesignApplePrimaryTwoThreeTrackMin),
+  "track": zod.int().min(loyaltyCardResponseCardOneDesignApplePrimaryOneThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
-}).describe('The member\'s name.')]).describe('Written over the strip\'s leading top two thirds.')]).optional(),
+}).describe('The member\'s name.')]).describe('Written over the strip\'s leading top two thirds.'),zod.null()]).optional(),
   "secondary": zod.array(zod.union([zod.object({
-  "track": zod.int().min(loyaltyCardResponseCardTwoDesignAppleSecondaryItemOneTrackMin),
+  "track": zod.int().min(loyaltyCardResponseCardOneDesignAppleSecondaryItemOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(loyaltyCardResponseCardTwoDesignAppleSecondaryItemTwoTrackMin),
+  "track": zod.int().min(loyaltyCardResponseCardOneDesignAppleSecondaryItemTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(loyaltyCardResponseCardTwoDesignAppleSecondaryItemThreeTrackMin),
+  "track": zod.int().min(loyaltyCardResponseCardOneDesignAppleSecondaryItemThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
@@ -19883,19 +19883,19 @@ export const LoyaltyCardResponse = zod.object({
 }).describe('The pass\'s colours, `#RRGGBB`. Apple writes field values in `foreground`\nand labels in `label` on `background`; Google takes `background` only.'),
   "elements": zod.array(zod.object({
   "cell": zod.object({
-  "col": zod.int().min(loyaltyCardResponseCardTwoDesignElementsItemCellColMin),
-  "h": zod.int().min(loyaltyCardResponseCardTwoDesignElementsItemCellHMin),
-  "row": zod.int().min(loyaltyCardResponseCardTwoDesignElementsItemCellRowMin),
-  "w": zod.int().min(loyaltyCardResponseCardTwoDesignElementsItemCellWMin)
+  "col": zod.int().min(loyaltyCardResponseCardOneDesignElementsItemCellColMin),
+  "h": zod.int().min(loyaltyCardResponseCardOneDesignElementsItemCellHMin),
+  "row": zod.int().min(loyaltyCardResponseCardOneDesignElementsItemCellRowMin),
+  "w": zod.int().min(loyaltyCardResponseCardOneDesignElementsItemCellWMin)
 }).describe('A rectangle of whole cells: `col`/`row` from the leading top corner,\n`w`×`h` cells.'),
   "kind": zod.union([zod.object({
-  "track": zod.int().min(loyaltyCardResponseCardTwoDesignElementsItemKindOneTrackMin),
+  "track": zod.int().min(loyaltyCardResponseCardOneDesignElementsItemKindOneTrackMin),
   "type": zod.enum(['stamps'])
 }).describe('A track\'s stamps, filled up to its progress on the current card.'),zod.object({
-  "track": zod.int().min(loyaltyCardResponseCardTwoDesignElementsItemKindTwoTrackMin),
+  "track": zod.int().min(loyaltyCardResponseCardOneDesignElementsItemKindTwoTrackMin),
   "type": zod.enum(['bar'])
 }).describe('A track\'s progress as a bar (segmented up to 12 steps).'),zod.object({
-  "track": zod.int().min(loyaltyCardResponseCardTwoDesignElementsItemKindThreeTrackMin),
+  "track": zod.int().min(loyaltyCardResponseCardOneDesignElementsItemKindThreeTrackMin),
   "type": zod.enum(['count'])
 }).describe('A track\'s progress as figures, "3/8", baked with the bundled font.'),zod.object({
   "align": zod.enum(['start', 'centre', 'end']).describe('Alignment in reading order (`start` is the right edge on an Arabic pass).'),
@@ -19909,40 +19909,40 @@ export const LoyaltyCardResponse = zod.object({
 }).describe('One thing on the strip, and where.')).optional().describe('What the strip (Apple) and the hero (Google) show, on the grid.'),
   "google": zod.object({
   "points": zod.union([zod.object({
-  "track": zod.int().min(loyaltyCardResponseCardTwoDesignGooglePointsOneTrackMin),
+  "track": zod.int().min(loyaltyCardResponseCardOneDesignGooglePointsOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(loyaltyCardResponseCardTwoDesignGooglePointsTwoTrackMin),
+  "track": zod.int().min(loyaltyCardResponseCardOneDesignGooglePointsTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(loyaltyCardResponseCardTwoDesignGooglePointsThreeTrackMin),
+  "track": zod.int().min(loyaltyCardResponseCardOneDesignGooglePointsThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('`loyaltyPoints`, the largest text on the card.'),
-  "secondary": zod.union([zod.null(),zod.union([zod.object({
-  "track": zod.int().min(loyaltyCardResponseCardTwoDesignGoogleSecondaryTwoOneTrackMin),
+  "secondary": zod.union([zod.union([zod.object({
+  "track": zod.int().min(loyaltyCardResponseCardOneDesignGoogleSecondaryOneOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(loyaltyCardResponseCardTwoDesignGoogleSecondaryTwoTwoTrackMin),
+  "track": zod.int().min(loyaltyCardResponseCardOneDesignGoogleSecondaryOneTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(loyaltyCardResponseCardTwoDesignGoogleSecondaryTwoThreeTrackMin),
+  "track": zod.int().min(loyaltyCardResponseCardOneDesignGoogleSecondaryOneThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
-}).describe('The member\'s name.')]).describe('`secondaryLoyaltyPoints`.')]).optional()
+}).describe('The member\'s name.')]).describe('`secondaryLoyaltyPoints`.'),zod.null()]).optional()
 }).describe('Google\'s two slots on the face of the card.'),
   "ground": zod.object({
   "kind": zod.enum(['colour', 'photo', 'pattern']).describe('What lies under the elements.'),
-  "pattern": zod.union([zod.null(),zod.enum(['dots', 'lines', 'grid']).describe('Which pattern, when `kind` is `pattern`.')]).optional()
+  "pattern": zod.union([zod.enum(['dots', 'lines', 'grid']).describe('Which pattern, when `kind` is `pattern`.'),zod.null()]).optional()
 }),
   "stamp": zod.object({
   "empty": zod.enum(['outline', 'faint']).describe('How a stamp not yet earned looks.'),
   "shape": zod.enum(['circle', 'square', 'star', 'heart', 'cup', 'gift', 'check']).describe('The stamp\'s shape.')
 }),
   "template": zod.string().optional().describe('The template it started from (informational: `classic`, `stamps`, …).'),
-  "version": zod.int().min(loyaltyCardResponseCardTwoDesignVersionMin)
+  "version": zod.int().min(loyaltyCardResponseCardOneDesignVersionMin)
 }).describe('The whole design.'),
   "endorsement": zod.boolean().describe('The card carries the "rewards by madar" footer. False when the shop\ntook it off: draw the card without it (madar-card: no `footer_href`).'),
   "revision": zod.int().describe('The published revision (0: the automatic multi-track design).'),
@@ -19955,11 +19955,11 @@ export const LoyaltyCardResponse = zod.object({
   "name_ar": zod.string().optional(),
   "name_en": zod.string().optional().describe('Shown on the pass and the teller page; required from track 2 on.'),
   "per_item": zod.boolean().optional().describe('Tracks 2–4: a stamp per unit of its items (default), or one per sale\nholding any. Track 1 follows the programme\'s own setting.'),
-  "position": zod.int().min(loyaltyCardResponseCardTwoTracksItemPositionMin).describe('1 to 4, in order. Track 1 is the programme\'s own counter.'),
-  "shape": zod.union([zod.null(),zod.enum(['circle', 'square', 'star', 'heart', 'cup', 'gift', 'check']).describe('This track\'s stamp, else the design\'s.')]).optional(),
+  "position": zod.int().min(loyaltyCardResponseCardOneTracksItemPositionMin).describe('1 to 4, in order. Track 1 is the programme\'s own counter.'),
+  "shape": zod.union([zod.enum(['circle', 'square', 'star', 'heart', 'cup', 'gift', 'check']).describe('This track\'s stamp, else the design\'s.'),zod.null()]).optional(),
   "size": zod.int().nullish().describe('Stamps that fill this track\'s card. `None` on track 1, whose size is\nthe programme\'s card size (one number, one place).')
 }).describe('A track as the owner defines it.')).describe('The tracks, without their menu items.')
-}).describe('The shop\'s card design (see [`JoinInfo::card`]); absent = classic.')]).optional(),
+}).describe('The shop\'s card design (see [`JoinInfo::card`]); absent = classic.'),zod.null()]).optional(),
   "card_size": zod.int().nullish().describe('The card size: how many stamps (or points) fill one card, the cheapest\nreward on offer (`model::card_size`), the same figure the till and the\npasses count towards. Equal to `next_reward_cost`, under its own name.'),
   "marketing_opt_out": zod.boolean().describe('They have asked this shop to stop sending them things.'),
   "member_token": zod.string(),
@@ -20074,10 +20074,10 @@ export const LoyaltyCardTapLinkParams = zod.object({
 export const LoyaltyCardTapLinkResponse = zod.object({
   "linked": zod.boolean().describe('This browser is now linked. `false`: the phone is proved but holds no\ncard at this shop yet; send them to the join page.'),
   "name": zod.string().nullish(),
-  "tap": zod.union([zod.null(),zod.object({
+  "tap": zod.union([zod.object({
   "code": zod.string().describe('The stand\'s code: the page shows `/tapped/{code}?r={outcome}`.'),
   "outcome": zod.string().describe('`sent` | `waiting` | `cooldown` | `busy` | `offline`, as the tap\'s own\nredirect says them.')
-}).describe('The tap this browser made before it was linked, rung now: the page\nsays its outcome instead of asking for another tap. Absent when no tap\nwas waiting.')]).optional()
+}).describe('The tap this browser made before it was linked, rung now: the page\nsays its outcome instead of asking for another tap. Absent when no tap\nwas waiting.'),zod.null()]).optional()
 })
 
 
@@ -20125,16 +20125,16 @@ export const LoyaltyJoinResponse = zod.object({
   "mode": zod.string(),
   "name": zod.string().describe('The name as the caller typed it. For a returning member the name ON FILE\nis not echoed until they have verified — it is a fact about the person\nwho owns the phone, not about the person typing it.'),
   "next_reward_cost": zod.int(),
-  "passes": zod.union([zod.null(),zod.object({
+  "passes": zod.union([zod.object({
   "any": zod.boolean().describe('False when neither wallet is configured — the site shows the member\'s\nQR on the page instead of dead buttons.'),
   "apple_url": zod.string().nullish().describe('Downloads the signed `.pkpass`. Site-relative, because the signup page\nis served from the same origin as the API — so a pass needs a\nCERTIFICATE, not a configured base URL.'),
   "google_url": zod.string().nullish().describe('The Google Wallet save link: the signed JWT on pay.google.com\'s save path.')
-}).describe('Absent when `verify_required`.')]).optional(),
+}).describe('Absent when `verify_required`.'),zod.null()]).optional(),
   "stamp_unit": zod.string().nullish().describe('What one stamp stands for: `order`, `item` or `stamp` (a counter\nshop); absent for points. The join info\'s rule (`earn::StampUnit`).'),
-  "tap": zod.union([zod.null(),zod.object({
+  "tap": zod.union([zod.object({
   "code": zod.string().describe('The stand\'s code: the page shows `/tapped/{code}?r={outcome}`.'),
   "outcome": zod.string().describe('`sent` | `waiting` | `cooldown` | `busy` | `offline`, as the tap\'s own\nredirect says them.')
-}).describe('Tap to identify: this browser tapped a stand before it had a card, and\nthe till was rung now that it has one. The page shows the tap\'s outcome\n(`/tapped/{code}?r={outcome}`). Absent when no tap was waiting.')]).optional(),
+}).describe('Tap to identify: this browser tapped a stand before it had a card, and\nthe till was rung now that it has one. The page shows the tap\'s outcome\n(`/tapped/{code}?r={outcome}`). Absent when no tap was waiting.'),zod.null()]).optional(),
   "tracks": zod.array(zod.object({
   "balance": zod.int(),
   "can_redeem": zod.boolean(),
@@ -20162,59 +20162,59 @@ export const LoyaltyJoinInfoQueryParams = zod.object({
   "org_id": zod.uuid().optional().describe('The organisation\'s own code, for a shop that wants ONE card to hand out\n— a poster, a receipt footer, a link in a bio. The programme\'s org-level\nsettings apply, which is also what the wallet pass has always used.')
 })
 
-export const loyaltyJoinInfoResponseCardTwoDesignAppleAuxiliaryItemOneTrackMin = 0;
+export const loyaltyJoinInfoResponseCardOneDesignAppleAuxiliaryItemOneTrackMin = 0;
 
-export const loyaltyJoinInfoResponseCardTwoDesignAppleAuxiliaryItemTwoTrackMin = 0;
+export const loyaltyJoinInfoResponseCardOneDesignAppleAuxiliaryItemTwoTrackMin = 0;
 
-export const loyaltyJoinInfoResponseCardTwoDesignAppleAuxiliaryItemThreeTrackMin = 0;
+export const loyaltyJoinInfoResponseCardOneDesignAppleAuxiliaryItemThreeTrackMin = 0;
 
-export const loyaltyJoinInfoResponseCardTwoDesignAppleHeaderItemOneTrackMin = 0;
+export const loyaltyJoinInfoResponseCardOneDesignAppleHeaderItemOneTrackMin = 0;
 
-export const loyaltyJoinInfoResponseCardTwoDesignAppleHeaderItemTwoTrackMin = 0;
+export const loyaltyJoinInfoResponseCardOneDesignAppleHeaderItemTwoTrackMin = 0;
 
-export const loyaltyJoinInfoResponseCardTwoDesignAppleHeaderItemThreeTrackMin = 0;
+export const loyaltyJoinInfoResponseCardOneDesignAppleHeaderItemThreeTrackMin = 0;
 
-export const loyaltyJoinInfoResponseCardTwoDesignApplePrimaryTwoOneTrackMin = 0;
+export const loyaltyJoinInfoResponseCardOneDesignApplePrimaryOneOneTrackMin = 0;
 
-export const loyaltyJoinInfoResponseCardTwoDesignApplePrimaryTwoTwoTrackMin = 0;
+export const loyaltyJoinInfoResponseCardOneDesignApplePrimaryOneTwoTrackMin = 0;
 
-export const loyaltyJoinInfoResponseCardTwoDesignApplePrimaryTwoThreeTrackMin = 0;
+export const loyaltyJoinInfoResponseCardOneDesignApplePrimaryOneThreeTrackMin = 0;
 
-export const loyaltyJoinInfoResponseCardTwoDesignAppleSecondaryItemOneTrackMin = 0;
+export const loyaltyJoinInfoResponseCardOneDesignAppleSecondaryItemOneTrackMin = 0;
 
-export const loyaltyJoinInfoResponseCardTwoDesignAppleSecondaryItemTwoTrackMin = 0;
+export const loyaltyJoinInfoResponseCardOneDesignAppleSecondaryItemTwoTrackMin = 0;
 
-export const loyaltyJoinInfoResponseCardTwoDesignAppleSecondaryItemThreeTrackMin = 0;
+export const loyaltyJoinInfoResponseCardOneDesignAppleSecondaryItemThreeTrackMin = 0;
 
-export const loyaltyJoinInfoResponseCardTwoDesignElementsItemCellColMin = 0;
+export const loyaltyJoinInfoResponseCardOneDesignElementsItemCellColMin = 0;
 
-export const loyaltyJoinInfoResponseCardTwoDesignElementsItemCellHMin = 0;
+export const loyaltyJoinInfoResponseCardOneDesignElementsItemCellHMin = 0;
 
-export const loyaltyJoinInfoResponseCardTwoDesignElementsItemCellRowMin = 0;
+export const loyaltyJoinInfoResponseCardOneDesignElementsItemCellRowMin = 0;
 
-export const loyaltyJoinInfoResponseCardTwoDesignElementsItemCellWMin = 0;
+export const loyaltyJoinInfoResponseCardOneDesignElementsItemCellWMin = 0;
 
-export const loyaltyJoinInfoResponseCardTwoDesignElementsItemKindOneTrackMin = 0;
+export const loyaltyJoinInfoResponseCardOneDesignElementsItemKindOneTrackMin = 0;
 
-export const loyaltyJoinInfoResponseCardTwoDesignElementsItemKindTwoTrackMin = 0;
+export const loyaltyJoinInfoResponseCardOneDesignElementsItemKindTwoTrackMin = 0;
 
-export const loyaltyJoinInfoResponseCardTwoDesignElementsItemKindThreeTrackMin = 0;
+export const loyaltyJoinInfoResponseCardOneDesignElementsItemKindThreeTrackMin = 0;
 
-export const loyaltyJoinInfoResponseCardTwoDesignGooglePointsOneTrackMin = 0;
+export const loyaltyJoinInfoResponseCardOneDesignGooglePointsOneTrackMin = 0;
 
-export const loyaltyJoinInfoResponseCardTwoDesignGooglePointsTwoTrackMin = 0;
+export const loyaltyJoinInfoResponseCardOneDesignGooglePointsTwoTrackMin = 0;
 
-export const loyaltyJoinInfoResponseCardTwoDesignGooglePointsThreeTrackMin = 0;
+export const loyaltyJoinInfoResponseCardOneDesignGooglePointsThreeTrackMin = 0;
 
-export const loyaltyJoinInfoResponseCardTwoDesignGoogleSecondaryTwoOneTrackMin = 0;
+export const loyaltyJoinInfoResponseCardOneDesignGoogleSecondaryOneOneTrackMin = 0;
 
-export const loyaltyJoinInfoResponseCardTwoDesignGoogleSecondaryTwoTwoTrackMin = 0;
+export const loyaltyJoinInfoResponseCardOneDesignGoogleSecondaryOneTwoTrackMin = 0;
 
-export const loyaltyJoinInfoResponseCardTwoDesignGoogleSecondaryTwoThreeTrackMin = 0;
+export const loyaltyJoinInfoResponseCardOneDesignGoogleSecondaryOneThreeTrackMin = 0;
 
-export const loyaltyJoinInfoResponseCardTwoDesignVersionMin = 0;
+export const loyaltyJoinInfoResponseCardOneDesignVersionMin = 0;
 
-export const loyaltyJoinInfoResponseCardTwoTracksItemPositionMin = 0;
+export const loyaltyJoinInfoResponseCardOneTracksItemPositionMin = 0;
 
 
 
@@ -20240,53 +20240,53 @@ export const LoyaltyJoinInfoResponse = zod.object({
   "url": zod.string().describe('An https address and nothing else — checked on write and again on read, see\n`orgs::social::links_of`.')
 }).describe('One place the shop can be found, as a page prints it.\n\nThe same three things the wallet passes render (`wallet::apple`,\n`wallet::google`), so the card in the phone and the card on the page list\nthe same links in the same order.')).describe('Where else to find the shop, in the order a card prints them. Empty is\nthe common case, and the page draws nothing for it — no row, no\nplaceholder.\n\nNOT gated on the branding tier, like `OrgBrand::social_links` it is read\nfrom: a shop\'s Instagram is a fact about the shop in the way its name\nis, so a Madar-coloured card carries the links too.')
 }).describe('Whose programme this is, and how the page should look.'),
-  "card": zod.union([zod.null(),zod.object({
+  "card": zod.union([zod.object({
   "design": zod.object({
   "apple": zod.object({
   "auxiliary": zod.array(zod.union([zod.object({
-  "track": zod.int().min(loyaltyJoinInfoResponseCardTwoDesignAppleAuxiliaryItemOneTrackMin),
+  "track": zod.int().min(loyaltyJoinInfoResponseCardOneDesignAppleAuxiliaryItemOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(loyaltyJoinInfoResponseCardTwoDesignAppleAuxiliaryItemTwoTrackMin),
+  "track": zod.int().min(loyaltyJoinInfoResponseCardOneDesignAppleAuxiliaryItemTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(loyaltyJoinInfoResponseCardTwoDesignAppleAuxiliaryItemThreeTrackMin),
+  "track": zod.int().min(loyaltyJoinInfoResponseCardOneDesignAppleAuxiliaryItemThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('What an OS-drawn field shows.')).optional(),
   "header": zod.array(zod.union([zod.object({
-  "track": zod.int().min(loyaltyJoinInfoResponseCardTwoDesignAppleHeaderItemOneTrackMin),
+  "track": zod.int().min(loyaltyJoinInfoResponseCardOneDesignAppleHeaderItemOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(loyaltyJoinInfoResponseCardTwoDesignAppleHeaderItemTwoTrackMin),
+  "track": zod.int().min(loyaltyJoinInfoResponseCardOneDesignAppleHeaderItemTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(loyaltyJoinInfoResponseCardTwoDesignAppleHeaderItemThreeTrackMin),
+  "track": zod.int().min(loyaltyJoinInfoResponseCardOneDesignAppleHeaderItemThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('What an OS-drawn field shows.')).optional().describe('Top right beside the logo, and the only thing a stacked wallet shows.'),
-  "primary": zod.union([zod.null(),zod.union([zod.object({
-  "track": zod.int().min(loyaltyJoinInfoResponseCardTwoDesignApplePrimaryTwoOneTrackMin),
+  "primary": zod.union([zod.union([zod.object({
+  "track": zod.int().min(loyaltyJoinInfoResponseCardOneDesignApplePrimaryOneOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(loyaltyJoinInfoResponseCardTwoDesignApplePrimaryTwoTwoTrackMin),
+  "track": zod.int().min(loyaltyJoinInfoResponseCardOneDesignApplePrimaryOneTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(loyaltyJoinInfoResponseCardTwoDesignApplePrimaryTwoThreeTrackMin),
+  "track": zod.int().min(loyaltyJoinInfoResponseCardOneDesignApplePrimaryOneThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
-}).describe('The member\'s name.')]).describe('Written over the strip\'s leading top two thirds.')]).optional(),
+}).describe('The member\'s name.')]).describe('Written over the strip\'s leading top two thirds.'),zod.null()]).optional(),
   "secondary": zod.array(zod.union([zod.object({
-  "track": zod.int().min(loyaltyJoinInfoResponseCardTwoDesignAppleSecondaryItemOneTrackMin),
+  "track": zod.int().min(loyaltyJoinInfoResponseCardOneDesignAppleSecondaryItemOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(loyaltyJoinInfoResponseCardTwoDesignAppleSecondaryItemTwoTrackMin),
+  "track": zod.int().min(loyaltyJoinInfoResponseCardOneDesignAppleSecondaryItemTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(loyaltyJoinInfoResponseCardTwoDesignAppleSecondaryItemThreeTrackMin),
+  "track": zod.int().min(loyaltyJoinInfoResponseCardOneDesignAppleSecondaryItemThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
@@ -20299,19 +20299,19 @@ export const LoyaltyJoinInfoResponse = zod.object({
 }).describe('The pass\'s colours, `#RRGGBB`. Apple writes field values in `foreground`\nand labels in `label` on `background`; Google takes `background` only.'),
   "elements": zod.array(zod.object({
   "cell": zod.object({
-  "col": zod.int().min(loyaltyJoinInfoResponseCardTwoDesignElementsItemCellColMin),
-  "h": zod.int().min(loyaltyJoinInfoResponseCardTwoDesignElementsItemCellHMin),
-  "row": zod.int().min(loyaltyJoinInfoResponseCardTwoDesignElementsItemCellRowMin),
-  "w": zod.int().min(loyaltyJoinInfoResponseCardTwoDesignElementsItemCellWMin)
+  "col": zod.int().min(loyaltyJoinInfoResponseCardOneDesignElementsItemCellColMin),
+  "h": zod.int().min(loyaltyJoinInfoResponseCardOneDesignElementsItemCellHMin),
+  "row": zod.int().min(loyaltyJoinInfoResponseCardOneDesignElementsItemCellRowMin),
+  "w": zod.int().min(loyaltyJoinInfoResponseCardOneDesignElementsItemCellWMin)
 }).describe('A rectangle of whole cells: `col`/`row` from the leading top corner,\n`w`×`h` cells.'),
   "kind": zod.union([zod.object({
-  "track": zod.int().min(loyaltyJoinInfoResponseCardTwoDesignElementsItemKindOneTrackMin),
+  "track": zod.int().min(loyaltyJoinInfoResponseCardOneDesignElementsItemKindOneTrackMin),
   "type": zod.enum(['stamps'])
 }).describe('A track\'s stamps, filled up to its progress on the current card.'),zod.object({
-  "track": zod.int().min(loyaltyJoinInfoResponseCardTwoDesignElementsItemKindTwoTrackMin),
+  "track": zod.int().min(loyaltyJoinInfoResponseCardOneDesignElementsItemKindTwoTrackMin),
   "type": zod.enum(['bar'])
 }).describe('A track\'s progress as a bar (segmented up to 12 steps).'),zod.object({
-  "track": zod.int().min(loyaltyJoinInfoResponseCardTwoDesignElementsItemKindThreeTrackMin),
+  "track": zod.int().min(loyaltyJoinInfoResponseCardOneDesignElementsItemKindThreeTrackMin),
   "type": zod.enum(['count'])
 }).describe('A track\'s progress as figures, "3/8", baked with the bundled font.'),zod.object({
   "align": zod.enum(['start', 'centre', 'end']).describe('Alignment in reading order (`start` is the right edge on an Arabic pass).'),
@@ -20325,40 +20325,40 @@ export const LoyaltyJoinInfoResponse = zod.object({
 }).describe('One thing on the strip, and where.')).optional().describe('What the strip (Apple) and the hero (Google) show, on the grid.'),
   "google": zod.object({
   "points": zod.union([zod.object({
-  "track": zod.int().min(loyaltyJoinInfoResponseCardTwoDesignGooglePointsOneTrackMin),
+  "track": zod.int().min(loyaltyJoinInfoResponseCardOneDesignGooglePointsOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(loyaltyJoinInfoResponseCardTwoDesignGooglePointsTwoTrackMin),
+  "track": zod.int().min(loyaltyJoinInfoResponseCardOneDesignGooglePointsTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(loyaltyJoinInfoResponseCardTwoDesignGooglePointsThreeTrackMin),
+  "track": zod.int().min(loyaltyJoinInfoResponseCardOneDesignGooglePointsThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
 }).describe('The member\'s name.')]).describe('`loyaltyPoints`, the largest text on the card.'),
-  "secondary": zod.union([zod.null(),zod.union([zod.object({
-  "track": zod.int().min(loyaltyJoinInfoResponseCardTwoDesignGoogleSecondaryTwoOneTrackMin),
+  "secondary": zod.union([zod.union([zod.object({
+  "track": zod.int().min(loyaltyJoinInfoResponseCardOneDesignGoogleSecondaryOneOneTrackMin),
   "type": zod.enum(['balance'])
 }).describe('The track\'s balance, as a number (track 1: points or stamps).'),zod.object({
-  "track": zod.int().min(loyaltyJoinInfoResponseCardTwoDesignGoogleSecondaryTwoTwoTrackMin),
+  "track": zod.int().min(loyaltyJoinInfoResponseCardOneDesignGoogleSecondaryOneTwoTrackMin),
   "type": zod.enum(['progress'])
 }).describe('Where the track is on its current card: the stamp row, or "3 / 8".'),zod.object({
-  "track": zod.int().min(loyaltyJoinInfoResponseCardTwoDesignGoogleSecondaryTwoThreeTrackMin),
+  "track": zod.int().min(loyaltyJoinInfoResponseCardOneDesignGoogleSecondaryOneThreeTrackMin),
   "type": zod.enum(['rewards'])
 }).describe('The rewards the track has earned (no row while there are none).'),zod.object({
   "type": zod.enum(['member'])
-}).describe('The member\'s name.')]).describe('`secondaryLoyaltyPoints`.')]).optional()
+}).describe('The member\'s name.')]).describe('`secondaryLoyaltyPoints`.'),zod.null()]).optional()
 }).describe('Google\'s two slots on the face of the card.'),
   "ground": zod.object({
   "kind": zod.enum(['colour', 'photo', 'pattern']).describe('What lies under the elements.'),
-  "pattern": zod.union([zod.null(),zod.enum(['dots', 'lines', 'grid']).describe('Which pattern, when `kind` is `pattern`.')]).optional()
+  "pattern": zod.union([zod.enum(['dots', 'lines', 'grid']).describe('Which pattern, when `kind` is `pattern`.'),zod.null()]).optional()
 }),
   "stamp": zod.object({
   "empty": zod.enum(['outline', 'faint']).describe('How a stamp not yet earned looks.'),
   "shape": zod.enum(['circle', 'square', 'star', 'heart', 'cup', 'gift', 'check']).describe('The stamp\'s shape.')
 }),
   "template": zod.string().optional().describe('The template it started from (informational: `classic`, `stamps`, …).'),
-  "version": zod.int().min(loyaltyJoinInfoResponseCardTwoDesignVersionMin)
+  "version": zod.int().min(loyaltyJoinInfoResponseCardOneDesignVersionMin)
 }).describe('The whole design.'),
   "endorsement": zod.boolean().describe('The card carries the "rewards by madar" footer. False when the shop\ntook it off: draw the card without it (madar-card: no `footer_href`).'),
   "revision": zod.int().describe('The published revision (0: the automatic multi-track design).'),
@@ -20371,11 +20371,11 @@ export const LoyaltyJoinInfoResponse = zod.object({
   "name_ar": zod.string().optional(),
   "name_en": zod.string().optional().describe('Shown on the pass and the teller page; required from track 2 on.'),
   "per_item": zod.boolean().optional().describe('Tracks 2–4: a stamp per unit of its items (default), or one per sale\nholding any. Track 1 follows the programme\'s own setting.'),
-  "position": zod.int().min(loyaltyJoinInfoResponseCardTwoTracksItemPositionMin).describe('1 to 4, in order. Track 1 is the programme\'s own counter.'),
-  "shape": zod.union([zod.null(),zod.enum(['circle', 'square', 'star', 'heart', 'cup', 'gift', 'check']).describe('This track\'s stamp, else the design\'s.')]).optional(),
+  "position": zod.int().min(loyaltyJoinInfoResponseCardOneTracksItemPositionMin).describe('1 to 4, in order. Track 1 is the programme\'s own counter.'),
+  "shape": zod.union([zod.enum(['circle', 'square', 'star', 'heart', 'cup', 'gift', 'check']).describe('This track\'s stamp, else the design\'s.'),zod.null()]).optional(),
   "size": zod.int().nullish().describe('Stamps that fill this track\'s card. `None` on track 1, whose size is\nthe programme\'s card size (one number, one place).')
 }).describe('A track as the owner defines it.')).describe('The tracks, without their menu items.')
-}).describe('The shop\'s card design, when it published one (or runs several stamp\ntracks): the page draws it with the `card` wasm package. Absent = the\nclassic card, and the page loads nothing extra.')]).optional(),
+}).describe('The shop\'s card design, when it published one (or runs several stamp\ntracks): the page draws it with the `card` wasm package. Absent = the\nclassic card, and the page loads nothing extra.'),zod.null()]).optional(),
   "card_size": zod.int().nullish().describe('The card size: how many stamps (or points) fill one card, the cheapest\nreward on offer (`model::card_size`), the same figure the till and the\npasses count towards. Equal to `next_reward_cost`, under its own name.'),
   "earn_piastres_per_point": zod.int().describe('EGP that earns one point — the page\'s "a point for every N EGP" line.\nPiastres on the wire, as everywhere; the page divides by 100. Only\nmeaningful when `mode` is `"points"`.'),
   "enabled": zod.boolean().describe('False when the program is off here — the page says so instead of taking\na signup that would go nowhere.'),
@@ -20422,10 +20422,10 @@ export const LoyaltyTapLinkBody = zod.object({
 export const LoyaltyTapLinkResponse = zod.object({
   "linked": zod.boolean().describe('This browser is now linked. `false`: the phone is proved but holds no\ncard at this shop yet; send them to the join page.'),
   "name": zod.string().nullish(),
-  "tap": zod.union([zod.null(),zod.object({
+  "tap": zod.union([zod.object({
   "code": zod.string().describe('The stand\'s code: the page shows `/tapped/{code}?r={outcome}`.'),
   "outcome": zod.string().describe('`sent` | `waiting` | `cooldown` | `busy` | `offline`, as the tap\'s own\nredirect says them.')
-}).describe('The tap this browser made before it was linked, rung now: the page\nsays its outcome instead of asking for another tap. Absent when no tap\nwas waiting.')]).optional()
+}).describe('The tap this browser made before it was linked, rung now: the page\nsays its outcome instead of asking for another tap. Absent when no tap\nwas waiting.'),zod.null()]).optional()
 })
 
 
@@ -20514,19 +20514,19 @@ export const PublicMenuDisplayResponse = zod.object({
   "name_translations": zod.looseObject({
 
 }),
-  "resolved_image": zod.union([zod.null(),zod.object({
+  "resolved_image": zod.union([zod.object({
   "catalog_key": zod.string().nullish().describe('The catalogue kind (`override_catalog`, `matched`): draw its art.'),
   "image_hash": zod.string().nullish().describe('`override_upload` and `item`: the content hash of the picture\'s file\nas a till\'s asset bundle carries it (the `tile`, or the `full` of a\npicture smaller than a tile). Absent for a picture that was never\nthrough the asset pipeline (a bare URL).'),
   "item_id": zod.uuid().nullish().describe('`item` only: the menu item whose picture this is.'),
   "matched_by": zod.string().nullish().describe('`matched` only: `name` (the category\'s own name matched) or `items`\n(a clear majority of its items did).'),
   "source": zod.string().describe('Why this picture: `override_catalog` (the shop picked a catalogue\nkind), `override_upload` (the shop\'s own picture), `matched` (picked\nautomatically), `item` (the picture of one of its items) or `none`.\nA client that meets a value it does not know shows no picture.'),
   "url": zod.string().nullish().describe('Where the picture is: the catalogue art, or the signed address of the\nuploaded or item picture (its `tile` size, or the whole picture when\nit is smaller than a tile). Absent on the till\'s feed rows, which\ncarry `image_hash` instead.')
-}).describe('The picture the category resolves to (`menu::category_image`): the\nshop\'s catalogue pick, its own upload (`image_url`), the automatic\nmatch, one of its items\' pictures, or none. Additive: a page that\nshows only `image_url` is unchanged.')]).optional()
+}).describe('The picture the category resolves to (`menu::category_image`): the\nshop\'s catalogue pick, its own upload (`image_url`), the automatic\nmatch, one of its items\' pictures, or none. Additive: a page that\nshows only `image_url` is unchanged.'),zod.null()]).optional()
 })).describe('In the POS\'s order.'),
   "items": zod.array(zod.object({
   "allowed_addon_ids": zod.array(zod.uuid()).describe('The item\'s add-on allowlist (empty = no restriction).'),
   "category_id": zod.uuid().nullish(),
-  "combo": zod.union([zod.null(),zod.object({
+  "combo": zod.union([zod.object({
   "is_fixed": zod.boolean(),
   "slots": zod.array(zod.object({
   "choices": zod.array(zod.object({
@@ -20552,7 +20552,7 @@ export const PublicMenuDisplayResponse = zod.object({
 }),
   "sort": zod.int()
 }))
-}).describe('A `combo` row\'s slots.')]).optional(),
+}).describe('A `combo` row\'s slots.'),zod.null()]).optional(),
   "default_milk_addon_id": zod.uuid().nullish().describe('The item\'s base milk, pre-selected as on the till.'),
   "description": zod.string().nullish(),
   "id": zod.uuid(),
@@ -20645,7 +20645,7 @@ export const OrderNowContextQueryParams = zod.object({
 
 export const OrderNowContextResponse = zod.object({
   "first_name": zod.string().describe('First word of the name on file.'),
-  "full": zod.union([zod.null(),zod.object({
+  "full": zod.union([zod.object({
   "addresses": zod.array(zod.object({
   "address_line": zod.string().nullish(),
   "branch_id": zod.uuid().nullish().describe('The branch it was last ordered from.'),
@@ -20669,18 +20669,18 @@ export const OrderNowContextResponse = zod.object({
   "stale_reason": zod.string().nullish().describe('`out_of_zone` | `zone_unavailable` | `branch_unavailable`.')
 }))).describe('Most recently used first.'),
   "customer_id": zod.uuid(),
-  "last_branch": zod.union([zod.null(),zod.object({
+  "last_branch": zod.union([zod.object({
   "channel": zod.string().describe('The channel they last used there.'),
   "id": zod.uuid(),
   "name": zod.string(),
   "stale": zod.boolean().describe('True when it cannot be used as-is right now; the client falls back to\nits branch/channel chooser and keeps the rest of the prefill.'),
   "stale_reason": zod.string().nullish().describe('`branch_unavailable` | `channel_closed`.')
-}).describe('Derived from the latest order; `None` before the first one.')]).optional(),
+}).describe('Derived from the latest order; `None` before the first one.'),zod.null()]).optional(),
   "last_payment_hint": zod.string().nullish().describe('`cash` | `card`, as they last said.'),
   "locale": zod.string(),
   "name": zod.string(),
   "phone": zod.string().describe('Canonical (`2010…`).')
-}).describe('Everything a verified device gets. Absent from the masked context.')]).optional(),
+}).describe('Everything a verified device gets. Absent from the masked context.'),zod.null()]).optional(),
   "last_branch_name": zod.string().nullish().describe('NAME only on the masked path; the full context carries the id.'),
   "logo_url": zod.string().nullish(),
   "org_id": zod.uuid(),
@@ -20879,7 +20879,7 @@ export const OtpVerifyResponse = zod.object({
  * @summary Make a shop on the Free plan.
  */
 export const SignupBody = zod.object({
-  "attribution": zod.union([zod.null(),zod.object({
+  "attribution": zod.union([zod.object({
   "fbclid": zod.string().nullish().describe('Meta\'s click id, for a later Conversions API event.'),
   "gclid": zod.string().nullish().describe('Google\'s click id.'),
   "utm_campaign": zod.string().nullish(),
@@ -20887,7 +20887,7 @@ export const SignupBody = zod.object({
   "utm_medium": zod.string().nullish(),
   "utm_source": zod.string().nullish(),
   "utm_term": zod.string().nullish()
-}).describe('The campaign tags the signup page was opened with, if any. Stored with the\norg for analysis only; a missing or odd value never refuses a signup.')]).optional(),
+}).describe('The campaign tags the signup page was opened with, if any. Stored with the\norg for analysis only; a missing or odd value never refuses a signup.'),zod.null()]).optional(),
   "code": zod.string().nullish(),
   "email": zod.string(),
   "owner_name": zod.string(),
@@ -20902,7 +20902,7 @@ export const SignupBody = zod.object({
 export const SignupResponse = zod.object({
   "addons": zod.array(zod.string()).optional().describe('Features the org has as add-ons beside its plan (Rewards by Madar: `["loyalty"]` on\nFree). Additive: an old client ignores it and sees the plan alone.'),
   "currency_code": zod.string(),
-  "open_till": zod.union([zod.null(),zod.object({
+  "open_till": zod.union([zod.object({
   "branch_id": zod.uuid(),
   "device_code": zod.string().nullish(),
   "device_id": zod.uuid().nullish(),
@@ -20914,7 +20914,7 @@ export const SignupResponse = zod.object({
   "teller_id": zod.uuid(),
   "teller_name": zod.string(),
   "verification": zod.enum(['server', 'lan', 'unverified', 'legacy']).describe('OpenAPI-only vocabulary for `Till.verification` (`tills_verification` CHECK):\nhow the one-open-till-per-person rule was checked when the till opened.\n`legacy` marks tills opened by pre-rework clients / before the rework.')
-}).describe('The person\'s open till at the branch they signed into (any device), so\nthe device can resume it or show where it is open.')]).optional(),
+}).describe('The person\'s open till at the branch they signed into (any device), so\nthe device can resume it or show where it is open.'),zod.null()]).optional(),
   "plan": zod.string().optional().describe('The organization\'s plan: `free` | `paid` (`madar-plan`; an old client that\ndoes not read it behaves as before, and a missing value is `paid`).\nA till also learns it from the sync feed\'s branch settings.'),
   "require_table_for_orders": zod.boolean().optional().describe('Every dine-in sale belongs to a table.\n\nThe till needs this, not just the server: the rule changes what the POS\nputs in front of a teller — the floor becomes the home screen and a sale\nstarts by picking a table — and a refusal AFTER the items are rung up is\nfar too late to be useful.'),
   "tax_policy": zod.object({
@@ -20981,6 +20981,9 @@ export const SignupVerifyResponse = zod.object({
  * Opens the bill if the table has none, adds a round if it does. Both answer
  * with the bill as it now stands, so the page can show what the table has
  * ordered so far — including the rounds somebody else at the table sent.
+ *
+ * The answer is the table's public bill, the same one `GET
+ * /public/tables/{id}` shows.
  * @summary Send this table's order to the kitchen.
  */
 export const PublicTableOrderBody = zod.object({
@@ -20994,7 +20997,7 @@ export const PublicTableOrderBody = zod.object({
   "quantity": zod.int().optional(),
   "unit_price": zod.int().nullish().describe('Charged unit price (piastres) the POS applied for this addon. When present\nit is RECORDED as the addon\'s unit_price; absent → the server\'s expected\n(catalog) price is used.')
 })).optional(),
-  "combo": zod.union([zod.null(),zod.object({
+  "combo": zod.union([zod.object({
   "picks": zod.array(zod.object({
   "addons": zod.array(zod.object({
   "addon_item_id": zod.uuid(),
@@ -21011,85 +21014,25 @@ export const PublicTableOrderBody = zod.object({
   "slot_id": zod.uuid(),
   "surcharge": zod.int().nullish().describe('Replay only: this pick\'s surcharge (choice + size), per combo unit.')
 }).describe('One pick of a combo line. On replay the till\'s `share` and `surcharge`\n(per combo unit) and add-on prices are stored as charged; live they are\nignored and the server prices every part.'))
-}).describe('A line naming a combo item (`kind=combo`) carries its picks here; see\nCOMBOS_CONTRACT.md §3.1. On replay `unit_price` is P as the till\ncharged it and each pick\'s `share`/`surcharge` are per combo unit.\nAdditive.')]).optional(),
+}).describe('A line naming a combo item (`kind=combo`) carries its picks here; see\nCOMBOS_CONTRACT.md §3.1. On replay `unit_price` is P as the till\ncharged it and each pick\'s `share`/`surcharge` are per combo unit.\nAdditive.'),zod.null()]).optional(),
   "menu_item_id": zod.uuid().nullish(),
   "notes": zod.string().nullish(),
   "optional_field_ids": zod.array(zod.uuid()).optional(),
   "quantity": zod.int(),
   "service_mode": zod.string().nullish().describe('Where THIS line is going, when it differs from the cart:\n`"takeaway"` or `"dine_in"`. Absent (or anything else) ⇒ as the order\'s\n`service_mode` says. Same single effect: no packaging comes off stock\nfor a dine-in line. Additive; older tills omit it.'),
   "size_label": zod.string().nullish(),
-  "staff_drink": zod.union([zod.null(),zod.object({
+  "staff_drink": zod.union([zod.object({
   "comp_minor": zod.int().nullish().describe('What the TILL comped on this line (whole line, minor units). Read ONLY\nwhen a queued offline sale is replayed; live, the server prices the comp\nand this is ignored.'),
   "id": zod.uuid().describe('Client-minted; the idempotency key AND the `staff_drinks` row\'s id. A\nrow an older flow already recorded under this id is reused and the\norder attached to it — never a second drink off the allowance.'),
   "note": zod.string().describe('REQUIRED. Who the drink is for and why, in the teller\'s own words.'),
   "overspent": zod.boolean().nullish().describe('Whether the till believed this drink went past the allowance. Replay\nonly, and only to tell a convergence from a surprise.')
-}).describe('Put this line on the branch\'s STAFF POOL: a normal sale whose base\nconfiguration (cheapest size + the default of each required choice) is\ncomped, extras still charged. Needs `orders.staff_drink.record`. The\nserver prices the comp; see `docs/staff-drink-comp-contract.md`.\nAdditive — a client that omits it rings an ordinary paid line. Not\ncarried by a ticket\'s line.')]).optional(),
+}).describe('Put this line on the branch\'s STAFF POOL: a normal sale whose base\nconfiguration (cheapest size + the default of each required choice) is\ncomped, extras still charged. Needs `orders.staff_drink.record`. The\nserver prices the comp; see `docs/staff-drink-comp-contract.md`.\nAdditive — a client that omits it rings an ordinary paid line. Not\ncarried by a ticket\'s line.'),zod.null()]).optional(),
   "unit_price": zod.int().nullish().describe('What the customer was actually charged, in piastres.\n\nRead ONLY when a queued offline sale is replayed — see [`ClientPrices`].\nOn the live path the server prices the line and this is ignored, so a\ntill cannot charge a price of its own choosing and no manual override\nexists to let anyone try.')
 })).describe('What they want. Named, never priced — see the module docs.'),
   "table_id": zod.uuid()
 }).describe('One scan\'s worth of order.')
 
 export const PublicTableOrderResponse = zod.object({
-  "bill": zod.object({
-  "discount_amount": zod.int().describe('The waiter\'s discount, resolved (a `discount_id` is looked up the way\nthe settle looks it up). A cashier who clears it at settle will see a\ndifferent total than this one, and that is the point of showing it.'),
-  "service_charge_amount": zod.int(),
-  "service_charge_rate": zod.number(),
-  "service_charge_taxable": zod.boolean().optional().describe('Whether the service charge sits inside the tax base. Frozen on the bill\nwith the rates, so a till re-pricing the bill (a discount, a reward, a\nvoided line) prices it the way the settle will. Additive: a bill from\nan older server decodes as `true`, `TaxPolicy::default()`\'s value.'),
-  "subtotal": zod.int().describe('Live lines as charged, before discount. Gross when tax-inclusive.'),
-  "tax_amount": zod.int().describe('Inside the total when `tax_inclusive`, on top of it otherwise.'),
-  "tax_inclusive": zod.boolean(),
-  "tax_rate": zod.number().describe('The rates the figures were computed under, for the printed bill.'),
-  "total": zod.int().describe('What the drawer must collect.')
-}).optional().describe('The bill as the SERVER prices it — see [`TicketBill`]. This is the\nfigure the till shows and the drawer collects, because it is the figure\nthe settle will book; `subtotal` above is only its first line.'),
-  "booking_id": zod.uuid().nullish().describe('The booking this ticket seated, if the party had one.'),
-  "branch_id": zod.uuid(),
-  "customer_id": zod.uuid().nullish().describe('The customer this bill belongs to, when one is known (design §2.5): a\ntable-QR guest who gave a phone, the party\'s booking, or one the waiter\nattached. `customer_name` is the free-text snapshot and may be set\nwithout it. Settling carries it onto the sale.'),
-  "customer_name": zod.string().nullish(),
-  "discount_id": zod.uuid().nullish().describe('The discount the waiter put on the bill at fire time, if any. Shown so\nthe cashier can SEE what a settle will inherit — and clear it with an\nexplicit `discount_type: "none"` rather than have it applied silently.'),
-  "discount_type": zod.string().nullish(),
-  "discount_value": zod.number().nullish(),
-  "guest_count": zod.int().nullish(),
-  "id": zod.uuid(),
-  "items": zod.array(zod.object({
-  "id": zod.uuid(),
-  "item_name": zod.string().nullish().describe('The line\'s name and quantity from its relational columns (DB Phase\n5.1). Additive: older tills keep reading them out of `line`.'),
-  "line": zod.unknown().describe('The frozen priced SnapshotLine (name, size, addons, totals).'),
-  "line_total": zod.int(),
-  "menu_item_id": zod.uuid().nullish(),
-  "quantity": zod.int().nullish(),
-  "round_fired_at": zod.iso.datetime({"offset":true}).describe('When the round this line came in on was fired. A bill is read as a\nsequence of visits to the table — "the drinks at seven, the food at\nhalf past" — and without the clock a till can only show a flat list\nthat says nothing about how the evening went.'),
-  "round_number": zod.int(),
-  "voided": zod.boolean()
-})),
-  "notes": zod.string().nullish(),
-  "opened_at": zod.iso.datetime({"offset":true}),
-  "opened_by": zod.uuid(),
-  "opened_by_name": zod.string().nullish(),
-  "order_id": zod.uuid().nullish(),
-  "ready": zod.boolean().optional().describe('The kitchen has plated every line of every round. DERIVED from the\nticket\'s `kitchen_tickets` at read time, so it is always what the KDS\nsays now. `false` for a ticket nothing was ever fired to the kitchen for\n(routing mode `off`): there is nothing to be ready.'),
-  "ready_at": zod.iso.datetime({"offset":true}).nullish().describe('The last moment the kitchen had the whole ticket plated. History for\nthe timing reports; `ready` is the live fact.'),
-  "settled_at": zod.iso.datetime({"offset":true}).nullish(),
-  "status": zod.string().describe('The bill: `open`, `settled` or `voided`. Never `ready` — see [`Self::ready`].'),
-  "subtotal": zod.int(),
-  "table_id": zod.uuid().nullish(),
-  "ticket_ref": zod.string().nullish(),
-  "timezone": zod.string().nullish().describe('The branch\'s effective IANA timezone (see `crate::tz`) — the zone this\nticket\'s times are shown in. Additive.'),
-  "void_note": zod.string().nullish(),
-  "void_reason": zod.string().nullish().describe('Categorised like an order void, so void-rate reports read dine-in and\ncounter alike.'),
-  "voided_at": zod.iso.datetime({"offset":true}).nullish()
-})
-
-
-/**
- * @summary The table behind a QR code: its label, its branch, and whether the branch is taking orders now.
- */
-export const PublicTableParams = zod.object({
-  "id": zod.uuid().describe('Table ID, from the QR')
-})
-
-export const PublicTableResponse = zod.object({
-  "accepting": zod.boolean().describe('The branch is not serving right now — no till is open. The page says so\ninstead of letting someone build a basket the kitchen will refuse.'),
-  "bill": zod.union([zod.null(),zod.object({
   "opened_at": zod.iso.datetime({"offset":true}).describe('When the party\'s bill was opened. The page counts up from this; a\nduration computed here would be wrong by the time it arrived.'),
   "ready": zod.boolean().describe('The kitchen has finished everything fired so far.'),
   "rounds": zod.array(zod.object({
@@ -21105,7 +21048,35 @@ export const PublicTableResponse = zod.object({
   "subtotal": zod.int().describe('Lines as charged, before discount — the bill\'s first line, not the bill.'),
   "ticket_id": zod.uuid(),
   "total": zod.int().describe('What the table will be asked to pay, as the SERVER prices it: the\ndiscount, the service charge and the tax are all in here, and none of\nthem is something this page should be recomputing.')
-}).describe('The meal in progress, when there is one. `None` means the table is\nfree and this scan will start the bill.')]).optional(),
+}).describe('What the table has ordered so far.\n\nThe page draws this above the menu, so a customer who scans halfway through\na meal sees what is already on their bill rather than an empty basket that\nlooks like a fresh start. It is also how the second, third and fourth\nperson at the table see each other\'s rounds.\n\nPublic and unauthenticated, like everything else here. Whoever can read the\ncode stuck to the table can see what that table ordered — which is the\npeople sitting at it.')
+
+
+/**
+ * @summary The table behind a QR code: its label, its branch, and whether the branch is taking orders now.
+ */
+export const PublicTableParams = zod.object({
+  "id": zod.uuid().describe('Table ID, from the QR')
+})
+
+export const PublicTableResponse = zod.object({
+  "accepting": zod.boolean().describe('The branch is not serving right now — no till is open. The page says so\ninstead of letting someone build a basket the kitchen will refuse.'),
+  "bill": zod.union([zod.object({
+  "opened_at": zod.iso.datetime({"offset":true}).describe('When the party\'s bill was opened. The page counts up from this; a\nduration computed here would be wrong by the time it arrived.'),
+  "ready": zod.boolean().describe('The kitchen has finished everything fired so far.'),
+  "rounds": zod.array(zod.object({
+  "fired_at": zod.iso.datetime({"offset":true}),
+  "items": zod.array(zod.object({
+  "line_total": zod.int(),
+  "name": zod.string(),
+  "quantity": zod.int(),
+  "voided": zod.boolean().describe('Taken off the bill after it was ordered — struck through rather than\nhidden, so a customer who watches a plate go back sees it go.')
+})),
+  "number": zod.int()
+})).describe('Every round fired, oldest first, with what went to the kitchen in each.'),
+  "subtotal": zod.int().describe('Lines as charged, before discount — the bill\'s first line, not the bill.'),
+  "ticket_id": zod.uuid(),
+  "total": zod.int().describe('What the table will be asked to pay, as the SERVER prices it: the\ndiscount, the service charge and the tax are all in here, and none of\nthem is something this page should be recomputing.')
+}).describe('The meal in progress, when there is one. `None` means the table is\nfree and this scan will start the bill.'),zod.null()]).optional(),
   "branch_id": zod.uuid(),
   "branch_name": zod.string(),
   "label": zod.string().describe('What the table is called in the room — "7", "T7", "Terrace 2".'),
@@ -21130,7 +21101,7 @@ export const PublicTableCartQuoteBody = zod.object({
   "quantity": zod.int().optional(),
   "unit_price": zod.int().nullish().describe('Charged unit price (piastres) the POS applied for this addon. When present\nit is RECORDED as the addon\'s unit_price; absent → the server\'s expected\n(catalog) price is used.')
 })).optional(),
-  "combo": zod.union([zod.null(),zod.object({
+  "combo": zod.union([zod.object({
   "picks": zod.array(zod.object({
   "addons": zod.array(zod.object({
   "addon_item_id": zod.uuid(),
@@ -21147,19 +21118,19 @@ export const PublicTableCartQuoteBody = zod.object({
   "slot_id": zod.uuid(),
   "surcharge": zod.int().nullish().describe('Replay only: this pick\'s surcharge (choice + size), per combo unit.')
 }).describe('One pick of a combo line. On replay the till\'s `share` and `surcharge`\n(per combo unit) and add-on prices are stored as charged; live they are\nignored and the server prices every part.'))
-}).describe('A line naming a combo item (`kind=combo`) carries its picks here; see\nCOMBOS_CONTRACT.md §3.1. On replay `unit_price` is P as the till\ncharged it and each pick\'s `share`/`surcharge` are per combo unit.\nAdditive.')]).optional(),
+}).describe('A line naming a combo item (`kind=combo`) carries its picks here; see\nCOMBOS_CONTRACT.md §3.1. On replay `unit_price` is P as the till\ncharged it and each pick\'s `share`/`surcharge` are per combo unit.\nAdditive.'),zod.null()]).optional(),
   "menu_item_id": zod.uuid().nullish(),
   "notes": zod.string().nullish(),
   "optional_field_ids": zod.array(zod.uuid()).optional(),
   "quantity": zod.int(),
   "service_mode": zod.string().nullish().describe('Where THIS line is going, when it differs from the cart:\n`"takeaway"` or `"dine_in"`. Absent (or anything else) ⇒ as the order\'s\n`service_mode` says. Same single effect: no packaging comes off stock\nfor a dine-in line. Additive; older tills omit it.'),
   "size_label": zod.string().nullish(),
-  "staff_drink": zod.union([zod.null(),zod.object({
+  "staff_drink": zod.union([zod.object({
   "comp_minor": zod.int().nullish().describe('What the TILL comped on this line (whole line, minor units). Read ONLY\nwhen a queued offline sale is replayed; live, the server prices the comp\nand this is ignored.'),
   "id": zod.uuid().describe('Client-minted; the idempotency key AND the `staff_drinks` row\'s id. A\nrow an older flow already recorded under this id is reused and the\norder attached to it — never a second drink off the allowance.'),
   "note": zod.string().describe('REQUIRED. Who the drink is for and why, in the teller\'s own words.'),
   "overspent": zod.boolean().nullish().describe('Whether the till believed this drink went past the allowance. Replay\nonly, and only to tell a convergence from a surprise.')
-}).describe('Put this line on the branch\'s STAFF POOL: a normal sale whose base\nconfiguration (cheapest size + the default of each required choice) is\ncomped, extras still charged. Needs `orders.staff_drink.record`. The\nserver prices the comp; see `docs/staff-drink-comp-contract.md`.\nAdditive — a client that omits it rings an ordinary paid line. Not\ncarried by a ticket\'s line.')]).optional(),
+}).describe('Put this line on the branch\'s STAFF POOL: a normal sale whose base\nconfiguration (cheapest size + the default of each required choice) is\ncomped, extras still charged. Needs `orders.staff_drink.record`. The\nserver prices the comp; see `docs/staff-drink-comp-contract.md`.\nAdditive — a client that omits it rings an ordinary paid line. Not\ncarried by a ticket\'s line.'),zod.null()]).optional(),
   "unit_price": zod.int().nullish().describe('What the customer was actually charged, in piastres.\n\nRead ONLY when a queued offline sale is replayed — see [`ClientPrices`].\nOn the live path the server prices the line and this is ignored, so a\ntill cannot charge a price of its own choosing and no manual override\nexists to let anyone try.')
 }))
 }).describe('`POST /public/branches/{id}/cart-quote` (online) and\n`POST /public/tables/{id}/cart-quote` (QR): the cart priced by the server\nexactly as the order will be, with the best deals applied automatically.')
@@ -21181,7 +21152,7 @@ export const PublicTableCartQuoteResponse = zod.object({
 }).describe('A deal the server applied to the cart.')),
   "items_total": zod.int().describe('Σ line_total, before deals.'),
   "lines": zod.array(zod.object({
-  "combo": zod.union([zod.null(),zod.object({
+  "combo": zod.union([zod.object({
   "parts": zod.array(zod.object({
   "addons_total": zod.int().describe('Its add-ons and optional fields, whole line.'),
   "combo_share": zod.int(),
@@ -21196,7 +21167,7 @@ export const PublicTableCartQuoteResponse = zod.object({
   "price": zod.int().describe('P per combo unit.'),
   "saving_unit": zod.int().describe('À la carte value of one combo minus `unit_total` (may be ≤ 0).'),
   "unit_total": zod.int().describe('One combo with its surcharges and add-ons.')
-})]).optional(),
+}),zod.null()]).optional(),
   "deal_minor": zod.int().describe('What the applied deals took off this line.'),
   "index": zod.int().describe('Index into the request\'s `items[]`.'),
   "line_total": zod.int().describe('The whole line with its add-ons, before deals.'),
@@ -21238,14 +21209,14 @@ export const PublicTableMenuResponse = zod.object({
   "name_translations": zod.looseObject({
 
 }),
-  "resolved_image": zod.union([zod.null(),zod.object({
+  "resolved_image": zod.union([zod.object({
   "catalog_key": zod.string().nullish().describe('The catalogue kind (`override_catalog`, `matched`): draw its art.'),
   "image_hash": zod.string().nullish().describe('`override_upload` and `item`: the content hash of the picture\'s file\nas a till\'s asset bundle carries it (the `tile`, or the `full` of a\npicture smaller than a tile). Absent for a picture that was never\nthrough the asset pipeline (a bare URL).'),
   "item_id": zod.uuid().nullish().describe('`item` only: the menu item whose picture this is.'),
   "matched_by": zod.string().nullish().describe('`matched` only: `name` (the category\'s own name matched) or `items`\n(a clear majority of its items did).'),
   "source": zod.string().describe('Why this picture: `override_catalog` (the shop picked a catalogue\nkind), `override_upload` (the shop\'s own picture), `matched` (picked\nautomatically), `item` (the picture of one of its items) or `none`.\nA client that meets a value it does not know shows no picture.'),
   "url": zod.string().nullish().describe('Where the picture is: the catalogue art, or the signed address of the\nuploaded or item picture (its `tile` size, or the whole picture when\nit is smaller than a tile). Absent on the till\'s feed rows, which\ncarry `image_hash` instead.')
-}).describe('The picture the category resolves to (`menu::category_image`): the\nshop\'s catalogue pick, its own upload (`image_url`), the automatic\nmatch, one of its items\' pictures, or none. Additive: a page that\nshows only `image_url` is unchanged.')]).optional()
+}).describe('The picture the category resolves to (`menu::category_image`): the\nshop\'s catalogue pick, its own upload (`image_url`), the automatic\nmatch, one of its items\' pictures, or none. Additive: a page that\nshows only `image_url` is unchanged.'),zod.null()]).optional()
 })),
   "deals": zod.array(zod.object({
   "branch_overrides": zod.array(zod.object({
@@ -21275,12 +21246,12 @@ export const PublicTableMenuResponse = zod.object({
   "menu_item_id": zod.uuid().nullish(),
   "size_label": zod.string().nullish()
 }).describe('An item or a category (every kind=item item of it) a deal counts, at one\nsize or any (`size_label` null).')).describe('buy_get only; `[]` = the rewarded units come from `pool`.'),
-  "sell": zod.union([zod.null(),zod.object({
+  "sell": zod.union([zod.object({
   "delivery": zod.boolean().optional(),
   "online": zod.boolean().optional(),
   "pos": zod.boolean().optional(),
   "qr": zod.boolean().optional()
-}).describe('Feed rows only: the branch\'s channel toggles (§11.1). Absent elsewhere.')]).optional(),
+}).describe('Feed rows only: the branch\'s channel toggles (§11.1). Absent elsewhere.'),zod.null()]).optional(),
   "sort": zod.int(),
   "updated_at": zod.iso.datetime({"offset":true}),
   "windows": zod.array(zod.object({
@@ -21293,7 +21264,7 @@ export const PublicTableMenuResponse = zod.object({
   "weekdays": zod.int().optional().describe('bit0 = Sunday … bit6 = Saturday; 127 = every day (the default).')
 }).describe('An availability window. A combo or deal with no window is always\navailable; with windows, it is available while any window that applies to\nthe branch (its own, or an all-branch one) is open.'))
 }).describe('A deal rule. `n_for_price`: any `qty` units of the pool for `price`.\n`buy_get`: buy `qty`, get `get_qty` at `get_percent`% off (100 = free),\nthe rewarded units drawn from `reward_pool` (or the pool when empty).\nA deal covers the item\'s size price only; add-ons always pay.\n\nAlso the `deal_rule` feed row of `/sync/pull`, where `is_active` is\nresolved for the device\'s branch and `sell` carries the branch\'s channel\ntoggles.')).describe('The deals on offer on this channel now (§11.2): checkout applies the\nbest ones automatically (`POST …/cart-quote` shows them). Additive.'),
-  "discount": zod.union([zod.null(),zod.object({
+  "discount": zod.union([zod.object({
   "dtype": zod.string().describe('"percentage" | "fixed".'),
   "id": zod.uuid(),
   "name": zod.string(),
@@ -21302,11 +21273,11 @@ export const PublicTableMenuResponse = zod.object({
 }),
   "value": zod.int().describe('LEGACY SPELLING — an integer, 0-100 for a percentage; piastres for\n`fixed`. See `discounts::wire`.'),
   "value_rate": zod.number().describe('The stored fraction, for clients that know to ask.')
-}).describe('The active discount for this channel (customer-facing) or `null`. Applies\nto the item subtotal only — the delivery fee is always charged in full.')]).optional(),
+}).describe('The active discount for this channel (customer-facing) or `null`. Applies\nto the item subtotal only — the delivery fee is always charged in full.'),zod.null()]).optional(),
   "items": zod.array(zod.object({
   "allowed_addon_ids": zod.array(zod.uuid()).describe('Explicit per-item addon allowlist (IDs from `menu_item_allowed_addons`).\nWhen non-empty the customizer filters the global catalog to these IDs by\ndefault, with a "show all" escape hatch. Empty = no restriction.'),
   "category_id": zod.uuid().nullish(),
-  "combo": zod.union([zod.null(),zod.object({
+  "combo": zod.union([zod.object({
   "is_fixed": zod.boolean(),
   "slots": zod.array(zod.object({
   "choices": zod.array(zod.object({
@@ -21337,16 +21308,16 @@ export const PublicTableMenuResponse = zod.object({
 }),
   "sort": zod.int()
 }))
-}).describe('A kind=combo row: its slots with every choice priced for this channel\n(categories expanded to their available items). The server still\nprices the order.')]).optional(),
+}).describe('A kind=combo row: its slots with every choice priced for this channel\n(categories expanded to their available items). The server still\nprices the order.'),zod.null()]).optional(),
   "default_milk_addon_id": zod.uuid().nullish().describe('The item\'s base/default milk: the `milk_type` addon whose ingredient\nmatches the item recipe\'s milk ingredient. The online customizer\npre-selects it (mirrors the POS default-milk selection). `None` when the\nitem has no milk in its recipe or no matching milk addon exists.'),
   "description": zod.string().nullish(),
   "id": zod.uuid(),
   "image_url": zod.string().nullish(),
   "kind": zod.string().describe('`item` | `combo` (combos module). Additive.'),
-  "meal": zod.union([zod.null(),zod.object({
+  "meal": zod.union([zod.object({
   "combo_id": zod.uuid(),
   "slot_id": zod.uuid()
-}).describe('A kind=item row: its "make it a meal" upsell (C14), when that combo is\non this menu.')]).optional(),
+}).describe('A kind=item row: its "make it a meal" upsell (C14), when that combo is\non this menu.'),zod.null()]).optional(),
   "modifier_groups": zod.array(zod.object({
   "addon_type": zod.string().nullish().describe('The group\'s legacy addon type (`milk_type` / `coffee_type` / `extra` /\ncustom) — the swap-family hint the customizer keys its delta-price\nestimate on. `None` for groups with no legacy lineage.'),
   "group_id": zod.uuid(),
@@ -22339,14 +22310,14 @@ export const CreateRefundBody = zod.object({
   "order_item_id": zod.uuid(),
   "quantity": zod.int().describe('How many of the line\'s units this refund is for. Held, cumulatively\nacross every refund of the order, to what the line sold.')
 }).describe('One line of the order a refund is for. Optional detail: an overcharge or a\ngoodwill gesture is an amount with no line behind it.')).optional(),
-  "live_approval": zod.union([zod.null(),zod.object({
+  "live_approval": zod.union([zod.object({
   "amount_minor": zod.int().nullish(),
   "approver_id": zod.uuid(),
   "capability": zod.string().describe('Capability key, e.g. `orders.void`.'),
   "id": zod.uuid(),
   "percent_bps": zod.int().nullish().describe('Basis points, for an act capped by `max_percent` (a discount). Additive.'),
   "value_minor": zod.int().nullish().describe('The value an approval covered (`max_value` limits, e.g. a waste).')
-}).describe('A manager\'s on-the-spot unlock for a refund over the issuer\'s own\n`max_amount` (the teller default is 0, so every refund asks). Additive.')]).optional(),
+}).describe('A manager\'s on-the-spot unlock for a refund over the issuer\'s own\n`max_amount` (the teller default is 0, so every refund asks). Additive.'),zod.null()]).optional(),
   "method": zod.string().describe('How the money went back — a name from the org\'s payment-method\nvocabulary. One tender per refund; a split is two refunds.'),
   "note": zod.string().nullish().describe('Free-text explanation. Required when `reason` is `other`.'),
   "order_id": zod.uuid().describe('The settled sale the money goes back against.'),
@@ -24191,12 +24162,12 @@ export const GetSettingsResponse = zod.object({
 
 
 export const PutSettingsBody = zod.object({
-  "channels": zod.union([zod.null(),zod.object({
+  "channels": zod.union([zod.object({
   "delivery": zod.boolean().optional(),
   "online": zod.boolean().optional(),
   "pos": zod.boolean().optional(),
   "qr": zod.boolean().optional()
-}).describe('The four sale channels\' toggles, resolved: `pos` (the till), `qr` (the\ntable QR menu), `online` (the storefront, all four delivery sub-channels)\nand `delivery` (aggregator apps; stored and returned, honoured by the\nfuture menu push). Every channel is on until the owner switches it off.')]).optional(),
+}).describe('The four sale channels\' toggles, resolved: `pos` (the till), `qr` (the\ntable QR menu), `online` (the storefront, all four delivery sub-channels)\nand `delivery` (aggregator apps; stored and returned, honoured by the\nfuture menu push). Every channel is on until the owner switches it off.'),zod.null()]).optional(),
   "min_margin": zod.string().nullish().describe('A fraction between "0" and "1", e.g. "0.55".')
 }).describe('`PUT /settings/combos`. `min_margin` is replaced (omitted or `null` = no\nwarning); `channels`, when present, replaces the org-wide toggles.')
 
@@ -24313,7 +24284,7 @@ export const GetCurrentShiftQueryParams = zod.object({
 
 export const GetCurrentShiftResponse = zod.object({
   "has_open_shift": zod.boolean(),
-  "open_shift": zod.union([zod.null(),zod.object({
+  "open_shift": zod.union([zod.object({
   "branch_id": zod.uuid(),
   "branch_name": zod.string().nullish().describe('Branch label (populated by reads; may be null on some write responses).'),
   "cash_discrepancy": zod.int().nullish(),
@@ -24351,7 +24322,7 @@ export const GetCurrentShiftResponse = zod.object({
 }).and(zod.object({
   "till_id": zod.uuid().nullish(),
   "till_name": zod.string().nullish()
-})).describe('Legacy `Shift` = `Till` + `till_id`/`till_name`: the branch\'s legacy drawer\nentity (the one `GET /tills` synthesizes) and its name, exactly as the\npre-rename backend reported them. Build it with [`legacy_shift`].')]).optional(),
+})).describe('Legacy `Shift` = `Till` + `till_id`/`till_name`: the branch\'s legacy drawer\nentity (the one `GET /tills` synthesizes) and its name, exactly as the\npre-rename backend reported them. Build it with [`legacy_shift`].'),zod.null()]).optional(),
   "suggested_opening_cash": zod.int()
 })
 
@@ -24466,7 +24437,7 @@ export const LegacyAddShiftCashMovementBody = zod.object({
   "created_at": zod.iso.datetime({"offset":true}).nullish(),
   "device_id": zod.uuid().nullish(),
   "expense_advance_to": zod.uuid().nullish().describe('A pay-out handed to an employee for shop purchases: logged in Dawam as\ntheir expense advance, never deducted (AV-8).'),
-  "kind": zod.union([zod.null(),zod.enum(['pay_in', 'pay_out', 'safe_drop', 'correction']).describe('What a cash movement IS, which fixes its sign.')]).optional(),
+  "kind": zod.union([zod.enum(['pay_in', 'pay_out', 'safe_drop', 'correction']).describe('What a cash movement IS, which fixes its sign.'),zod.null()]).optional(),
   "note": zod.string()
 })
 
@@ -25230,13 +25201,13 @@ for the app.
  */
 export const PunchForBody = zod.object({
   "employee_id": zod.uuid(),
-  "offline": zod.union([zod.null(),zod.object({
+  "offline": zod.union([zod.object({
   "anchor": zod.string().nullish().describe('The `X-Dawam-Time` value of the last response the phone saw (signed).'),
   "elapsed_ms": zod.int().describe('Time-since-boot elapsed from `server_time` to the event, in ms.'),
   "gps_time": zod.iso.datetime({"offset":true}).nullish().describe('The GPS fix\'s own satellite time, when the platform gives one (Android\'s\nGNSS provider; iOS gives none).'),
   "rebooted": zod.boolean().optional().describe('The phone restarted after `server_time`, so `elapsed_ms` means nothing.'),
   "server_time": zod.iso.datetime({"offset":true}).describe('The last server time the phone saw. Only a guide: a valid `anchor`\nreplaces it, and without one the punch is marked unverified.')
-}).describe('Set when the manager\'s phone queued the punch offline: it is dated at\nits own time, not when the phone got a signal back (audit 03 bug 6).')]).optional(),
+}).describe('Set when the manager\'s phone queued the punch offline: it is dated at\nits own time, not when the phone got a signal back (audit 03 bug 6).'),zod.null()]).optional(),
   "reason": zod.string().optional().describe('Required (CL-13): a dead phone, a forgotten one. Missing reads as\nblank, so the answer is "A reason is required." (Mac E2E BC-4).')
 })
 
@@ -26434,13 +26405,13 @@ export const CheckInBody = zod.object({
   "is_mock": zod.boolean().nullish().describe('The OS\'s mock-location marker for this fix (CL-9).'),
   "latitude": zod.number().nullish().describe('Device coordinates. Required whenever the org enforces the geofence.'),
   "longitude": zod.number().nullish(),
-  "offline": zod.union([zod.null(),zod.object({
+  "offline": zod.union([zod.object({
   "anchor": zod.string().nullish().describe('The `X-Dawam-Time` value of the last response the phone saw (signed).'),
   "elapsed_ms": zod.int().describe('Time-since-boot elapsed from `server_time` to the event, in ms.'),
   "gps_time": zod.iso.datetime({"offset":true}).nullish().describe('The GPS fix\'s own satellite time, when the platform gives one (Android\'s\nGNSS provider; iOS gives none).'),
   "rebooted": zod.boolean().optional().describe('The phone restarted after `server_time`, so `elapsed_ms` means nothing.'),
   "server_time": zod.iso.datetime({"offset":true}).describe('The last server time the phone saw. Only a guide: a valid `anchor`\nreplaces it, and without one the punch is marked unverified.')
-}).describe('Set when the punch was queued offline; the server rebuilds its time (CL-11).')]).optional(),
+}).describe('Set when the punch was queued offline; the server rebuilds its time (CL-11).'),zod.null()]).optional(),
   "tracking_off": zod.boolean().nullish().describe('"Always" location was refused: the shift is marked and the manager told\n(CL-5). Location at the punch is still required.')
 })
 
@@ -26493,13 +26464,13 @@ export const CheckOutBody = zod.object({
   "is_mock": zod.boolean().nullish().describe('The OS\'s mock-location marker for this fix (CL-9).'),
   "latitude": zod.number().nullish(),
   "longitude": zod.number().nullish(),
-  "offline": zod.union([zod.null(),zod.object({
+  "offline": zod.union([zod.object({
   "anchor": zod.string().nullish().describe('The `X-Dawam-Time` value of the last response the phone saw (signed).'),
   "elapsed_ms": zod.int().describe('Time-since-boot elapsed from `server_time` to the event, in ms.'),
   "gps_time": zod.iso.datetime({"offset":true}).nullish().describe('The GPS fix\'s own satellite time, when the platform gives one (Android\'s\nGNSS provider; iOS gives none).'),
   "rebooted": zod.boolean().optional().describe('The phone restarted after `server_time`, so `elapsed_ms` means nothing.'),
   "server_time": zod.iso.datetime({"offset":true}).describe('The last server time the phone saw. Only a guide: a valid `anchor`\nreplaces it, and without one the punch is marked unverified.')
-}).describe('Set when the punch was queued offline; the server rebuilds its time (CL-11).')]).optional()
+}).describe('Set when the punch was queued offline; the server rebuilds its time (CL-11).'),zod.null()]).optional()
 })
 
 export const CheckOutResponse = zod.object({
@@ -26631,13 +26602,13 @@ export const OpenCoverBody = zod.object({
   "is_mock": zod.boolean().nullish().describe('The OS\'s mock-location marker for this fix (CL-9).'),
   "latitude": zod.number().nullish(),
   "longitude": zod.number().nullish(),
-  "offline": zod.union([zod.null(),zod.object({
+  "offline": zod.union([zod.object({
   "anchor": zod.string().nullish().describe('The `X-Dawam-Time` value of the last response the phone saw (signed).'),
   "elapsed_ms": zod.int().describe('Time-since-boot elapsed from `server_time` to the event, in ms.'),
   "gps_time": zod.iso.datetime({"offset":true}).nullish().describe('The GPS fix\'s own satellite time, when the platform gives one (Android\'s\nGNSS provider; iOS gives none).'),
   "rebooted": zod.boolean().optional().describe('The phone restarted after `server_time`, so `elapsed_ms` means nothing.'),
   "server_time": zod.iso.datetime({"offset":true}).describe('The last server time the phone saw. Only a guide: a valid `anchor`\nreplaces it, and without one the punch is marked unverified.')
-}).describe('Set when the cover was queued offline: it starts at its own time, not\nwhen the phone got a signal back (CL-11, audit 03 bug 6).')]).optional(),
+}).describe('Set when the cover was queued offline: it starts at its own time, not\nwhen the phone got a signal back (CL-11, audit 03 bug 6).'),zod.null()]).optional(),
   "work_shift_id": zod.uuid()
 })
 
@@ -26765,7 +26736,7 @@ export const MyEstimateResponse = zod.object({
   "on_payroll": zod.boolean(),
   "period_end": zod.iso.date(),
   "period_start": zod.iso.date(),
-  "slip": zod.union([zod.null(),zod.object({
+  "slip": zod.union([zod.object({
   "absent_days": zod.number(),
   "advance_installment_piastres": zod.int().describe('What the advances WANT versus what the payslip can afford differ when net\npay would go negative; this is the affordable figure, the one collected.'),
   "base_piastres": zod.int().describe('After the calendar-day proration — what the days employed earn, at\neach day\'s salary (PAY-13).'),
@@ -26783,7 +26754,7 @@ export const MyEstimateResponse = zod.object({
   "overtime_piastres": zod.int(),
   "salary_missing": zod.boolean().optional().describe('On payroll with no salary set (owner decision D9): everything prices\nat 0, and approval is refused (409 SALARY_MISSING) until the owner\nsets it or marks them not on payroll.'),
   "worked_days": zod.number()
-}).describe('So far this period, from the same engine payroll uses (PAY-9). Null\nfor someone not on payroll.')]).optional()
+}).describe('So far this period, from the same engine payroll uses (PAY-9). Null\nfor someone not on payroll.'),zod.null()]).optional()
 })
 
 
@@ -26828,13 +26799,13 @@ export const PingBody = zod.object({
   "is_mock": zod.boolean().nullish().describe('The OS\'s own mock-location marker (Android `isMock`, iOS\n`isSimulatedBySoftware`) (CL-9).'),
   "latitude": zod.number(),
   "longitude": zod.number(),
-  "offline": zod.union([zod.null(),zod.object({
+  "offline": zod.union([zod.object({
   "anchor": zod.string().nullish().describe('The `X-Dawam-Time` value of the last response the phone saw (signed).'),
   "elapsed_ms": zod.int().describe('Time-since-boot elapsed from `server_time` to the event, in ms.'),
   "gps_time": zod.iso.datetime({"offset":true}).nullish().describe('The GPS fix\'s own satellite time, when the platform gives one (Android\'s\nGNSS provider; iOS gives none).'),
   "rebooted": zod.boolean().optional().describe('The phone restarted after `server_time`, so `elapsed_ms` means nothing.'),
   "server_time": zod.iso.datetime({"offset":true}).describe('The last server time the phone saw. Only a guide: a valid `anchor`\nreplaces it, and without one the punch is marked unverified.')
-}).describe('Set when the ping was queued offline; the server rebuilds its time (CL-11).')]).optional()
+}).describe('Set when the ping was queued offline; the server rebuilds its time (CL-11).'),zod.null()]).optional()
 })
 
 export const PingResponse = zod.object({
@@ -27252,7 +27223,7 @@ export const MyTodayResponse = zod.object({
   "work_shift_name": zod.string().nullish(),
   "worked_minutes": zod.int()
 })).describe('Records already closed today.'),
-  "open_record": zod.union([zod.null(),zod.object({
+  "open_record": zod.union([zod.object({
   "branch_id": zod.uuid(),
   "business_date": zod.iso.date(),
   "check_in_at": zod.iso.datetime({"offset":true}).nullish(),
@@ -27293,7 +27264,7 @@ export const MyTodayResponse = zod.object({
   "work_shift_id": zod.uuid().nullish(),
   "work_shift_name": zod.string().nullish(),
   "worked_minutes": zod.int()
-}).describe('The still-open record, when the employee is currently clocked in.')]).optional(),
+}).describe('The still-open record, when the employee is currently clocked in.'),zod.null()]).optional(),
   "scheduled": zod.array(zod.object({
   "branch_id": zod.uuid().nullish().describe('The branch it is worked at (the block\'s, else the person\'s first).'),
   "break_minutes": zod.int(),
@@ -29453,12 +29424,12 @@ export const PullBody = zod.object({
   "ledger_page_size": zod.int().nullish().describe('Opt-in paging of a FULL snapshot\'s ledger rows (tills, orders, cash,\nrefunds), 100..10000 rows a page. Absent = the whole snapshot in one\nresponse (what every older client gets).'),
   "limit": zod.int().nullish().describe('Page size for incremental pulls, 1..5000 (default 2000).'),
   "protocol": zod.int().min(pullBodyProtocolMin).nullish().describe('The sync protocol the till speaks (`sync::protocol`). Absent = v1, and\nthe response is exactly what v1 always got.'),
-  "snapshot_cursor": zod.union([zod.null(),zod.object({
+  "snapshot_cursor": zod.union([zod.object({
   "after_seq": zod.int().describe('Ledger rows with `seq` above this come next.'),
   "horizon": zod.int(),
   "started_at": zod.string().describe('When the snapshot began (RFC 3339): a till that closes while the pages\nare fetched keeps its rows in the later pages.'),
   "window_from": zod.string().describe('The ledger window start of this snapshot (RFC 3339).')
-}).describe('The `snapshot_cursor` of the previous page of a paged full snapshot.')]).optional(),
+}).describe('The `snapshot_cursor` of the previous page of a paged full snapshot.'),zod.null()]).optional(),
   "types": zod.array(zod.string()).nullish().describe('Full-fetch ONLY these types (checksum self-heal). Invalid with `since`.')
 })
 
@@ -29467,12 +29438,12 @@ export const pullResponseProtocolMin = 0;
 
 
 export const PullResponse = zod.object({
-  "asset_bundle": zod.union([zod.null(),zod.object({
+  "asset_bundle": zod.union([zod.object({
   "bytes": zod.int(),
   "seq": zod.int(),
   "sha256": zod.string(),
   "url": zod.string()
-}).describe('Full responses only: the latest built base bundle, or null.')]).optional(),
+}).describe('Full responses only: the latest built base bundle, or null.'),zod.null()]).optional(),
   "changes": zod.array(zod.object({
   "data": zod.looseObject({
 
@@ -29492,20 +29463,20 @@ export const PullResponse = zod.object({
   "full": zod.boolean(),
   "has_more": zod.boolean(),
   "ledger_retention_hours": zod.int().nullish().describe('v2: how long (hours) a ledger row stays on the incremental feed; a\ncursor older than that is answered `resync_required`.'),
-  "ledger_window": zod.union([zod.null(),zod.object({
+  "ledger_window": zod.union([zod.object({
   "from": zod.string()
-})]).optional(),
+}),zod.null()]).optional(),
   "next": zod.int().nullish(),
   "protocol": zod.int().min(pullResponseProtocolMin).nullish().describe('The negotiated sync protocol; only when the request named one.'),
   "resync_required": zod.boolean().optional(),
   "server_time": zod.string(),
   "since": zod.int().nullish(),
-  "snapshot_cursor": zod.union([zod.null(),zod.object({
+  "snapshot_cursor": zod.union([zod.object({
   "after_seq": zod.int().describe('Ledger rows with `seq` above this come next.'),
   "horizon": zod.int(),
   "started_at": zod.string().describe('When the snapshot began (RFC 3339): a till that closes while the pages\nare fetched keeps its rows in the later pages.'),
   "window_from": zod.string().describe('The ledger window start of this snapshot (RFC 3339).')
-}).describe('A paged full snapshot with more pages: send it back as `snapshot_cursor`.\nState types, checksums and the asset bundle come on the FIRST page only;\n`types` on each page lists what that page covers.')]).optional(),
+}).describe('A paged full snapshot with more pages: send it back as `snapshot_cursor`.\nState types, checksums and the asset bundle come on the FIRST page only;\n`types` on each page lists what that page covers.'),zod.null()]).optional(),
   "types": zod.array(zod.string()).optional()
 }).describe('Any `/sync/pull` response (incremental, resync or full).')
 
@@ -29680,7 +29651,7 @@ export const GetCurrentTillResponse = zod.object({
   "teller_name": zod.string(),
   "verification": zod.enum(['server', 'lan', 'unverified', 'legacy']).describe('OpenAPI-only vocabulary for `Till.verification` (`tills_verification` CHECK):\nhow the one-open-till-per-person rule was checked when the till opened.\n`legacy` marks tills opened by pre-rework clients / before the rework.')
 })),
-  "open_till": zod.union([zod.null(),zod.object({
+  "open_till": zod.union([zod.object({
   "branch_id": zod.uuid(),
   "branch_name": zod.string().nullish().describe('Branch label (populated by reads; may be null on some write responses).'),
   "cash_discrepancy": zod.int().nullish(),
@@ -29715,7 +29686,7 @@ export const GetCurrentTillResponse = zod.object({
   "teller_name": zod.string(),
   "timezone": zod.string().nullish(),
   "verification": zod.enum(['server', 'lan', 'unverified', 'legacy']).describe('`server` | `lan` | `unverified` | `legacy`')
-})]).optional(),
+}),zod.null()]).optional(),
   "suggested_opening_cash": zod.int()
 })
 
@@ -29774,7 +29745,7 @@ export const OpenTillBody = zod.object({
   "opened_at": zod.iso.datetime({"offset":true}).nullish(),
   "opening_cash": zod.int(),
   "opening_cash_edited": zod.boolean().nullish().describe('Ignored. The server decides whether the opening was an edit, from its\nown expected carryover — a stale device computes this against a figure\nthat has since moved on. Kept so older tablets keep parsing.'),
-  "verification": zod.union([zod.null(),zod.enum(['server', 'lan', 'unverified', 'legacy']).describe('Ignored on the live route (live writes `server`).')]).optional()
+  "verification": zod.union([zod.enum(['server', 'lan', 'unverified', 'legacy']).describe('Ignored on the live route (live writes `server`).'),zod.null()]).optional()
 })
 
 export const OpenTillResponse = zod.object({
@@ -29911,7 +29882,7 @@ export const AddCashMovementBody = zod.object({
   "created_at": zod.iso.datetime({"offset":true}).nullish(),
   "device_id": zod.uuid().nullish(),
   "expense_advance_to": zod.uuid().nullish().describe('A pay-out handed to an employee for shop purchases: logged in Dawam as\ntheir expense advance, never deducted (AV-8).'),
-  "kind": zod.union([zod.null(),zod.enum(['pay_in', 'pay_out', 'safe_drop', 'correction']).describe('What a cash movement IS, which fixes its sign.')]).optional(),
+  "kind": zod.union([zod.enum(['pay_in', 'pay_out', 'safe_drop', 'correction']).describe('What a cash movement IS, which fixes its sign.'),zod.null()]).optional(),
   "note": zod.string()
 })
 
@@ -29951,12 +29922,12 @@ export const CloseTillBody = zod.object({
 })
 
 export const CloseTillResponse = zod.object({
-  "last_till_warning": zod.union([zod.null(),zod.object({
+  "last_till_warning": zod.union([zod.object({
   "is_last_open_till": zod.boolean(),
   "open_bills_amount": zod.int(),
   "open_bills_count": zod.int(),
   "seated_tables_count": zod.int()
-})]).optional(),
+}),zod.null()]).optional(),
   "reconciliation": zod.array(zod.object({
   "changed_after_close": zod.boolean().describe('`current_system_total <> system_total` — a late replay moved the total.'),
   "current_system_total": zod.int(),
@@ -30020,12 +29991,12 @@ export const ClosePreviewHeader = zod.object({
 
 export const ClosePreviewResponse = zod.object({
   "expected_cash": zod.int(),
-  "last_till_warning": zod.union([zod.null(),zod.object({
+  "last_till_warning": zod.union([zod.object({
   "is_last_open_till": zod.boolean(),
   "open_bills_amount": zod.int(),
   "open_bills_count": zod.int(),
   "seated_tables_count": zod.int()
-})]).optional(),
+}),zod.null()]).optional(),
   "methods": zod.array(zod.object({
   "is_cash": zod.boolean(),
   "method": zod.string(),
@@ -30327,11 +30298,11 @@ export const CreateSpotViewParams = zod.object({
 })
 
 export const CreateSpotViewBody = zod.object({
-  "approval": zod.union([zod.null(),zod.object({
+  "approval": zod.union([zod.object({
   "approver_id": zod.uuid(),
   "capability": zod.string().describe('Always `till.cash_spot_check`.'),
   "id": zod.uuid()
-}).describe('Live route: the one-time unlock, when the caller does not hold\n`till.cash_spot_check`. (Replay carries it on the envelope.)')]).optional(),
+}).describe('Live route: the one-time unlock, when the caller does not hold\n`till.cash_spot_check`. (Replay carries it on the envelope.)'),zod.null()]).optional(),
   "approval_id": zod.uuid().nullish().describe('Set by replay from a verified envelope approval (ignored live).'),
   "approved_by": zod.uuid().nullish().describe('Set by replay from a verified envelope approval (ignored live).'),
   "device_id": zod.uuid().nullish(),
@@ -30506,7 +30477,7 @@ export const UpdateUserBody = zod.object({
   "password": zod.string().min(updateUserBodyPasswordMin).nullish().describe('Plain-text new password, at least 8 characters (`PASSWORD_TOO_SHORT`).\nServer-side bcrypt-hashed. A new password ends the person\'s dashboard\nsessions; when they changed their own, the session they did it from is\nkept. Their till (PIN) sessions are kept unless `end_till_sessions`.'),
   "phone": zod.string().nullish(),
   "pin": zod.string().min(updateUserBodyPinMin).max(updateUserBodyPinMax).regex(updateUserBodyPinRegExp).nullish().describe('A NEW PIN is exactly 6 digits; an existing shorter one keeps working\nuntil it is changed.'),
-  "role": zod.union([zod.null(),zod.enum(['super_admin', 'org_admin', 'branch_manager', 'teller', 'waiter', 'kitchen']).describe('Only org-admins and above can change roles. Promoting to\n`super_admin` requires the caller to be a super-admin.')]).optional()
+  "role": zod.union([zod.enum(['super_admin', 'org_admin', 'branch_manager', 'teller', 'waiter', 'kitchen']).describe('Only org-admins and above can change roles. Promoting to\n`super_admin` requires the caller to be a super-admin.'),zod.null()]).optional()
 })
 
 export const UpdateUserResponse = zod.object({

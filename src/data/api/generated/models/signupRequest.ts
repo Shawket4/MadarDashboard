@@ -3,7 +3,7 @@
 import type { SignupAttribution } from './signupAttribution';
 
 export interface SignupRequest {
-  attribution?: null | SignupAttribution;
+  attribution?: SignupAttribution | null;
   /** @nullable */
   code?: string | null;
   email: string;
