@@ -770,7 +770,12 @@ export function OverrideDialog({
 }) {
   const { t } = useTranslation();
   const schema = z.object({
-    amount: z.coerce.number<number>({ message: t("dawam.amountRequired", "Type an amount") }).min(0, t("dawam.amountRequired", "Type an amount")),
+    // A cleared field is not 0: coerced, "" would read as a full waiver (sweep
+    // WEB-14). Empty is "type an amount"; a typed 0 is still a waiver.
+    amount: z.preprocess(
+      (v) => (v === "" || v === null || v === undefined ? undefined : v),
+      z.coerce.number<number>({ message: t("dawam.amountRequired", "Type an amount") }).min(0, t("dawam.amountRequired", "Type an amount")),
+    ),
     reason: nonEmpty(t, ["dawam.reasonRequired", "A reason is needed"]).max(500),
   });
   type Values = z.infer<typeof schema>;
