@@ -20,7 +20,19 @@ describe("design state", () => {
     expect(isDirty(s)).toBe(true);
     s = reducer(s, { type: "resize", index: 0, dw: -4, dh: 9 });
     expect(s.design.elements?.[0].cell).toEqual({ col: 0, row: 3, w: 8, h: 3 });
-    expect(reducer(s, { type: "saved" }).saved).toBe(JSON.stringify(s.design));
+    expect(reducer(s, { type: "saved", design: s.design }).saved).toBe(JSON.stringify(s.design));
+  });
+
+  // Sweep ADMW-W2 (unconfirmed item, confirmed): the grid stays editable while a
+  // draft save is in flight. "Saved" is the design that was SENT, so an edit made
+  // meanwhile still reads unsaved (and Publish saves it first).
+  it("an edit made while the save was in flight stays unsaved", () => {
+    let s = reducer(initEditor(design), { type: "move", index: 0, dc: 0, dr: -1 });
+    const sent = s.design;
+    s = reducer(s, { type: "move", index: 0, dc: 0, dr: -1 }); // during the save
+    s = reducer(s, { type: "saved", design: sent });
+    expect(isDirty(s)).toBe(true);
+    expect(isDirty(reducer(s, { type: "saved", design: s.design }))).toBe(false);
   });
 
   it("clamps a dropped cell inside the grid", () => {

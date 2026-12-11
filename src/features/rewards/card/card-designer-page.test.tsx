@@ -152,6 +152,28 @@ describe("CardDesignerPage", () => {
     expect(put).toHaveBeenCalledWith({ data: { design: view.default_design } });
   });
 
+  // Sweep ADMW-W2 (unconfirmed item, confirmed): an edit made while "Save draft" was in
+  // flight showed as saved, and Publish then published the older draft without it.
+  it("an edit made while a save is in flight is still unsaved, and Publish saves it first", async () => {
+    let answer: (v: unknown) => void = () => {};
+    put.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+    mount();
+    fireEvent.keyDown(boxes()[0], { key: "ArrowUp" });
+    const sent = put.mock.calls.length;
+    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(sent + 1));
+    const first = put.mock.calls[sent][0].data.design;
+    fireEvent.keyDown(boxes()[0], { key: "ArrowUp" }); // while the save is in flight
+    await act(async () => answer({}));
+    expect(screen.getByRole("button", { name: "Save draft" })).toBeEnabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+    await waitFor(() => expect(publish).toHaveBeenCalledOnce());
+    const second = put.mock.calls.at(-1)![0].data.design;
+    expect(second).not.toEqual(first);
+    expect(second.elements[0].cell.row).toBe(first.elements[0].cell.row - 1);
+  });
+
   it("takes “rewards by madar” off the card after the confirm, on every picture of it", async () => {
     mount();
     expect(endorsement()).toBeChecked();
