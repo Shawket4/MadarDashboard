@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { cn } from "@/lib/utils";
+import { latinDigits } from "@/components/inputs/time";
 
 export const OTP_CODE_LEN = 4;
 
@@ -60,7 +61,8 @@ export function OtpCodeInput({ onComplete, onCodeChange, resetSignal = 0, disabl
   };
 
   const handleChange = (idx: number, raw: string) => {
-    const cleaned = raw.replace(/\D/g, "");
+    // An Arabic phone keyboard types ١٢٣٤: read it as 1234, never drop it.
+    const cleaned = latinDigits(raw).replace(/\D/g, "");
     if (cleaned.length > 1) {
       // A paste (or SMS autofill) of the whole code into any box.
       const next = blank();

@@ -5919,6 +5919,7 @@
     "limited": "Limited",
     "limit": "Limit",
     "noLimit": "No limit",
+    "limitNotNumber": "That isn't a number. Fix it, or clear it for no limit.",
     "whyOwner": "Owner: holds everything",
     "whyInactive": "The account is switched off",
     "whyCore": "{{role}}: always on for this role",
