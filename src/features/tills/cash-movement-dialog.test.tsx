@@ -12,12 +12,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mutate = vi.fn();
 vi.mock("./api", () => ({ useAddCashMovement: () => ({ mutate, isPending: false }) }));
-const toastError = vi.fn();
-vi.mock("@/components/ui/toast", () => ({ toast: { error: (m: string) => toastError(m), success: vi.fn() } }));
 
 const i18n = (await import("@/i18n")).default;
 await i18n.changeLanguage("en");
 const { CashMovementDialog } = await import("./cash-movement-dialog");
+const { toast } = await import("@/components/ui/toast");
 
 type Call = [{ tillId: string; data: { amount: number; note: string; client_ref?: string } }, { onSuccess: () => void; onError: (e: unknown) => void }];
 const calls = () => mutate.mock.calls as Call[];
@@ -31,7 +30,6 @@ function lostAnswer(): AxiosError {
 
 beforeEach(() => {
   mutate.mockReset();
-  toastError.mockReset();
 });
 
 async function fill(amount: string, note: string) {
@@ -50,7 +48,7 @@ describe("CashMovementDialog: Save again after no answer", () => {
     render(<CashMovementDialog tillId="t1" open onOpenChange={vi.fn()} />);
     await fill("20", "Supplier");
     await save();
-    expect(toastError).toHaveBeenCalledWith("Couldn't confirm the save — checking…");
+    expect(toast.error).toHaveBeenCalledWith("Couldn't confirm the save — checking…");
     await save();
     expect(calls()).toHaveLength(2);
     const ref = calls()[0][0].data.client_ref;
