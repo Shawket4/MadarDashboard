@@ -9,7 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { updateCatalogItem } from "@/data/api/generated/api";
 import type { OrgIngredient } from "@/data/api/generated/models";
 import { getErrorMessage } from "@/data/api/errors";
-import { egpToPiastres } from "@/lib/format";
+import { egpTextToCostPiastres } from "@/lib/format";
 
 /**
  * Inline "fix cost" flow — set the ingredient's cost per unit without leaving the
@@ -32,14 +32,15 @@ export function FixCostPopover({
 
   const submit = async () => {
     if (!orgId) return;
-    const n = parseFloat(value);
-    if (!Number.isFinite(n) || n < 0) {
+    // To the fraction of a piastre the server keeps, never whole piastres (sweep WEB-17).
+    const costPerUnit = egpTextToCostPiastres(value);
+    if (costPerUnit === null) {
       toast.error(t("menu.studio.recipe.invalidCost", "Enter a valid cost"));
       return;
     }
     setSaving(true);
     try {
-      await updateCatalogItem(orgId, ingredient.id, { cost_per_unit: egpToPiastres(n) });
+      await updateCatalogItem(orgId, ingredient.id, { cost_per_unit: costPerUnit });
       toast.success(t("menu.studio.recipe.costSet", "Ingredient cost set"));
       setOpen(false);
       onFixed();

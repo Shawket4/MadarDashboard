@@ -466,11 +466,22 @@ function MenuStudio() {
         setPristine((p) => ({ ...p, sizes: sizesSig(blocks) }));
         const idByLabel = new Map(agg.sizes.map((s) => [s.label, s.id]));
         // Adopt the server ids locally so a later retry treats them as existing.
-        setBlocks((prev) => prev.map((b) => (b.id ? b : { ...b, id: idByLabel.get(b.label.trim()) })));
+        // By label, renamed sizes too: `putSizes` upserts by label, so a renamed
+        // size is a NEW row and the id the block held is gone (or deactivated).
+        setBlocks((prev) =>
+          prev.map((b) => {
+            const id = idByLabel.get(b.label.trim());
+            return id && id !== b.id ? { ...b, id } : b;
+          }),
+        );
 
-        // 4 · Recipes — one replace-set per dirty or new size, keyed via label→id.
+        // 4 · Recipes — one replace-set per dirty, new or RENAMED size, keyed via
+        // label→id. A renamed size (Small → S, or the one-price row named by "Add
+        // size") is a new row with no recipe: skipping it as "unchanged" dropped
+        // its recipe while the page said saved (sweep WEB-16).
         for (const b of hasRecipes ? blocks : []) {
-          if (b.id && !recipeDirtyKeys.has(b.key)) continue;
+          const renamed = b.label.trim() !== (b.seededLabel ?? "").trim();
+          if (b.id && !renamed && !recipeDirtyKeys.has(b.key)) continue;
           const sizeId = idByLabel.get(b.label.trim());
           if (!sizeId) continue;
           // A linked copy's recipe is owned by its source (the server 409s).

@@ -340,3 +340,34 @@ describe("the group editor: sold as an amount", () => {
     expect(screen.getByRole("spinbutton", { name: "أقل كمية" })).toHaveValue("0");
   });
 });
+
+/*
+ * A save that wrote the rule and then failed (here: the page's onSaved) is
+ * retried against what it wrote: switching the dose off before the retry
+ * clears the rule the first attempt stored (review of WEB-19).
+ */
+describe("the group editor: a retry after the rule was written", () => {
+  it("clears the rule the first attempt wrote when the dose is switched off before the retry", async () => {
+    const onSaved = vi.fn().mockImplementationOnce(() => {
+      throw new Error("The list could not refresh");
+    });
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <GroupEditorDialog orgId="org-1" group={group()} open onOpenChange={onOpenChange} onSaved={onSaved} />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(await theSwitch());
+    type("Most", "20");
+    type("Starts at", "14");
+    fireEvent.change(screen.getByLabelText("Unit"), { target: { value: "g" } });
+    save();
+    await waitFor(() => expect(sent("PUT", "/modifier-groups/g-1/amount")).toHaveLength(1));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+
+    fireEvent.click(await theSwitch());
+    await waitFor(async () => expect(await theSwitch()).not.toBeChecked());
+    save();
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(2));
+    expect(sent("DELETE", "/modifier-groups/g-1/amount")).toHaveLength(1);
+  });
+});

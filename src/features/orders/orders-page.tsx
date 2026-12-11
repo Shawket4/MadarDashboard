@@ -27,6 +27,8 @@ import { CustomerLink } from "@/features/customers/customer-link";
 import { useCustomerSheet } from "@/features/customers/use-customer-sheet";
 import { OrderDetailSheet } from "./order-detail-sheet";
 import { VoidOrderDialog } from "./void-order-dialog";
+import { voidAccess } from "./void-access";
+import { useAuthz } from "@/data/authz/use-authz";
 import { OrderExportDialog } from "./order-export-dialog";
 import { ServiceModeBadge } from "./service-mode-badge";
 import { OrderStatusBadge } from "./order-status-badge";
@@ -91,6 +93,9 @@ function PriceFlagBadge({ order }: { order: Order }) {
 }
 
 export function OrdersPage() {
+  // Void only where the server would take it: orders.void and its limits.
+  const authz = useAuthz();
+  const meId = useAuthStore((s) => s.user?.id);
   const { t } = useTranslation();
   const role = useAuthStore((s) => s.user?.role);
   const userOrgId = useAuthStore((s) => s.user?.org_id);
@@ -425,10 +430,20 @@ export function OrdersPage() {
                 <Eye className="size-4" />
                 {t("common.details", "Details")}
               </DropdownMenuItem>
-              {order.status === "completed" ? (
+              {order.status === "completed" && voidAccess(authz, order, meId) === "allowed" ? (
                 <DropdownMenuItem variant="destructive" onClick={() => setVoidOrder(order)}>
                   <VoidIcon className="size-4" />
                   {t("orders.void", "Void order")}
+                </DropdownMenuItem>
+              ) : order.status === "completed" && voidAccess(authz, order, meId) === "over_limit" ? (
+                <DropdownMenuItem disabled className="flex-col items-start gap-0.5">
+                  <span className="flex items-center gap-2">
+                    <VoidIcon className="size-4" />
+                    {t("orders.void", "Void order")}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {t("orders.voidOverLimit", "Beyond your void limit for this sale. A manager can void it, or approve it on the till.")}
+                  </span>
                 </DropdownMenuItem>
               ) : null}
             </DropdownMenuContent>

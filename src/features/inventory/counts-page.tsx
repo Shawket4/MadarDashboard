@@ -18,6 +18,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import type { OrgIngredient, Stocktake } from "@/data/api/generated/models";
 import { createStocktake, getVarianceReportQueryOptions, useListCatalog, useListIngredientCategories, useListStocktakes } from "@/data/api/generated/api";
 import { getErrorMessage } from "@/data/api/errors";
+import { useAuthz } from "@/data/authz/use-authz";
+import { Cap } from "@/generated/capabilities";
 import { queryClient } from "@/data/api/query";
 import { useExportLogo } from "@/hooks/use-export-logo";
 import { useOrgId } from "@/hooks/use-org-id";
@@ -43,6 +45,8 @@ export function CountsPage() {
   const { t } = useTranslation();
   const orgId = useOrgId();
   const { branchId, scopeBranchId, isAllBranches } = useScope();
+  // Starting a count is stocktakes:create (inventory.counts.create).
+  const canStart = useAuthz().can(Cap.inventoryCountsCreate);
   const [scopeDialogOpen, setScopeDialogOpen] = useState(false);
   const [scopeType, setScopeType] = useState<ScopeType>("full");
   const [scopeCategory, setScopeCategory] = useState("");
@@ -183,7 +187,7 @@ export function CountsPage() {
         actions={
           <>
             <ExportButton onExport={handleExport} rowCount={history.length} loading={exporting} disabled={!history.length} />
-            {branchId && !openCount ? (
+            {canStart && branchId && !openCount ? (
               <Button onClick={openScopeDialog}>
                 <PlusCircle className="size-4" />
                 {t("inventory.stocktakes.start", "Start a count")}
@@ -207,10 +211,12 @@ export function CountsPage() {
                 {t("inventory.stocktakes.firstRunHint", "Start with a whole-branch count. Every ingredient in your catalog is listed; count what is on the shelf and finalize. Low stock, valuation and usage all start from here.")}
               </p>
             </div>
-            <Button size="lg" onClick={openScopeDialog}>
-              <ClipboardList className="size-4" />
-              {t("inventory.stocktakes.startFirst", "Count this branch")}
-            </Button>
+            {canStart ? (
+              <Button size="lg" onClick={openScopeDialog}>
+                <ClipboardList className="size-4" />
+                {t("inventory.stocktakes.startFirst", "Count this branch")}
+              </Button>
+            ) : null}
           </CardContent>
         </Card>
       ) : null}

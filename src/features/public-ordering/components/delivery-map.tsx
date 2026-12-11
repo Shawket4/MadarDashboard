@@ -104,6 +104,8 @@ function LocateControl({ onLocate, busy }: { onLocate: () => void; busy: boolean
 }
 
 /** Geocode an address via OpenStreetMap Nominatim and drop the pin on a result.
+ * Its origin is in the public CSP's connect-src (deploy/nginx/madar-csp-public.conf);
+ * src/lib/public-origins.test.ts fails if it is not.
  * Works on insecure (http) origins — it's an outbound HTTPS fetch, not the
  * secure-context Geolocation API — so it's the reliable fallback when "Locate
  * me" is blocked (no HTTPS / permission denied). Country-biased to Egypt.
@@ -111,12 +113,14 @@ function LocateControl({ onLocate, busy }: { onLocate: () => void; busy: boolean
  * NOTE: Nominatim's public endpoint is rate-limited (~1 req/s) and meant for low
  * volume. For production traffic, point this at a self-hosted Nominatim/Photon
  * (the OSRM box can host one) or a paid geocoder. */
-function MapSearch({ onPick }: { onPick: (p: LatLng) => void }) {
+export function MapSearch({ onPick }: { onPick: (p: LatLng) => void }) {
   const { t, i18n } = useTranslation();
   const [q, setQ] = useState("");
   const [results, setResults] = useState<Array<{ label: string; lat: number; lng: number }>>([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  // The geocoder could not be reached: say so, so the customer sets the pin by hand.
+  const [failed, setFailed] = useState(false);
   const acRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -125,6 +129,7 @@ function MapSearch({ onPick }: { onPick: (p: LatLng) => void }) {
       setResults([]);
       setOpen(false);
       setLoading(false);
+      setFailed(false);
       return;
     }
     setLoading(true);
@@ -138,6 +143,7 @@ function MapSearch({ onPick }: { onPick: (p: LatLng) => void }) {
           "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=eg" +
           `&accept-language=${encodeURIComponent(lang)}&q=${encodeURIComponent(query)}`;
         const res = await fetch(url, { signal: ac.signal });
+        if (!res.ok) throw new Error(`geocoder ${res.status}`);
         const data: unknown = await res.json();
         const items = (Array.isArray(data) ? data : [])
           .map((d: { display_name?: string; lat?: string; lon?: string }) => ({
@@ -148,8 +154,14 @@ function MapSearch({ onPick }: { onPick: (p: LatLng) => void }) {
           .filter((d) => Number.isFinite(d.lat) && Number.isFinite(d.lng));
         setResults(items);
         setOpen(true);
+        setFailed(false);
       } catch {
-        /* aborted or network error — keep the map usable */
+        // Aborted by the next keystroke: nothing to say. Anything else (offline,
+        // refused): the map still works by hand, and the customer is told so.
+        if (!ac.signal.aborted) {
+          setResults([]);
+          setFailed(true);
+        }
       } finally {
         setLoading(false);
       }
@@ -195,6 +207,11 @@ function MapSearch({ onPick }: { onPick: (p: LatLng) => void }) {
           )
         )}
       </div>
+      {failed && q.trim().length >= 3 ? (
+        <p role="status" className="mt-1.5 rounded-xl border border-border/70 bg-background/95 px-3 py-2 text-sm text-muted-foreground shadow-xl backdrop-blur">
+          {t("order.location.searchFailed", "Address search isn’t available right now. Tap the map or drag the pin instead.")}
+        </p>
+      ) : null}
       {open && results.length > 0 && (
         <ul className="mt-1.5 max-h-56 overflow-auto rounded-xl border border-border/70 bg-background/95 shadow-xl backdrop-blur">
           {results.map((r, i) => (

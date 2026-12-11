@@ -1454,7 +1454,8 @@
       "uncategorized": "Uncategorized",
       "yieldPct": "Yield % (after trim/loss)",
       "belowZero": "Below zero",
-      "belowZeroHint": "{{qty}} (below zero)"
+      "belowZeroHint": "{{qty}} (below zero)",
+      "invalidCost": "Enter a valid cost"
     },
     "stock": {
       "title": "Branch stock",
@@ -1715,7 +1716,10 @@
       "unitCostLockedHint": "Worked out from the line total ÷ the quantity. Change either to change it.",
       "lastPrice": "Last: {{price}} / {{unit}} · {{date}}",
       "lastPriceOtherSupplier": "from another supplier",
-      "unitCostUnit": "unit"
+      "unitCostUnit": "unit",
+      "lineNeedsIngredient": "Pick this line's ingredient, or remove the line",
+      "lineNeedsQty": "Enter the quantity ordered",
+      "lineNeedsTotal": "Enter this line's total"
     },
     "reports": {
       "title": "Inventory reports",
@@ -2249,7 +2253,8 @@
     "serviceMode": {
       "takeaway": "Pickup",
       "dine_in": "Dine in"
-    }
+    },
+    "voidOverLimit": "Beyond your void limit for this sale. A manager can void it, or approve it on the till."
   },
   "ordersExport": {
     "title": "Export Orders",
@@ -3502,7 +3507,8 @@
       "savedUnknown": "Saved location",
       "thisBranch": "This branch",
       "otherBranches": "Other branches",
-      "floorAbbrev": "Fl."
+      "floorAbbrev": "Fl.",
+      "searchFailed": "Address search isn’t available right now. Tap the map or drag the pin instead."
     },
     "menu": {
       "title": "Menu",
@@ -4298,7 +4304,8 @@
       "empty": "Nobody has viewed the spot report for this till.",
       "unlockedBy": "unlocked by {{name}}",
       "printed": "Printed"
-    }
+    },
+    "closePreviewFailed": "Couldn't load the till's totals"
   },
   "aiChat": {
     "title": "Ask your data",
@@ -5094,7 +5101,8 @@
       "title": "Scan to book a table",
       "body": "Scan the code at the door or on your table to see what times are free.",
       "hint": "Point your phone's camera at the Madar code"
-    }
+    },
+    "proveAgain": "Please confirm your number with a WhatsApp code. Tap “Confirm booking” again and we'll send you one."
   },
   "bookings": {
     "title": "Bookings",

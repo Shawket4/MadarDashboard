@@ -16,6 +16,8 @@ import {
 } from "@/components/ui/table";
 import { listPoReceipts, receivePurchaseOrder, useGetPurchaseOrder } from "@/data/api/generated/api";
 import { getErrorMessage } from "@/data/api/errors";
+import { useAuthz } from "@/data/authz/use-authz";
+import { Cap } from "@/generated/capabilities";
 import { egpToPiastres, fmtDateTime, fmtMoney, fmtNumber, piastresToEgp } from "@/lib/format";
 import type { GoodsReceipt } from "@/data/api/generated/models";
 import { useStagger } from "@/lib/motion";
@@ -32,6 +34,7 @@ interface Props {
 /** Receive a PO — supports partial multi-shipment (the PO stays open for the rest). */
 export function ReceiveDialog({ poId, open, onOpenChange }: Props) {
   const { t } = useTranslation();
+  const authz = useAuthz();
   const archivedIds = useArchivedIngredientIds(useOrgId());
   const po = useGetPurchaseOrder(poId ?? "", { query: { enabled: open && !!poId } });
   // Data landing after the skeleton rows: the lines arrive (before anyone types in them).
@@ -95,7 +98,11 @@ export function ReceiveDialog({ poId, open, onOpenChange }: Props) {
     }
   };
 
-  const isPastReceiving = po.data?.status === "received" || po.data?.status === "cancelled";
+  // Nothing to receive on a closed order, nor for someone without
+  // purchasing.orders.edit (purchase_orders:update): this dialog is also
+  // "View order", and they see it read-only.
+  const canReceive = authz.can(Cap.purchasingOrdersEdit);
+  const cannotReceive = po.data?.status === "received" || po.data?.status === "cancelled" || !canReceive;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -149,7 +156,7 @@ export function ReceiveDialog({ poId, open, onOpenChange }: Props) {
                             type="number" min="0" step="0.0001"
                             value={receiving[l.id] ?? ""}
                             onChange={(e) => setReceiving((prev) => ({ ...prev, [l.id]: e.target.value }))}
-                            disabled={remaining <= 0 || isPastReceiving}
+                            disabled={remaining <= 0 || cannotReceive}
                             className="ms-auto h-8 w-24 tabular"
                           />
                         </TableCell>
@@ -159,7 +166,7 @@ export function ReceiveDialog({ poId, open, onOpenChange }: Props) {
                             placeholder={expected != null ? piastresToEgp(expected).toFixed(2) : "—"}
                             value={lineTotals[l.id] ?? ""}
                             onChange={(e) => setLineTotals((prev) => ({ ...prev, [l.id]: e.target.value }))}
-                            disabled={remaining <= 0 || isPastReceiving}
+                            disabled={remaining <= 0 || cannotReceive}
                             className="ms-auto h-8 w-28 tabular"
                           />
                         </TableCell>
@@ -219,7 +226,7 @@ export function ReceiveDialog({ poId, open, onOpenChange }: Props) {
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>{t("common.cancel", "Cancel")}</Button>
-          {!isPastReceiving ? (
+          {!cannotReceive ? (
             <Button loading={busy} disabled={po.isLoading} onClick={() => void submit()}>{t("inventory.purchasing.receive", "Receive")}</Button>
           ) : null}
         </DialogFooter>

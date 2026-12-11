@@ -158,10 +158,21 @@ export function PurchaseOrderDialog({ branchId, open, onOpenChange, suppliers, c
     [lines],
   );
 
+  /** What a started line still lacks, or null when it can go out. A blank line is not started. */
+  const lineGap = (l: LineState): "ingredient" | "qty" | "total" | null => {
+    const started = !!l.ingredientId || l.qty.trim() !== "" || l.total.trim() !== "";
+    if (!started) return null;
+    if (!l.ingredientId) return "ingredient";
+    if (!(parseFloat(l.qty) > 0)) return "qty";
+    if (!Number.isFinite(linePiastres(l))) return "total";
+    return null;
+  };
   const validLines = lines.filter(
     (l) => l.ingredientId && parseFloat(l.qty) > 0 && Number.isFinite(linePiastres(l)),
   );
-  const canSubmit = validLines.length > 0;
+  // Every started line goes out, or none: a line without its total was once
+  // silently left off the order, and its supplier never asked (sweep WEB-18).
+  const canSubmit = validLines.length > 0 && lines.every((l) => lineGap(l) === null);
 
   const submit = async () => {
     if (!canSubmit) return;
@@ -262,9 +273,12 @@ export function PurchaseOrderDialog({ branchId, open, onOpenChange, suppliers, c
                       <Input type="number" min="0" step="0.0001" value={l.qty} onChange={(e) => setLine(l.key, { qty: e.target.value })} className="h-8 tabular" />
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-xs">{t("inventory.purchasing.lineTotal", "Line total (EGP)")}</Label>
+                      <Label htmlFor={`po-line-total-${l.key}`} className="text-xs">{t("inventory.purchasing.lineTotal", "Line total (EGP)")}</Label>
                       <Input
+                        id={`po-line-total-${l.key}`}
                         type="number" min="0" step="0.01" inputMode="decimal"
+                        aria-invalid={lineGap(l) === "total" || undefined}
+                        aria-describedby={lineGap(l) ? `po-line-gap-${l.key}` : undefined}
                         value={l.total}
                         onChange={(e) => setLine(l.key, { total: e.target.value, totalTouched: true })}
                         className="h-8 tabular"
@@ -295,6 +309,15 @@ export function PurchaseOrderDialog({ branchId, open, onOpenChange, suppliers, c
                       </bdi>
                     </output>
                   </div>
+                  {lineGap(l) ? (
+                    <p id={`po-line-gap-${l.key}`} className="text-xs text-[color-mix(in_oklab,var(--color-warning)_50%,var(--color-foreground))]">
+                      {lineGap(l) === "ingredient"
+                        ? t("inventory.purchasing.lineNeedsIngredient", "Pick this line's ingredient, or remove the line")
+                        : lineGap(l) === "qty"
+                          ? t("inventory.purchasing.lineNeedsQty", "Enter the quantity ordered")
+                          : t("inventory.purchasing.lineNeedsTotal", "Enter this line's total")}
+                    </p>
+                  ) : null}
                   {last && lastPrice != null ? (
                     <LastPriceHint last={last} price={lastPrice} unit={lastUnit} otherSupplier={!!supplierId && last.source === "any"} />
                   ) : null}

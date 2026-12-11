@@ -25,7 +25,7 @@ import { StorefrontShell } from "@/features/public-shell/storefront-shell";
 import { usePublicTheme } from "@/features/public-shell/use-public-theme";
 import { usePublicBrand } from "@/features/public-shell/use-brand";
 import { useErrorToast } from "@/components/ui/toast";
-import { getGuestPhone, setGuestPhone } from "@/features/public-shell/guest";
+import { clearDeviceToken, getGuestPhone, setGuestPhone } from "@/features/public-shell/guest";
 import { stepSwap, successBadge, useStepDirection } from "@/features/public-shell/motion";
 import { DISTANCE, Reveal, recipes, Stagger, SwapPresence } from "@/lib/motion";
 import { formatPhoneInput } from "@/lib/phone";
@@ -67,6 +67,8 @@ export function ReservePage({ orgId, branchId: initialBranch }: Props) {
   const [done, setDone] = useState<PublicBookingView | null>(null);
   const stepDir = useStepDirection(step, STEPS);
   const [error, setError] = useState<string | null>(null);
+  // The server refused this phone's proof: the next Confirm asks for a code.
+  const [mustProve, setMustProve] = useState(false);
   // Also as a toast: the inline copy sits where the customer may have scrolled from.
   useErrorToast(error);
 
@@ -111,6 +113,20 @@ export function ReservePage({ orgId, branchId: initialBranch }: Props) {
       setDone(res);
       setStep("done");
     } catch (e) {
+      if (e instanceof AxiosError && e.response?.status === 403) {
+        // "Please verify your phone number first": the device token we sent is
+        // no longer honoured (its 90 days ran out, or the secret behind it
+        // changed). Forget it, or every Confirm would send it and be refused again.
+        clearDeviceToken(phone);
+        setMustProve(true);
+        setError(
+          t(
+            "reservations.proveAgain",
+            "Please confirm your number with a WhatsApp code. Tap “Confirm booking” again and we'll send you one.",
+          ),
+        );
+        return;
+      }
       if (e instanceof AxiosError && e.response?.status === 409) {
         setError(t("reservations.slotTaken", "That time just filled up — please pick another."));
         setStep("when");
@@ -282,7 +298,7 @@ export function ReservePage({ orgId, branchId: initialBranch }: Props) {
             </div>
             {name.trim() ? (
               <PhoneVerify
-                otpRequired={info.require_otp}
+                otpRequired={info.require_otp || mustProve}
                 initialPhone={formatPhoneInput(getGuestPhone(orgId))}
                 onVerified={(phone, token) => void submit(phone, token)}
                 busy={create.isPending}

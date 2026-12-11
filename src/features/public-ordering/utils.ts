@@ -1,6 +1,7 @@
 import { APP_TZ } from "@/data/config/constants";
 import type { CartLineInput } from "@/data/api/generated/models/cartLineInput";
 import type { DeliveryMenuDiscount } from "@/data/api/generated/models/deliveryMenuDiscount";
+import type { DeliveryOrderInput } from "@/data/api/generated/models/deliveryOrderInput";
 import type { PublicBranch } from "@/data/api/generated/models/publicBranch";
 
 import { ticksToAmount } from "./dose";
@@ -166,7 +167,21 @@ export const clearCart = (orgId: string, branchId: string): void => {
   }
 };
 
-/** Best-effort UUID for Idempotency-Key headers and cart-line uids. */
+/**
+ * What makes two order requests the SAME order, for its Idempotency-Key
+ * (`@/lib/attempt-key`): the branch, the channel, what is in it and where it
+ * goes. Not the phone's proof (a token refreshed between two tries of one
+ * order), nor the name, the notes or the payment hint: a retry that corrects a
+ * typo there is still the order that may already have gone through.
+ */
+export const orderActOf = (o: DeliveryOrderInput) => ({
+  branch: o.branch_id,
+  channel: o.channel,
+  items: o.items,
+  to: [o.place_name, o.floor, o.unit_number, o.landmark, o.address_line, o.customer_lat, o.customer_lng],
+});
+
+/** Best-effort UUID for cart-line uids (an Idempotency-Key comes from `@/lib/attempt-key`). */
 export const newUid = (): string => {
   try {
     return crypto.randomUUID();

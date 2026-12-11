@@ -53,6 +53,17 @@ export function UsersPage() {
   const me = useAuthStore((st) => st.user);
   const canEdit = (u: UserPublic) => authz.can(Cap.staffUsersEdit) && accountReach(me, u).edit;
   const canDelete = (u: UserPublic) => authz.can(Cap.staffUsersDelete) && accountReach(me, u).delete;
+  // Branch assignments are access: the server asks for staff.users.edit, then
+  // staff.permissions.edit and dominance (never your own account, only someone
+  // below you). The dialog lists the branches GET /branches gives the viewer,
+  // which for a branch manager are their own.
+  const canAssign = (u: UserPublic) =>
+    (u.role === "branch_manager" || u.role === "teller" || u.role === "waiter" || u.role === "kitchen") &&
+    authz.can(Cap.staffUsersEdit) &&
+    authz.can(Cap.staffPermissionsEdit) &&
+    !!me &&
+    u.id !== me.id &&
+    accountReach(me, u).edit;
   const [s, update] = usePageSearch<{ edit: string; branches: string; access: string }>();
   const accessUser = s.access ? (users.find((u) => u.id === s.access) ?? null) : null;
   const editId = s.edit ?? null;
@@ -60,7 +71,8 @@ export function UsersPage() {
   // A link to someone the viewer may not edit opens nothing.
   const editing = found && canEdit(found) ? found : null;
   const dlgOpen = editId === "new" || !!editing;
-  const branchUser = s.branches ? (users.find((u) => u.id === s.branches) ?? null) : null;
+  const branchFound = s.branches ? (users.find((u) => u.id === s.branches) ?? null) : null;
+  const branchUser = branchFound && canAssign(branchFound) ? branchFound : null;
 
   // "Make employee" (Phase A): a POS user is not an employee until someone
   // says so. Offered only where Dawam is on, to someone who may add staff,
@@ -126,7 +138,7 @@ export function UsersPage() {
   if (!orgId) return <Page><PageHeader title={t("users.title", "Users")} /><EmptyState icon={UsersIcon} title={t("users.pickOrg", "Select an organization")} /></Page>;
 
   const rowActions = (u: UserPublic) => {
-    const assignable = u.role === "branch_manager" || u.role === "teller" || u.role === "waiter" || u.role === "kitchen";
+    const assignable = canAssign(u);
     return (
       <>
         {authz.can(Cap.staffPermissionsRead) ? (

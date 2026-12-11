@@ -45,6 +45,8 @@ export interface ExcelColumn<T> {
 
 export interface ExcelStat {
   label: string;
+  /** A `money` stat is in PIASTRES, like a money column (it was pounds once, and
+   *  its one caller passed piastres: a headline 100x the truth, sweep WEB-3). */
   value: number | string;
   type?: "money" | "number" | "text";
 }
@@ -443,7 +445,7 @@ function drawHead(
       lc.alignment = { horizontal: "center" };
       ws.mergeCells(`${a}5:${b}5`);
       const vc = ws.getCell(`${a}5`);
-      vc.value = stat.value;
+      vc.value = typeof stat.value === "number" && stat.type === "money" ? coerce(stat.value, "money") : stat.value;
       vc.font = { name: EXPORT_FONT, size: 12, bold: true, color: { argb: PALETTE.accent } };
       vc.alignment = { horizontal: "center" };
       if (stat.type === "money") vc.numFmt = '#,##0.00 "EGP"';
@@ -708,7 +710,7 @@ export const displayValue = (raw: unknown, type: ColumnType | undefined): string
 
 const statValue = (s: ExcelStat): string =>
   typeof s.value === "number" && s.type === "money"
-    ? fmtMoney(s.value * 100)
+    ? fmtMoney(s.value)
     : typeof s.value === "number" && s.type === "number"
       ? fmtNumber(s.value, { maximumFractionDigits: 0 })
       : String(s.value);

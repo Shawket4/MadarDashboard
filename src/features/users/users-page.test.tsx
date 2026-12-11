@@ -136,3 +136,40 @@ describe("Users page: Edit and Delete only where the server allows them", () => 
     expect(screen.getByText("dialog for t1")).toBeInTheDocument();
   });
 });
+
+/**
+ * "Assign branches" changes someone's access: the server asks for
+ * `staff.users.edit`, then `staff.permissions.edit` and dominance (never your own
+ * account, only someone below you). It was offered to every manager on every
+ * staff row by the target's role alone, so a default branch manager's click
+ * ended in "missing authority" (sweep WEB-10).
+ */
+describe("Users page: Assign branches only where the server allows it", () => {
+  const assignOn = (id: string) =>
+    within(screen.getByTestId(`row-${id}`))
+      .queryAllByRole("button")
+      .some((b) => b.getAttribute("aria-label") === "Assign branches");
+
+  it("a default branch manager (no staff.permissions.edit) is offered it on nobody", () => {
+    me = person("m1");
+    render(<UsersPage />);
+    for (const p of people) expect(assignOn(p.id), p.id).toBe(false);
+  });
+
+  it("with staff.permissions.edit: on people below them, never on themselves", () => {
+    me = person("m1");
+    caps = new Set([Cap.staffUsersEdit, Cap.staffPermissionsEdit]);
+    render(<UsersPage />);
+    expect(assignOn("t1")).toBe(true);
+    for (const id of ["m1", "m2", "o1", "o2"]) expect(assignOn(id), id).toBe(false);
+  });
+
+  it("an owner: on the managers and till roles, not on their own row", () => {
+    me = person("o1");
+    caps = new Set([Cap.staffUsersEdit, Cap.staffPermissionsEdit]);
+    render(<UsersPage />);
+    expect(assignOn("m1")).toBe(true);
+    expect(assignOn("t1")).toBe(true);
+    expect(assignOn("o1")).toBe(false);
+  });
+});
