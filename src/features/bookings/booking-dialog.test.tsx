@@ -128,6 +128,33 @@ describe("BookingDialog — editing a booking with tables", () => {
     expect(updateBooking.mock.calls[0][1]).toMatchObject({ notes: "Birthday", table_ids: null });
   });
 
+  /*
+   * With no table_ids the server keeps a seated booking's tables only while its
+   * window and party stay put; a longer stay or a bigger party makes it pick
+   * NEW tables while the party sits at T1 (review of CUST-B3). Those edits keep
+   * sending the current tables, so the server's 409 ("move them on the floor")
+   * still protects the party.
+   */
+  it("a longer stay for a seated party still sends its tables", async () => {
+    edit(booking("seated"));
+    const duration = screen.getByLabelText("Duration (min)");
+    await userEvent.clear(duration);
+    await userEvent.type(duration, "150");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(updateBooking).toHaveBeenCalledTimes(1));
+    expect(updateBooking.mock.calls[0][1]).toMatchObject({ duration_minutes: 150, table_ids: ["t-1"] });
+  });
+
+  it("a bigger party for a seated booking still sends its tables", async () => {
+    edit(booking("seated"));
+    const party = screen.getByLabelText("Party");
+    await userEvent.clear(party);
+    await userEvent.type(party, "6");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(updateBooking).toHaveBeenCalledTimes(1));
+    expect(updateBooking.mock.calls[0][1]).toMatchObject({ party_size: 6, table_ids: ["t-1"] });
+  });
+
   it("a booking not yet seated keeps sending the tables the host chose", async () => {
     edit(booking("confirmed"));
     await userEvent.type(screen.getByLabelText("Notes"), "Birthday");
