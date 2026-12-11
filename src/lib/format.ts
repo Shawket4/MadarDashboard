@@ -1,6 +1,7 @@
 import { APP_TZ, DEFAULT_CURRENCY, DEFAULT_LOCALE_AR, DEFAULT_LOCALE_EN } from "@/data/config/constants";
 import i18n from "@/i18n";
 import { rules } from "@/lib/rules";
+import { numberText } from "@/components/inputs/number";
 
 type Lang = "en" | "ar";
 
@@ -79,7 +80,9 @@ function shiftDecimal(text: string, places: number): string {
  * instead of multiplying a float. Null for anything but a non-negative number.
  */
 export function egpTextToCostPiastres(text: string): number | null {
-  const s = text.trim();
+  // A decimal comma ("0,004") is a decimal point; "1,250" alone could be 1.25
+  // or 1250 per unit and is refused (review N1, `numberText`).
+  const s = numberText(text, { refuseAmbiguousComma: true }) ?? "";
   if (!/^(\d+(\.\d*)?|\.\d+)$/.test(s)) return null;
   const piastres = Number(shiftDecimal(s, 2));
   return Number.isFinite(piastres) ? Number(piastres.toFixed(6)) : null;
@@ -87,8 +90,10 @@ export function egpTextToCostPiastres(text: string): number | null {
 
 /** A stored cost per unit (piastres, with a fraction) as the EGP text to edit: exact, no float noise. */
 export function costPiastresToEgpText(piastres: number): string {
-  const s = /e/i.test(String(piastres)) ? piastres.toFixed(6) : String(piastres);
-  return shiftDecimal(s, -2);
+  const abs = Math.abs(piastres);
+  const s = /e/i.test(String(abs)) ? abs.toFixed(6) : String(abs);
+  // A stored negative cost shows its sign (review N5); saving it is refused.
+  return (piastres < 0 ? "-" : "") + shiftDecimal(s, -2);
 }
 
 // One money shape for the whole ecosystem — mirrors the POS core
