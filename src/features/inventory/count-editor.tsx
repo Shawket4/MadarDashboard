@@ -170,12 +170,32 @@ export function CountEditor({ stocktakeId, onFinalized, onCancelled }: Props) {
     return p;
   }, [stocktakeId, canCount]);
 
+  // Leaving the page inside the debounce must not drop what was typed (WEB-U10):
+  // on unmount, whatever is still unsent goes now. `flush` reads refs only, so
+  // the last one is safe to call after the screen is gone.
+  const flushOnLeave = useRef(flush);
+  useEffect(() => {
+    flushOnLeave.current = flush;
+  }, [flush]);
+  useEffect(
+    () => () => {
+      if (dirty.current) void flushOnLeave.current();
+    },
+    [],
+  );
+
   // Debounced autosave whenever the manager edits counts / reasons. Not for the
   // figures the count was opened with (they were never typed), and never
   // without inventory.counts.edit: that save was a 403 toast on every open.
   useEffect(() => {
     if (!hydrated.current || !canCount) return;
-    if (counts === hydratedState.current?.counts && reasons === hydratedState.current?.reasons) return;
+    // The opened figures themselves (every edit makes a new object): nothing to send. The render before
+    // them (still the empty state, with the count already loaded) had marked the screen dirty, which a
+    // save on leaving would have sent as the opened figures over newer ones.
+    if (counts === hydratedState.current?.counts && reasons === hydratedState.current?.reasons) {
+      dirty.current = false;
+      return;
+    }
     dirty.current = true;
     const tmr = setTimeout(() => void flush(), 1200);
     return () => clearTimeout(tmr);

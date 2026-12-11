@@ -141,3 +141,25 @@ describe("CountEditor autosave", () => {
     expect(upsertItems.mock.calls[0][1].items).toEqual(expect.arrayContaining([expect.objectContaining({ org_ingredient_id: "beans", counted_qty: 480 })]));
   });
 });
+
+// WEB-U10: the autosave waits 1.2 s after the last keystroke, and leaving the page cleared the timer with no
+// final save, so a figure typed just before leaving was lost.
+describe("CountEditor: leaving the page (WEB-U10)", () => {
+  it("saves a figure typed just before leaving, without waiting for the autosave", async () => {
+    upsertItems.mockClear();
+    const { unmount } = render(<CountEditor stocktakeId="st-1" onFinalized={vi.fn()} onCancelled={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("Counted Beans"), { target: { value: "480" } });
+    expect(upsertItems).not.toHaveBeenCalled();
+    unmount();
+    await waitFor(() => expect(upsertItems).toHaveBeenCalledTimes(1));
+    expect(upsertItems).toHaveBeenCalledWith("st-1", { items: expect.arrayContaining([expect.objectContaining({ org_ingredient_id: "beans", counted_qty: 480 })]) });
+  });
+
+  it("leaving with nothing typed sends nothing", async () => {
+    upsertItems.mockClear();
+    const { unmount } = render(<CountEditor stocktakeId="st-1" onFinalized={vi.fn()} onCancelled={vi.fn()} />);
+    unmount();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(upsertItems).not.toHaveBeenCalled();
+  });
+});
