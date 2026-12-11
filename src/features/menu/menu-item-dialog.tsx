@@ -64,6 +64,9 @@ const humanizeAddonType = (type: string) => {
   return base.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 };
 
+/** One opening's record of what a NEW item's save already wrote (sweep FDASH-W2-13). */
+const newSaveProgress = (): { createdId: string | null; uploaded: File | null } => ({ createdId: null, uploaded: null });
+
 /** A selection of add-on ids as one comparable value, order-free. */
 const selectionKey = (ids: Iterable<string>) => [...ids].sort().join(",");
 
@@ -79,6 +82,11 @@ export function MenuItemDialog({ orgId, categories, item, defaultCategoryId, ope
   const [allowedIds, setAllowedIds] = useState<Set<string>>(new Set());
   const [seededAllowed, setSeededAllowed] = useState("");
   const [addonSearch, setAddonSearch] = useState("");
+  // What this opening's save already wrote: the item a NEW item's save created
+  // and the picture it uploaded, so Save again after a later step failed
+  // finishes that item instead of creating a second copy (sweep FDASH-W2-13).
+  // A closure-held record from `useState`, as the group editor's.
+  const [progress, setProgress] = useState(newSaveProgress);
 
   // Full item (sizes + recipes + allowed_addon_ids) for edit mode.
   const { data: liveItem } = useGetMenuItem(item?.id ?? "", { query: { enabled: open && !!item?.id } });
@@ -156,6 +164,7 @@ export function MenuItemDialog({ orgId, categories, item, defaultCategoryId, ope
       setPendingImage(null);
       setPendingPreview(null);
       setAddonSearch("");
+      setProgress(newSaveProgress());
       form.reset({
         name: item?.name ?? "",
         name_ar: arOf(item?.name_translations),
@@ -210,10 +219,16 @@ export function MenuItemDialog({ orgId, categories, item, defaultCategoryId, ope
       // exactly what the server would mirror anyway; `putSizes` below is what
       // actually establishes the prices.
       const fromPrice = Math.min(...v.sizes.map((s) => egpToPiastres(s.price_override)));
+      // A new item an earlier attempt of this save created is updated with the
+      // fields the create sent, never created again.
+      const created = progress.createdId;
       const res = item
         ? await updateMenuItem(item.id, { ...payload, is_active: v.is_active })
-        : await createMenuItem({ org_id: orgId, ...payload, base_price: fromPrice });
-      const itemId = res.id;
+        : created
+          ? await updateMenuItem(created, payload)
+          : await createMenuItem({ org_id: orgId, ...payload, base_price: fromPrice });
+      const itemId = item ? res.id : (created ?? res.id);
+      if (!item) progress.createdId = itemId;
 
       // Sizes — one replace-set on the unified endpoint (the server upserts by
       // label and soft-deactivates removed sizes that have order history). The
@@ -241,8 +256,9 @@ export function MenuItemDialog({ orgId, categories, item, defaultCategoryId, ope
         await putSizeRecipe(size.id, { lines });
       }
 
-      if (!item && pendingImage) {
+      if (!item && pendingImage && progress.uploaded !== pendingImage) {
         await uploadMenuItemImage(itemId, { image: pendingImage });
+        progress.uploaded = pendingImage;
       }
 
       // Offered add-ons — group ATTACHMENTS on the unified model: each selected

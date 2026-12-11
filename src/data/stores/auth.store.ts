@@ -104,6 +104,9 @@ function forgetRememberedModules() {
 // navigation (notably in the Tauri webview), stranding the user on a cleared,
 // data-less shell. The flag resets naturally on the next full page load.
 let tearingDown = false;
+// A save with no answer: read again what the open pages show (client.ts).
+apiContext.setOnUnconfirmedSave(() => queryClient.refetchQueries({ type: "active" }));
+
 apiContext.setOnUnauthorized(() => {
   if (tearingDown) return;
   tearingDown = true;

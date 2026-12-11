@@ -29,7 +29,16 @@ const ROOT = join(__dirname, "../..");
 const SRC = join(ROOT, "src");
 const GENERATED = join(SRC, "data/api/generated");
 const SKIP = /(^|\/)(node_modules|generated|wasm|mock)(\/|$)|\.test\.tsx?$|^src\/test\//;
-const KEY_PROPS = new Set(["idempotency_key", "Idempotency-Key"]);
+const KEY_PROPS = new Set(["idempotency_key", "Idempotency-Key", "client_ref"]);
+
+/**
+ * Files that import a keyed endpoint only to wrap it (cache invalidation), and
+ * the file that sends its key: the till's cash movement (`client_ref`, sweep
+ * FDASH-W2-11) goes through `tills/api.ts`.
+ */
+const WRAPS: Record<string, string> = {
+  "src/features/tills/api.ts": "src/features/tills/cash-movement-dialog.tsx",
+};
 
 /**
  * Keyed by a header the spec does not describe, so the models cannot say so:
@@ -52,7 +61,7 @@ function walk(dir: string, out: string[] = []): string[] {
 /** The generated endpoints whose request body has an `idempotency_key`, and their hooks. */
 function keyedEndpoints(): Set<string> {
   const models = readdirSync(join(GENERATED, "models"))
-    .filter((f) => /^\s*idempotency_key\??:/m.test(readFileSync(join(GENERATED, "models", f), "utf8")))
+    .filter((f) => /^\s*(idempotency_key|client_ref)\??:/m.test(readFileSync(join(GENERATED, "models", f), "utf8")))
     .map((f) => f.replace(/\.ts$/, ""))
     .map((m) => m[0].toUpperCase() + m.slice(1));
   const api = readFileSync(join(GENERATED, "api.ts"), "utf8");
@@ -110,7 +119,7 @@ describe("idempotency keys: one per act, kept across retries", () => {
   const files = walk(SRC).map((f) => ({ file: relative(ROOT, f), ...scan(f, readFileSync(f, "utf8")) }));
 
   it("knows the keyed endpoints (the models still carry the field)", () => {
-    for (const fn of ["usePublicTableOrder", "useLoyaltyCounterStamp", "useLoyaltyCounterRedeem", "useLoyaltyCounterBirthdayGift", "useCreateDeliveryOrder"]) {
+    for (const fn of ["usePublicTableOrder", "useLoyaltyCounterStamp", "useLoyaltyCounterRedeem", "useLoyaltyCounterBirthdayGift", "useCreateDeliveryOrder", "useAddCashMovement"]) {
       expect(keyed).toContain(fn);
     }
   });
@@ -121,8 +130,10 @@ describe("idempotency keys: one per act, kept across retries", () => {
   });
 
   it("every file that calls a keyed endpoint sends a key", () => {
+    const sends = new Set(files.filter((f) => f.keys.length > 0).map((f) => f.file));
     const missing = files
       .filter((f) => f.imports.some((name) => keyed.has(name)) && f.keys.length === 0)
+      .filter((f) => !(WRAPS[f.file] && sends.has(WRAPS[f.file])))
       .map((f) => `${f.file}  imports ${f.imports.filter((n) => keyed.has(n)).join(", ")}`);
     expect(missing).toEqual([]);
   });
@@ -134,6 +145,7 @@ describe("idempotency keys: one per act, kept across retries", () => {
         "src/features/public-ordering/public-ordering-page.tsx",
         "src/features/public-ordering/table-ordering-page.tsx",
         "src/features/rewards-teller/counter-screen.tsx",
+        "src/features/tills/cash-movement-dialog.tsx",
       ]),
     );
   });

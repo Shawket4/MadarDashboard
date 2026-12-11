@@ -40,6 +40,9 @@ vi.mock("../recipe/recipe-grid", () => ({
       <button type="button" onClick={() => setBlocks((p) => p.map((b, i) => (i === 0 ? { ...b, label: "S" } : b)))}>
         Rename first size
       </button>
+      <button type="button" onClick={() => setBlocks((p) => p.map((b, i) => (i === 0 ? { ...b, label: b.seededLabel ?? b.label } : b)))}>
+        Rename first size back
+      </button>
       <button
         type="button"
         onClick={() =>
@@ -137,6 +140,41 @@ describe("Menu Studio: a renamed size keeps its recipe", () => {
     await save();
     await waitFor(() =>
       expect(putSizeRecipe).toHaveBeenCalledWith("sz-small", { lines: [{ ingredient_id: "milk", quantity: 200, unit: "ml" }] }),
+    );
+  });
+
+  // Review S1: the recipe write follows the ROW. A recipe write that fails
+  // after a rename leaves the page with it to save, and renaming back (a new
+  // row again) writes it too.
+  it("a failed recipe write after a rename stays unsaved; Save writes it again", async () => {
+    studio = studioWith([size("sz-small", "Small", 0)]);
+    putSizes.mockReset().mockResolvedValue({ ...studio, sizes: [{ ...size("sz-s", "S", 0), recipe: [] }] });
+    putSizeRecipe.mockReset().mockRejectedValueOnce(new Error("refused")).mockResolvedValue({});
+    mount();
+    await userEvent.click(screen.getByRole("button", { name: "Rename first size" }));
+    await save();
+    await waitFor(() => expect(putSizeRecipe).toHaveBeenCalledTimes(1));
+    // Still something to save: the recipe of S.
+    await save();
+    await waitFor(() => expect(putSizeRecipe).toHaveBeenCalledTimes(2));
+    expect(putSizeRecipe).toHaveBeenLastCalledWith("sz-s", { lines: [{ ingredient_id: "milk", quantity: 200, unit: "ml" }] });
+  });
+
+  it("renaming back after a failed recipe write writes the recipe to the row the server made", async () => {
+    studio = studioWith([size("sz-small", "Small", 0)]);
+    putSizes
+      .mockReset()
+      .mockResolvedValueOnce({ ...studio, sizes: [{ ...size("sz-s", "S", 0), recipe: [] }] })
+      .mockResolvedValue({ ...studio, sizes: [{ ...size("sz-small-2", "Small", 0), recipe: [] }] });
+    putSizeRecipe.mockReset().mockRejectedValueOnce(new Error("refused")).mockResolvedValue({});
+    mount();
+    await userEvent.click(screen.getByRole("button", { name: "Rename first size" }));
+    await save();
+    await waitFor(() => expect(putSizeRecipe).toHaveBeenCalledTimes(1));
+    await userEvent.click(screen.getByRole("button", { name: "Rename first size back" }));
+    await save();
+    await waitFor(() =>
+      expect(putSizeRecipe).toHaveBeenLastCalledWith("sz-small-2", { lines: [{ ingredient_id: "milk", quantity: 200, unit: "ml" }] }),
     );
   });
 });
