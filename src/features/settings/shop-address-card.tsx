@@ -14,6 +14,7 @@ import { toast } from "@/components/ui/toast";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { env } from "@/data/config/env";
 
 import { publicRootDomain, shopAddresses, type ShopAddress } from "./shop-address";
 
@@ -59,7 +60,7 @@ export function ShopAddressCard({
   const [copied, setCopied] = useState<string | null>(null);
 
   const root = publicRootDomain(
-    import.meta.env.VITE_API_URL as string | undefined,
+    env.VITE_API_URL,
     typeof window === "undefined" ? undefined : window.location.hostname,
   );
   const addresses = shopAddresses(slug, root);
