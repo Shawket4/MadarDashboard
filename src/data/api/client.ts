@@ -68,13 +68,22 @@ export function askForWarehouses(config: InternalAxiosRequestConfig): InternalAx
   return config;
 }
 
+/**
+ * The headers that say who is asking and for which scope: the token, the org and
+ * the branch (a branch manager's own, else the scope bar's). Every request
+ * carries them, the streamed ones too (`stream-auth.ts`), from this one place.
+ */
+export function scopeHeaders(): Record<string, string> {
+  const h: Record<string, string> = {};
+  if (ctx.token) h.Authorization = `Bearer ${ctx.token}`;
+  if (ctx.orgId) h["X-Org-Id"] = ctx.orgId;
+  if (ctx.branchId) h["X-Branch-Id"] = ctx.branchId;
+  return h;
+}
+
 apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   askForWarehouses(config);
-  if (ctx.token) {
-    config.headers.set("Authorization", `Bearer ${ctx.token}`);
-  }
-  if (ctx.orgId) config.headers.set("X-Org-Id", ctx.orgId);
-  if (ctx.branchId) config.headers.set("X-Branch-Id", ctx.branchId);
+  for (const [k, v] of Object.entries(scopeHeaders())) config.headers.set(k, v);
   return config;
 });
 
