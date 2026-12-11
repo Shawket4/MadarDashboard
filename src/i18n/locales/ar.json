@@ -3546,7 +3546,8 @@
       "savedUnknown": "موقع محفوظ",
       "thisBranch": "هذا الفرع",
       "otherBranches": "فروع أخرى",
-      "floorAbbrev": "ط."
+      "floorAbbrev": "ط.",
+      "searchFailed": "البحث عن العنوان غير متاح الآن. اضغط على الخريطة أو اسحب الدبوس بدلًا من ذلك."
     },
     "menu": {
       "title": "القائمة",

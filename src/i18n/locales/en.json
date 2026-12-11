@@ -3502,7 +3502,8 @@
       "savedUnknown": "Saved location",
       "thisBranch": "This branch",
       "otherBranches": "Other branches",
-      "floorAbbrev": "Fl."
+      "floorAbbrev": "Fl.",
+      "searchFailed": "Address search isn’t available right now. Tap the map or drag the pin instead."
     },
     "menu": {
       "title": "Menu",
