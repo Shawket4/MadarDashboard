@@ -10,6 +10,8 @@ import type { BranchComparison } from "@/data/api/generated/models/branchCompari
 import type { OrgComparisonReport } from "@/data/api/generated/models/orgComparisonReport";
 import type { TimeseriesPoint } from "@/data/api/generated/models/timeseriesPoint";
 import type { TillSessionRow } from "@/data/api/generated/models/tillSessionRow";
+import type { PayoutRow } from "@/data/api/generated/models/payoutRow";
+import type { PayoutsReport } from "@/data/api/generated/models/payoutsReport";
 import type { BranchSalesReport } from "@/data/api/generated/models/branchSalesReport";
 import type { DeliverySalesReport } from "@/data/api/generated/models/deliverySalesReport";
 import type { Order } from "@/data/api/generated/models/order";
@@ -931,9 +933,12 @@ function shiftReport(shiftId: string) {
   ];
   const total_payments = payment_summary.reduce((s, p) => s + p.total, 0);
   const voided_amount = 18_400;
+  // A pay-out says what it was for (and the item a stock purchase names); one
+  // from before the type was asked reads "Unspecified".
   const cash_movements = [
-    { amount: 50_000, created_at: "2026-06-15T12:30:00Z", moved_by_name: "Mona Adel", note: "Float top-up from safe" },
-    { amount: -30_000, created_at: "2026-06-15T18:15:00Z", moved_by_name: "Karim Saleh", note: "Petty cash — supplier delivery" },
+    { id: "cm_1", kind: "pay_in", amount: 50_000, created_at: "2026-06-15T12:30:00Z", moved_by_name: "Mona Adel", note: "Float top-up from safe" },
+    { id: "cm_2", kind: "pay_out", amount: -30_000, created_at: "2026-06-15T18:15:00Z", moved_by_name: "Karim Saleh", note: "Petty cash — supplier delivery", payout_type: "stock_purchase", payout_item_id: "ing_milk", payout_item_name: "Full-cream milk" },
+    { id: "cm_3", kind: "pay_out", amount: -2_000, created_at: "2026-06-15T19:40:00Z", moved_by_name: "Karim Saleh", note: "Ice from the kiosk", payout_type: null },
   ];
   const cash_movements_in = cash_movements.filter((m) => m.amount > 0).reduce((s, m) => s + m.amount, 0);
   const cash_movements_out = -cash_movements.filter((m) => m.amount < 0).reduce((s, m) => s + m.amount, 0);
@@ -1694,3 +1699,94 @@ export const MOCK_TILL_SESSIONS: TillSessionRow[] = [
     cash_discrepancy: null, orders_count: 37, net_sales: 104800, closed_at: null,
   },
 ];
+
+/**
+ * Reports › Pay-outs over the till sessions above (MOCK_TILL_SESSIONS): the
+ * same tills, so the pay-outs here add up to that report's Pay-outs column
+ * (Zamalek's 75.00, Maadi's 120.00) and "left in the drawers" to its expected
+ * closes less the opening floats. One pay-out was reversed by a correction:
+ * listed, marked, and in no total.
+ */
+export const MOCK_PAYOUT_ROWS: PayoutRow[] = [
+  {
+    id: "po_1", till_id: "till_2", business_date: "2026-09-18", created_at: "2026-09-18T14:20:00Z", branch_id: "branch_mad", branch_name: "Maadi", branch_code: "MAD",
+    teller_id: "user_omar", teller_name: "Omar Fathy", amount: 8000, payout_type: "stock_purchase", payout_item_id: "ing_milk", payout_item_name: "Full-cream milk",
+    note: "Milk, 10 L from the corner shop", corrected: false, expense_advance: false,
+  },
+  {
+    id: "po_2", till_id: "till_2", business_date: "2026-09-18", created_at: "2026-09-18T11:05:00Z", branch_id: "branch_mad", branch_name: "Maadi", branch_code: "MAD",
+    teller_id: "user_omar", teller_name: "Omar Fathy", amount: 4000, payout_type: "expense", payout_item_id: null, payout_item_name: null,
+    note: "Cleaning supplies", corrected: false, expense_advance: false,
+  },
+  {
+    id: "po_3", till_id: "till_1", business_date: "2026-09-18", created_at: "2026-09-18T10:40:00Z", branch_id: "branch_zam", branch_name: "Zamalek", branch_code: "ZAM",
+    teller_id: "user_nour", teller_name: "Nour Adel", amount: 3000, payout_type: "owner_withdrawal", payout_item_id: null, payout_item_name: null,
+    note: "Owner, by mistake", corrected: true, expense_advance: false,
+  },
+  {
+    id: "po_4", till_id: "till_1", business_date: "2026-09-18", created_at: "2026-09-18T09:15:00Z", branch_id: "branch_zam", branch_name: "Zamalek", branch_code: "ZAM",
+    teller_id: "user_nour", teller_name: "Nour Adel", amount: 2500, payout_type: "stock_purchase", payout_item_id: null, payout_item_name: null,
+    note: "Hassan: vegetables from the market", corrected: false, expense_advance: true,
+  },
+  {
+    id: "po_5", till_id: "till_1", business_date: "2026-09-18", created_at: "2026-09-18T08:30:00Z", branch_id: "branch_zam", branch_name: "Zamalek", branch_code: "ZAM",
+    teller_id: "user_nour", teller_name: "Nour Adel", amount: 5000, payout_type: null, payout_item_id: null, payout_item_name: null,
+    note: "Supplier delivery", corrected: false, expense_advance: false,
+  },
+];
+
+/** PayoutsReport for MOCK_PAYOUT_ROWS, its trend at `granularity` (2026-09-18 is a Friday: its week starts on the 12th). */
+export function MOCK_PAYOUTS_REPORT(granularity: string = "day"): PayoutsReport {
+  const period = granularity === "week" ? "2026-09-12" : granularity === "month" ? "2026-09-01" : "2026-09-18";
+  return {
+    granularity: granularity === "week" || granularity === "month" ? granularity : "day",
+    previous_from: "2026-08-17T21:00:00Z",
+    previous_to: "2026-09-17T21:00:00Z",
+    totals: [
+      { payout_type: "stock_purchase", amount: 10500, count: 2 },
+      { payout_type: null, amount: 5000, count: 1 },
+      { payout_type: "expense", amount: 4000, count: 1 },
+      // Its one pay-out was corrected: nothing left of it.
+      { payout_type: "owner_withdrawal", amount: 0, count: 0 },
+    ],
+    previous_totals: [
+      { payout_type: "bank_deposit", amount: 20000, count: 1 },
+      { payout_type: null, amount: 9000, count: 3 },
+      { payout_type: "stock_purchase", amount: 7000, count: 1 },
+      { payout_type: "expense", amount: 5000, count: 2 },
+    ],
+    trend: [
+      { period_start: period, payout_type: "expense", amount: 4000, count: 1 },
+      { period_start: period, payout_type: "owner_withdrawal", amount: 0, count: 0 },
+      { period_start: period, payout_type: "stock_purchase", amount: 10500, count: 2 },
+      { period_start: period, payout_type: null, amount: 5000, count: 1 },
+    ],
+    by_branch: [
+      { branch_id: "branch_mad", branch_name: "Maadi", payout_type: "stock_purchase", amount: 8000, count: 1 },
+      { branch_id: "branch_mad", branch_name: "Maadi", payout_type: "expense", amount: 4000, count: 1 },
+      { branch_id: "branch_zam", branch_name: "Zamalek", payout_type: null, amount: 5000, count: 1 },
+      { branch_id: "branch_zam", branch_name: "Zamalek", payout_type: "stock_purchase", amount: 2500, count: 1 },
+      { branch_id: "branch_zam", branch_name: "Zamalek", payout_type: "owner_withdrawal", amount: 0, count: 0 },
+    ],
+    by_teller: [
+      { teller_id: "user_nour", teller_name: "Nour Adel", payout_type: null, amount: 5000, count: 1 },
+      { teller_id: "user_nour", teller_name: "Nour Adel", payout_type: "stock_purchase", amount: 2500, count: 1 },
+      { teller_id: "user_nour", teller_name: "Nour Adel", payout_type: "owner_withdrawal", amount: 0, count: 0 },
+      { teller_id: "user_omar", teller_name: "Omar Fathy", payout_type: "stock_purchase", amount: 8000, count: 1 },
+      { teller_id: "user_omar", teller_name: "Omar Fathy", payout_type: "expense", amount: 4000, count: 1 },
+    ],
+    stock_items: [
+      { item_id: "ing_milk", item_name: "Full-cream milk", amount: 8000, count: 1 },
+      { item_id: null, item_name: null, amount: 2500, count: 1 },
+    ],
+    cash_flow: {
+      tills: 4,
+      net_cash_payment: 922_800,
+      pay_ins: 20_000,
+      pay_outs: 19_500,
+      safe_drops: 600_000,
+      cash_adjustments: -500,
+      left_in_drawers: 922_800 + 20_000 - 19_500 - 600_000 - 500,
+    },
+  };
+}

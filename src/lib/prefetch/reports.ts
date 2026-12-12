@@ -28,7 +28,8 @@ import { prefetchAnalyticsTab } from "@/features/analytics/queries";
 import { prefetchInventoryReports } from "@/features/inventory/queries";
 import { prefetchProfitability, prefetchTablesInsights } from "@/features/insights/queries";
 import { bundlesReportParams, cachedAuthz, cachedModules, financialTabs, legalTabs, openTab, type LegalTab } from "@/features/reports/queries";
-import { bundlesReportSearch, financialReportsSearch, legalReportsSearch, operationsReportsSearch } from "@/features/reports/search";
+import { bundlesReportSearch, financialReportsSearch, legalReportsSearch, operationsReportsSearch, payoutsReportSearch } from "@/features/reports/search";
+import { prefetchPayouts } from "@/features/reports/payouts/queries";
 import { prefetchOrderFlowSpeed } from "@/features/order-flow/queries";
 import { prefetchStaffPoolReport, prefetchStaffPoolSettings } from "@/features/staff-pool/queries";
 import type { RoutePrefetchMap } from "@/lib/route-prefetch";
@@ -113,6 +114,10 @@ export const routes: RoutePrefetchMap = {
   // Every tab reads the same sessions list.
   "/reports/tills": (qc, { branchId, from, to }) => {
     void qc.prefetchQuery(getBranchTillSessionsQueryOptions(branchId ?? ALL_BRANCHES_ID, rangeOf(from, to)));
+  },
+  // The report at the trend's remembered day/week/month, and the list of pay-outs.
+  "/reports/payouts": (qc, { branchId, from, to, search }) => {
+    prefetchPayouts(qc, branchId, { from, to }, payoutsReportSearch.entryValues(branchId, search).gran);
   },
   "/settings/staff-pool": prefetchStaffPoolSettings,
 };
