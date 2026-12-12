@@ -27,6 +27,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { ErrorState } from "@/components/app/empty-state";
 import { ExportButton } from "@/components/app/export-button";
 import { LedgerStrip, type LedgerItem } from "@/components/app/ledger-strip";
 import { Page, PageHeader } from "@/components/app/page";
@@ -160,6 +161,9 @@ export function PayoutsPage() {
   const previousAmount = data?.previous_totals.reduce((s, r) => s + r.amount, 0) ?? 0;
 
   const failed = report.isError;
+  // Past 5,000 tills the report is refused (400), as the Tills report is: the
+  // person's to fix by shortening the period, so said once, with no Retry.
+  const reportRefused = isRangeRefused(report.error);
   // The server compares the same elapsed span (today so far against yesterday
   // up to the same time), so a running period's change is shown as well.
   const hasPrevious = !!data?.previous_from;
@@ -277,8 +281,8 @@ export function PayoutsPage() {
         subtitle={
           <span className="inline-flex items-center gap-1.5">
             <CalendarRange aria-hidden className="size-3.5" />
-            {/* No figure until there is one: "EGP 0.00 paid out" while loading is a false report. */}
-            {data && !failed
+            {/* No figure until there is one: "EGP 0.00 paid out" while loading, or for a period with none, says nothing. */}
+            {data && !failed && totalCount > 0
               ? t("reports.payouts.subtitle", { count: totalCount, amount: fmtMoney(totalAmount), defaultValue: "{{amount}} paid out in {{count}} pay-outs" })
               : t("reports.payouts.subtitleIdle", "What the drawers' cash was paid out for")}
           </span>
@@ -300,39 +304,45 @@ export function PayoutsPage() {
       />
       <ReportStack>
         <LedgerStrip items={kpis} />
-        <TrendCard
-          report={data}
-          state={cardState}
-          granularity={granularity}
-          onGranularityChange={(gran) => filters.set({ gran })}
-          from={from}
-          to={to}
-        />
-        <ChartGrid>
-          <CashFlowCard report={data} state={cardState} />
-          <StockItemsCard items={data?.stock_items ?? []} state={cardState} />
-        </ChartGrid>
-        {/* One branch in scope (or only one with pay-outs): its split by branch is the tiles again. */}
-        {branchId === null && byBranch.length > 1 ? (
-          <SplitCard
-            title={t("reports.payouts.byBranch", "By branch")}
-            nameLabel={t("reports.payouts.col.branch", "Branch")}
-            rows={byBranch}
-            types={types}
-            loading={report.isLoading}
-            error={report.isError}
-            onRetry={cardState.onRetry}
-          />
-        ) : null}
-        <SplitCard
-          title={t("reports.payouts.byTeller", "By who recorded them")}
-          nameLabel={t("reports.payouts.col.recordedBy", "Recorded by")}
-          rows={byTeller}
-          types={types}
-          loading={report.isLoading}
-          error={report.isError}
-          onRetry={cardState.onRetry}
-        />
+        {reportRefused ? (
+          <ErrorState message={t("reports.tills.rangeRefused", "Too many till sessions to list for this period. Choose a shorter date range.")} />
+        ) : (
+          <>
+            <TrendCard
+              report={data}
+              state={cardState}
+              granularity={granularity}
+              onGranularityChange={(gran) => filters.set({ gran })}
+              from={from}
+              to={to}
+            />
+            <ChartGrid>
+              <CashFlowCard report={data} state={cardState} />
+              <StockItemsCard items={data?.stock_items ?? []} state={cardState} />
+            </ChartGrid>
+            {/* One branch in scope (or only one with pay-outs): its split by branch is the tiles again. */}
+            {branchId === null && byBranch.length > 1 ? (
+              <SplitCard
+                title={t("reports.payouts.byBranch", "By branch")}
+                nameLabel={t("reports.payouts.col.branch", "Branch")}
+                rows={byBranch}
+                types={types}
+                loading={report.isLoading}
+                error={report.isError}
+                onRetry={cardState.onRetry}
+              />
+            ) : null}
+            <SplitCard
+              title={t("reports.payouts.byTeller", "By who recorded them")}
+              nameLabel={t("reports.payouts.col.recordedBy", "Recorded by")}
+              rows={byTeller}
+              types={types}
+              loading={report.isLoading}
+              error={report.isError}
+              onRetry={cardState.onRetry}
+            />
+          </>
+        )}
         <PayoutsList
           rows={rows}
           shown={shown}

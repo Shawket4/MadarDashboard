@@ -199,6 +199,13 @@ describe("Pay-outs · tiles", () => {
     expect(screen.getByText(`${fmtMoney(19500)} paid out in 4 pay-outs`)).toBeInTheDocument();
   });
 
+  it("says what the page is for, not \"0 paid out\", when the period has no pay-outs", () => {
+    report = loaded({ ...MOCK_PAYOUTS_REPORT(), totals: [], trend: [], by_branch: [], by_teller: [], stock_items: [], payout_rows: 0 });
+    render(<PayoutsPage />);
+    expect(screen.getByText("What the drawers' cash was paid out for")).toBeInTheDocument();
+    expect(screen.queryByText(/paid out in/)).not.toBeInTheDocument();
+  });
+
   it("shows each type's amount, its count and the change from the previous period", () => {
     render(<PayoutsPage />);
     // 105.00 now against 70.00 before.
@@ -271,6 +278,15 @@ describe("Pay-outs · tiles", () => {
     const rows = byType.rows.map((r) => values(byType, r));
     expect(rows.map((r) => r[0])).toEqual(["Expense", "Stock purchase", "Owner withdrawal", "Staff payment", "Bank deposit", "Unspecified", "tips_out", "Total"]);
     expect(rows.at(-1)?.slice(0, 3)).toEqual(["Total", 5, 20200]);
+  });
+
+  it("says once when the period has too many tills for the report, with no Retry, and keeps the list", () => {
+    report = failedWith(400);
+    render(<PayoutsPage />);
+    expect(screen.getAllByText("Too many till sessions to list for this period. Choose a shorter date range.")).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+    expect(screen.queryByText(fmtMoney(0))).not.toBeInTheDocument();
+    expect(listRows()).toHaveLength(5);
   });
 
   it("shows a failed report as a failure, never as zeros", () => {
