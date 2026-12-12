@@ -5,7 +5,7 @@ import { Minus, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { fmtMoney } from "@/lib/format";
 
-import { fmtTicks, holdTicks, ticksToAmount, type DoseRule } from "../dose";
+import { fmtShort, fmtTicks, holdTicks, stopLabel, ticksToAmount, type DoseRule, type DoseStop } from "../dose";
 
 interface DoseDialProps {
   /** The dose group's name: what the dial is called. */
@@ -17,6 +17,12 @@ interface DoseDialProps {
   onStep: (steps: number) => void;
   /** What the dose adds to one unit of the line, piastres; absent when it is not known or not shown. */
   charge?: number;
+  /** The highest the dial reaches for this line, in ticks (the size's own ceiling); the group's most when absent. */
+  max?: number;
+  /** An optional dose nobody has touched yet: the dial reads "Not set" (it still moves from where it opens). */
+  unset?: boolean;
+  /** The named stop the dial sits on, read under the amount ("Mazboot"). */
+  caption?: string;
 }
 
 /** How long a press is held before it repeats, then how often. */
@@ -32,13 +38,14 @@ const PAGE_STEPS = 5;
  * only ever stand inside the rule, on its step. The figure stays left-to-right
  * in Arabic; the buttons follow the page's direction.
  */
-export function DoseDial({ label, rule, ticks, onStep, charge }: DoseDialProps) {
+export function DoseDial({ label, rule, ticks, onStep, charge, max, unset = false, caption }: DoseDialProps) {
   const { t } = useTranslation();
   const amount = fmtTicks(ticks, rule.decimals);
-  const text = rule.unit ? `${amount} ${rule.unit}` : amount;
-  // The ends the dial can actually reach (the top is the last step at or under the most).
+  const notSet = t("order.dose.notSet", "Not set");
+  const text = unset ? notSet : [rule.unit ? `${amount} ${rule.unit}` : amount, caption].filter(Boolean).join(", ");
+  // The ends the dial can actually reach (the top is the last step at or under the most, or the size's own ceiling).
   const least = holdTicks(rule, rule.min);
-  const most = holdTicks(rule, rule.max);
+  const most = max ?? holdTicks(rule, rule.max);
 
   const hold = useHoldRepeat(onStep);
 
@@ -75,19 +82,24 @@ export function DoseDial({ label, rule, ticks, onStep, charge }: DoseDialProps) 
         role="spinbutton"
         tabIndex={0}
         aria-label={label}
-        aria-valuenow={ticksToAmount(ticks, rule.decimals)}
+        aria-valuenow={unset ? undefined : ticksToAmount(ticks, rule.decimals)}
         aria-valuemin={ticksToAmount(least, rule.decimals)}
         aria-valuemax={ticksToAmount(most, rule.decimals)}
         aria-valuetext={text}
         onKeyDown={onKeyDown}
         className="min-w-0 flex-1 rounded-xl py-1 text-center focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
       >
-        <span className="flex items-baseline justify-center gap-1.5">
-          <span dir="ltr" className="text-3xl font-bold leading-none tabular-nums">
-            {amount}
+        {unset ? (
+          <span className="block py-1 text-lg font-semibold leading-none text-muted-foreground">{notSet}</span>
+        ) : (
+          <span className="flex items-baseline justify-center gap-1.5">
+            <span dir="ltr" className="text-3xl font-bold leading-none tabular-nums">
+              {amount}
+            </span>
+            {rule.unit ? <span className="text-sm font-medium text-muted-foreground">{rule.unit}</span> : null}
           </span>
-          {rule.unit ? <span className="text-sm font-medium text-muted-foreground">{rule.unit}</span> : null}
-        </span>
+        )}
+        {caption && !unset ? <span className="mt-1 block text-xs font-semibold text-brand">{caption}</span> : null}
         {charge !== undefined && charge > 0 ? (
           <span className={cn("mt-1 block text-xs font-medium text-muted-foreground tabular-nums")}>+{fmtMoney(charge)}</span>
         ) : null}
@@ -101,6 +113,65 @@ export function DoseDial({ label, rule, ticks, onStep, charge }: DoseDialProps) 
       >
         <Plus className="size-5" aria-hidden />
       </button>
+    </div>
+  );
+}
+
+interface DoseStopChipsProps {
+  /** The dose group's name, for the chips' group label ("Sugar levels"). */
+  label: string;
+  rule: DoseRule;
+  /** The stops this line may jump to (under the size's ceiling), least first. */
+  stops: DoseStop[];
+  /** The stop the dial sits on, when the customer has set it. */
+  active: number | null;
+  /** Jump the dial to this many ticks. */
+  onPick: (ticks: number) => void;
+  /** An optional dose that has been set: the way back to "not set". */
+  onClear?: () => void;
+}
+
+/**
+ * The named stops as chips under the dial ("Sada", "Mazboot 1 tsp"): a tap
+ * jumps the dial there, and the dial still dials any amount between. The
+ * stop's Arabic name in Arabic. An optional dose that has been set offers
+ * "Clear", back to none.
+ */
+export function DoseStopChips({ label, rule, stops, active, onPick, onClear }: DoseStopChipsProps) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.resolvedLanguage ?? i18n.language ?? "en";
+  if (stops.length === 0 && !onClear) return null;
+  return (
+    <div role="group" aria-label={t("order.dose.stops", { name: label, defaultValue: "{{name}} levels" })} className="mt-2 flex flex-wrap items-center gap-2">
+      {stops.map((s) => {
+        const on = active === s.amount;
+        return (
+          <button
+            key={s.amount}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onPick(s.amount)}
+            className={cn(
+              "inline-flex touch-manipulation items-baseline gap-1.5 rounded-full border px-3.5 py-2 text-sm font-medium transition-[color,background-color,border-color,box-shadow]",
+              on ? "border-brand bg-brand text-brand-foreground shadow-sm" : "border-border/70 bg-card hover:border-brand/40",
+            )}
+          >
+            <span>{stopLabel(s, lang)}</span>
+            <span dir="ltr" className={cn("text-xs tabular-nums", on ? "opacity-90" : "text-muted-foreground")}>
+              {[fmtShort(s.amount, rule.decimals), rule.unit].filter(Boolean).join(" ")}
+            </span>
+          </button>
+        );
+      })}
+      {onClear ? (
+        <button
+          type="button"
+          onClick={onClear}
+          className="ms-auto rounded-full px-2 py-1 text-xs font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+        >
+          {t("order.dose.clear", "Clear")}
+        </button>
+      ) : null}
     </div>
   );
 }
