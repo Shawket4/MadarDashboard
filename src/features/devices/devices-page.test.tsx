@@ -61,6 +61,24 @@ describe("DevicesTable", () => {
     expect(within(plainRow).queryByTestId("device-keyed-by")).not.toBeInTheDocument();
   });
 
+  it("says who last reset a till's key check, and when, under its name", () => {
+    const resetAt = "2026-12-12T07:00:00Z";
+    render(
+      <DevicesTable
+        devices={[
+          device({ id: "a", label: "Front till", credential_seen_reset_by_name: "Shawky Owner", credential_seen_reset_at: resetAt }),
+          device({ id: "b", label: "Back till" }),
+        ]}
+        onEdit={() => {}}
+      />,
+    );
+    const lines = screen.getAllByTestId("device-key-reset-by");
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toHaveTextContent(`Key check last reset by Shawky Owner, ${fmtStamp(resetAt)}`);
+    const [resetRow] = screen.getAllByRole("row").slice(1);
+    expect(within(resetRow).getByTestId("device-key-reset-by")).toBeInTheDocument();
+  });
+
   it("shows no keyed line for a till an activation code keyed (or an older server)", () => {
     render(<DevicesTable devices={[device({ id: "a" }), device({ id: "b", credential_keyed_by_name: null, credential_keyed_at: "2026-12-10T08:30:00Z" })]} onEdit={() => {}} />);
     expect(screen.queryByTestId("device-keyed-by")).not.toBeInTheDocument();

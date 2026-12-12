@@ -12547,7 +12547,8 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 till rolled back to an app that sends no key, or one that lost its key,
 vouches for who signed in on it again ("rule 3c"). The till keeps its key;
 the next time it shows it, the mark is set again. Owner only (403
-`OWNER_ONLY`): the mark guards the owner's own trust rule.
+`OWNER_ONLY`): the mark guards the owner's own trust rule. Who reset it
+and when are kept on the device (`credential_seen_reset_by/_at`).
  */
 export const resetCredentialSeen = (
     id: string,
@@ -12603,7 +12604,8 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 till rolled back to an app that sends no key, or one that lost its key,
 vouches for who signed in on it again ("rule 3c"). The till keeps its key;
 the next time it shows it, the mark is set again. Owner only (403
-`OWNER_ONLY`): the mark guards the owner's own trust rule.
+`OWNER_ONLY`): the mark guards the owner's own trust rule. Who reset it
+and when are kept on the device (`credential_seen_reset_by/_at`).
  */
 export const useResetCredentialSeen = <TError = ErrorBody,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetCredentialSeen>>, TError,ResetCredentialSeenMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}

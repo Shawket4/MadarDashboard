@@ -26,6 +26,14 @@ export interface Device {
      * @nullable
      */
   credential_seen_at?: string | null;
+  /** @nullable */
+  credential_seen_reset_at?: string | null;
+  /**
+     * Who last reset that mark (the owner's reset), and when. Null for a
+     * till nobody reset (T1b review, N2).
+     * @nullable
+     */
+  credential_seen_reset_by_name?: string | null;
   first_seen_at: string;
   id: string;
   kind: DeviceKind;

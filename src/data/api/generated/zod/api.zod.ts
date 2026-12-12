@@ -803,6 +803,8 @@ export const ActivateResponse = zod.object({
   "credential_keyed_at": zod.iso.datetime({"offset":true}).nullish(),
   "credential_keyed_by_name": zod.string().nullish().describe('Who keyed this till by signing in on it (a tablet bound the old way;\nreview round 1, S1), and when. Null for a key an activation code gave.'),
   "credential_seen_at": zod.iso.datetime({"offset":true}).nullish().describe('When this till first showed its own key (on replay or the offline\nbundle). From then on its ops vouch for who signed in on it only with\nthe key (review round 3, R3-S2). Null until then, and after a new key\nor the owner\'s reset (T1b, R4-S2).'),
+  "credential_seen_reset_at": zod.iso.datetime({"offset":true}).nullish(),
+  "credential_seen_reset_by_name": zod.string().nullish().describe('Who last reset that mark (the owner\'s reset), and when. Null for a\ntill nobody reset (T1b review, N2).'),
   "first_seen_at": zod.iso.datetime({"offset":true}),
   "id": zod.uuid(),
   "kind": zod.enum(['pos', 'kds', 'waiter']).describe('OpenAPI-only vocabulary for `devices.kind` (CHECK `kind IN (\'pos\',\'kds\',\'waiter\')`).\nThe struct fields stay `String`, so the wire strings are unchanged.'),
@@ -5511,6 +5513,8 @@ export const ListDevicesResponseItem = zod.object({
   "credential_keyed_at": zod.iso.datetime({"offset":true}).nullish(),
   "credential_keyed_by_name": zod.string().nullish().describe('Who keyed this till by signing in on it (a tablet bound the old way;\nreview round 1, S1), and when. Null for a key an activation code gave.'),
   "credential_seen_at": zod.iso.datetime({"offset":true}).nullish().describe('When this till first showed its own key (on replay or the offline\nbundle). From then on its ops vouch for who signed in on it only with\nthe key (review round 3, R3-S2). Null until then, and after a new key\nor the owner\'s reset (T1b, R4-S2).'),
+  "credential_seen_reset_at": zod.iso.datetime({"offset":true}).nullish(),
+  "credential_seen_reset_by_name": zod.string().nullish().describe('Who last reset that mark (the owner\'s reset), and when. Null for a\ntill nobody reset (T1b review, N2).'),
   "first_seen_at": zod.iso.datetime({"offset":true}),
   "id": zod.uuid(),
   "kind": zod.enum(['pos', 'kds', 'waiter']).describe('OpenAPI-only vocabulary for `devices.kind` (CHECK `kind IN (\'pos\',\'kds\',\'waiter\')`).\nThe struct fields stay `String`, so the wire strings are unchanged.'),
@@ -5659,6 +5663,8 @@ export const RegisterDeviceResponse = zod.object({
   "credential_keyed_at": zod.iso.datetime({"offset":true}).nullish(),
   "credential_keyed_by_name": zod.string().nullish().describe('Who keyed this till by signing in on it (a tablet bound the old way;\nreview round 1, S1), and when. Null for a key an activation code gave.'),
   "credential_seen_at": zod.iso.datetime({"offset":true}).nullish().describe('When this till first showed its own key (on replay or the offline\nbundle). From then on its ops vouch for who signed in on it only with\nthe key (review round 3, R3-S2). Null until then, and after a new key\nor the owner\'s reset (T1b, R4-S2).'),
+  "credential_seen_reset_at": zod.iso.datetime({"offset":true}).nullish(),
+  "credential_seen_reset_by_name": zod.string().nullish().describe('Who last reset that mark (the owner\'s reset), and when. Null for a\ntill nobody reset (T1b review, N2).'),
   "first_seen_at": zod.iso.datetime({"offset":true}),
   "id": zod.uuid(),
   "kind": zod.enum(['pos', 'kds', 'waiter']).describe('OpenAPI-only vocabulary for `devices.kind` (CHECK `kind IN (\'pos\',\'kds\',\'waiter\')`).\nThe struct fields stay `String`, so the wire strings are unchanged.'),
@@ -5690,6 +5696,8 @@ export const UpdateDeviceResponse = zod.object({
   "credential_keyed_at": zod.iso.datetime({"offset":true}).nullish(),
   "credential_keyed_by_name": zod.string().nullish().describe('Who keyed this till by signing in on it (a tablet bound the old way;\nreview round 1, S1), and when. Null for a key an activation code gave.'),
   "credential_seen_at": zod.iso.datetime({"offset":true}).nullish().describe('When this till first showed its own key (on replay or the offline\nbundle). From then on its ops vouch for who signed in on it only with\nthe key (review round 3, R3-S2). Null until then, and after a new key\nor the owner\'s reset (T1b, R4-S2).'),
+  "credential_seen_reset_at": zod.iso.datetime({"offset":true}).nullish(),
+  "credential_seen_reset_by_name": zod.string().nullish().describe('Who last reset that mark (the owner\'s reset), and when. Null for a\ntill nobody reset (T1b review, N2).'),
   "first_seen_at": zod.iso.datetime({"offset":true}),
   "id": zod.uuid(),
   "kind": zod.enum(['pos', 'kds', 'waiter']).describe('OpenAPI-only vocabulary for `devices.kind` (CHECK `kind IN (\'pos\',\'kds\',\'waiter\')`).\nThe struct fields stay `String`, so the wire strings are unchanged.'),
@@ -5707,7 +5715,8 @@ export const UpdateDeviceResponse = zod.object({
 till rolled back to an app that sends no key, or one that lost its key,
 vouches for who signed in on it again ("rule 3c"). The till keeps its key;
 the next time it shows it, the mark is set again. Owner only (403
-`OWNER_ONLY`): the mark guards the owner's own trust rule.
+`OWNER_ONLY`): the mark guards the owner's own trust rule. Who reset it
+and when are kept on the device (`credential_seen_reset_by/_at`).
  */
 export const ResetCredentialSeenParams = zod.object({
   "id": zod.uuid().describe('Device id')
@@ -5721,6 +5730,8 @@ export const ResetCredentialSeenResponse = zod.object({
   "credential_keyed_at": zod.iso.datetime({"offset":true}).nullish(),
   "credential_keyed_by_name": zod.string().nullish().describe('Who keyed this till by signing in on it (a tablet bound the old way;\nreview round 1, S1), and when. Null for a key an activation code gave.'),
   "credential_seen_at": zod.iso.datetime({"offset":true}).nullish().describe('When this till first showed its own key (on replay or the offline\nbundle). From then on its ops vouch for who signed in on it only with\nthe key (review round 3, R3-S2). Null until then, and after a new key\nor the owner\'s reset (T1b, R4-S2).'),
+  "credential_seen_reset_at": zod.iso.datetime({"offset":true}).nullish(),
+  "credential_seen_reset_by_name": zod.string().nullish().describe('Who last reset that mark (the owner\'s reset), and when. Null for a\ntill nobody reset (T1b review, N2).'),
   "first_seen_at": zod.iso.datetime({"offset":true}),
   "id": zod.uuid(),
   "kind": zod.enum(['pos', 'kds', 'waiter']).describe('OpenAPI-only vocabulary for `devices.kind` (CHECK `kind IN (\'pos\',\'kds\',\'waiter\')`).\nThe struct fields stay `String`, so the wire strings are unchanged.'),

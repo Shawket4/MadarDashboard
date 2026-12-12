@@ -155,18 +155,30 @@ export function DevicesTable({
           const d = row.original;
           const label = d.label ?? <span className="text-muted-foreground">—</span>;
           // A till keyed by someone signing in on it (not by an activation
-          // code) says who and when, quietly, under its name.
-          if (!d.credential_keyed_by_name) return label;
+          // code) says who and when, quietly, under its name; so does the
+          // owner's last reset of its key check.
+          if (!d.credential_keyed_by_name && !d.credential_seen_reset_by_name) return label;
           return (
             <div className="min-w-0">
               <p>{label}</p>
-              <p className="text-xs text-muted-foreground" data-testid="device-keyed-by">
-                {t("devices.keyedBy", {
-                  name: d.credential_keyed_by_name,
-                  when: fmtStamp(d.credential_keyed_at),
-                  defaultValue: "Keyed on the till by {{name}}, {{when}}",
-                })}
-              </p>
+              {d.credential_keyed_by_name ? (
+                <p className="text-xs text-muted-foreground" data-testid="device-keyed-by">
+                  {t("devices.keyedBy", {
+                    name: d.credential_keyed_by_name,
+                    when: fmtStamp(d.credential_keyed_at),
+                    defaultValue: "Keyed on the till by {{name}}, {{when}}",
+                  })}
+                </p>
+              ) : null}
+              {d.credential_seen_reset_by_name ? (
+                <p className="text-xs text-muted-foreground" data-testid="device-key-reset-by">
+                  {t("devices.keyCheck.resetBy", {
+                    name: d.credential_seen_reset_by_name,
+                    when: fmtStamp(d.credential_seen_reset_at),
+                    defaultValue: "Key check last reset by {{name}}, {{when}}",
+                  })}
+                </p>
+              ) : null}
             </div>
           );
         },
