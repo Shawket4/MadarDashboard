@@ -89,6 +89,26 @@ function mount(membersOnly = false) {
 
 const headers = () => screen.getAllByRole("columnheader").map((h) => h.textContent?.trim());
 
+/**
+ * The server's keyset page (review F6): with `after` (`<instant>,<id>` of the
+ * last row received), the rows strictly past it in the list's order; without,
+ * from the offset. `desc` is the members list's order (newest joined first).
+ */
+function keysetPage<R extends { id: string }>(
+  list: R[],
+  at: (r: R) => string,
+  p: { limit: number; offset?: number; after?: string },
+  desc = false,
+): R[] {
+  if (!p.after) return list.slice(p.offset ?? 0, (p.offset ?? 0) + p.limit);
+  const [a, id] = [p.after.slice(0, p.after.lastIndexOf(",")), p.after.slice(p.after.lastIndexOf(",") + 1)];
+  const past = (r: R) => {
+    const c = Date.parse(at(r)) - Date.parse(a) || (r.id < id ? -1 : r.id > id ? 1 : 0);
+    return desc ? c < 0 : c > 0;
+  };
+  return list.filter(past).slice(0, p.limit);
+}
+
 beforeEach(() => {
   platform = false;
   settings = undefined;
@@ -220,8 +240,8 @@ describe("CustomersList", () => {
       data: all.slice(p.offset, p.offset + p.limit), isLoading: false, isFetching: false, error: null, refetch: vi.fn(),
     }));
     // The export's own reads, as the server answers them: oldest first under `sort=created`.
-    listCustomers.mockImplementation(async (p: { limit: number; offset: number; sort?: string }) =>
-      (p.sort === "created" ? byCreated : all).slice(p.offset, p.offset + p.limit),
+    listCustomers.mockImplementation(async (p: { limit: number; offset: number; sort?: string; after?: string }) =>
+      p.sort === "created" ? keysetPage(byCreated, (c) => c.created_at, p) : all.slice(p.offset, p.offset + p.limit),
     );
     mount();
     fireEvent.click(within(pager()).getByRole("button", { name: "Next" }));
@@ -235,6 +255,10 @@ describe("CustomersList", () => {
     expect(config.sheets[0].rows.map((r) => r.name)).toEqual(all.map((c) => c.name));
     // Read 500 at a time from offset 0 under the same filters, marked as an export; never the reader's page size.
     expect(listCustomers.mock.calls[0][0]).toMatchObject({ limit: 500, offset: 0, member: undefined, source: undefined, sort: "created" });
+    expect(listCustomers.mock.calls[0][0]).not.toHaveProperty("after");
+    // Then after the last row received, by its place in that order (review F6).
+    const last = byCreated[36];
+    expect(listCustomers.mock.calls[1][0]).toMatchObject({ sort: "created", after: `${last.created_at},${last.id}` });
     expect(listCustomers.mock.calls[0][1]).toMatchObject({ headers: { "X-Madar-Export": "1" } });
     // No dialog: this endpoint gives no count up front.
     expect(screen.queryByText("Export anyway")).not.toBeInTheDocument();
@@ -250,11 +274,10 @@ describe("CustomersList", () => {
     }));
     const { byLatestActivity } = await import("./util");
     // The server: `recent` (the default) is latest activity first, `created` oldest first.
-    listCustomers.mockImplementation(async (p: { limit: number; offset: number; sort?: string }) => {
-      const order = p.sort === "created"
-        ? [...people].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))
-        : [...people].sort(byLatestActivity);
-      const page = order.slice(p.offset, p.offset + p.limit);
+    listCustomers.mockImplementation(async (p: { limit: number; offset: number; sort?: string; after?: string }) => {
+      const page = p.sort === "created"
+        ? keysetPage([...people].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at)), (c) => c.created_at, p)
+        : [...people].sort(byLatestActivity).slice(p.offset, p.offset + p.limit);
       // While the first page is on its way, Person 550 orders: now the latest active.
       if (p.offset === 0) people = people.map((c) => (c.id === "p-550" ? { ...c, last_order_at: "2026-12-12T09:00:00Z" } : c));
       return page;
@@ -268,5 +291,51 @@ describe("CustomersList", () => {
     // The file reads in the list's order: the customer who just ordered first.
     expect(names[0]).toBe("Person 550");
     expect(names.slice(1, 4)).toEqual(["Person 0", "Person 1", "Person 2"]);
+  });
+
+  it("a customer merged away mid-walk pushes nobody out of the file (review F6)", async () => {
+    held = ["customers.view"];
+    let people: Customer[] = Array.from({ length: 600 }, (_, i) => ({
+      ...customers[1], id: `p-${String(i).padStart(3, "0")}`, name: `Person ${i}`,
+      created_at: new Date(Date.UTC(2025, 0, 1) + i * 86_400_000).toISOString(),
+      last_order_at: new Date(Date.UTC(2026, 8, 30, 12) - i * 60_000).toISOString(),
+    }));
+    listCustomers.mockImplementation(async (p: { limit: number; offset: number; after?: string }) => {
+      const page = keysetPage([...people].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at)), (c) => c.created_at, p);
+      // While the first page is on its way, Person 100 (already read) is merged into another customer.
+      if (!p.after && (p.offset ?? 0) === 0) people = people.filter((c) => c.id !== "p-100");
+      return page;
+    });
+    mount();
+    await exportVia();
+    await waitFor(() => expect(exportFile).toHaveBeenCalledTimes(1));
+    const names = (exportFile.mock.calls[0][0] as { sheets: { rows: { name: string }[] }[] }).sheets[0].rows.map((r) => r.name);
+    // An offset walk skipped Person 500, the row at the page boundary.
+    expect(names).toContain("Person 500");
+    expect(names).toHaveLength(600);
+  });
+
+  it("the members export walks newest joined first by its keyset, so a member leaving mid-walk pushes nobody out (review F6)", async () => {
+    held = ["loyalty.members.list"];
+    // Newest joined first, two with the same instant (one transaction), ties by id descending.
+    let all = Array.from({ length: 600 }, (_, i) => ({
+      ...memberRows[0], id: `m-${String(i).padStart(3, "0")}`, name: `Member ${i}`,
+      enrolled_at: new Date(Date.UTC(2026, 8, 30) - Math.floor(i / 2) * 60_000).toISOString(),
+    })).sort((a, b) => Date.parse(b.enrolled_at) - Date.parse(a.enrolled_at) || (a.id < b.id ? 1 : -1));
+    listLoyaltyMembers.mockImplementation(async (p: { limit: number; offset: number; after?: string }) => {
+      const members = keysetPage(all, (m) => m.enrolled_at, p, true);
+      const total = all.length;
+      // While the first page is on its way, a member already read leaves the programme.
+      if (!p.after && (p.offset ?? 0) === 0) all = all.filter((m) => m.id !== all[100].id);
+      return { members, total };
+    });
+    const first = all;
+    mount(true);
+    await exportVia();
+    await waitFor(() => expect(exportFile).toHaveBeenCalledTimes(1));
+    const names = (exportFile.mock.calls[0][0] as { sheets: { rows: { name: string }[] }[] }).sheets[0].rows.map((r) => r.name);
+    expect(names).toEqual(first.map((m) => m.name));
+    const last = first[499];
+    expect(listLoyaltyMembers.mock.calls[1][0]).toMatchObject({ after: `${last.enrolled_at},${last.id}` });
   });
 });
