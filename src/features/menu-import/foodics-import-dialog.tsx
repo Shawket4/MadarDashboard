@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslation } from "react-i18next";
@@ -132,17 +132,9 @@ export function FoodicsImportDialog({
     ...(confirm ? { confirm } : {}),
   });
 
-  const dryRun = useBulkMenu({
-    mutation: {
-      onSuccess: (answer) => setCheck({ state: "ok", answer }),
-      onError: (e) =>
-        setCheck({
-          state: "refused",
-          message: serverMessage(e),
-          notEmpty: codeOf(e) === "MENU_NOT_EMPTY",
-        }),
-    },
-  });
+  const dryRun = useBulkMenu();
+  /** The dry run whose answer counts: only the latest (new files, another mode) may set `check` (ADMW-U5). */
+  const dryRunSeq = useRef(0);
   const write = useBulkMenu({
     mutation: {
       onSuccess: (answer) => {
@@ -180,7 +172,24 @@ export function FoodicsImportDialog({
   useEffect(() => {
     if (!parsed || !menu || refusal) return;
     setCheck({ state: "checking" });
-    dryRun.mutate({ data: body(), params: { dry_run: true } });
+    const run = ++dryRunSeq.current;
+    dryRun.mutate(
+      { data: body(), params: { dry_run: true } },
+      {
+        // An older run answering last must not show its summary next to these files and mode.
+        onSuccess: (answer) => {
+          if (run === dryRunSeq.current) setCheck({ state: "ok", answer });
+        },
+        onError: (e) => {
+          if (run === dryRunSeq.current)
+            setCheck({
+              state: "refused",
+              message: serverMessage(e),
+              notEmpty: codeOf(e) === "MENU_NOT_EMPTY",
+            });
+        },
+      },
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps -- re-check on new files or a new mode only
   }, [parsed, menu, refusal, mode]);
 
