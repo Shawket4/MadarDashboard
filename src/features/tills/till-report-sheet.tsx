@@ -21,6 +21,7 @@ import { FlagBadge, VerificationBadge } from "./till-badges";
 import { ReconciliationTable } from "./reconciliation-table";
 import { TillByPerson } from "./till-by-person";
 import { TillDeductions } from "./till-deductions";
+import { DrawerOpenList } from "./till-drawer-opens";
 import { TillSpotViews } from "./till-spot-views";
 import { fmtDateTime, fmtMoney, fmtMoneySigned } from "@/lib/format";
 import { AnimatedNumber, Stagger } from "@/lib/motion";
@@ -218,6 +219,9 @@ export function TillReportSheet({ tillId, open, onOpenChange, onOpenTill }: Prop
               </Card>
 
               <TillSpotViews tillId={tillId} enabled={open} />
+
+              {/* Drawer presses with no sale behind them; absent when there were none. */}
+              <DrawerOpenList opens={report.drawer_opens} />
 
               <TillDeductions tillId={tillId} enabled={open} />
 

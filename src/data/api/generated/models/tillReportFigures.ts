@@ -2,6 +2,7 @@
 // @ts-nocheck
 import type { CashMovementSummaryRow } from './cashMovementSummaryRow';
 import type { PaymentSummaryRow } from './paymentSummaryRow';
+import type { TillDrawerOpen } from './tillDrawerOpen';
 import type { TillPersonLine } from './tillPersonLine';
 import type { TillSpotView } from './tillSpotView';
 
@@ -26,6 +27,11 @@ export interface TillReportFigures {
   cash_movements_net: number;
   cash_movements_out: number;
   cash_tips: number;
+  /**
+     * Every press of the till's own "Open drawer" button (no sale behind it):
+     * who, when, which device. Oldest first. Additive (sweep 2026-12-11).
+     */
+  drawer_opens?: TillDrawerOpen[];
   expected_cash: number;
   net_payments: number;
   non_cash_tips: number;

@@ -20,6 +20,15 @@ export interface ReplayApproval {
      */
   percent_bps?: number | null;
   /**
+     * The server's signed proof that it checked the approver's PIN for this
+     * act (`POST /auth/approver`, sweep 2026-12-11, AUTH-8). Absent from an
+     * old till and from an approval made offline: such an approval is booked
+     * on replay and flagged for the owner, and refused on a live call
+     * (`authz::approval`). Additive.
+     * @nullable
+     */
+  token?: string | null;
+  /**
      * The value an approval covered (`max_value` limits, e.g. a waste).
      * @nullable
      */

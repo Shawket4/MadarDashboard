@@ -40,13 +40,16 @@ const NONE = "__none__";
 const DERIVED = "__derived__";
 const STATUSES = ["present", "late", "half_day", "absent", "on_leave"] as const;
 
-/** The branch's zone, falling back to the page's. */
-function useBranchZone(branchId: string | null | undefined): string {
+/** The branch's zone, falling back to the page's; `ready` once the branch
+ *  list has answered, so no stamp is shown or saved in a guessed clock before
+ *  it is known (WEB-U6). */
+function useBranchZone(branchId: string | null | undefined): { tz: string; ready: boolean } {
   const orgId = useOrgId();
   const branches = useListBranches({ org_id: orgId ?? "" }, { query: { enabled: !!orgId && !!branchId } });
+  const ready = !branchId || !branches.isLoading;
   return useMemo(
-    () => branches.data?.find((b) => b.id === branchId)?.timezone || getActiveTz(),
-    [branches.data, branchId],
+    () => ({ tz: branches.data?.find((b) => b.id === branchId)?.timezone || getActiveTz(), ready }),
+    [branches.data, branchId, ready],
   );
 }
 
@@ -133,7 +136,7 @@ export function ManualRecordDialog({
   const pickedBranch = form.watch("branch_id");
   const recordBranch = branchId ?? (theirBranches.length === 1 ? theirBranches[0] : theirBranches.includes(pickedBranch) ? pickedBranch : null);
   const askBranch = !branchId && theirBranches.length > 1;
-  const tz = useBranchZone(recordBranch);
+  const { tz, ready: zoneReady } = useBranchZone(recordBranch);
 
   // The picked day's records: a colleague covering the picked shift refuses a
   // clock-in for its owner (D1, 409 SHIFT_COVERED).
@@ -303,7 +306,7 @@ export function ManualRecordDialog({
             />
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>{t("common.cancel", "Cancel")}</Button>
-              <Button type="submit" disabled={busy || coverBlocks || monthClosed}>{t("common.save", "Save")}</Button>
+              <Button type="submit" disabled={busy || coverBlocks || monthClosed || !zoneReady}>{t("common.save", "Save")}</Button>
             </DialogFooter>
           </form>
         </Form>
@@ -394,16 +397,17 @@ export function CorrectRecordDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const { t } = useTranslation();
-  const tz = useBranchZone(record?.branch_id);
+  const { tz, ready: zoneReady } = useBranchZone(record?.branch_id);
   const [busy, setBusy] = useState(false);
   const initial = useMemo<CorrectValues>(
     () => ({
-      check_in: toZonedInput(record?.check_in_at, tz),
-      check_out: toZonedInput(record?.check_out_at, tz),
+      // Shown on the branch's clock once it is known, never a guessed one.
+      check_in: zoneReady ? toZonedInput(record?.check_in_at, tz) : "",
+      check_out: zoneReady ? toZonedInput(record?.check_out_at, tz) : "",
       status: record?.status ?? "present",
       reason: "",
     }),
-    [record, tz],
+    [record, tz, zoneReady],
   );
   const form = useForm<CorrectValues>({ resolver: zodResolver(correctSchema(t)), defaultValues: initial });
   useEffect(() => form.reset(initial), [form, initial]);
@@ -471,7 +475,7 @@ export function CorrectRecordDialog({
             />
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>{t("common.cancel", "Cancel")}</Button>
-              <Button type="submit" disabled={busy || coverBlocks}>{t("common.save", "Save")}</Button>
+              <Button type="submit" disabled={busy || coverBlocks || !zoneReady}>{t("common.save", "Save")}</Button>
             </DialogFooter>
           </form>
         </Form>
