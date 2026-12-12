@@ -25,6 +25,10 @@ import { cn } from "@/lib/utils";
 import { fmtDay, fmtSlot, fmtWhen, pickableDates } from "./util";
 import { Spinner } from "@/components/ui/spinner";
 
+/** The server's "too late to change this online" (seated, or past the lead time). */
+const notChangeable = (e: unknown): boolean =>
+  e instanceof AxiosError && (e.response?.data as { code?: unknown } | undefined)?.code === "BOOKING_NOT_CHANGEABLE";
+
 const STATUS_KEY: Record<string, string> = {
   confirmed: "reservations.statusConfirmed",
   seated: "reservations.statusSeated",
@@ -83,6 +87,16 @@ export function ManagePage({ token }: { token: string }) {
       setSlot(null);
       await refresh();
     } catch (e) {
+      // Too late to change online (the party was seated, or the lead time
+      // passed): its own words, out of moving, and the booking read again so the
+      // page says what is true (review F3). Any other 409 is the slot filling up.
+      if (notChangeable(e)) {
+        setError(getErrorMessage(e));
+        setMoving(false);
+        setSlot(null);
+        await refresh();
+        return;
+      }
       setError(e instanceof AxiosError && e.response?.status === 409 ? t("reservations.slotTaken", "That time just filled up — please pick another.") : getErrorMessage(e));
     }
   };
@@ -94,6 +108,7 @@ export function ManagePage({ token }: { token: string }) {
       await refresh();
     } catch (e) {
       setError(getErrorMessage(e));
+      if (notChangeable(e)) await refresh();
     }
   };
 

@@ -7,9 +7,10 @@
  * the booking's own tables and guests are left out of the count and a move
  * inside its current window is offered (sweep CUST-B9). Names are invented.
  */
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
+import { AxiosError, AxiosHeaders } from "axios";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const booking = {
@@ -20,6 +21,10 @@ const booking = {
 let info: Record<string, unknown>;
 const slotsAsked = vi.fn();
 const infoAsked = vi.fn();
+const update = vi.fn();
+const invalidate = vi.fn();
+/** The shop the hostname names (a shop's own host), or none (our generic host). */
+let hostOrg: string | null = null;
 
 vi.mock("@/data/api/generated/api", () => ({
   getGetPublicBookingQueryKey: (t: string) => ["public-booking", t],
@@ -32,11 +37,14 @@ vi.mock("@/data/api/generated/api", () => ({
     if (opts?.query?.enabled) slotsAsked(id, params);
     return { data: { slots: [{ starts_at: "2027-03-02T18:30:00Z", available: true }] }, isLoading: false };
   },
-  useUpdatePublicBooking: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useUpdatePublicBooking: () => ({ mutateAsync: update, isPending: false }),
   useCancelPublicBooking: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
-vi.mock("@/data/api/query", () => ({ queryClient: { invalidateQueries: vi.fn() } }));
-vi.mock("@/features/public-shell/use-brand", () => ({ usePublicBrand: () => null }));
+vi.mock("@/data/api/query", () => ({ queryClient: { invalidateQueries: (...a: unknown[]) => invalidate(...a) } }));
+vi.mock("@/features/public-shell/use-brand", () => ({
+  usePublicBrand: () => null,
+  useHostOrg: () => ({ orgId: hostOrg, resolving: false }),
+}));
 vi.mock("@/features/public-shell/use-public-theme", () => ({
   usePublicTheme: { getState: () => ({ apply: vi.fn(), restoreGlobal: vi.fn() }) },
 }));
@@ -52,10 +60,30 @@ const days = () => screen.getAllByRole("button").filter((b) => /^(Mon|Tue|Wed|Th
 
 beforeEach(() => {
   // The branch's today is months from the device's: only the branch's may count.
-  info = { today: "2027-03-01", horizon_days: 14, blackout_dates: ["2027-03-03"], timezone: "Africa/Cairo", enabled: true };
+  info = { org_id: "org-a", today: "2027-03-01", horizon_days: 14, blackout_dates: ["2027-03-03"], timezone: "Africa/Cairo", enabled: true };
+  hostOrg = null;
   slotsAsked.mockReset();
   infoAsked.mockReset();
+  update.mockReset();
+  invalidate.mockReset();
 });
+
+const refused = (code?: string) =>
+  new AxiosError("Refused", "ERR_BAD_REQUEST", undefined, undefined, {
+    status: 409,
+    statusText: "Conflict",
+    headers: {},
+    config: { headers: new AxiosHeaders() },
+    data: { ...(code ? { code } : {}), error: "Conflict: server words" },
+  });
+
+async function moveToSecondDay() {
+  render(<ManagePage token="tok-1" />);
+  await userEvent.click(screen.getByRole("button", { name: "Change time" }));
+  await userEvent.click(days()[1]);
+  await userEvent.click(screen.getByRole("button", { name: /\d:\d\d\s*[ap]m/i }));
+  await userEvent.click(screen.getByRole("button", { name: "Move booking" }));
+}
 
 describe("ManagePage › Change time", () => {
   it("offers the branch's days: its today through its horizon, a blackout day not pickable (CUST-U19)", async () => {
@@ -81,5 +109,23 @@ describe("ManagePage › Change time", () => {
     await userEvent.click(screen.getByRole("button", { name: "Change time" }));
     await userEvent.click(days()[1]);
     expect(slotsAsked).toHaveBeenLastCalledWith("b-1", { date: "2027-03-02", party_size: 4, manage_token: "tok-1" });
+  });
+});
+
+describe("ManagePage › a move the server refuses (review F3)", () => {
+  it("BOOKING_NOT_CHANGEABLE says so in its own words, leaves moving and reads the booking again", async () => {
+    update.mockRejectedValueOnce(refused("BOOKING_NOT_CHANGEABLE"));
+    await moveToSecondDay();
+    expect(await screen.findByText("This booking can no longer be changed online. Please call the venue.")).toBeInTheDocument();
+    expect(screen.queryByText(/just filled up/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Move booking" })).toBeNull();
+    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ["public-booking", "tok-1"] }));
+  });
+
+  it("any other 409 is the slot filling up: pick another, still moving", async () => {
+    update.mockRejectedValueOnce(refused());
+    await moveToSecondDay();
+    expect(await screen.findByText("That time just filled up — please pick another.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Move booking" })).toBeInTheDocument();
   });
 });
