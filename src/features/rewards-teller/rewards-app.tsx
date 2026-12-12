@@ -18,6 +18,7 @@ import { ChevronDown, Languages, LogOut, Moon, RotateCcw, Sun, Volume2, WifiOff 
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
+import { endBearerSession } from "@/data/api/server-session";
 import { usePublicTheme } from "@/features/public-shell/use-public-theme";
 import i18n from "@/i18n";
 import { cn } from "@/lib/utils";
@@ -54,6 +55,8 @@ export function RewardsApp() {
     setExpired(false);
   };
   const signOut = (why: "chose" | "expired" = "chose") => {
+    // Ended on the server too, not only forgotten here (sweep WEB-U4).
+    if (why === "chose") endBearerSession(session?.token ?? null);
     saveSession(null);
     clearRecent();
     setSession(null);
