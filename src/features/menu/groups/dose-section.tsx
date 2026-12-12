@@ -12,7 +12,7 @@ import { useConfirm } from "@/components/app/confirm-dialog";
 import { NumberField } from "@/components/inputs";
 import { warnTextClass } from "@/components/inputs/shell";
 
-import { DOSE_OFF, MAX_DOSE, MAX_UNIT_CHARS, doseDraftOf, doseOptionState, type DoseMessages } from "./dose";
+import { DOSE_OFF, MAX_DOSE, MAX_UNIT_CHARS, doseDraftOf, doseOptionState, knowsNamedStops, type DoseMessages, type DoseRule } from "./dose";
 import { StopRows } from "./dose-stops-editor";
 import { STOP_MESSAGES, type StopDraft, type StopMessages } from "./dose-stops";
 import type { GroupFormInput, GroupFormValues } from "./group-model";
@@ -34,11 +34,31 @@ export const doseMessages = (t: (key: string, fallback: string) => string, stops
 
 const NUMBERS = ["min", "max", "step", "default"] as const;
 
+/**
+ * What the server offers the dose editor. `named`: it knows named stops, the
+ * optional dose and the unit's Arabic word (`knowsNamedStops`): the stored
+ * rule says so, else `GET /dose-presets` does (asked once the dose is on). A
+ * dashboard released before its backend offers none of them: an older server
+ * would drop them and answer 200, and the manager would be told they were
+ * saved. `sugar`: the built-in sugar levels (one copy, the server's), when
+ * it has them. The presets are not asked of a rule an older server stored,
+ * and whether they are asked never hangs on their answer.
+ */
+export function useDoseServer(stored: DoseRule | null | undefined, on: boolean): { named: boolean; sugar?: DoseRule } {
+  const presetsQ = useListDosePresets({ query: { enabled: on && (!stored || stored.stops !== undefined), staleTime: Infinity } });
+  const named = knowsNamedStops(stored, presetsQ);
+  return { named, sugar: named ? presetsQ.data?.find((p) => p.key === "sugar")?.rule : undefined };
+}
+
 interface Props {
   /** The group's name, for the question asked before a stored dose is switched off. */
   groupName: string;
   /** The group is a dose on the server: switching it off deletes its items' per-size amounts. */
   stored: boolean;
+  /** The server knows named stops, the optional dose and the Arabic unit (`useDoseServer`); without, none is offered. */
+  named: boolean;
+  /** The built-in sugar levels, from the server; no button without them. */
+  sugar?: DoseRule;
 }
 
 /**
@@ -50,16 +70,13 @@ interface Props {
  * Part of the group editor's one form: nothing is sent until its Save, which
  * writes the rule (`PUT …/amount`) or removes it (`DELETE …/amount`).
  */
-export function DoseSection({ groupName, stored }: Props) {
+export function DoseSection({ groupName, stored, named, sugar }: Props) {
   const { t } = useTranslation();
   const confirm = useConfirm();
   const { control, setValue, getValues, formState } = useFormContext<GroupFormInput, unknown, GroupFormValues>();
   const watched = useWatch({ control, name: "amount" }) ?? DOSE_OFF;
   const amount = { ...watched, optional: watched.optional ?? false, stops: watched.stops ?? [] };
   const effect = useWatch({ control, name: "effect" });
-  // The built-in starting points (the Egyptian sugar levels): one copy, the server's.
-  const presetsQ = useListDosePresets({ query: { enabled: amount.on, staleTime: Infinity } });
-  const sugar = presetsQ.data?.find((p) => p.key === "sugar");
   const stopErrors = formState.errors.amount?.stops as
     | ({ [K in keyof StopDraft]?: { message?: string } } | undefined)[]
     | { message?: string; root?: { message?: string } }
@@ -100,7 +117,7 @@ export function DoseSection({ groupName, stored }: Props) {
   // The preset FILLS the form (the rule, optional, the stops); nothing is written until Save.
   const usePreset = () => {
     if (!sugar) return;
-    setValue("amount", { ...doseDraftOf(sugar.rule), on: true }, validate);
+    setValue("amount", { ...doseDraftOf(sugar), on: true }, validate);
   };
   // An optional dose that does not start at 0: an older till rings the start when the dial is untouched.
   const startNotZero = amount.optional && typeof amount.default === "number" && Number.isFinite(amount.default) && amount.default !== 0;
@@ -120,6 +137,7 @@ export function DoseSection({ groupName, stored }: Props) {
 
       {amount.on ? (
         <>
+          {/* The built-in starting points (the Egyptian sugar levels): one copy, the server's. */}
           {sugar ? (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <Button type="button" variant="outline" size="sm" onClick={usePreset}>
@@ -182,7 +200,8 @@ export function DoseSection({ groupName, stored }: Props) {
             ))}
           </div>
 
-          {/* The unit word, and its Arabic word: Arabic receipts and the Arabic menu read "1 معلقة", else the unit. */}
+          {/* The unit word, and its Arabic word: Arabic receipts and the Arabic menu read "1 معلقة", else the unit.
+              The Arabic word, the optional switch and the stops only where the server keeps them (`named`). */}
           <div className="flex flex-wrap items-start gap-3">
             <FormField
               control={control}
@@ -197,63 +216,69 @@ export function DoseSection({ groupName, stored }: Props) {
                 </FormItem>
               )}
             />
-            <FormField
-              control={control}
-              name="amount.unit_ar"
-              render={({ field }) => (
-                <FormItem className="min-w-48 flex-1">
-                  <FormLabel className="text-xs text-muted-foreground">{t("menu.dose.unitAr", "Unit in Arabic")}</FormLabel>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <FormControl>
-                      <Input
-                        {...field}
-                        value={field.value ?? ""}
-                        dir="rtl"
-                        lang="ar"
-                        className="w-36"
-                        maxLength={MAX_UNIT_CHARS}
-                        placeholder={t("menu.dose.unitArPh", "معلقة")}
-                      />
-                    </FormControl>
-                    <FormDescription className="min-w-40 flex-1 text-xs">
-                      {t("menu.dose.unitArHelp", "Arabic receipts and the Arabic menu read this word. Leave it empty to use the unit above.")}
-                    </FormDescription>
-                  </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-
-          <div className="space-y-1">
-            <label className="flex items-center gap-2 text-sm font-medium">
-              <Switch checked={amount.optional} onCheckedChange={(on) => setValue("amount.optional", on, validate)} />
-              {t("menu.dose.optional", "Optional")}
-            </label>
-            <p className="text-xs text-muted-foreground">{t("menu.dose.optionalHelp", "Untouched means none: no line on the order.")}</p>
-            {startNotZero ? (
-              <p className={warnTextClass}>
-                {t("menu.dose.optionalStartZero", "Start an optional dose at 0: older tills ring the starting amount when the dial is untouched.")}
-              </p>
+            {named ? (
+              <FormField
+                control={control}
+                name="amount.unit_ar"
+                render={({ field }) => (
+                  <FormItem className="min-w-48 flex-1">
+                    <FormLabel className="text-xs text-muted-foreground">{t("menu.dose.unitAr", "Unit in Arabic")}</FormLabel>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <FormControl>
+                        <Input
+                          {...field}
+                          value={field.value ?? ""}
+                          dir="rtl"
+                          lang="ar"
+                          className="w-36"
+                          maxLength={MAX_UNIT_CHARS}
+                          placeholder={t("menu.dose.unitArPh", "معلقة")}
+                        />
+                      </FormControl>
+                      <FormDescription className="min-w-40 flex-1 text-xs">
+                        {t("menu.dose.unitArHelp", "Arabic receipts and the Arabic menu read this word. Leave it empty to use the unit above.")}
+                      </FormDescription>
+                    </div>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             ) : null}
           </div>
 
-          <div className="space-y-2 border-t pt-3">
-            <p className="text-sm font-medium">{t("menu.dose.stops.title", "Named stops")}</p>
-            <p className="text-xs text-muted-foreground">
-              {t(
-                "menu.dose.stops.help",
-                "Names for amounts on the dial. The till shows them as buttons that jump the dial; any amount in range can still be dialled.",
-              )}
-            </p>
-            <StopRows
-              rule={{ min: amount.min ?? 0, max: amount.max ?? MAX_DOSE, step: amount.step ?? 1, decimals: amount.decimals, unit: amount.unit }}
-              value={amount.stops}
-              onChange={(next) => setValue("amount.stops", next, validate)}
-              errorOf={(i, field) => (Array.isArray(stopErrors) ? stopErrors[i]?.[field]?.message : undefined)}
-              listError={Array.isArray(stopErrors) ? undefined : (stopErrors?.message ?? stopErrors?.root?.message)}
-            />
-          </div>
+          {named ? (
+            <>
+              <div className="space-y-1">
+                <label className="flex items-center gap-2 text-sm font-medium">
+                  <Switch checked={amount.optional} onCheckedChange={(on) => setValue("amount.optional", on, validate)} />
+                  {t("menu.dose.optional", "Optional")}
+                </label>
+                <p className="text-xs text-muted-foreground">{t("menu.dose.optionalHelp", "Untouched means none: no line on the order.")}</p>
+                {startNotZero ? (
+                  <p className={warnTextClass}>
+                    {t("menu.dose.optionalStartZero", "Start an optional dose at 0: older tills ring the starting amount when the dial is untouched.")}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="space-y-2 border-t pt-3">
+                <p className="text-sm font-medium">{t("menu.dose.stops.title", "Named stops")}</p>
+                <p className="text-xs text-muted-foreground">
+                  {t(
+                    "menu.dose.stops.help",
+                    "Names for amounts on the dial. The till shows them as buttons that jump the dial; any amount in range can still be dialled.",
+                  )}
+                </p>
+                <StopRows
+                  rule={{ min: amount.min ?? 0, max: amount.max ?? MAX_DOSE, step: amount.step ?? 1, decimals: amount.decimals, unit: amount.unit }}
+                  value={amount.stops}
+                  onChange={(next) => setValue("amount.stops", next, validate)}
+                  errorOf={(i, field) => (Array.isArray(stopErrors) ? stopErrors[i]?.[field]?.message : undefined)}
+                  listError={Array.isArray(stopErrors) ? undefined : (stopErrors?.message ?? stopErrors?.root?.message)}
+                />
+              </div>
+            </>
+          ) : null}
 
           {optionState === "none" ? (
             <p className={warnTextClass}>

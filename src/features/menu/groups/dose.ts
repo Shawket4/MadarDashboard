@@ -1,3 +1,4 @@
+import { isAxiosError } from "axios";
 import { z } from "zod";
 
 import type { GroupAmount, ItemDoseInput } from "@/data/api/generated/models";
@@ -159,12 +160,14 @@ export const makeDoseSchema = (m: DoseMessages) =>
     });
 
 /**
- * The `PUT /modifier-groups/{gid}/amount` body of a VALID draft. `unit_ar`,
- * `optional` and `stops` are always sent: this editor holds them (`unit_ar:
- * ""` and `stops: []` clear what is stored), where an older one leaves them
- * out and they are kept.
+ * The `PUT /modifier-groups/{gid}/amount` body of a VALID draft. To a server
+ * that knows named stops (`named`, ./dose-section.tsx `useDoseServer`),
+ * `unit_ar`, `optional` and `stops` are always sent: this editor holds them
+ * (`unit_ar: ""` and `stops: []` clear what is stored), where an older editor
+ * leaves them out and they are kept. To a server from before them they are
+ * left out: it would drop them and still answer 200.
  */
-export const doseBody = (d: DoseDraft): DoseRule => {
+export const doseBody = (d: DoseDraft, named = true): DoseRule => {
   const unit = d.unit.trim();
   return {
     min: d.min as number,
@@ -173,10 +176,25 @@ export const doseBody = (d: DoseDraft): DoseRule => {
     default: d.default as number,
     decimals: d.decimals,
     ...(unit ? { unit } : {}),
-    unit_ar: d.unit_ar.trim(),
-    optional: d.optional,
-    stops: stopsBody(d.stops),
+    ...(named ? { unit_ar: d.unit_ar.trim(), optional: d.optional, stops: stopsBody(d.stops) } : {}),
   };
+};
+
+/**
+ * Does this server know named stops, the optional dose and the unit's Arabic
+ * word? A stored rule says so by answering `stops` (this server always does,
+ * an older one never). Without one, `presets` is how `GET /dose-presets`
+ * went: answered (yes), refused with 404 (an older server: no), any other
+ * refusal (a server that has the route: yes), or not in yet (not yet: no).
+ */
+export const knowsNamedStops = (
+  stored: DoseRule | null | undefined,
+  presets: { status: "pending" | "success" | "error"; error?: unknown },
+): boolean => {
+  if (stored) return stored.stops !== undefined;
+  if (presets.status === "success") return true;
+  if (presets.status === "error") return !(isAxiosError(presets.error) && presets.error.response?.status === 404);
+  return false;
 };
 
 /** Two rules that say the same thing (a stored one may leave out what defaults; a server from before named stops or the Arabic unit sends none of them). */

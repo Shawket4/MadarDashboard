@@ -8,7 +8,9 @@
  * as the server stores them, a stop off the dial is refused beside its row
  * before the server is asked, and the server's 400 `DOSE_STOP_INVALID` reads
  * in words. The unit's Arabic word ("معلقة") is filled by the preset and
- * always sent (`""` clears it).
+ * always sent (`""` clears it). Against a server from before named stops
+ * (a stored rule with no `stops`, or `GET /dose-presets` answering 404),
+ * none of these is offered or sent: it would drop them and answer 200.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -70,6 +72,9 @@ const SUGAR: GroupAmount = {
 };
 
 let refuse: AxiosError | null = null;
+/** How `GET /dose-presets` answers: this server's list, or a refusal (404 = a server from before named stops). */
+let presets: "answer" | number = "answer";
+const refusal = (status: number) => new AxiosError(String(status), "ERR_BAD_REQUEST", undefined, undefined, { status, data: {} } as AxiosResponse);
 const calls: AxiosRequestConfig[] = [];
 const sent = (method: string, url: string | RegExp) =>
   calls.filter((c) => c.method === method && (typeof url === "string" ? c.url === url : url.test(c.url ?? "")));
@@ -78,7 +83,10 @@ vi.mock("@/data/api/custom-instance", () => ({
   customInstance: async (config: AxiosRequestConfig) => {
     calls.push(config);
     const { method, url = "" } = config;
-    if (method === "GET" && url === "/dose-presets") return [{ key: "sugar", rule: SUGAR }];
+    if (method === "GET" && url === "/dose-presets") {
+      if (presets !== "answer") throw refusal(presets);
+      return [{ key: "sugar", rule: SUGAR }];
+    }
     if (method === "GET") return [];
     if (url.endsWith("/amount")) {
       if (refuse) throw refuse;
@@ -119,6 +127,7 @@ const putBody = () => sent("PUT", "/modifier-groups/g-1/amount")[0].data;
 
 beforeEach(async () => {
   refuse = null;
+  presets = "answer";
   calls.length = 0;
   onOpenChange.mockReset();
   confirm.mockReset().mockResolvedValue(true);
@@ -226,7 +235,7 @@ describe("the group editor: the unit's Arabic word", () => {
 
 describe("the group editor: optional", () => {
   it("says what it means, and is saved in the rule", async () => {
-    mount(group({ amount: { min: 0, max: 4, step: 0.5, default: 0, decimals: 1, unit: "tsp" } }));
+    mount(group({ amount: { min: 0, max: 4, step: 0.5, default: 0, decimals: 1, unit: "tsp", optional: false, stops: [] } }));
     await theSwitch();
     expect(screen.getByText("Untouched means none: no line on the order.")).toBeInTheDocument();
     expect(optional()).not.toBeChecked();
@@ -247,7 +256,7 @@ describe("the group editor: optional", () => {
   });
 
   it("no hint for a start at 0, nor for a dose that is not optional", async () => {
-    mount(group({ amount: { min: 0, max: 4, step: 0.5, default: 1, decimals: 1, optional: false } }));
+    mount(group({ amount: { min: 0, max: 4, step: 0.5, default: 1, decimals: 1, optional: false, stops: [] } }));
     await theSwitch();
     expect(screen.queryByText(/Start an optional dose at 0/)).not.toBeInTheDocument();
     typeNumber(screen.getByRole("spinbutton", { name: "Starts at" }), "0");
@@ -258,7 +267,7 @@ describe("the group editor: optional", () => {
 
 describe("the group editor: the organisation's named stops", () => {
   it("adds rows and saves them least first, an empty Arabic name left out", async () => {
-    mount(group({ amount: { min: 0, max: 4, step: 0.5, default: 0, decimals: 1, unit: "tsp" } }));
+    mount(group({ amount: { min: 0, max: 4, step: 0.5, default: 0, decimals: 1, unit: "tsp", optional: false, stops: [] } }));
     await theSwitch();
     const add = screen.getByRole("button", { name: "Add a stop" });
     fireEvent.click(add);
@@ -274,7 +283,7 @@ describe("the group editor: the organisation's named stops", () => {
   });
 
   it("refuses a stop off the dial, unnamed or on another's amount, beside its row, before asking the server", async () => {
-    mount(group({ amount: { min: 0, max: 4, step: 0.5, default: 0, decimals: 1, unit: "tsp" } }));
+    mount(group({ amount: { min: 0, max: 4, step: 0.5, default: 0, decimals: 1, unit: "tsp", optional: false, stops: [] } }));
     await theSwitch();
     const add = screen.getByRole("button", { name: "Add a stop" });
     fireEvent.click(add);
@@ -335,7 +344,7 @@ describe("the group editor: the organisation's named stops", () => {
       status: 400,
       data: { code: "DOSE_STOP_INVALID", error: "Bad request: Each stop must be inside the dial's range and on its step" },
     } as AxiosResponse);
-    mount(group({ amount: { min: 0, max: 4, step: 0.5, default: 0, decimals: 1 } }));
+    mount(group({ amount: { min: 0, max: 4, step: 0.5, default: 0, decimals: 1, optional: false, stops: [] } }));
     await theSwitch();
     fireEvent.click(optional());
     save();
@@ -354,5 +363,82 @@ describe("the group editor: the organisation's named stops", () => {
     expect(await screen.findByRole("button", { name: "استخدم مستويات السكر المعتادة" })).toBeInTheDocument();
     expect(screen.getByText("الكميات المسمّاة")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "إضافة كمية مسمّاة" })).toBeInTheDocument();
+  });
+});
+
+describe("the group editor against a server from before named stops (the dashboard released first)", () => {
+  /** A dose as an older server stores and answers it: no `optional`, no `stops`, no `unit_ar`. */
+  const OLD = { min: 0, max: 20, step: 1, default: 14, decimals: 0, unit: "g" };
+  const noneOffered = () => {
+    expect(screen.queryByRole("switch", { name: "Optional" })).toBeNull();
+    expect(screen.queryByText("Named stops")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add a stop" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Use the standard sugar levels" })).toBeNull();
+    expect(screen.queryByLabelText("Unit in Arabic")).toBeNull();
+    // The rule's own fields are all there.
+    expect(screen.getByRole("spinbutton", { name: "Most" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Unit")).toBeInTheDocument();
+  };
+
+  it("a stored rule with no stops: none of them offered, and a save sends the rule alone", async () => {
+    mount(group({ amount: OLD }));
+    expect(await theSwitch()).toBeChecked();
+    noneOffered();
+    // Its rule is enough to know: the server is not asked for its presets.
+    expect(sent("GET", "/dose-presets")).toHaveLength(0);
+    typeNumber(screen.getByRole("spinbutton", { name: "Most" }), "22");
+    save();
+    await waitFor(() => expect(sent("PUT", "/modifier-groups/g-1/amount")).toHaveLength(1));
+    expect(putBody()).toEqual({ ...OLD, max: 22 });
+  });
+
+  it("an unchanged stored rule writes nothing", async () => {
+    mount(group({ amount: OLD }));
+    await theSwitch();
+    save();
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(sent("PUT", /amount$/)).toHaveLength(0);
+  });
+
+  it("a group made a dose here: /dose-presets answers 404, so none of them, and the rule alone is sent", async () => {
+    presets = 404;
+    mount(group());
+    fireEvent.click(await theSwitch());
+    await waitFor(() => expect(sent("GET", "/dose-presets")).toHaveLength(1));
+    noneOffered();
+    typeNumber(screen.getByRole("spinbutton", { name: "Most" }), "20");
+    typeNumber(screen.getByRole("spinbutton", { name: "Starts at" }), "14");
+    fireEvent.change(screen.getByLabelText("Unit"), { target: { value: "g" } });
+    save();
+    await waitFor(() => expect(sent("PUT", "/modifier-groups/g-1/amount")).toHaveLength(1));
+    expect(putBody()).toEqual(OLD);
+    expect(putBody()).not.toHaveProperty("optional");
+    expect(putBody()).not.toHaveProperty("stops");
+    expect(putBody()).not.toHaveProperty("unit_ar");
+    // Long after the 404 came back: still none of them.
+    noneOffered();
+  });
+
+  it("a group made a dose here on this server: /dose-presets answers, so all of them", async () => {
+    mount(group());
+    fireEvent.click(await theSwitch());
+    expect(await screen.findByRole("switch", { name: "Optional" })).toBeInTheDocument();
+    expect(screen.getByText("Named stops")).toBeInTheDocument();
+    expect(screen.getByLabelText("Unit in Arabic")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Use the standard sugar levels" })).toBeInTheDocument();
+  });
+
+  it("any other refusal of /dose-presets is a server that has the route: the controls stay, without the preset", async () => {
+    presets = 500;
+    mount(group());
+    fireEvent.click(await theSwitch());
+    expect(await screen.findByRole("switch", { name: "Optional" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Use the standard sugar levels" })).toBeNull();
+    fireEvent.click(optional());
+    typeNumber(screen.getByRole("spinbutton", { name: "Most" }), "4");
+    typeNumber(screen.getByRole("spinbutton", { name: "Starts at" }), "0");
+    save();
+    await waitFor(() => expect(sent("PUT", "/modifier-groups/g-1/amount")).toHaveLength(1));
+    expect(putBody()).toMatchObject({ optional: true, stops: [], unit_ar: "" });
   });
 });

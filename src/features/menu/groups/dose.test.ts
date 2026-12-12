@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import type { StopDraft } from "./dose-stops";
-import { DOSE_OFF, amountPlaces, bySizeBody, doseBody, doseDraftOf, doseOptionState, doseRange, fmtAmount, makeBySizeSchema, makeDoseSchema, sameRule } from "./dose";
+import { AxiosError, type AxiosResponse } from "axios";
+
+import { DOSE_OFF, amountPlaces, bySizeBody, doseBody, doseDraftOf, doseOptionState, doseRange, fmtAmount, knowsNamedStops, makeBySizeSchema, makeDoseSchema, sameRule } from "./dose";
 
 const m = {
   required: "required",
@@ -162,6 +164,29 @@ describe("the dose rule on the wire", () => {
     expect(sameRule(stored, doseBody({ ...on, unit_ar: "جم" }))).toBe(false);
     expect(sameRule({ ...stored, unit_ar: "جم" }, doseBody({ ...on, unit_ar: " جم " }))).toBe(true);
     expect(sameRule({ ...stored, unit_ar: "جم" }, doseBody(on))).toBe(false);
+  });
+});
+
+describe("a server from before named stops (the dashboard released first)", () => {
+  const refusal = (status: number) => new AxiosError(String(status), "ERR_BAD_REQUEST", undefined, undefined, { status, data: {} } as AxiosResponse);
+
+  it("is sent the rule alone: no unit_ar, optional or stops, which it would drop and still answer 200", () => {
+    const full = { ...on, unit: "tsp", unit_ar: "معلقة", optional: true, stops: [{ label: "Sada", label_ar: "", amount: 0 }] };
+    expect(doseBody(full, false)).toEqual({ min: 0, max: 20, step: 1, default: 14, decimals: 0, unit: "tsp" });
+    // Its stored rule reads back the same: an unchanged rule is not written again.
+    expect(sameRule({ min: 0, max: 20, step: 1, default: 14, decimals: 0, unit: "tsp" }, doseBody(doseDraftOf({ max: 20, default: 14, unit: "tsp" }), false))).toBe(true);
+  });
+
+  it("is known by a stored rule with no stops; a group not a dose yet asks GET /dose-presets", () => {
+    const pending = { status: "pending" as const };
+    expect(knowsNamedStops({ max: 20, default: 14, stops: [] }, pending)).toBe(true);
+    expect(knowsNamedStops({ max: 20, default: 14 }, { status: "success" })).toBe(false);
+    expect(knowsNamedStops(null, { status: "success" })).toBe(true);
+    expect(knowsNamedStops(undefined, { status: "error", error: refusal(404) })).toBe(false);
+    // Any other refusal comes from a server that has the route.
+    expect(knowsNamedStops(null, { status: "error", error: refusal(500) })).toBe(true);
+    // Not answered yet: nothing is offered that an older server would drop.
+    expect(knowsNamedStops(null, pending)).toBe(false);
   });
 });
 
