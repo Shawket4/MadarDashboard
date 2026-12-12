@@ -4,7 +4,7 @@
 import type { Capability } from './capabilities';
 
 export const PLANS_SPEC_VERSION = 1;
-export const PLANS_SPEC_HASH = "758878bbb36654dd";
+export const PLANS_SPEC_HASH = "ffa604f0a3a20840";
 
 export type Plan = 'free' | 'paid';
 export type Feature =
