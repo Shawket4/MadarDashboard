@@ -129,3 +129,24 @@ describe("ManagePage › a move the server refuses (review F3)", () => {
     expect(screen.getByRole("button", { name: "Move booking" })).toBeInTheDocument();
   });
 });
+
+describe("ManagePage › whose booking this is (review F8, the CUST-U20 class)", () => {
+  it("another shop's booking under this shop's host reads as not found", () => {
+    hostOrg = "org-b";
+    render(<ManagePage token="tok-1" />);
+    expect(infoAsked).toHaveBeenLastCalledWith("b-1", true);
+    expect(screen.getByText("We couldn’t find that booking")).toBeInTheDocument();
+    expect(screen.queryByText("Zamalek")).toBeNull();
+  });
+
+  it("the shop's own booking on its host shows as before", () => {
+    hostOrg = "org-a";
+    render(<ManagePage token="tok-1" />);
+    expect(screen.getByText("Zamalek")).toBeInTheDocument();
+  });
+
+  it("our generic host names no shop, so there is nothing to compare", () => {
+    render(<ManagePage token="tok-1" />);
+    expect(screen.getByText("Zamalek")).toBeInTheDocument();
+  });
+});
