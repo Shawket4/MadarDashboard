@@ -12542,6 +12542,80 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getUpdateDeviceMutationOptions(options), queryClient);
     }
 
+/**
+ * @summary The owner forgets that this till has shown its own key (T1b, R4-S2): a
+till rolled back to an app that sends no key, or one that lost its key,
+vouches for who signed in on it again ("rule 3c"). The till keeps its key;
+the next time it shows it, the mark is set again. Owner only (403
+`OWNER_ONLY`): the mark guards the owner's own trust rule.
+ */
+export const resetCredentialSeen = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<Device>(
+      {url: `/devices/${id}/credential-seen/reset`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getResetCredentialSeenMutationKey = () => ['resetCredentialSeen'] as const;
+
+export const getResetCredentialSeenMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetCredentialSeen>>, TError,ResetCredentialSeenMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof resetCredentialSeen>>, TError,ResetCredentialSeenMutationVariables, TContext> => {
+
+const mutationKey = getResetCredentialSeenMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resetCredentialSeen>>, ResetCredentialSeenMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  resetCredentialSeen(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResetCredentialSeenMutationResult = NonNullable<Awaited<ReturnType<typeof resetCredentialSeen>>>
+
+    export type ResetCredentialSeenMutationError = ErrorBody
+    export type ResetCredentialSeenMutationVariables = {id: string}
+
+    /**
+ * @summary The owner forgets that this till has shown its own key (T1b, R4-S2): a
+till rolled back to an app that sends no key, or one that lost its key,
+vouches for who signed in on it again ("rule 3c"). The till keeps its key;
+the next time it shows it, the mark is set again. Owner only (403
+`OWNER_ONLY`): the mark guards the owner's own trust rule.
+ */
+export const useResetCredentialSeen = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetCredentialSeen>>, TError,ResetCredentialSeenMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof resetCredentialSeen>>,
+        TError,
+        ResetCredentialSeenMutationVariables,
+        TContext
+      > => {
+      return useMutation(getResetCredentialSeenMutationOptions(options), queryClient);
+    }
+
 export const startUpload = (
     startUploadBody: StartUpload,
  options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
