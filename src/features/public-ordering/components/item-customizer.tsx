@@ -31,7 +31,7 @@ import type {
 import { useShowPrices } from "../price-mode";
 import { itemBasePrice, lineUnitPrice, newUid } from "../utils";
 import { channelPrices, optionCharge, priceOptions, storefrontView, type DosePriced } from "../pricing";
-import { fmtTicks, holdFor, holdTicks, itemDoses, soldTicks, startTicks, stepTicks, stopAt, stopLabel, stopsFor } from "../dose";
+import { fmtTicks, holdFor, holdTicks, itemDoses, soldTicks, startTicks, stepTicks, stopAt, stopLabel, stopsFor, unitIn } from "../dose";
 import { DoseDial, DoseStopChips } from "./dose-dial";
 import { FIELD_LIMITS } from "../limits";
 
@@ -396,6 +396,7 @@ export function ItemCustomizer({
           ticks,
           decimals: d.rule.decimals,
           unit: d.rule.unit,
+          ...(d.rule.unit_ar ? { unit_ar: d.rule.unit_ar } : {}),
           // What the basket needs to write it as the sale will: "Sugar: Mazboot (1 tsp)".
           ...(d.rule.optional ? { optional: true } : {}),
           ...(d.rule.stops?.length ? { stops: d.rule.stops } : {}),
@@ -507,7 +508,7 @@ export function ItemCustomizer({
               const most = fmtTicks(top, d.rule.decimals);
               const onStop = unset ? undefined : stopAt(d.rule, ticks);
               return (
-                <Section key={d.groupId} title={d.title} rule={[`${least}–${most}`, d.rule.unit].filter(Boolean).join(" ")}>
+                <Section key={d.groupId} title={d.title} rule={[`${least}–${most}`, unitIn(d.rule, lang)].filter(Boolean).join(" ")}>
                   <DoseDial
                     label={d.title}
                     rule={d.rule}

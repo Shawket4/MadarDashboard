@@ -9,7 +9,8 @@
  * untouched ("Not set"): no amount is sent and no line is shown until a chip
  * or the dial sets it, and "Clear" goes back; an asked-for zero (Sada) IS
  * sent; the basket reads as the sale records it ("Sugar: Mazboot (1 tsp)").
- * A dose that is not optional behaves exactly as before.
+ * A dose that is not optional behaves exactly as before. With the unit's
+ * Arabic word (`unit_ar`), the Arabic sheet and basket read it ("1 معلقة").
  */
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -218,6 +219,48 @@ describe("an optional dose with named stops (Turkish-coffee sugar)", () => {
     expect(screen.getByRole("button", { name: "مسح" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /^(أضف|تحديث) ·/ }));
     expect(summarizeLine(confirmed(), "ar")).toBe("Single · سكر: مظبوط (1 tsp)");
+  });
+});
+
+describe("the unit's Arabic word (unit_ar)", () => {
+  const withAr = { ...SUGAR, unit_ar: "معلقة" };
+
+  it("the Arabic dial, chips, range and basket read it", async () => {
+    await i18n.changeLanguage("ar");
+    open(turkish(withAr));
+    const ar = screen.getByRole("spinbutton", { name: "السكر" });
+    const levels = screen.getByRole("group", { name: "مستويات السكر" });
+    const mazboot = within(levels).getByRole("button", { name: /مظبوط/ });
+    expect(mazboot).toHaveTextContent("1 معلقة");
+    expect(within(mazboot).getByText("1 معلقة")).toHaveAttribute("dir", "auto");
+    expect(screen.getByText("0.0–4.0 معلقة")).toBeInTheDocument();
+    fireEvent.click(mazboot);
+    expect(ar).toHaveAttribute("aria-valuetext", "1.0 معلقة, مظبوط");
+    expect(within(ar).getByText("معلقة")).toBeInTheDocument();
+    expect(within(ar).queryByText("tsp")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^(أضف|تحديث) ·/ }));
+    expect(summarizeLine(confirmed(), "ar")).toBe("Single · سكر: مظبوط (1 معلقة)");
+    // What is sent is the amount alone: the words are the server's to write.
+    expect(sent()).toEqual([{ addon_item_id: "sugar", quantity: 1, amount: 1 }]);
+    // The same line, read in English, reads the unit.
+    expect(summarizeLine(confirmed(), "en")).toBe("Single · Sugar: Mazboot (1 tsp)");
+  });
+
+  it("the English sheet reads the unit, as ever", () => {
+    open(turkish(withAr));
+    expect(within(chips()).getByRole("button", { name: /Mazboot/ })).toHaveTextContent("1 tsp");
+    fireEvent.click(chip(/Mazboot/));
+    expect(dial()).toHaveAttribute("aria-valuetext", "1.0 tsp, Mazboot");
+    add();
+    expect(summarizeLine(confirmed(), "en")).toBe("Single · Sugar: Mazboot (1 tsp)");
+  });
+
+  it("without one, the Arabic sheet reads the unit", async () => {
+    await i18n.changeLanguage("ar");
+    open(turkish(SUGAR));
+    const levels = screen.getByRole("group", { name: "مستويات السكر" });
+    expect(within(levels).getByRole("button", { name: /مظبوط/ })).toHaveTextContent("1 tsp");
+    expect(screen.getByText("0.0–4.0 tsp")).toBeInTheDocument();
   });
 });
 

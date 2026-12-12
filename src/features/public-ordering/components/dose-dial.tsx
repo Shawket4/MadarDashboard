@@ -5,7 +5,7 @@ import { Minus, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { fmtMoney } from "@/lib/format";
 
-import { fmtShort, fmtTicks, holdTicks, stopLabel, ticksToAmount, type DoseRule, type DoseStop } from "../dose";
+import { fmtShort, fmtTicks, holdTicks, stopLabel, ticksToAmount, unitIn, type DoseRule, type DoseStop } from "../dose";
 
 interface DoseDialProps {
   /** The dose group's name: what the dial is called. */
@@ -36,13 +36,15 @@ const PAGE_STEPS = 5;
  * less and more. A tap moves one step; holding repeats. By keyboard the amount
  * is a spinbutton: Up/Down a step, Page Up/Down five, Home/End the ends. It can
  * only ever stand inside the rule, on its step. The figure stays left-to-right
- * in Arabic; the buttons follow the page's direction.
+ * in Arabic; the buttons follow the page's direction. The unit is the rule's
+ * Arabic word in Arabic where it has one ("معلقة"), else its own.
  */
 export function DoseDial({ label, rule, ticks, onStep, charge, max, unset = false, caption }: DoseDialProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const unit = unitIn(rule, i18n.resolvedLanguage ?? i18n.language ?? "en");
   const amount = fmtTicks(ticks, rule.decimals);
   const notSet = t("order.dose.notSet", "Not set");
-  const text = unset ? notSet : [rule.unit ? `${amount} ${rule.unit}` : amount, caption].filter(Boolean).join(", ");
+  const text = unset ? notSet : [unit ? `${amount} ${unit}` : amount, caption].filter(Boolean).join(", ");
   // The ends the dial can actually reach (the top is the last step at or under the most, or the size's own ceiling).
   const least = holdTicks(rule, rule.min);
   const most = max ?? holdTicks(rule, rule.max);
@@ -96,7 +98,7 @@ export function DoseDial({ label, rule, ticks, onStep, charge, max, unset = fals
             <span dir="ltr" className="text-3xl font-bold leading-none tabular-nums">
               {amount}
             </span>
-            {rule.unit ? <span className="text-sm font-medium text-muted-foreground">{rule.unit}</span> : null}
+            {unit ? <span className="text-sm font-medium text-muted-foreground">{unit}</span> : null}
           </span>
         )}
         {caption && !unset ? <span className="mt-1 block text-xs font-semibold text-brand">{caption}</span> : null}
@@ -134,12 +136,13 @@ interface DoseStopChipsProps {
 /**
  * The named stops as chips under the dial ("Sada", "Mazboot 1 tsp"): a tap
  * jumps the dial there, and the dial still dials any amount between. The
- * stop's Arabic name in Arabic. An optional dose that has been set offers
- * "Clear", back to none.
+ * stop's Arabic name, and the unit's Arabic word, in Arabic. An optional dose
+ * that has been set offers "Clear", back to none.
  */
 export function DoseStopChips({ label, rule, stops, active, onPick, onClear }: DoseStopChipsProps) {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? i18n.language ?? "en";
+  const unit = unitIn(rule, lang);
   if (stops.length === 0 && !onClear) return null;
   return (
     <div role="group" aria-label={t("order.dose.stops", { name: label, defaultValue: "{{name}} levels" })} className="mt-2 flex flex-wrap items-center gap-2">
@@ -157,8 +160,9 @@ export function DoseStopChips({ label, rule, stops, active, onPick, onClear }: D
             )}
           >
             <span>{stopLabel(s, lang)}</span>
-            <span dir="ltr" className={cn("text-xs tabular-nums", on ? "opacity-90" : "text-muted-foreground")}>
-              {[fmtShort(s.amount, rule.decimals), rule.unit].filter(Boolean).join(" ")}
+            {/* "1 tsp" reads left to right; "1 معلقة" right to left, the figure first. */}
+            <span dir="auto" className={cn("text-xs tabular-nums", on ? "opacity-90" : "text-muted-foreground")}>
+              {[fmtShort(s.amount, rule.decimals), unit].filter(Boolean).join(" ")}
             </span>
           </button>
         );

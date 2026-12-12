@@ -13,9 +13,9 @@
  * only what the dial needs and the wasm package does not export, from
  * madar-shared's `madar_catalog::dose`: `format`, `from_ticks`, `clamp`,
  * `max_for`, `clamp_for`, `default_for`, `sold`, `fits`, `option_of`, and the
- * words a sold dose is written with (`format_short`, `written`, `stop_at`,
- * `stop_label`, `line_name`). Integer arithmetic throughout (dose.test.ts runs
- * them against madar-shared's own `dose_vectors.json`).
+ * words a sold dose is written with (`format_short`, `unit_in`, `written`,
+ * `stop_at`, `stop_label`, `line_name`). Integer arithmetic throughout
+ * (dose.test.ts runs them against madar-shared's own `dose_vectors.json`).
  *
  * Named STOPS ("Mazboot", 1 tsp) come resolved by the server for this branch
  * and drink (`amount.stops`); an OPTIONAL dose (`amount.optional`, sugar in a
@@ -36,6 +36,8 @@ export interface DoseRule {
   by_size: { label: string; amount: number; max?: number | null }[];
   /** What one unit is called ("g"). Display only. */
   unit: string | null;
+  /** The unit's Arabic word ("معلقة"), read in Arabic in place of `unit`; left out when the shop gave none (`AmountView.unit_ar`). */
+  unit_ar?: string;
   /** How many decimal places an amount has: 0 or 1. */
   decimals: number;
   /** Untouched means none: no amount is sent and no line is made (`AmountView.optional`). */
@@ -64,6 +66,9 @@ interface ViewGroup {
   included?: string[] | null;
   options?: { id: string; is_active?: boolean }[] | null;
 }
+
+/** A word as the rule reads it: trimmed, and an empty one is none. */
+const trimmed = (w: unknown): string | null => (typeof w === "string" && w.trim() ? w.trim() : null);
 
 const int = (n: unknown, fallback: number): number => (typeof n === "number" && Number.isFinite(n) ? Math.trunc(n) : fallback);
 
@@ -102,6 +107,7 @@ export function itemDoses(item: Pick<CatalogItem, "pricing">): ItemDoseView[] {
     if (!sells) return [];
     const numbers = { min: int(a.min, 0), max: int(a.max, 0), step: int(a.step, 1) };
     const stops = readStops(a.stops, numbers);
+    const unitAr = trimmed(a.unit_ar);
     return [
       {
         groupId: g.id,
@@ -110,7 +116,8 @@ export function itemDoses(item: Pick<CatalogItem, "pricing">): ItemDoseView[] {
           ...numbers,
           default: int(a.default, 0),
           by_size: Array.isArray(a.by_size) ? a.by_size : [],
-          unit: typeof a.unit === "string" && a.unit.trim() ? a.unit.trim() : null,
+          unit: trimmed(a.unit),
+          ...(unitAr ? { unit_ar: unitAr } : {}),
           decimals: a.decimals === 1 ? 1 : 0,
           // Left out when the server sends neither (an older one, or a plain dose): the dial is as it always was.
           ...(a.optional === true ? { optional: true } : {}),
@@ -204,6 +211,15 @@ export const doseText = (name: string, ticks: number, decimals: number, unit: st
 
 const isArabic = (lang: string) => lang.toLowerCase().startsWith("ar");
 
+/**
+ * The rule's unit word in `lang` (`unit_in`): its Arabic word in Arabic where
+ * the shop gave one, else its own word (every language), else none.
+ */
+export function unitIn(rule: Pick<DoseRule, "unit" | "unit_ar">, lang: string): string | null {
+  const own = trimmed(rule.unit);
+  return isArabic(lang) ? (trimmed(rule.unit_ar) ?? own) : own;
+}
+
 /** Ticks as a stop or an optional dose writes them (`format_short`): `fmtTicks` without a trailing ".0" ("1", "0.5"). */
 export function fmtShort(ticks: number, decimals: number): string {
   const s = fmtTicks(ticks, decimals);
@@ -225,7 +241,7 @@ export const stopLabel = (stop: Pick<DoseStop, "label" | "label_ar">, lang: stri
  * (standard)" at it, "0.0 g" for none.
  */
 export function writtenText(rule: DoseRule, size: string | null | undefined, ticks: number, lang: string): string {
-  const unit = rule.unit?.trim();
+  const unit = unitIn(rule, lang);
   const amount = (t: number) => (unit ? `${fmtTicks(t, rule.decimals)} ${unit}` : fmtTicks(t, rule.decimals));
   if (ticks === 0) return amount(0);
   const word = isArabic(lang) ? "المعتاد" : "standard";
@@ -237,11 +253,12 @@ export function writtenText(rule: DoseRule, size: string | null | undefined, tic
  * A sold dose's whole name, as the sale records it (`line_name`), in `lang`
  * after the option's own name: a dose with named stops, or an optional one,
  * reads "Sugar: Mazboot (1 tsp)" on a stop and "Sugar: 1.5 tsp" off one;
- * every other dose "Coffee 9.5 g (standard 7.0 g)".
+ * every other dose "Coffee 9.5 g (standard 7.0 g)". An Arabic line reads the
+ * unit's Arabic word where the rule has one ("سكر: مظبوط (1 معلقة)").
  */
 export function lineName(optionName: string, rule: DoseRule, size: string | null | undefined, ticks: number, lang: string): string {
   if (!(rule.stops?.length ?? 0) && !rule.optional) return `${optionName} ${writtenText(rule, size, ticks, lang)}`;
-  const unit = rule.unit?.trim();
+  const unit = unitIn(rule, lang);
   const amount = unit ? `${fmtShort(ticks, rule.decimals)} ${unit}` : fmtShort(ticks, rule.decimals);
   const stop = stopAt(rule, ticks);
   return stop ? `${optionName}: ${stopLabel(stop, lang)} (${amount})` : `${optionName}: ${amount}`;
@@ -252,6 +269,8 @@ export interface DialledDose {
   ticks: number;
   decimals: number;
   unit: string | null;
+  /** The unit's Arabic word, read in the Arabic basket; left out when the rule has none (and on lines kept from before it). */
+  unit_ar?: string;
   /** The dose was optional: its zero ("Sada") is a line too. */
   optional?: boolean;
   /** The stops its dial named, so the line reads "Sugar: Mazboot (1 tsp)". */
@@ -262,12 +281,25 @@ export interface DialledDose {
  * A dose as the basket shows it: a dose with named stops or an optional one
  * as the sale records it ("Sugar: Mazboot (1 tsp)", "Sugar: Sada (0 tsp)",
  * "Sugar: 1.5 tsp"), every other dose as it always read here ("Coffee
- * 17.5 g"). A zero that is not optional is no line at all, as the sale
- * makes none (named stops or not): only an optional dose's zero is one.
+ * 17.5 g"). The unit is read in the reader's language (`unitIn`): "سكر:
+ * مظبوط (1 معلقة)" where the rule names an Arabic word, else its own. A zero
+ * that is not optional is no line at all, as the sale makes none (named
+ * stops or not): only an optional dose's zero is one.
  */
 export function cartDoseText(name: string, dose: DialledDose, lang: string): string | null {
   if (dose.ticks < 0 || (dose.ticks === 0 && !dose.optional)) return null;
-  if (!dose.optional && !(dose.stops?.length ?? 0)) return doseText(name, dose.ticks, dose.decimals, dose.unit);
-  const rule: DoseRule = { min: 0, max: dose.ticks, step: 1, default: 0, by_size: [], unit: dose.unit, decimals: dose.decimals, optional: dose.optional, stops: dose.stops };
+  if (!dose.optional && !(dose.stops?.length ?? 0)) return doseText(name, dose.ticks, dose.decimals, unitIn(dose, lang));
+  const rule: DoseRule = {
+    min: 0,
+    max: dose.ticks,
+    step: 1,
+    default: 0,
+    by_size: [],
+    unit: dose.unit,
+    ...(dose.unit_ar ? { unit_ar: dose.unit_ar } : {}),
+    decimals: dose.decimals,
+    optional: dose.optional,
+    stops: dose.stops,
+  };
   return lineName(name, rule, null, dose.ticks, lang);
 }

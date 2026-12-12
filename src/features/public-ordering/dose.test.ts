@@ -24,6 +24,8 @@ import {
   stepTicks,
   stopsFor,
   ticksToAmount,
+  unitIn,
+  writtenText,
   type DoseRule,
 } from "./dose";
 
@@ -127,6 +129,7 @@ const ruleOf = (r: VectorRule): DoseRule => ({
   default: r.default ?? 0,
   by_size: r.by_size ?? [],
   unit: r.unit ?? null,
+  ...(r.unit_ar ? { unit_ar: r.unit_ar } : {}),
   decimals: r.decimals === 1 ? 1 : 0,
   ...(r.optional ? { optional: true } : {}),
   ...(r.stops?.length ? { stops: r.stops } : {}),
@@ -241,5 +244,54 @@ describe("a dose in the basket", () => {
   it("a plain dose reads as it always did here", () => {
     expect(cartDoseText("Coffee", { ticks: 175, decimals: 1, unit: "g" }, "en")).toBe("Coffee 17.5 g");
     expect(cartDoseText("Coffee", { ticks: 175, decimals: 1, unit: "g" }, "ar")).toBe(doseText("Coffee", 175, 1, "g"));
+  });
+
+  it("an Arabic basket reads the unit's Arabic word where the rule has one; English reads the unit", () => {
+    const named = { ...sugar, unit_ar: "معلقة" };
+    expect(cartDoseText("سكر", { ...named, ticks: 10 }, "ar")).toBe("سكر: مظبوط (1 معلقة)");
+    expect(cartDoseText("سكر", { ...named, ticks: 0 }, "ar-EG")).toBe("سكر: سادة (0 معلقة)");
+    expect(cartDoseText("سكر", { ...named, ticks: 15 }, "ar")).toBe("سكر: 1.5 معلقة");
+    expect(cartDoseText("Sugar", { ...named, ticks: 10 }, "en")).toBe("Sugar: Mazboot (1 tsp)");
+    // A plain dose too ("Coffee 17.5 g" as ever, in Arabic with its Arabic word).
+    expect(cartDoseText("قهوة", { ticks: 175, decimals: 1, unit: "g", unit_ar: "جم" }, "ar")).toBe("قهوة 17.5 جم");
+    expect(cartDoseText("Coffee", { ticks: 175, decimals: 1, unit: "g", unit_ar: "جم" }, "en")).toBe("Coffee 17.5 g");
+  });
+
+  it("a line kept from before the Arabic word (no unit_ar) still reads, with the unit", () => {
+    expect(cartDoseText("سكر", { ...sugar, ticks: 10 }, "ar")).toBe("سكر: مظبوط (1 tsp)");
+  });
+});
+
+describe("the unit's Arabic word (unit_ar)", () => {
+  const view = (amount: object) => itemDoses({ pricing: { id: "turkish", groups: [{ id: "g-sugar", amount, options: [{ id: "sugar", price: 0, is_active: true }] }] } })[0].rule;
+
+  it("is read from the menu's pricing view, trimmed; a blank one is none, and none is left out", () => {
+    expect(view({ ...SUGAR, unit_ar: " معلقة " }).unit_ar).toBe("معلقة");
+    expect(view({ ...SUGAR, unit_ar: "  " })).not.toHaveProperty("unit_ar");
+    expect(view({ ...SUGAR, unit_ar: null })).not.toHaveProperty("unit_ar");
+    expect(view(SUGAR)).not.toHaveProperty("unit_ar");
+  });
+
+  it("unit_in: the Arabic word in Arabic, else the unit; English always reads the unit", () => {
+    const r = { unit: "tsp", unit_ar: "معلقة" };
+    expect(unitIn(r, "ar")).toBe("معلقة");
+    expect(unitIn(r, "ar-EG")).toBe("معلقة");
+    expect(unitIn(r, "AR")).toBe("معلقة");
+    expect(unitIn(r, "en")).toBe("tsp");
+    expect(unitIn(r, "fr")).toBe("tsp");
+    expect(unitIn({ unit: "tsp" }, "ar")).toBe("tsp");
+    expect(unitIn({ unit: "tsp", unit_ar: " " }, "ar")).toBe("tsp");
+    expect(unitIn({ unit: null, unit_ar: "معلقة" }, "ar")).toBe("معلقة");
+    expect(unitIn({ unit: null, unit_ar: "معلقة" }, "en")).toBeNull();
+    expect(unitIn({ unit: " " }, "en")).toBeNull();
+  });
+
+  it("line_name and written read it in Arabic only", () => {
+    const sugar: DoseRule = { ...SUGAR, unit_ar: "معلقة" };
+    expect(lineName("سكر", sugar, null, 10, "ar")).toBe("سكر: مظبوط (1 معلقة)");
+    expect(lineName("Sugar", sugar, null, 10, "en")).toBe("Sugar: Mazboot (1 tsp)");
+    const grams = rule({ unit_ar: "جم", by_size: [{ label: "Small", amount: 140 }] });
+    expect(writtenText(grams, "Small", 180, "ar")).toBe("18.0 جم (المعتاد 14.0 جم)");
+    expect(writtenText(grams, "Small", 180, "en")).toBe("18.0 g (standard 14.0 g)");
   });
 });
