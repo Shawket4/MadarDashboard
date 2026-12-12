@@ -5774,6 +5774,12 @@
     "lastSeen": "Last seen",
     "codeConflict": "Another device uses this code",
     "keyedBy": "Keyed on the till by {{name}}, {{when}}",
+    "keyCheck": {
+      "title": "Key check",
+      "hint": "Since {{when}} this till sends its own key with what it rings. If it was put back on an older app, or lost its key, reset this so what it rang in a colleague's name is accepted again.",
+      "reset": "Reset key check",
+      "done": "Key check reset"
+    },
     "retired": "Retired",
     "edit": "Edit device",
     "codeInvalid": "1–6 letters or digits",

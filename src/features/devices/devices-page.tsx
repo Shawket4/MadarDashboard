@@ -20,13 +20,22 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { getErrorMessage } from "@/data/api/errors";
+import { useAuthz } from "@/data/authz/use-authz";
 import { usePageSearch } from "@/data/scope/use-page-search";
 import { useScope } from "@/data/scope/use-scope";
 import { fmtStamp } from "@/lib/format";
 import { SwapPresence, recipes } from "@/lib/motion";
 
 import { ActivationCodesSection } from "./activation-codes";
-import { DEVICE_CODE_RE, useClientVersions, useDevices, usePatchDevice, type ClientSeen, type Device } from "./api";
+import {
+  DEVICE_CODE_RE,
+  useClientVersions,
+  useDevices,
+  usePatchDevice,
+  useResetKeyCheck,
+  type ClientSeen,
+  type Device,
+} from "./api";
 
 type View = "devices" | "clients";
 const DAY_OPTIONS = [7, 14, 30, 90] as const;
@@ -444,6 +453,7 @@ function DeviceDialog({ device, onClose }: { device: Device | null; onClose: () 
             </span>
             <Switch checked={form.watch("retired")} onCheckedChange={(c) => form.setValue("retired", c, { shouldDirty: true })} />
           </Label>
+          {device ? <KeyCheck device={device} onDone={onClose} /> : null}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>{t("common.cancel", "Cancel")}</Button>
             <Button type="submit" loading={patch.isPending}>{t("common.save", "Save")}</Button>
@@ -451,5 +461,49 @@ function DeviceDialog({ device, onClose }: { device: Device | null; onClose: () 
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/**
+ * A till that has shown its own key must keep showing it to vouch for who
+ * signed in on it. The owner resets that when the till was put back on an
+ * older app or lost its key (owner only; the server says the same).
+ */
+export function KeyCheck({ device, onDone }: { device: Device; onDone: () => void }) {
+  const { t } = useTranslation();
+  const { owner } = useAuthz();
+  const reset = useResetKeyCheck();
+  if (!owner || !device.credential_seen_at || device.retired_at) return null;
+  return (
+    <div className="space-y-2 rounded-[10px] border px-3 py-2.5" data-testid="device-key-check">
+      <p className="text-sm font-medium">{t("devices.keyCheck.title", "Key check")}</p>
+      <p className="text-xs text-muted-foreground">
+        {t("devices.keyCheck.hint", {
+          when: fmtStamp(device.credential_seen_at),
+          defaultValue:
+            "Since {{when}} this till sends its own key with what it rings. If it was put back on an older app, or lost its key, reset this so what it rang in a colleague's name is accepted again.",
+        })}
+      </p>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        loading={reset.isPending}
+        onClick={() =>
+          reset.mutate(
+            { id: device.id },
+            {
+              onSuccess: () => {
+                toast.success(t("devices.keyCheck.done", "Key check reset"));
+                onDone();
+              },
+              onError: (e) => toast.error(getErrorMessage(e)),
+            },
+          )
+        }
+      >
+        {t("devices.keyCheck.reset", "Reset key check")}
+      </Button>
+    </div>
   );
 }
