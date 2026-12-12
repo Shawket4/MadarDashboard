@@ -77,6 +77,19 @@ describe("getErrorMessage", () => {
     await i18n.changeLanguage("en");
   });
 
+  it("words a till name already taken and a blank name (P1 review)", async () => {
+    const taken = apiError({ code: "NAME_TAKEN", error: "A teller, waiter or kitchen user with this name already exists" });
+    taken.response!.status = 409;
+    const blank = apiError({ code: "NAME_REQUIRED", error: "A name is required" });
+    await i18n.changeLanguage("en");
+    expect(getErrorMessage(taken)).toBe("Someone who signs in at the till already goes by this name. Choose a different name.");
+    expect(getErrorMessage(blank)).toBe("Enter a name.");
+    await i18n.changeLanguage("ar");
+    expect(getErrorMessage(taken)).toBe("هناك شخص يسجّل الدخول على نقطة البيع بهذا الاسم بالفعل. اختر اسمًا آخر.");
+    expect(getErrorMessage(blank)).toBe("أدخل اسمًا.");
+    await i18n.changeLanguage("en");
+  });
+
   it("falls back to the server message for unknown codes", () => {
     expect(getErrorMessage(apiError({ code: "SOMETHING_NEW", error: "Server says no" }))).toBe("Server says no");
   });
