@@ -266,8 +266,12 @@ export async function fetchAllPages<T>(
  * no longer push another out of the file, as it could with offsets. `page` is
  * given the offset too (what has arrived so far): a server that predates the
  * cursor ignores `after` and walks by it, as before. Rows are kept once by
- * `id`; it stops on an empty page, at the total, or on a page that brings
- * nothing new.
+ * `id`; it stops on an empty page or on a page that brings nothing new.
+ *
+ * `total` drives the progress bar only, never the stop (review r2 S1): it is
+ * counted live on every page, while `out` also holds rows read before they
+ * left (a member merged into another card), so stopping at it could drop the
+ * last rows of the list. On an older server it costs at most one more request.
  */
 export async function fetchAllByCursor<T>(
   page: (after: string | null, limit: number, offset: number) => Promise<{ rows: T[]; total?: number }>,
@@ -287,7 +291,6 @@ export async function fetchAllByCursor<T>(
     run?.report(out.length, total);
 
     if (rows.length === 0 || added === 0) break;
-    if (total !== undefined && out.length >= total) break;
     after = cursorOf(rows[rows.length - 1]);
     offset += rows.length;
   }

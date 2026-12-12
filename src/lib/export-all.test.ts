@@ -267,6 +267,22 @@ describe("fetchAllByCursor: a keyset walk, so a row leaving the list cannot push
     expect(page.mock.calls.map((c) => c[2])).toEqual([0, 500, 700]);
   });
 
+  it("a member merged away mid-walk does not cut the export short at the live total (review r2 S1)", async () => {
+    // 401 members, newest first; the server clamps a page at 200 and counts `total` live on every page.
+    let all = rows(401).reverse();
+    const page = vi.fn(async (after: string | null, limit: number) => {
+      // Descending keyset: the rows strictly below the cursor (the fixture's cursors sort as strings).
+      const below = after === null ? all : all.filter((r) => cursorOf(r) < after);
+      const answer = { rows: below.slice(0, Math.min(limit, 200)), total: all.length };
+      // After the first page, one member it already read is merged into another card (its membership retires).
+      if (after === null) all = all.filter((r) => r.id !== "r-0300");
+      return answer;
+    });
+    const out = await fetchAllByCursor(page, cursorOf);
+    expect(out).toHaveLength(401); // the 400 still there, plus the one read before it left
+    expect(out.map((r) => r.id)).toContain("r-0000"); // the oldest member is in the file
+  });
+
   it("stops rather than loop when a page brings nothing new", async () => {
     const all = rows(3);
     const page = vi.fn(async () => ({ rows: all }));
