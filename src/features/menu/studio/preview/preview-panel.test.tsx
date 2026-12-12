@@ -95,7 +95,44 @@ describe("PreviewPanel", () => {
     render(<QueryClientProvider client={qc}><PreviewPanel studio={dosed} /></QueryClientProvider>);
     expect(await screen.findByLabelText("Coffee dose: amount", {}, { timeout: 3000 })).toBeInTheDocument();
     expect(await screen.findByText("Starts at 3.5 g, up to 15.0 g for this size.", {}, { timeout: 3000 })).toBeInTheDocument();
+    // Left empty, the field shows the start: the server previews the drink at it.
+    expect(screen.getByLabelText("Coffee dose: amount")).toHaveAttribute("placeholder", "3.5");
     expect(screen.queryByRole("button", { name: "Coffee" })).not.toBeInTheDocument();
+    customInstance.mockResolvedValue(response);
+  });
+
+  it("an optional dose reads Not set while empty, and says it is none until an amount is set (N6)", async () => {
+    const i18n = (await import("@/i18n")).default;
+    const sugar = {
+      group_id: "g-sugar", group_name: "Sugar", option_id: "sugar", option_name: "Sugar",
+      rule: { min: 0, max: 4, step: 0.5, default: 1, decimals: 1, unit: "tsp", optional: true, stops: [] },
+      by_size: {}, max_by_size: {}, doubles_up: false, stops: [], stops_source: "none",
+    };
+    customInstance.mockImplementation((req: { url: string }) => Promise.resolve(req.url.endsWith("/doses") ? [sugar] : response));
+    const sweet = {
+      ...(studio as object),
+      modifier_groups: [
+        {
+          attachment_id: "s", group_id: "g-sugar", is_required: false, min: 0, max: 1, name: "Sugar", name_translations: null,
+          selection_type: "single", sort: 1,
+          options: [{ id: "sugar", name: "Sugar", price: 0, included: true, is_active: true, is_default: false, recipe: [], cost_incomplete: false }],
+        },
+      ],
+    } as never;
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { unmount } = render(<QueryClientProvider client={qc}><PreviewPanel studio={sweet} /></QueryClientProvider>);
+    const field = await screen.findByLabelText("Sugar: amount", {}, { timeout: 3000 });
+    // Not its start: the server previews an untouched optional dose without it.
+    expect(field).toHaveAttribute("placeholder", "Not set");
+    expect(screen.getByText("Optional: none until an amount is set. Opens at 1.0 tsp, up to 4.0 tsp for this size.")).toBeInTheDocument();
+    expect(screen.queryByText(/^Starts at/)).not.toBeInTheDocument();
+    unmount();
+
+    await i18n.changeLanguage("ar");
+    render(<QueryClientProvider client={qc}><PreviewPanel studio={sweet} /></QueryClientProvider>);
+    expect(await screen.findByText("اختيارية: لا شيء حتى تُحدَّد كمية. تبدأ من 1.0 tsp وتصل إلى 4.0 tsp لهذا الحجم.", {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("غير محدد")).toBeInTheDocument();
+    await i18n.changeLanguage("en");
     customInstance.mockResolvedValue(response);
   });
 });

@@ -79,7 +79,10 @@ describe("the dose in the preview", () => {
   const group = { id: "g-dose", name: "Coffee dose", single: true, required: false, max: 1, options: [{ id: "coffee", name: "Coffee", price: 0 }] };
 
   it("dials inside the size's own range and starts at the size's amount", () => {
-    expect(toPreviewDials([dose], "Single")["g-dose"]).toMatchObject({ optionId: "coffee", min: 0, max: 15, start: 3.5, step: 0.5, places: 1, unit: "g" });
+    expect(toPreviewDials([dose], "Single")["g-dose"]).toMatchObject({ optionId: "coffee", min: 0, max: 15, start: 3.5, step: 0.5, places: 1, unit: "g", optional: false });
+    // An optional dose says so (a server from before named stops sends no `optional`: not optional).
+    const sugar = { ...(dose as { rule: object }), rule: { ...(dose as { rule: object }).rule, optional: true } } as never;
+    expect(toPreviewDials([sugar], "Single")["g-dose"]).toMatchObject({ optional: true });
     expect(toPreviewDials([dose], "Double")["g-dose"]).toMatchObject({ max: 30, start: 7 });
     expect(toPreviewDials([dose], null)["g-dose"]).toMatchObject({ max: 30, start: 7 });
     expect(toPreviewDials([{ ...(dose as object), option_id: null } as never], "Single")).toEqual({});
