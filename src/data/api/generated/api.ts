@@ -258,6 +258,7 @@ import type {
   DeliveryZone,
   Department,
   Device,
+  DeviceCredential,
   DeviceSnapshot200,
   DiagDumpList,
   DiagRelease,
@@ -2918,13 +2919,17 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * in on a till, or changed their PIN since the list was fetched) the till,
  * if it is online, asks here instead of refusing.
  *
- * It IDENTIFIES and nothing more: no session is made and no token returned.
- * Whether that person may approve the act is still the till's decision from
- * their grants, and the server's again when the act arrives. Only a signed-in
- * till of the branch may ask, and a wrong PIN counts against the same delay
- * as a wrong PIN sign-in, so this is no easier to grind than the sign-in
- * screen. A correct PIN also writes the person's offline verifier, so the
- * till's own list knows them from its next refresh.
+ * Without `capability` it IDENTIFIES and nothing more (an old till): no
+ * session is made, and whether that person may approve is the till's
+ * decision, and the server's again when the act arrives (flagged as an
+ * approval the server did not check). With `capability` it is the approval
+ * (sweep 2026-12-11, AUTH-8): the server decides whether this person may
+ * approve this act at this branch and answers with a signed token bound to
+ * it (`authz::approval`), which is what a live route and a clean replay now
+ * require. Only a signed-in till of the branch may ask, and a wrong PIN counts
+ * against the same delay as a wrong PIN sign-in, so this is no easier to
+ * grind than the sign-in screen. A correct PIN also writes the person's
+ * offline verifier, so the till's own list knows them from its next refresh.
  * @summary Whose PIN is this? For a manager's approval on a till.
  */
 export const authApprover = (
@@ -2984,13 +2989,17 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * in on a till, or changed their PIN since the list was fetched) the till,
  * if it is online, asks here instead of refusing.
  *
- * It IDENTIFIES and nothing more: no session is made and no token returned.
- * Whether that person may approve the act is still the till's decision from
- * their grants, and the server's again when the act arrives. Only a signed-in
- * till of the branch may ask, and a wrong PIN counts against the same delay
- * as a wrong PIN sign-in, so this is no easier to grind than the sign-in
- * screen. A correct PIN also writes the person's offline verifier, so the
- * till's own list knows them from its next refresh.
+ * Without `capability` it IDENTIFIES and nothing more (an old till): no
+ * session is made, and whether that person may approve is the till's
+ * decision, and the server's again when the act arrives (flagged as an
+ * approval the server did not check). With `capability` it is the approval
+ * (sweep 2026-12-11, AUTH-8): the server decides whether this person may
+ * approve this act at this branch and answers with a signed token bound to
+ * it (`authz::approval`), which is what a live route and a clean replay now
+ * require. Only a signed-in till of the branch may ask, and a wrong PIN counts
+ * against the same delay as a wrong PIN sign-in, so this is no easier to
+ * grind than the sign-in screen. A correct PIN also writes the person's
+ * offline verifier, so the till's own list knows them from its next refresh.
  * @summary Whose PIN is this? For a manager's approval on a till.
  */
 export const useAuthApprover = <TError = ErrorBody,
@@ -12327,6 +12336,86 @@ export function useDeviceSnapshot<TData = Awaited<ReturnType<typeof deviceSnapsh
 
 
 
+
+/**
+ * The caller must hold `branches.edit` at the device's branch and work there;
+ * the device must be live there and have no credential yet (409
+ * `DEVICE_HAS_CREDENTIAL`: replacing one is re-activation, from the
+ * dashboard). Tellers can never mint one.
+ * @summary A credential for a tablet bound the old way (`/devices/register`, which
+never issued one), minted by a MANAGER signed in on it (sweep 2026-12-11,
+AUTH-3: the offline bundle and a till's word on who signed in on it now
+need the device's credential, never a bare id or a teller's token).
+ */
+export const mintCredential = (
+
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<DeviceCredential>(
+      {url: `/devices/me/credential`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getMintCredentialMutationKey = () => ['mintCredential'] as const;
+
+export const getMintCredentialMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof mintCredential>>, TError,void, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof mintCredential>>, TError,void, TContext> => {
+
+const mutationKey = getMintCredentialMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof mintCredential>>, void> = () => {
+
+
+          return  mintCredential(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MintCredentialMutationResult = NonNullable<Awaited<ReturnType<typeof mintCredential>>>
+
+    export type MintCredentialMutationError = ErrorBody
+
+
+    /**
+ * The caller must hold `branches.edit` at the device's branch and work there;
+ * the device must be live there and have no credential yet (409
+ * `DEVICE_HAS_CREDENTIAL`: replacing one is re-activation, from the
+ * dashboard). Tellers can never mint one.
+ * @summary A credential for a tablet bound the old way (`/devices/register`, which
+never issued one), minted by a MANAGER signed in on it (sweep 2026-12-11,
+AUTH-3: the offline bundle and a till's word on who signed in on it now
+need the device's credential, never a bare id or a teller's token).
+ */
+export const useMintCredential = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof mintCredential>>, TError,void, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof mintCredential>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getMintCredentialMutationOptions(options), queryClient);
+    }
 
 export const registerDevice = (
     registerDeviceRequest: RegisterDeviceRequest,
