@@ -265,6 +265,17 @@ describe("a delivery fee that changed between the quote and the order (sweep CUS
     expect((await screen.findAllByText(/couldn.t get the delivery fee/i)).length).toBeGreaterThan(0);
     expect(sendOrder).not.toHaveBeenCalled();
   });
+
+  it("a fresh quote that is out of range says so, not 'check your connection' (review r2 N1)", async () => {
+    quote = undefined;
+    requote.mockResolvedValueOnce({ status: "out_of_range", fee: null, tax_policy: null });
+    await toCheckout("Add latte");
+    await place();
+    await waitFor(() => expect(requote).toHaveBeenCalledTimes(1));
+    expect((await screen.findAllByText("This location is outside our delivery range.")).length).toBeGreaterThan(0);
+    expect(screen.queryAllByText(/couldn.t get the delivery fee/i)).toHaveLength(0);
+    expect(sendOrder).not.toHaveBeenCalled();
+  });
 });
 
 describe("a device token the server no longer honours (WEB-4)", () => {

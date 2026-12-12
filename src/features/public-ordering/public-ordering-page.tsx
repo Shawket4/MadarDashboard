@@ -830,6 +830,12 @@ export function PublicOrderingPage({
         );
         return false;
       }
+      // The pin is outside the range: say that, not "check your connection"
+      // (review r2 N1). The server would refuse the order the same way.
+      if (fresh?.status === "out_of_range") {
+        setSubmitError(t("order.checkout.errRange"));
+        return false;
+      }
     } catch {
       /* said below */
     } finally {
