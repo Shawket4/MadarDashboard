@@ -1063,6 +1063,7 @@ export const StaffOtpRequestResponse = zod.object({
 
 export const StaffOtpVerifyBody = zod.object({
   "code": zod.string(),
+  "install_id": zod.string().nullish().describe('This install of the app, made once and kept across sign-outs (review\nN2): signing in again from it reuses its device, so a punch parked at\nsign-out still carries a signed time that verifies. Older apps send\nnone: a new device each time, as before.'),
   "model": zod.string().nullish(),
   "org_id": zod.uuid().nullish().describe('The business to sign in to, when the number works at more than one (RO-5).'),
   "phone": zod.string(),
@@ -22719,6 +22720,98 @@ export const BranchMaterialCostTrendResponseItem = zod.object({
 export const BranchMaterialCostTrendResponse = zod.array(BranchMaterialCostTrendResponseItem)
 
 
+export const BranchPayoutsParams = zod.object({
+  "branch_id": zod.uuid()
+})
+
+export const BranchPayoutsQueryParams = zod.object({
+  "from": zod.iso.datetime({"offset":true}).optional().describe('Tills OPENED at or after this instant.'),
+  "to": zod.iso.datetime({"offset":true}).optional().describe('Tills OPENED at or before this instant.'),
+  "granularity": zod.string().optional().describe('The trend\'s periods: `day` (default), `week` (starting Saturday) or\n`month`, of the tills\' business dates.')
+})
+
+export const BranchPayoutsResponse = zod.object({
+  "by_branch": zod.array(zod.object({
+  "amount": zod.int(),
+  "branch_id": zod.uuid(),
+  "branch_name": zod.string(),
+  "count": zod.int(),
+  "payout_type": zod.string().nullish()
+}).describe('One branch\'s total for one type.')),
+  "by_teller": zod.array(zod.object({
+  "amount": zod.int(),
+  "count": zod.int(),
+  "payout_type": zod.string().nullish(),
+  "teller_id": zod.uuid(),
+  "teller_name": zod.string()
+}).describe('One teller\'s total for one type: who recorded the pay-out.')),
+  "cash_flow": zod.object({
+  "cash_adjustments": zod.int().describe('Corrections that name no pay-in, pay-out or drop. Signed.'),
+  "left_in_drawers": zod.int().describe('`net_cash_payment + pay_ins − pay_outs − safe_drops + cash_adjustments`:\nwhat stayed in the drawers.'),
+  "net_cash_payment": zod.int().describe('Cash taken at the counter: cash payments and cash tips on tendered\nsales, less cash refunds from these drawers (the Tills report\'s\n`net_cash_payment`).'),
+  "pay_ins": zod.int().describe('Cash put in that is not a sale, net of corrections.'),
+  "pay_outs": zod.int().describe('Cash paid out (every type), net of corrections. Positive.'),
+  "safe_drops": zod.int().describe('Cash moved to the safe, net of corrections. Positive.'),
+  "tills": zod.int().describe('The tills these figures cover.')
+}).describe('Where the drawers\' cash went, over the same tills. The pay-outs split by\ntype is `totals`. Opening floats are left out: a float carried from one\ndrawer to the next would count once per till.'),
+  "granularity": zod.string().describe('`day` | `week` | `month`.'),
+  "previous_from": zod.iso.datetime({"offset":true}).nullish().describe('The previous period of equal length (`from − (to − from)` to `from`),\nwhen both `from` and `to` were given.'),
+  "previous_to": zod.iso.datetime({"offset":true}).nullish(),
+  "previous_totals": zod.array(zod.object({
+  "amount": zod.int().describe('Positive: the cash that left, net of corrections.'),
+  "count": zod.int().describe('Pay-outs not corrected.'),
+  "payout_type": zod.string().nullish()
+}).describe('One pay-out type\'s total. `payout_type: null` = Unspecified.')).describe('Per type over the previous period; empty without one.'),
+  "stock_items": zod.array(zod.object({
+  "amount": zod.int(),
+  "count": zod.int(),
+  "item_id": zod.uuid().nullish(),
+  "item_name": zod.string().nullish()
+}).describe('Stock purchases by the inventory item they name. `item_id: null` = no item\nnamed.')).describe('Stock purchases by item, largest first.'),
+  "totals": zod.array(zod.object({
+  "amount": zod.int().describe('Positive: the cash that left, net of corrections.'),
+  "count": zod.int().describe('Pay-outs not corrected.'),
+  "payout_type": zod.string().nullish()
+}).describe('One pay-out type\'s total. `payout_type: null` = Unspecified.')).describe('Per type, largest first.'),
+  "trend": zod.array(zod.object({
+  "amount": zod.int(),
+  "count": zod.int(),
+  "payout_type": zod.string().nullish(),
+  "period_start": zod.iso.date().describe('The period\'s first business date (a Saturday for `week`, the 1st for\n`month`).')
+}).describe('One period of the trend, for one type.')).describe('Per period and type, oldest first.')
+})
+
+
+export const BranchPayoutRowsParams = zod.object({
+  "branch_id": zod.uuid()
+})
+
+export const BranchPayoutRowsQueryParams = zod.object({
+  "from": zod.iso.datetime({"offset":true}).optional().describe('Tills OPENED at or after this instant.'),
+  "to": zod.iso.datetime({"offset":true}).optional().describe('Tills OPENED at or before this instant.')
+})
+
+export const BranchPayoutRowsResponseItem = zod.object({
+  "amount": zod.int().describe('Positive: the cash that left.'),
+  "branch_code": zod.string(),
+  "branch_id": zod.uuid(),
+  "branch_name": zod.string(),
+  "business_date": zod.iso.date().describe('The till\'s business date (the day it opened, branch zone).'),
+  "corrected": zod.boolean().describe('A correction reversed it: it is out of every total.'),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "expense_advance": zod.boolean().describe('Handed to an employee as a Dawam expense advance.'),
+  "id": zod.uuid(),
+  "note": zod.string(),
+  "payout_item_id": zod.uuid().nullish(),
+  "payout_item_name": zod.string().nullish(),
+  "payout_type": zod.string().nullish().describe('`null` = Unspecified.'),
+  "teller_id": zod.uuid().describe('Who recorded it.'),
+  "teller_name": zod.string(),
+  "till_id": zod.uuid()
+}).describe('One pay-out, for the page\'s list and its export.')
+export const BranchPayoutRowsResponse = zod.array(BranchPayoutRowsResponseItem)
+
+
 export const BranchPoLeadTimeParams = zod.object({
   "branch_id": zod.uuid().describe('Branch ID')
 })
@@ -24538,7 +24631,9 @@ export const LegacyAddShiftCashMovementBody = zod.object({
   "device_id": zod.uuid().nullish(),
   "expense_advance_to": zod.uuid().nullish().describe('A pay-out handed to an employee for shop purchases: logged in Dawam as\ntheir expense advance, never deducted (AV-8).'),
   "kind": zod.union([zod.enum(['pay_in', 'pay_out', 'safe_drop', 'correction']).describe('What a cash movement IS, which fixes its sign.'),zod.null()]).optional(),
-  "note": zod.string()
+  "note": zod.string(),
+  "payout_item_id": zod.uuid().nullish().describe('For a stock purchase only: the org inventory item it bought. A label:\nno stock movement, no cost, no PO. Live, another org\'s item is a 404;\non replay it is dropped.'),
+  "payout_type": zod.union([zod.enum(['expense', 'stock_purchase', 'owner_withdrawal', 'staff_payment', 'bank_deposit']).describe('What a pay-out was for: a LABEL for the pay-outs analytics, never a\ncost (owner, 2026-12-12). Only with `kind` pay_out. Absent = Unspecified\n(every client before it). Read as a word, not a strict enum, so an\nunknown one never fails a queued envelope: live it is refused (400), on\nreplay the label is dropped and the money booked.'),zod.null()]).optional()
 })
 
 export const LegacyAddShiftCashMovementResponse = zod.object({
@@ -24552,6 +24647,9 @@ export const LegacyAddShiftCashMovementResponse = zod.object({
   "moved_by": zod.uuid(),
   "moved_by_name": zod.string(),
   "note": zod.string(),
+  "payout_item_id": zod.uuid().nullish().describe('A stock purchase\'s inventory item (a label only). Additive.'),
+  "payout_item_name": zod.string().nullish().describe('That item\'s current name. Additive.'),
+  "payout_type": zod.string().nullish().describe('A pay-out\'s type (`PayoutType`\'s words); `null` = Unspecified. A plain\nstring, like `kind`, so a word added later never breaks a decode.\nAdditive.'),
   "shift_id": zod.uuid().describe('DEPRECATED: same value as `till_id` (kept for POS v0.5.1/v0.6.0).'),
   "till_id": zod.uuid()
 })
@@ -24691,7 +24789,10 @@ export const GetShiftReportResponse = zod.object({
   "id": zod.uuid(),
   "kind": zod.string(),
   "moved_by_name": zod.string(),
-  "note": zod.string()
+  "note": zod.string(),
+  "payout_item_id": zod.uuid().nullish().describe('A stock purchase\'s inventory item and its name (labels). Additive.'),
+  "payout_item_name": zod.string().nullish(),
+  "payout_type": zod.string().nullish().describe('A pay-out\'s type (`PayoutType`\'s words); `null` = Unspecified. A label:\nno figure of the report reads it. Additive.')
 })),
   "cash_movements_in": zod.int(),
   "cash_movements_net": zod.int(),
@@ -25308,6 +25409,7 @@ night shift's business date and the shift's own branch apply exactly as
 for the app.
  */
 export const PunchForBody = zod.object({
+  "direction": zod.string().nullish().describe('What the manager meant: `in` or `out`, from what their screen showed\nwhen they tapped (APPS-U5). Queued and drained after the person\'s own\nphone changed things, a punch that would now do the opposite is\nrefused (409 `PUNCH_DIRECTION_CHANGED`) instead. Omitted (older apps):\nthe server decides from whether a shift is open, as before.'),
   "employee_id": zod.uuid(),
   "offline": zod.union([zod.object({
   "anchor": zod.string().nullish().describe('The `X-Dawam-Time` value of the last response the phone saw (signed).'),
@@ -27661,6 +27763,8 @@ export const CurrentResponse = zod.object({
   "created_at": zod.iso.datetime({"offset":true}),
   "employee_count": zod.int(),
   "end_date": zod.iso.date(),
+  "full_end": zod.iso.date().nullish(),
+  "full_start": zod.iso.date().nullish().describe('A bridge after the pay day changed (STAFF-8): the whole month it is\npart of, first and last day. Its base and monthly lines are paid for\nits days over that month\'s days. `null` = a full period.'),
   "generated_at": zod.iso.datetime({"offset":true}).nullish(),
   "generated_by": zod.uuid().nullish(),
   "id": zod.uuid(),
@@ -27708,6 +27812,8 @@ export const CurrentResponse = zod.object({
   "created_at": zod.iso.datetime({"offset":true}),
   "employee_count": zod.int(),
   "end_date": zod.iso.date(),
+  "full_end": zod.iso.date().nullish(),
+  "full_start": zod.iso.date().nullish().describe('A bridge after the pay day changed (STAFF-8): the whole month it is\npart of, first and last day. Its base and monthly lines are paid for\nits days over that month\'s days. `null` = a full period.'),
   "generated_at": zod.iso.datetime({"offset":true}).nullish(),
   "generated_by": zod.uuid().nullish(),
   "id": zod.uuid(),
@@ -27897,6 +28003,8 @@ export const ListPeriodsResponseItem = zod.object({
   "created_at": zod.iso.datetime({"offset":true}),
   "employee_count": zod.int(),
   "end_date": zod.iso.date(),
+  "full_end": zod.iso.date().nullish(),
+  "full_start": zod.iso.date().nullish().describe('A bridge after the pay day changed (STAFF-8): the whole month it is\npart of, first and last day. Its base and monthly lines are paid for\nits days over that month\'s days. `null` = a full period.'),
   "generated_at": zod.iso.datetime({"offset":true}).nullish(),
   "generated_by": zod.uuid().nullish(),
   "id": zod.uuid(),
@@ -27922,6 +28030,8 @@ export const CreatePeriodResponse = zod.object({
   "created_at": zod.iso.datetime({"offset":true}),
   "employee_count": zod.int(),
   "end_date": zod.iso.date(),
+  "full_end": zod.iso.date().nullish(),
+  "full_start": zod.iso.date().nullish().describe('A bridge after the pay day changed (STAFF-8): the whole month it is\npart of, first and last day. Its base and monthly lines are paid for\nits days over that month\'s days. `null` = a full period.'),
   "generated_at": zod.iso.datetime({"offset":true}).nullish(),
   "generated_by": zod.uuid().nullish(),
   "id": zod.uuid(),
@@ -28130,6 +28240,8 @@ export const SetPeriodStatusResponse = zod.object({
   "created_at": zod.iso.datetime({"offset":true}),
   "employee_count": zod.int(),
   "end_date": zod.iso.date(),
+  "full_end": zod.iso.date().nullish(),
+  "full_start": zod.iso.date().nullish().describe('A bridge after the pay day changed (STAFF-8): the whole month it is\npart of, first and last day. Its base and monthly lines are paid for\nits days over that month\'s days. `null` = a full period.'),
   "generated_at": zod.iso.datetime({"offset":true}).nullish(),
   "generated_by": zod.uuid().nullish(),
   "id": zod.uuid(),
@@ -29973,6 +30085,9 @@ export const ListCashMovementsResponseItem = zod.object({
   "moved_by": zod.uuid(),
   "moved_by_name": zod.string(),
   "note": zod.string(),
+  "payout_item_id": zod.uuid().nullish().describe('A stock purchase\'s inventory item (a label only). Additive.'),
+  "payout_item_name": zod.string().nullish().describe('That item\'s current name. Additive.'),
+  "payout_type": zod.string().nullish().describe('A pay-out\'s type (`PayoutType`\'s words); `null` = Unspecified. A plain\nstring, like `kind`, so a word added later never breaks a decode.\nAdditive.'),
   "shift_id": zod.uuid().describe('DEPRECATED: same value as `till_id` (kept for POS v0.5.1/v0.6.0).'),
   "till_id": zod.uuid()
 })
@@ -29991,7 +30106,9 @@ export const AddCashMovementBody = zod.object({
   "device_id": zod.uuid().nullish(),
   "expense_advance_to": zod.uuid().nullish().describe('A pay-out handed to an employee for shop purchases: logged in Dawam as\ntheir expense advance, never deducted (AV-8).'),
   "kind": zod.union([zod.enum(['pay_in', 'pay_out', 'safe_drop', 'correction']).describe('What a cash movement IS, which fixes its sign.'),zod.null()]).optional(),
-  "note": zod.string()
+  "note": zod.string(),
+  "payout_item_id": zod.uuid().nullish().describe('For a stock purchase only: the org inventory item it bought. A label:\nno stock movement, no cost, no PO. Live, another org\'s item is a 404;\non replay it is dropped.'),
+  "payout_type": zod.union([zod.enum(['expense', 'stock_purchase', 'owner_withdrawal', 'staff_payment', 'bank_deposit']).describe('What a pay-out was for: a LABEL for the pay-outs analytics, never a\ncost (owner, 2026-12-12). Only with `kind` pay_out. Absent = Unspecified\n(every client before it). Read as a word, not a strict enum, so an\nunknown one never fails a queued envelope: live it is refused (400), on\nreplay the label is dropped and the money booked.'),zod.null()]).optional()
 })
 
 export const AddCashMovementResponse = zod.object({
@@ -30005,6 +30122,9 @@ export const AddCashMovementResponse = zod.object({
   "moved_by": zod.uuid(),
   "moved_by_name": zod.string(),
   "note": zod.string(),
+  "payout_item_id": zod.uuid().nullish().describe('A stock purchase\'s inventory item (a label only). Additive.'),
+  "payout_item_name": zod.string().nullish().describe('That item\'s current name. Additive.'),
+  "payout_type": zod.string().nullish().describe('A pay-out\'s type (`PayoutType`\'s words); `null` = Unspecified. A plain\nstring, like `kind`, so a word added later never breaks a decode.\nAdditive.'),
   "shift_id": zod.uuid().describe('DEPRECATED: same value as `till_id` (kept for POS v0.5.1/v0.6.0).'),
   "till_id": zod.uuid()
 })
@@ -30266,7 +30386,10 @@ export const GetTillReportResponse = zod.object({
   "id": zod.uuid(),
   "kind": zod.string(),
   "moved_by_name": zod.string(),
-  "note": zod.string()
+  "note": zod.string(),
+  "payout_item_id": zod.uuid().nullish().describe('A stock purchase\'s inventory item and its name (labels). Additive.'),
+  "payout_item_name": zod.string().nullish(),
+  "payout_type": zod.string().nullish().describe('A pay-out\'s type (`PayoutType`\'s words); `null` = Unspecified. A label:\nno figure of the report reads it. Additive.')
 })),
   "cash_movements_in": zod.int(),
   "cash_movements_net": zod.int(),
