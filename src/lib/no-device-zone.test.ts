@@ -182,12 +182,6 @@ const ALLOWED: { file: string; rule: Rule; has: string; why: string }[] = [
     has: "new Date().getHours()",
     why: "'Good morning' greets the guest holding the phone, on their own clock",
   },
-  {
-    file: "src/features/reservations/manage-page.tsx",
-    rule: "utc-today",
-    has: "new Date().toISOString().slice(0, 10)",
-    why: "the fallback when the public wasm package lacks the branch's zone (scripts/tz-filter.txt): UTC's date, documented beside it, rather than a failed page",
-  },
 ];
 
 const all = [...files("src"), ...files("shared")];

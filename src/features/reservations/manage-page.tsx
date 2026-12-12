@@ -11,16 +11,15 @@ import { CalendarClock, CalendarX2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  getGetPublicBookingQueryKey, useBookingSlots, useCancelPublicBooking, useGetPublicBooking, useUpdatePublicBooking,
+  getGetPublicBookingQueryKey, useBookingInfo, useBookingSlots, useCancelPublicBooking, useGetPublicBooking,
+  useUpdatePublicBooking,
 } from "@/data/api/generated/api";
 import { queryClient } from "@/data/api/query";
-import { APP_TZ } from "@/data/config/constants";
 import { getErrorMessage } from "@/data/api/errors";
 import { StorefrontShell } from "@/features/public-shell/storefront-shell";
 import { usePublicTheme } from "@/features/public-shell/use-public-theme";
 import { usePublicBrand } from "@/features/public-shell/use-brand";
 import { useErrorToast } from "@/components/ui/toast";
-import { rules } from "@/lib/rules";
 import { cn } from "@/lib/utils";
 
 import { fmtDay, fmtSlot, fmtWhen, pickableDates } from "./util";
@@ -58,19 +57,20 @@ export function ManagePage({ token }: { token: string }) {
   const update = useUpdatePublicBooking();
   const cancel = useCancelPublicBooking();
 
-  // The public package's madar-time `business_date`, the day the branch's own clock reads.
-  // ponytail: the public package carries only the Cairo + MENA + US zones; a branch
-  // elsewhere falls back to the UTC date (off by a few hours near midnight) rather
-  // than failing the page. Add its zone to scripts/tz-filter.txt if one ever appears.
-  const today = useMemo(() => {
-    try {
-      return rules.business_date(b?.timezone ?? APP_TZ, Date.now());
-    } catch {
-      return new Date().toISOString().slice(0, 10);
-    }
-  }, [b?.timezone]);
-  const dates = useMemo(() => pickableDates(today, 30), [today]);
-  const slotsQ = useBookingSlots(b?.branch_id ?? "", { date: date ?? "", party_size: b?.party_size ?? 1 }, { query: { enabled: moving && !!b && !!date, retry: false } });
+  // The days on offer are the branch's, as the reserve page reads them: from the
+  // branch's own today (never the device's) through its horizon, capped at 60
+  // (sweep CUST-U19; the page used to offer 30 days from the device's date).
+  const infoQ = useBookingInfo(b?.branch_id ?? "", { query: { enabled: moving && !!b, retry: false } });
+  const info = infoQ.data;
+  const dates = useMemo(() => (info ? pickableDates(info.today, Math.min(info.horizon_days, 60)) : []), [info]);
+  const blackouts = useMemo(() => new Set(info?.blackout_dates ?? []), [info]);
+  // The page's own token: the server leaves this booking's tables and guests out
+  // of the count, so a move inside its current window is offered (sweep CUST-B9).
+  const slotsQ = useBookingSlots(
+    b?.branch_id ?? "",
+    { date: date ?? "", party_size: b?.party_size ?? 1, manage_token: token },
+    { query: { enabled: moving && !!b && !!date, retry: false } },
+  );
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: getGetPublicBookingQueryKey(token) });
 
@@ -135,13 +135,17 @@ export function ManagePage({ token }: { token: string }) {
             {b.can_modify ? (
               moving ? (
                 <div className="space-y-3">
+                  {infoQ.isLoading ? <Spinner className="mx-auto size-5 text-muted-foreground" /> : null}
                   <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 no-scrollbar">
-                    {dates.map((d) => (
-                      <button key={d} type="button" onClick={() => { setDate(d); setSlot(null); }} className={cn("shrink-0 rounded-xl border px-3 py-2 text-sm", d === date ? "border-brand bg-brand text-brand-foreground" : "border-border/70 bg-card")}>
-                        <span className="block text-[11px] opacity-80">{fmtDay(d, lang, { weekday: "short" })}</span>
-                        <span className="block font-semibold">{fmtDay(d, lang, { day: "numeric", month: "short" })}</span>
-                      </button>
-                    ))}
+                    {dates.map((d) => {
+                      const off = blackouts.has(d);
+                      return (
+                        <button key={d} type="button" disabled={off} onClick={() => { setDate(d); setSlot(null); }} className={cn("shrink-0 rounded-xl border px-3 py-2 text-sm", d === date ? "border-brand bg-brand text-brand-foreground" : off ? "border-dashed text-muted-foreground/50" : "border-border/70 bg-card")}>
+                          <span className="block text-[11px] opacity-80">{fmtDay(d, lang, { weekday: "short" })}</span>
+                          <span className="block font-semibold">{fmtDay(d, lang, { day: "numeric", month: "short" })}</span>
+                        </button>
+                      );
+                    })}
                   </div>
                   {date ? (
                     slotsQ.isLoading ? <Spinner className="mx-auto size-5 text-muted-foreground" /> : (
