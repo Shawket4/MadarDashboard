@@ -22771,8 +22771,8 @@ export const BranchPayoutsParams = zod.object({
 })
 
 export const BranchPayoutsQueryParams = zod.object({
-  "from": zod.iso.datetime({"offset":true}).optional().describe('Tills OPENED at or after this instant.'),
-  "to": zod.iso.datetime({"offset":true}).optional().describe('Tills OPENED at or before this instant.'),
+  "from": zod.iso.datetime({"offset":true}).optional().describe('Tills OPENED at or after this instant. Required (400 without).'),
+  "to": zod.iso.datetime({"offset":true}).optional().describe('Tills OPENED at or before this instant. Required (400 without).'),
   "granularity": zod.string().optional().describe('The trend\'s periods: `day` (default), `week` (starting Saturday) or\n`month`, of the tills\' business dates.')
 })
 
@@ -22801,7 +22801,8 @@ export const BranchPayoutsResponse = zod.object({
   "tills": zod.int().describe('The tills these figures cover.')
 }).describe('Where the drawers\' cash went, over the same tills. The pay-outs split by\ntype is `totals`. Opening floats are left out: a float carried from one\ndrawer to the next would count once per till.'),
   "granularity": zod.string().describe('`day` | `week` | `month`.'),
-  "previous_from": zod.iso.datetime({"offset":true}).nullish().describe('The previous period of equal length (`from − (to − from)` to `from`),\nwhen both `from` and `to` were given.'),
+  "payout_rows": zod.int().optional().describe('How many rows `payouts/rows` holds for this scope and range (every\npay-out, corrected ones included): the export\'s exact size. Additive.'),
+  "previous_from": zod.iso.datetime({"offset":true}).nullish().describe('The period the change is measured against: the same span of the shop\'s\ncalendar just before `from` (a calendar month for a calendar month,\nelse as many days), and while the period is still running only as much\nof it as has elapsed (today so far against yesterday up to the same\ntime). `previous_to` is the last instant included.'),
   "previous_to": zod.iso.datetime({"offset":true}).nullish(),
   "previous_totals": zod.array(zod.object({
   "amount": zod.int().describe('Positive: the cash that left, net of corrections.'),
@@ -22832,9 +22833,18 @@ export const BranchPayoutRowsParams = zod.object({
   "branch_id": zod.uuid()
 })
 
+export const branchPayoutRowsQueryLimitMin = 1;
+export const branchPayoutRowsQueryLimitMax = 2000;
+
+export const branchPayoutRowsQueryOffsetMin = 0;
+
+
+
 export const BranchPayoutRowsQueryParams = zod.object({
   "from": zod.iso.datetime({"offset":true}).optional().describe('Tills OPENED at or after this instant.'),
-  "to": zod.iso.datetime({"offset":true}).optional().describe('Tills OPENED at or before this instant.')
+  "to": zod.iso.datetime({"offset":true}).optional().describe('Tills OPENED at or before this instant.'),
+  "limit": zod.int().min(branchPayoutRowsQueryLimitMin).max(branchPayoutRowsQueryLimitMax).optional().describe('Read the list a page at a time, for an export (no cap: exports are\nevery row): at most this many pay-outs (1 to [`MAX_PAYOUT_ROWS_PAGE`];\nmore is clamped), newest first. Absent, the answer is the whole list in\none body, refused past [`MAX_PAYOUT_ROWS`], as before. Additive.'),
+  "offset": zod.int().min(branchPayoutRowsQueryOffsetMin).optional().describe('Pay-outs to skip before the page (with `limit`; default 0).')
 })
 
 export const BranchPayoutRowsResponseItem = zod.object({

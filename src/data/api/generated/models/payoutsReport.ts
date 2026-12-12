@@ -14,8 +14,16 @@ export interface PayoutsReport {
   /** `day` | `week` | `month`. */
   granularity: string;
   /**
-     * The previous period of equal length (`from − (to − from)` to `from`),
-     * when both `from` and `to` were given.
+     * How many rows `payouts/rows` holds for this scope and range (every
+     * pay-out, corrected ones included): the export's exact size. Additive.
+     */
+  payout_rows?: number;
+  /**
+     * The period the change is measured against: the same span of the shop's
+     * calendar just before `from` (a calendar month for a calendar month,
+     * else as many days), and while the period is still running only as much
+     * of it as has elapsed (today so far against yesterday up to the same
+     * time). `previous_to` is the last instant included.
      * @nullable
      */
   previous_from?: string | null;
