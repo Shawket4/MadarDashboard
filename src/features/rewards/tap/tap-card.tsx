@@ -107,7 +107,7 @@ function BranchTaps({ branchId }: { branchId: string }) {
   const { t } = useTranslation();
   const switchId = useId();
   const settings = useTapSettings(branchId);
-  const actions = useTapActions(branchId);
+  const actions = useTapActions();
   const data = settings.data;
 
   if (!data) {
