@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import { PAYOUT_TYPE_KEYS, payoutTypeLabel } from "@/features/tills/payout-types";
 import { ChartEmpty } from "../operations/report-kit";
 import type { payoutsReportSearch } from "../search";
-import { itemOptions, tellerOptions } from "./lib";
+import { itemOptions, payoutItemText, tellerOptions } from "./lib";
 
 type Filters = ListFilters<(typeof payoutsReportSearch)["spec"]>;
 
@@ -36,6 +36,7 @@ export function PayoutsList({
   error,
   onRetry,
   filters,
+  showBranch,
 }: {
   /** Every pay-out of the period (the filters' choices come from these). */
   rows: PayoutRow[];
@@ -46,6 +47,8 @@ export function PayoutsList({
   error: unknown;
   onRetry?: () => void;
   filters: Filters;
+  /** All branches in scope: a Branch column (one branch: every row says the same). */
+  showBranch: boolean;
 }) {
   const { t } = useTranslation();
   const f = filters.values;
@@ -60,7 +63,7 @@ export function PayoutsList({
   const columns = useMemo<ColumnDef<PayoutRow>[]>(() => {
     const L = {
       when: t("reports.payouts.col.when", "When"),
-      branch: t("reports.tills.branch", "Branch"),
+      branch: t("reports.payouts.col.branch", "Branch"),
       teller: t("reports.payouts.col.recordedBy", "Recorded by"),
       type: t("reports.payouts.col.type", "Type"),
       item: t("reports.payouts.col.item", "Item"),
@@ -74,7 +77,9 @@ export function PayoutsList({
         meta: { label: L.when } satisfies DataTableColumnMeta,
         cell: ({ row }) => <span className="whitespace-nowrap">{fmtDateTime(row.original.created_at)}</span>,
       },
-      { accessorKey: "branch_name", header: L.branch, meta: { label: L.branch } satisfies DataTableColumnMeta },
+      ...(showBranch
+        ? [{ accessorKey: "branch_name", header: L.branch, meta: { label: L.branch } satisfies DataTableColumnMeta } satisfies ColumnDef<PayoutRow>]
+        : []),
       { accessorKey: "teller_name", header: L.teller, meta: { label: L.teller } satisfies DataTableColumnMeta },
       {
         id: "type",
@@ -90,10 +95,14 @@ export function PayoutsList({
       },
       {
         id: "item",
-        accessorFn: (r) => r.payout_item_name ?? "",
+        accessorFn: (r) => payoutItemText(t, r) ?? "",
         header: L.item,
         meta: { label: L.item } satisfies DataTableColumnMeta,
-        cell: ({ row }) => row.original.payout_item_name || "—",
+        // A stock purchase that named none says so; the other types have no item to name.
+        cell: ({ row }) => {
+          const item = payoutItemText(t, row.original);
+          return item === null ? "—" : <span className={cn(!row.original.payout_item_name && "text-muted-foreground")}>{item}</span>;
+        },
       },
       {
         accessorKey: "note",
@@ -117,7 +126,7 @@ export function PayoutsList({
           ),
       },
     ];
-  }, [t]);
+  }, [t, showBranch]);
 
   const toolbar = (
     <>
@@ -154,7 +163,7 @@ export function PayoutsList({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={ALL}>{t("reports.payouts.allItems", "Any item")}</SelectItem>
+            <SelectItem value={ALL}>{t("reports.payouts.allItems", "All items")}</SelectItem>
             {items.map((o) => (
               <SelectItem key={o.value} value={o.value}>
                 {o.label}
@@ -173,7 +182,7 @@ export function PayoutsList({
   return (
     <ChartCard
       title={t("reports.payouts.list", "Every pay-out")}
-      description={t("reports.payouts.listHint", "Struck-through pay-outs were reversed by a correction and are left out of every total.")}
+      description={t("reports.payouts.listHint", "Newest first. Struck-through pay-outs were reversed by a correction and are left out of every total.")}
       contentClassName="px-3 sm:px-0"
     >
       <DataTable
@@ -193,7 +202,7 @@ export function PayoutsList({
             title={
               rows.length > 0
                 ? t("reports.payouts.noMatch", "No pay-outs match these filters")
-                : t("reports.payouts.empty", "No pay-outs in this period")
+                : t("reports.payouts.empty", "No pay-outs from tills opened in this period")
             }
           />
         }

@@ -59,13 +59,13 @@ export const tillsReportSearch = defineListSearch("/reports/tills", {
 });
 
 /**
- * Reports ▸ Pay-outs: the trend's day/week/month, and the list's filters
- * (type, who recorded it, the item a stock purchase names, words in the note),
- * sort and page. Teller and item are ids from the branch's pay-outs, so a
- * branch switch clears them.
+ * Reports ▸ Pay-outs: the trend's day/week/month ("" = the range decides:
+ * `granularityOf`), and the list's filters (type, who recorded it, the item a
+ * stock purchase names, words in the note), sort and page. Teller and item are
+ * ids from the branch's pay-outs, so a branch switch clears them.
  */
 export const payoutsReportSearch = defineListSearch("/reports/payouts", {
-  gran: param.enum(["day", "week", "month"] as const, "day", { keepsPage: true }),
+  gran: param.enum(["", "day", "week", "month"] as const, "", { keepsPage: true }),
   type: param.enum(["", "expense", "stock_purchase", "owner_withdrawal", "staff_payment", "bank_deposit", "unspecified"] as const, ""),
   teller: param.string("", { branchScoped: true }),
   item: param.string("", { branchScoped: true }),

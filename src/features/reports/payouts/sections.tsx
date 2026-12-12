@@ -13,7 +13,7 @@ import type { DataTableColumnMeta } from "@/components/app/data-table";
 import { SegmentedControl } from "@/components/app/segmented-control";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { PayoutItemTotal, PayoutsReport } from "@/data/api/generated/models";
-import { fmtMoney, fmtMoneyCompact, fmtMoneySigned, fmtNumber } from "@/lib/format";
+import { fmtMoney, fmtMoneyCompact, fmtMoneySigned, fmtNumber, fmtPercent } from "@/lib/format";
 import { Stagger, useChartMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { payoutTypeColor, payoutTypeLabel } from "@/features/tills/payout-types";
@@ -23,6 +23,7 @@ import {
   figuresByType,
   fmtPeriodStart,
   periodStarts,
+  stockItemLines,
   trendRows,
   typesPresent,
   type Granularity,
@@ -91,10 +92,13 @@ export function TrendCard({
     () => trendRows(report?.trend ?? [], types, periodStarts(from, to, shown)),
     [report, types, from, to, shown],
   );
+  const total = report?.totals.reduce((s, r) => s + r.amount, 0) ?? 0;
 
   return (
     <ChartCard
       title={t("reports.payouts.trend", "Pay-outs over time")}
+      // The server's weeks start on Saturday; a reader counting from Sunday or Monday would misread the bars.
+      description={shown === "week" ? t("reports.payouts.weekHint", "Weeks start on Saturday.") : undefined}
       actions={
         <SegmentedControl<Granularity>
           value={granularity}
@@ -109,39 +113,50 @@ export function TrendCard({
         />
       }
     >
-      <ChartBody state={{ ...state, empty: types.length === 0 }} emptyTitle={t("reports.payouts.empty", "No pay-outs in this period")}>
+      <ChartBody state={{ ...state, empty: types.length === 0 }} emptyTitle={t("reports.payouts.empty", "No pay-outs from tills opened in this period")}>
         <div className="space-y-3">
-          <ChartFrame>
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={rows} margin={{ top: 8, right: 8, left: 4, bottom: 0 }}>
-                {CHART_GRID}
-                <XAxis
-                  dataKey="period"
-                  tick={CHART_AXIS_TICK}
-                  tickLine={false}
-                  axisLine={false}
-                  minTickGap={12}
-                  tickFormatter={(p) => fmtPeriodStart(String(p), shown)}
-                />
-                <YAxis tick={CHART_AXIS_TICK} tickLine={false} axisLine={false} tickFormatter={(v) => fmtMoneyCompact(Number(v))} width={64} />
-                <Tooltip cursor={{ fill: "var(--muted)" }} content={<TrendTooltip granularity={shown} />} />
-                {types.map((k) => (
-                  // A 2px card-coloured edge parts the stacked segments.
-                  <Bar
-                    key={k}
-                    dataKey={k}
-                    name={payoutTypeLabel(t, k)}
-                    stackId="payouts"
-                    fill={payoutTypeColor(k)}
-                    stroke="var(--card)"
-                    strokeWidth={2}
-                    maxBarSize={MAX_BAR_SIZE}
-                    {...chartMotion}
+          {/* A picture to a screen reader: the sentence says what it shows, and
+              the list below holds every pay-out behind it. */}
+          <div
+            role="img"
+            aria-label={t("reports.payouts.trendSummary", {
+              total: fmtMoney(total),
+              defaultValue: "Pay-outs per period, stacked by what they were for. {{total}} in all.",
+            })}
+          >
+            <ChartFrame>
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={rows} margin={{ top: 8, right: 8, left: 4, bottom: 0 }}>
+                  {CHART_GRID}
+                  <XAxis
+                    dataKey="period"
+                    tick={CHART_AXIS_TICK}
+                    tickLine={false}
+                    axisLine={false}
+                    minTickGap={12}
+                    tickFormatter={(p) => fmtPeriodStart(String(p), shown)}
                   />
-                ))}
-              </BarChart>
-            </ResponsiveContainer>
-          </ChartFrame>
+                  <YAxis tick={CHART_AXIS_TICK} tickLine={false} axisLine={false} tickFormatter={(v) => fmtMoneyCompact(Number(v))} width={64} />
+                  <Tooltip cursor={{ fill: "var(--muted)" }} content={<TrendTooltip granularity={shown} />} />
+                  {types.map((k) => (
+                    // A 2px card-coloured edge parts the stacked segments.
+                    <Bar
+                      key={k}
+                      dataKey={k}
+                      name={payoutTypeLabel(t, k)}
+                      stackId="payouts"
+                      fill={payoutTypeColor(k)}
+                      stroke="var(--card)"
+                      strokeWidth={2}
+                      maxBarSize={MAX_BAR_SIZE}
+                      {...chartMotion}
+                    />
+                  ))}
+                </BarChart>
+              </ResponsiveContainer>
+            </ChartFrame>
+          </div>
+          {/* Always drawn, a single type included: colour is never the only sign. */}
           <TypeLegend types={types} totals={totals} />
         </div>
       </ChartBody>
@@ -151,18 +166,13 @@ export function TrendCard({
 
 // ── Where the drawers' cash went ─────────────────────────────────────────────
 
-function FlowLine({ label, value, sub, total, testId }: { label: ReactNode; value: string; sub?: boolean; total?: boolean; testId?: string }) {
+function FlowLine({ label, value, total, testId }: { label: ReactNode; value: string; total?: boolean; testId?: string }) {
   return (
     <div
       data-testid={testId}
-      className={cn(
-        "flex items-baseline justify-between gap-3 py-1.5",
-        sub && "ps-4 text-xs text-muted-foreground",
-        total && "mt-1 border-t pt-2.5 font-semibold",
-        !sub && !total && "text-sm",
-      )}
+      className={cn("flex items-baseline justify-between gap-3 py-1.5", total ? "mt-1 border-t pt-2.5 font-semibold" : "text-sm")}
     >
-      <dt className={cn(!sub && !total && "text-muted-foreground")}>{label}</dt>
+      <dt className={cn(!total && "text-muted-foreground")}>{label}</dt>
       <dd>
         <bdi className="font-mono tabular-nums">{value}</bdi>
       </dd>
@@ -171,6 +181,8 @@ function FlowLine({ label, value, sub, total, testId }: { label: ReactNode; valu
 }
 
 const minus = (n: number) => fmtMoney(-n);
+
+const COST_ID = (key: string) => `flow-cost-${key}`;
 
 export function CashFlowCard({ report, state }: { report: PayoutsReport | undefined; state: Omit<ChartState, "empty"> }) {
   const { t } = useTranslation();
@@ -189,16 +201,19 @@ export function CashFlowCard({ report, state }: { report: PayoutsReport | undefi
         {lines ? (
           <>
             <dl>
+              {/* Cash in, not a change: unsigned. */}
               <FlowLine testId="flow-cash-taken" label={t("reports.payouts.cashTaken", "Cash taken at the counter")} value={fmtMoney(lines.cashTaken)} />
-              <FlowLine label={t("reports.payouts.payIns", "Pay-ins")} value={fmtMoneySigned(lines.payIns)} />
-              <FlowLine testId="flow-costs" label={t("reports.payouts.costs", "Costs")} value={minus(lines.costsTotal)} />
+              <FlowLine testId="flow-pay-ins" label={t("reports.payouts.payIns", "Pay-ins")} value={fmtMoneySigned(lines.payIns)} />
+              {/* Each cost type its own line, a zero one included, so the lines read the same every period. */}
               {lines.costs.map((c) => (
-                <FlowLine key={c.key} sub label={payoutTypeLabel(t, c.key)} value={fmtMoney(c.amount)} />
+                <FlowLine key={c.key} testId={COST_ID(c.key)} label={payoutTypeLabel(t, c.key)} value={minus(c.amount)} />
               ))}
-              <FlowLine label={t("reports.payouts.ownerWithdrawals", "Owner withdrawals")} value={minus(lines.ownerWithdrawals)} />
-              <FlowLine label={t("reports.payouts.bankDeposits", "Bank deposits")} value={minus(lines.bankDeposits)} />
-              <FlowLine label={t("reports.payouts.safeDrops", "Safe drops")} value={minus(lines.safeDrops)} />
-              <FlowLine label={t("reports.payouts.adjustments", "Adjustments")} value={fmtMoneySigned(lines.adjustments)} />
+              <FlowLine testId="flow-owner-withdrawals" label={t("reports.payouts.ownerWithdrawals", "Owner withdrawals")} value={minus(lines.ownerWithdrawals)} />
+              <FlowLine testId="flow-bank-deposits" label={t("reports.payouts.bankDeposits", "Bank deposits")} value={minus(lines.bankDeposits)} />
+              <FlowLine testId="flow-safe-drops" label={t("reports.payouts.safeDrops", "Safe drops")} value={minus(lines.safeDrops)} />
+              {lines.adjustments !== 0 ? (
+                <FlowLine testId="flow-adjustments" label={t("reports.payouts.adjustments", "Adjustments")} value={fmtMoneySigned(lines.adjustments)} />
+              ) : null}
               <FlowLine testId="flow-left" total label={t("reports.payouts.leftInDrawers", "Left in the drawers")} value={fmtMoney(lines.leftInDrawers)} />
             </dl>
             <p className="pt-3 text-xs text-muted-foreground">
@@ -218,29 +233,41 @@ export function CashFlowCard({ report, state }: { report: PayoutsReport | undefi
 
 export function StockItemsCard({ items, state }: { items: PayoutItemTotal[]; state: Omit<ChartState, "empty"> }) {
   const { t } = useTranslation();
-  const shown = items.filter((i) => i.amount !== 0 || i.count > 0);
+  const lines = stockItemLines(items);
   return (
     <ChartCard
       title={t("reports.payouts.stockItems", "Stock purchases by item")}
       description={t("reports.payouts.stockItemsHint", "A label only: nothing here was added to stock.")}
     >
       <ChartBody
-        state={{ ...state, empty: shown.length === 0 }}
+        state={{ ...state, empty: lines.length === 0 }}
         size="auto"
         emptyTitle={t("reports.payouts.noStockPurchases", "No stock purchases in this period")}
-        skeleton={<div className="space-y-2">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-9" />)}</div>}
+        skeleton={<div className="space-y-2">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-11" />)}</div>}
       >
         <Stagger asChild>
           <ul className="divide-y">
-            {shown.map((it) => (
-              <li key={it.item_id ?? "none"} data-testid="stock-item" className="flex items-center gap-3 py-2.5">
-                <span className={cn("min-w-0 flex-1 truncate text-sm font-medium", !it.item_id && "text-muted-foreground")}>
-                  {it.item_id ? (it.item_name ?? "—") : t("tills.payoutItemNone", "Not named")}
+            {lines.map((it) => (
+              <li key={it.item_id ?? "none"} data-testid="stock-item" className="space-y-1.5 py-2.5">
+                <div className="flex items-center gap-3">
+                  <span className={cn("min-w-0 flex-1 truncate text-sm font-medium", !it.item_id && "text-muted-foreground")}>
+                    {it.item_id ? (it.item_name ?? "—") : t("tills.payoutItemNone", "Not named")}
+                  </span>
+                  <span className="text-xs text-muted-foreground tabular">
+                    {t("reports.payouts.itemLine", { count: it.count, share: fmtPercent(it.share), defaultValue: "{{count}} pay-outs · {{share}}" })}
+                  </span>
+                  <span className="min-w-24 text-end font-mono text-sm font-semibold tabular">
+                    <bdi>{fmtMoney(it.amount)}</bdi>
+                  </span>
+                </div>
+                {/* The share drawn; its words are in the line above. Grows from the inline start. */}
+                <span aria-hidden className="relative block h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                  <span
+                    data-share-fill=""
+                    className="absolute inset-y-0 start-0 rounded-full"
+                    style={{ width: `${(it.share * 100).toFixed(2)}%`, background: payoutTypeColor("stock_purchase") }}
+                  />
                 </span>
-                <span className="text-xs text-muted-foreground tabular">
-                  {t("reports.payouts.countShort", { count: it.count, defaultValue: "{{count}} pay-outs" })}
-                </span>
-                <span className="min-w-24 text-end font-mono text-sm font-semibold tabular">{fmtMoney(it.amount)}</span>
               </li>
             ))}
           </ul>
@@ -312,7 +339,7 @@ export function SplitCard({
       error={error}
       onRetry={onRetry}
       getRowId={(r) => r.id}
-      emptyTitle={t("reports.payouts.empty", "No pay-outs in this period")}
+      emptyTitle={t("reports.payouts.empty", "No pay-outs from tills opened in this period")}
     />
   );
 }

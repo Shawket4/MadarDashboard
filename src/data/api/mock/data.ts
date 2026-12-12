@@ -1740,6 +1740,7 @@ export function MOCK_PAYOUTS_REPORT(granularity: string = "day"): PayoutsReport 
   const period = granularity === "week" ? "2026-09-12" : granularity === "month" ? "2026-09-01" : "2026-09-18";
   return {
     granularity: granularity === "week" || granularity === "month" ? granularity : "day",
+    payout_rows: MOCK_PAYOUT_ROWS.length,
     previous_from: "2026-08-17T21:00:00Z",
     previous_to: "2026-09-17T21:00:00Z",
     totals: [

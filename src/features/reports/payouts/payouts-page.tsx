@@ -18,6 +18,7 @@ import {
   ArrowUpRight,
   CalendarRange,
   CircleHelp,
+  HandCoins,
   Landmark,
   Package,
   Receipt,
@@ -40,13 +41,26 @@ import { useExportLogo } from "@/hooks/use-export-logo";
 import type { ExportPick } from "@/lib/export-format";
 import { exportFile, type ExcelColumn, toastExportError } from "@/lib/excel";
 import { fmtDate, fmtMoney, fmtPercent } from "@/lib/format";
-import { PAYOUT_TYPE_KEYS, payoutTypeLabel, type PayoutTypeKey } from "@/features/tills/payout-types";
+import { isKnownPayoutKey, payoutTypeLabel, type PayoutTypeKey } from "@/features/tills/payout-types";
 import { isRangeRefused } from "../tills/lib";
 import { ChartGrid, ReportStack } from "../operations/report-kit";
 import { payoutsReportSearch } from "../search";
-import { changeOf, figuresByType, filterRows, splitRows, typesPresent, type Change, type Granularity } from "./lib";
+import {
+  changeOf,
+  changeRatio,
+  figuresByType,
+  filterRows,
+  granularityOf,
+  payoutItemText,
+  splitRows,
+  tileKeys,
+  typesPresent,
+  type Change,
+  type Granularity,
+  type RowFilter,
+} from "./lib";
 import { PayoutsList } from "./payouts-list";
-import { payoutRowsParams, payoutsParams } from "./queries";
+import { fetchEveryPayout, payoutRowsParams, payoutsParams } from "./queries";
 import { CashFlowCard, SplitCard, StockItemsCard, TrendCard } from "./sections";
 
 /** Stable identity for "no rows yet", so the memos below do not churn per render. */
@@ -102,7 +116,8 @@ export function PayoutsPage() {
   // only, which under this title would pass for the branch's.
   const canSee = authz.can(Cap.tillReadBranch);
   const filters = useListFilters(payoutsReportSearch);
-  const granularity: Granularity = filters.values.gran;
+  // The link's day/week/month, else the range's own (a year opens by month).
+  const granularity: Granularity = granularityOf(filters.values.gran, from, to);
   const [exporting, setExporting] = useState(false);
   const logoUrl = useExportLogo();
 
@@ -123,7 +138,8 @@ export function PayoutsPage() {
   const data = report.data;
   const rows = list.data ?? NO_ROWS;
   const f = filters.values;
-  const shown = useMemo(() => filterRows(rows, { type: f.type, teller: f.teller, item: f.item, q: f.q }), [rows, f.type, f.teller, f.item, f.q]);
+  const rowFilter: RowFilter = useMemo(() => ({ type: f.type, teller: f.teller, item: f.item, q: f.q }), [f.type, f.teller, f.item, f.q]);
+  const shown = useMemo(() => filterRows(rows, rowFilter), [rows, rowFilter]);
 
   // A refused range (400: over 5000 pay-outs, or the period backwards) is the
   // person's to fix by shortening the period: say so, with no Retry.
@@ -135,89 +151,113 @@ export function PayoutsPage() {
   const cur = useMemo(() => figuresByType(data?.totals ?? []), [data]);
   const prev = useMemo(() => figuresByType(data?.previous_totals ?? []), [data]);
   const types = useMemo(() => typesPresent(data?.totals ?? []), [data]);
+  // The six, then any word a newer server sends: a tile each, a row each in the file.
+  const keys = useMemo(() => tileKeys(data?.totals ?? [], data?.previous_totals ?? []), [data]);
   const byBranch = useMemo(() => splitRows(data?.by_branch ?? [], (r) => r.branch_id, (r) => r.branch_name), [data]);
   const byTeller = useMemo(() => splitRows(data?.by_teller ?? [], (r) => r.teller_id, (r) => r.teller_name || "—"), [data]);
   const totalAmount = data?.totals.reduce((s, r) => s + r.amount, 0) ?? 0;
   const totalCount = data?.totals.reduce((s, r) => s + r.count, 0) ?? 0;
+  const previousAmount = data?.previous_totals.reduce((s, r) => s + r.amount, 0) ?? 0;
 
   const failed = report.isError;
+  // The server compares the same elapsed span (today so far against yesterday
+  // up to the same time), so a running period's change is shown as well.
   const hasPrevious = !!data?.previous_from;
-  const kpis: LedgerItem[] = PAYOUT_TYPE_KEYS.map((key) => {
-    const c = cur.get(key) ?? { amount: 0, count: 0 };
-    const p = prev.get(key)?.amount ?? 0;
+  const tileOf = (key: string, label: string, icon: LucideIcon, now: { amount: number; count: number }, before: number): LedgerItem =>
     // A failed load reads "—", never a zero.
-    return failed
-      ? { key, label: payoutTypeLabel(t, key), icon: ICONS[key], value: "—" }
+    failed
+      ? { key, label, icon, value: "—" }
       : {
           key,
-          label: payoutTypeLabel(t, key),
-          icon: ICONS[key],
-          value: c.amount,
+          label,
+          icon,
+          value: now.amount,
           formatType: "money",
           loading: report.isLoading,
-          hint: <TileHint pays={c.count} change={changeOf(c.amount, p, hasPrevious)} previous={p} />,
+          hint: <TileHint pays={now.count} change={changeOf(now.amount, before, hasPrevious)} previous={before} />,
         };
-  });
+  const kpis: LedgerItem[] = [
+    tileOf("all", t("reports.payouts.allPayouts", "All pay-outs"), HandCoins, { amount: totalAmount, count: totalCount }, previousAmount),
+    ...keys.map((key) =>
+      tileOf(key, payoutTypeLabel(t, key), isKnownPayoutKey(key) ? ICONS[key] : CircleHelp, cur.get(key) ?? { amount: 0, count: 0 }, prev.get(key)?.amount ?? 0),
+    ),
+  ];
   const cardState = { loading: report.isLoading, error: report.isError, onRetry: () => void report.refetch() };
 
   const runExport = async (pick?: ExportPick) => {
+    if (!data) return;
     setExporting(true);
     try {
-      const listCols: ExcelColumn<PayoutRow>[] = [
-        { header: t("reports.tills.businessDate", "Business date"), accessor: (r) => r.business_date, type: "text" },
-        { header: t("reports.payouts.col.when", "When"), accessor: (r) => r.created_at, type: "dateTime" },
-        { header: t("reports.tills.branch", "Branch"), accessor: (r) => r.branch_name, type: "text" },
-        { header: t("reports.tills.branchRef", "Branch ref."), accessor: (r) => r.branch_code, type: "text" },
-        { header: t("reports.payouts.col.recordedBy", "Recorded by"), accessor: (r) => r.teller_name, type: "text" },
-        { header: t("reports.payouts.col.type", "Type"), accessor: (r) => payoutTypeLabel(t, r.payout_type), type: "text" },
-        { header: t("reports.payouts.col.item", "Item"), accessor: (r) => r.payout_item_name ?? "", type: "text" },
-        { header: t("reports.payouts.col.note", "Note"), accessor: (r) => r.note, type: "text" },
-        { header: t("reports.payouts.col.amount", "Amount"), accessor: (r) => r.amount, type: "money" },
-        { header: t("reports.payouts.corrected", "Corrected"), accessor: (r) => r.corrected, type: "bool" },
-        { header: t("reports.payouts.expenseAdvance", "Expense advance"), accessor: (r) => r.expense_advance, type: "bool" },
-      ];
-      type TypeLine = { key: PayoutTypeKey; amount: number; count: number; previous: number };
-      const typeLines: TypeLine[] = PAYOUT_TYPE_KEYS.map((key) => ({
-        key,
-        amount: cur.get(key)?.amount ?? 0,
-        count: cur.get(key)?.count ?? 0,
-        previous: prev.get(key)?.amount ?? 0,
-      }));
-      const typeCols: ExcelColumn<TypeLine>[] = [
-        { header: t("reports.payouts.col.type", "Type"), accessor: (r) => payoutTypeLabel(t, r.key), type: "text", width: 22 },
-        { header: t("reports.payouts.countCol", "Pay-outs"), accessor: (r) => r.count, type: "integer", total: true },
-        { header: t("reports.payouts.col.amount", "Amount"), accessor: (r) => r.amount, type: "money", total: true },
-        ...(hasPrevious
-          ? [{ header: t("reports.payouts.previousPeriod", "Previous period"), accessor: (r: TypeLine) => r.previous, type: "money" as const, total: true }]
-          : []),
-      ];
       const title = t("nav.reportsPayouts", "Pay-outs");
       const period = t("reports.payouts.period", { from: fmtDate(from), to: fmtDate(to), defaultValue: "{{from}} to {{to}}" });
+
+      // "By type": a row per tile's type, then the Total, from the report alone.
+      type TypeLine = { label: string; amount: number; count: number; previous: number };
+      const typeLines: TypeLine[] = [
+        ...keys.map((key) => ({
+          label: payoutTypeLabel(t, key),
+          amount: cur.get(key)?.amount ?? 0,
+          count: cur.get(key)?.count ?? 0,
+          previous: prev.get(key)?.amount ?? 0,
+        })),
+        { label: t("reports.payouts.total", "Total"), amount: totalAmount, count: totalCount, previous: previousAmount },
+      ];
+      const typeCols: ExcelColumn<TypeLine>[] = [
+        { header: t("reports.payouts.col.type", "Type"), accessor: (r) => r.label, type: "text", width: 22 },
+        { header: t("reports.payouts.countCol", "Pay-outs"), accessor: (r) => r.count, type: "integer" },
+        { header: t("reports.payouts.col.amount", "Amount"), accessor: (r) => r.amount, type: "money" },
+        ...(hasPrevious
+          ? ([
+              { header: t("reports.payouts.previousPeriod", "Previous period"), accessor: (r) => r.previous, type: "money" },
+              { header: t("reports.payouts.col.change", "Change"), accessor: (r) => changeRatio(r.amount, r.previous), type: "percent" },
+            ] satisfies ExcelColumn<TypeLine>[])
+          : []),
+      ];
+
+      // "Every pay-out": every row matching the list's filters, read a page at
+      // a time, never the list on screen (refused past 5,000, or still
+      // loading). Not read when only "By type" is asked for.
+      const wantsRows = pick?.sheet === undefined || pick.sheet === 1;
+      const every = wantsRows ? filterRows(await fetchEveryPayout(scopeBranchId, { from, to }, data.payout_rows), rowFilter) : [];
+      const yesNo = (v: boolean) => (v ? t("common.yes", "Yes") : t("common.no", "No"));
+      const listCols: ExcelColumn<PayoutRow>[] = [
+        { header: t("reports.payouts.col.businessDate", "Business day"), accessor: (r) => r.business_date, type: "date" },
+        { header: t("reports.payouts.col.when", "When"), accessor: (r) => r.created_at, type: "dateTime" },
+        { header: t("reports.payouts.col.branch", "Branch"), accessor: (r) => r.branch_name, type: "text" },
+        { header: t("reports.payouts.col.recordedBy", "Recorded by"), accessor: (r) => r.teller_name, type: "text" },
+        { header: t("reports.payouts.col.type", "Type"), accessor: (r) => payoutTypeLabel(t, r.payout_type), type: "text" },
+        { header: t("reports.payouts.col.item", "Item"), accessor: (r) => payoutItemText(t, r) ?? "", type: "text" },
+        { header: t("reports.payouts.col.note", "Note"), accessor: (r) => r.note, type: "text" },
+        { header: t("reports.payouts.col.amount", "Amount"), accessor: (r) => r.amount, type: "money" },
+        { header: t("reports.payouts.corrected", "Corrected"), accessor: (r) => yesNo(r.corrected), type: "text" },
+        { header: t("reports.payouts.expenseAdvance", "Expense advance"), accessor: (r) => yesNo(r.expense_advance), type: "text" },
+      ];
+
       await exportFile(
         {
           filename: `Madar-${title}`,
           logoUrl,
           sheets: [
             {
-              name: t("reports.payouts.list", "Every pay-out"),
-              title,
-              subtitle: period,
-              rows: shown as unknown as Record<string, unknown>[],
-              columns: listCols as unknown as ExcelColumn<Record<string, unknown>>[],
-            },
-            {
               name: t("reports.payouts.byType", "By type"),
               title,
               subtitle: period,
               rows: typeLines as unknown as Record<string, unknown>[],
               columns: typeCols as unknown as ExcelColumn<Record<string, unknown>>[],
-              totals: true,
+            },
+            {
+              name: t("reports.payouts.list", "Every pay-out"),
+              title,
+              subtitle: period,
+              rows: every as unknown as Record<string, unknown>[],
+              columns: listCols as unknown as ExcelColumn<Record<string, unknown>>[],
             },
           ],
         },
         pick,
       );
     } catch (e) {
+      // A page that failed: the error, and no file (never one with a short sheet).
       toastExportError(e);
       throw e;
     } finally {
@@ -247,10 +287,14 @@ export function PayoutsPage() {
           <ExportButton
             size="sm"
             onExport={runExport}
-            sheets={[t("reports.payouts.list", "Every pay-out"), t("reports.payouts.byType", "By type")]}
-            rowCount={shown.length}
+            sheets={[t("reports.payouts.byType", "By type"), t("reports.payouts.list", "Every pay-out")]}
+            // The file's own size: every pay-out of the scope, whatever the list on screen holds.
+            rowCount={data?.payout_rows ?? (list.data ? shown.length : null)}
             loading={exporting}
-            disabled={!data && rows.length === 0}
+            // Off until the report and the list have answered, and off without a
+            // report. A list refused for its length leaves it on: the file reads
+            // the pay-outs a page at a time.
+            disabled={!data || failed || report.isLoading || list.isLoading}
           />
         }
       />
@@ -268,11 +312,11 @@ export function PayoutsPage() {
           <CashFlowCard report={data} state={cardState} />
           <StockItemsCard items={data?.stock_items ?? []} state={cardState} />
         </ChartGrid>
-        {/* One branch in scope: its split by branch is the tiles again. */}
-        {branchId === null ? (
+        {/* One branch in scope (or only one with pay-outs): its split by branch is the tiles again. */}
+        {branchId === null && byBranch.length > 1 ? (
           <SplitCard
             title={t("reports.payouts.byBranch", "By branch")}
-            nameLabel={t("reports.tills.branch", "Branch")}
+            nameLabel={t("reports.payouts.col.branch", "Branch")}
             rows={byBranch}
             types={types}
             loading={report.isLoading}
@@ -296,6 +340,7 @@ export function PayoutsPage() {
           error={listError}
           onRetry={listRefused ? undefined : () => void list.refetch()}
           filters={filters}
+          showBranch={branchId === null}
         />
       </ReportStack>
     </Page>
