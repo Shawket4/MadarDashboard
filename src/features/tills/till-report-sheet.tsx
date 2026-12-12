@@ -241,7 +241,7 @@ export function TillReportSheet({ tillId, open, onOpenChange, onOpenTill }: Prop
                         sign={m.amount < 0 ? "out" : "in"}
                         title={m.note || t(m.amount < 0 ? "tills.cashOut" : "tills.cashIn")}
                         meta={movementMeta(t, m)}
-                        wrapMeta
+                        wrapMeta={m.kind === "pay_out"}
                         value={fmtMoneySigned(m.amount)}
                         numericValue
                       />
