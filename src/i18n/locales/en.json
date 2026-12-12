@@ -5773,6 +5773,7 @@
     "app": "App",
     "lastSeen": "Last seen",
     "codeConflict": "Another device uses this code",
+    "keyedBy": "Keyed on the till by {{name}} · {{when}}",
     "retired": "Retired",
     "edit": "Edit device",
     "codeInvalid": "1–6 letters or digits",
