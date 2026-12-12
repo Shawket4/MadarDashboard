@@ -4198,7 +4198,8 @@ export const ListCustomersQueryParams = zod.object({
   "source": zod.string().optional().describe('Only customers that first came from this source (`pos`, `online`,\n`loyalty`, `booking`, `table_qr`, `aggregator`, `dashboard`).'),
   "limit": zod.int().optional().describe('Default 100, at most 500.'),
   "offset": zod.int().optional(),
-  "sort": zod.string().optional().describe('`recent` (default): latest activity first, the list on screen.\n`created`: oldest first, an order no new activity changes, for a file\nwalked page by page: a customer who ordered mid-walk used to repeat in\nthe file and push another out of it (sweep 2026-12-12, WEB-U14).')
+  "sort": zod.string().optional().describe('`recent` (default): latest activity first, the list on screen.\n`created`: oldest first, an order no new activity changes, for a file\nwalked page by page: a customer who ordered mid-walk used to repeat in\nthe file and push another out of it (sweep 2026-12-12, WEB-U14).'),
+  "after": zod.string().optional().describe('With `sort=created`: continue after this row, `<created_at>,<id>` of\nthe last one received (a keyset walk; `offset` is then ignored). A row\nthat leaves the list mid-walk (merged, erased, a member joining during a\nnon-members export) can no longer push another out of the file, as it\ncould with offsets (review F6).')
 })
 
 export const ListCustomersResponseItem = zod.object({
@@ -12515,7 +12516,8 @@ export const ListLoyaltyMembersQueryParams = zod.object({
   "branch_id": zod.uuid().optional().describe('Scopes the thresholds shown. Omit to use the org default.'),
   "q": zod.string().optional().describe('Name or phone fragment.'),
   "limit": zod.int().optional(),
-  "offset": zod.int().optional()
+  "offset": zod.int().optional(),
+  "after": zod.string().optional().describe('Continue after this row, `<enrolled_at>,<id>` of the last one received\n(a keyset walk in the list\'s order, newest joined first; `offset` is\nthen ignored), so a member leaving mid-export cannot push another out\nof the file (review F6).')
 })
 
 export const listLoyaltyMembersResponseMembersItemTracksItemPositionMin = 0;
@@ -12662,7 +12664,8 @@ export const GetLoyaltyMemberQueryParams = zod.object({
   "branch_id": zod.uuid().optional().describe('Scopes the thresholds shown. Omit to use the org default.'),
   "q": zod.string().optional().describe('Name or phone fragment.'),
   "limit": zod.int().optional(),
-  "offset": zod.int().optional()
+  "offset": zod.int().optional(),
+  "after": zod.string().optional().describe('Continue after this row, `<enrolled_at>,<id>` of the last one received\n(a keyset walk in the list\'s order, newest joined first; `offset` is\nthen ignored), so a member leaving mid-export cannot push another out\nof the file (review F6).')
 })
 
 export const getLoyaltyMemberResponseMemberTracksItemPositionMin = 0;
