@@ -1312,7 +1312,11 @@
       "previewTitle": "What the till opens",
       "previewPick": "Add a category to see what the till will open.",
       "previewNothing": "The till will not show this yet: none of its categories has an item on sale."
-    }
+    },
+    "foodCostTitle": "Food cost",
+    "costNotSet": "Not set",
+    "setIngredientCosts": "Set ingredient costs",
+    "sizePricesTitle": "Sizes"
   },
   "recipes": {
     "title": "Recipes",

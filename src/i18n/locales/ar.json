@@ -1344,7 +1344,11 @@
       "previewTitle": "ما تفتحه نقطة البيع",
       "previewPick": "أضف فئة لترى ما ستفتحه نقطة البيع.",
       "previewNothing": "لن تعرضه نقطة البيع بعد: لا يوجد صنف للبيع في أي من فئاته."
-    }
+    },
+    "foodCostTitle": "تكلفة المكونات",
+    "costNotSet": "غير محددة",
+    "setIngredientCosts": "حدد تكلفة المكونات",
+    "sizePricesTitle": "الأحجام"
   },
   "recipes": {
     "title": "الوصفات",
