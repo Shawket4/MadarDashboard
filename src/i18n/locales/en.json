@@ -2835,7 +2835,9 @@
       "LOYALTY_TAP_ANSWERED": "That tap was already answered.",
       "LOYALTY_TAP_EXPIRED": "That tap has expired. Ask the customer to tap again.",
       "LOYALTY_TRACK_BALANCE_SHORT": "Their balance on that track doesn't cover those rewards.",
-      "LOYALTY_TRACK_NOT_ON_OFFER": "That item isn't one of this track's rewards."
+      "LOYALTY_TRACK_NOT_ON_OFFER": "That item isn't one of this track's rewards.",
+      "GEOCODE_UNAVAILABLE": "Address search isn't available right now. Place the pin on the map.",
+      "APPROVAL_NOT_VERIFIED": "A manager's approval has to be checked online. Ask for it again while connected."
     },
     "tooManyRequests": "Too many requests just now. Try again in a moment.",
     "contact": "Contact Madar",
