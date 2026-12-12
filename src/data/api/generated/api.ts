@@ -82,10 +82,13 @@ import type {
   BranchConsumptionParams,
   BranchDeliverySalesParams,
   BranchDeliverySettings,
+  BranchDoseStops,
   BranchLoyaltyQrParams,
   BranchMaterialCostTrendParams,
   BranchMenuOverride,
   BranchMenuOverrideInput,
+  BranchPayoutRowsParams,
+  BranchPayoutsParams,
   BranchPerson,
   BranchPlanView,
   BranchPoLeadTimeParams,
@@ -270,6 +273,8 @@ import type {
   DisciplineReportParams,
   Discount,
   DiscountsAuditParams,
+  DosePreset,
+  DoseStopsInput,
   DrinkRecipe,
   EarningItemList,
   Employee,
@@ -375,6 +380,7 @@ import type {
   ListBonusesParams,
   ListBookingsParams,
   ListBranchAddonOverridesParams,
+  ListBranchDoseStopsParams,
   ListBranchMenuOverridesParams,
   ListBranchStockParams,
   ListBranchesParams,
@@ -537,6 +543,8 @@ import type {
   PauseInput,
   PayEstimate,
   PaymentMethodAvailability,
+  PayoutRow,
+  PayoutsReport,
   PayrollAdjustment,
   PayrollHistoryParams,
   PayrollHistoryRow,
@@ -6124,6 +6132,256 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getDeleteBranchAddonOverrideMutationOptions(options), queryClient);
+    }
+
+/**
+ * @summary Every dose group of the organisation, with the named stops a branch's
+dials show and where they come from.
+ */
+export const listBranchDoseStops = (
+    params: ListBranchDoseStopsParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<BranchDoseStops[]>(
+      {url: `/branch-dose-stops`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getListBranchDoseStopsQueryKey = (params?: ListBranchDoseStopsParams,) => {
+    return [
+    `/branch-dose-stops`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListBranchDoseStopsQueryOptions = <TData = Awaited<ReturnType<typeof listBranchDoseStops>>, TError = ErrorBody>(params: ListBranchDoseStopsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listBranchDoseStops>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListBranchDoseStopsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listBranchDoseStops>>> = ({ signal }) => listBranchDoseStops(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listBranchDoseStops>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListBranchDoseStopsQueryResult = NonNullable<Awaited<ReturnType<typeof listBranchDoseStops>>>
+export type ListBranchDoseStopsQueryError = ErrorBody
+
+
+/**
+ * @summary Every dose group of the organisation, with the named stops a branch's
+dials show and where they come from.
+ */
+export function useListBranchDoseStops<TData = Awaited<ReturnType<typeof listBranchDoseStops>>, TError = ErrorBody>(
+ params: ListBranchDoseStopsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listBranchDoseStops>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listBranchDoseStops>>,
+          TError,
+          Awaited<ReturnType<typeof listBranchDoseStops>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Every dose group of the organisation, with the named stops a branch's
+dials show and where they come from.
+ */
+export function useListBranchDoseStops<TData = Awaited<ReturnType<typeof listBranchDoseStops>>, TError = ErrorBody>(
+ params: ListBranchDoseStopsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listBranchDoseStops>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listBranchDoseStops>>,
+          TError,
+          Awaited<ReturnType<typeof listBranchDoseStops>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Every dose group of the organisation, with the named stops a branch's
+dials show and where they come from.
+ */
+export function useListBranchDoseStops<TData = Awaited<ReturnType<typeof listBranchDoseStops>>, TError = ErrorBody>(
+ params: ListBranchDoseStopsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listBranchDoseStops>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Every dose group of the organisation, with the named stops a branch's
+dials show and where they come from.
+ */
+export function useListBranchDoseStops<TData = Awaited<ReturnType<typeof listBranchDoseStops>>, TError = ErrorBody>(
+ params: ListBranchDoseStopsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listBranchDoseStops>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListBranchDoseStopsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+/**
+ * @summary A branch's own named stops for a dose group: they replace the
+organisation's at this branch (a drink's own list still wins). Answers the
+branch's dose groups.
+ */
+export const putBranchDoseStops = (
+    bid: string,
+    gid: string,
+    doseStopsInput: DoseStopsInput,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<BranchDoseStops[]>(
+      {url: `/branch-dose-stops/${bid}/${gid}`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: doseStopsInput, signal
+    },
+      options);
+    }
+
+
+
+
+export const getPutBranchDoseStopsMutationKey = () => ['putBranchDoseStops'] as const;
+
+export const getPutBranchDoseStopsMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putBranchDoseStops>>, TError,PutBranchDoseStopsMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof putBranchDoseStops>>, TError,PutBranchDoseStopsMutationVariables, TContext> => {
+
+const mutationKey = getPutBranchDoseStopsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putBranchDoseStops>>, PutBranchDoseStopsMutationVariables> = (props) => {
+          const {bid,gid,data} = props ?? {};
+
+          return  putBranchDoseStops(bid,gid,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PutBranchDoseStopsMutationResult = NonNullable<Awaited<ReturnType<typeof putBranchDoseStops>>>
+    export type PutBranchDoseStopsMutationBody = DoseStopsInput
+    export type PutBranchDoseStopsMutationError = ErrorBody
+    export type PutBranchDoseStopsMutationVariables = {bid: string;gid: string;data: DoseStopsInput}
+
+    /**
+ * @summary A branch's own named stops for a dose group: they replace the
+organisation's at this branch (a drink's own list still wins). Answers the
+branch's dose groups.
+ */
+export const usePutBranchDoseStops = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putBranchDoseStops>>, TError,PutBranchDoseStopsMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof putBranchDoseStops>>,
+        TError,
+        PutBranchDoseStopsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPutBranchDoseStopsMutationOptions(options), queryClient);
+    }
+
+/**
+ * @summary The branch goes back to the organisation's named stops for a dose group.
+Answers the branch's dose groups.
+ */
+export const deleteBranchDoseStops = (
+    bid: string,
+    gid: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<BranchDoseStops[]>(
+      {url: `/branch-dose-stops/${bid}/${gid}`, method: 'DELETE', signal
+    },
+      options);
+    }
+
+
+
+
+export const getDeleteBranchDoseStopsMutationKey = () => ['deleteBranchDoseStops'] as const;
+
+export const getDeleteBranchDoseStopsMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteBranchDoseStops>>, TError,DeleteBranchDoseStopsMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteBranchDoseStops>>, TError,DeleteBranchDoseStopsMutationVariables, TContext> => {
+
+const mutationKey = getDeleteBranchDoseStopsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteBranchDoseStops>>, DeleteBranchDoseStopsMutationVariables> = (props) => {
+          const {bid,gid} = props ?? {};
+
+          return  deleteBranchDoseStops(bid,gid,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteBranchDoseStopsMutationResult = NonNullable<Awaited<ReturnType<typeof deleteBranchDoseStops>>>
+
+    export type DeleteBranchDoseStopsMutationError = ErrorBody
+    export type DeleteBranchDoseStopsMutationVariables = {bid: string;gid: string}
+
+    /**
+ * @summary The branch goes back to the organisation's named stops for a dose group.
+Answers the branch's dose groups.
+ */
+export const useDeleteBranchDoseStops = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteBranchDoseStops>>, TError,DeleteBranchDoseStopsMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteBranchDoseStops>>,
+        TError,
+        DeleteBranchDoseStopsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteBranchDoseStopsMutationOptions(options), queryClient);
     }
 
 export const listBranchMenuOverrides = (
@@ -13162,6 +13420,117 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getUpdateDiscountMutationOptions(options), queryClient);
     }
+
+/**
+ * @summary The built-in starting points a shop may fill a dose group from (the
+standard Egyptian sugar levels: Sada, Ala el-riha, Mazboot, Ziyada). One
+copy, madar-shared's; nothing is applied until the group is saved.
+ */
+export const listDosePresets = (
+
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<DosePreset[]>(
+      {url: `/dose-presets`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getListDosePresetsQueryKey = () => {
+    return [
+    `/dose-presets`
+    ] as const;
+    }
+
+
+export const getListDosePresetsQueryOptions = <TData = Awaited<ReturnType<typeof listDosePresets>>, TError = ErrorBody>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDosePresets>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListDosePresetsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDosePresets>>> = ({ signal }) => listDosePresets(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listDosePresets>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListDosePresetsQueryResult = NonNullable<Awaited<ReturnType<typeof listDosePresets>>>
+export type ListDosePresetsQueryError = ErrorBody
+
+
+/**
+ * @summary The built-in starting points a shop may fill a dose group from (the
+standard Egyptian sugar levels: Sada, Ala el-riha, Mazboot, Ziyada). One
+copy, madar-shared's; nothing is applied until the group is saved.
+ */
+export function useListDosePresets<TData = Awaited<ReturnType<typeof listDosePresets>>, TError = ErrorBody>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDosePresets>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDosePresets>>,
+          TError,
+          Awaited<ReturnType<typeof listDosePresets>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary The built-in starting points a shop may fill a dose group from (the
+standard Egyptian sugar levels: Sada, Ala el-riha, Mazboot, Ziyada). One
+copy, madar-shared's; nothing is applied until the group is saved.
+ */
+export function useListDosePresets<TData = Awaited<ReturnType<typeof listDosePresets>>, TError = ErrorBody>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDosePresets>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDosePresets>>,
+          TError,
+          Awaited<ReturnType<typeof listDosePresets>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary The built-in starting points a shop may fill a dose group from (the
+standard Egyptian sugar levels: Sada, Ala el-riha, Mazboot, Ziyada). One
+copy, madar-shared's; nothing is applied until the group is saved.
+ */
+export function useListDosePresets<TData = Awaited<ReturnType<typeof listDosePresets>>, TError = ErrorBody>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDosePresets>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary The built-in starting points a shop may fill a dose group from (the
+standard Egyptian sugar levels: Sada, Ala el-riha, Mazboot, Ziyada). One
+copy, madar-shared's; nothing is applied until the group is saved.
+ */
+export function useListDosePresets<TData = Awaited<ReturnType<typeof listDosePresets>>, TError = ErrorBody>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDosePresets>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListDosePresetsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 /**
  * @summary Print a dashboard's export as a PDF.
@@ -23944,6 +24313,147 @@ export const usePutMenuItemDose = <TError = ErrorBody,
       return useMutation(getPutMenuItemDoseMutationOptions(options), queryClient);
     }
 
+/**
+ * @summary A drink's own named stops for one of its dose groups: they replace the
+organisation's and any branch's for this drink. Answers the item's doses.
+ */
+export const putMenuItemDoseStops = (
+    id: string,
+    gid: string,
+    doseStopsInput: DoseStopsInput,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<ItemDose[]>(
+      {url: `/menu-items/${id}/doses/${gid}/stops`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: doseStopsInput, signal
+    },
+      options);
+    }
+
+
+
+
+export const getPutMenuItemDoseStopsMutationKey = () => ['putMenuItemDoseStops'] as const;
+
+export const getPutMenuItemDoseStopsMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putMenuItemDoseStops>>, TError,PutMenuItemDoseStopsMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof putMenuItemDoseStops>>, TError,PutMenuItemDoseStopsMutationVariables, TContext> => {
+
+const mutationKey = getPutMenuItemDoseStopsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putMenuItemDoseStops>>, PutMenuItemDoseStopsMutationVariables> = (props) => {
+          const {id,gid,data} = props ?? {};
+
+          return  putMenuItemDoseStops(id,gid,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PutMenuItemDoseStopsMutationResult = NonNullable<Awaited<ReturnType<typeof putMenuItemDoseStops>>>
+    export type PutMenuItemDoseStopsMutationBody = DoseStopsInput
+    export type PutMenuItemDoseStopsMutationError = ErrorBody
+    export type PutMenuItemDoseStopsMutationVariables = {id: string;gid: string;data: DoseStopsInput}
+
+    /**
+ * @summary A drink's own named stops for one of its dose groups: they replace the
+organisation's and any branch's for this drink. Answers the item's doses.
+ */
+export const usePutMenuItemDoseStops = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putMenuItemDoseStops>>, TError,PutMenuItemDoseStopsMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof putMenuItemDoseStops>>,
+        TError,
+        PutMenuItemDoseStopsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPutMenuItemDoseStopsMutationOptions(options), queryClient);
+    }
+
+/**
+ * @summary The drink goes back to the branch's or the organisation's named stops.
+Answers the item's doses.
+ */
+export const deleteMenuItemDoseStops = (
+    id: string,
+    gid: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<ItemDose[]>(
+      {url: `/menu-items/${id}/doses/${gid}/stops`, method: 'DELETE', signal
+    },
+      options);
+    }
+
+
+
+
+export const getDeleteMenuItemDoseStopsMutationKey = () => ['deleteMenuItemDoseStops'] as const;
+
+export const getDeleteMenuItemDoseStopsMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteMenuItemDoseStops>>, TError,DeleteMenuItemDoseStopsMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteMenuItemDoseStops>>, TError,DeleteMenuItemDoseStopsMutationVariables, TContext> => {
+
+const mutationKey = getDeleteMenuItemDoseStopsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteMenuItemDoseStops>>, DeleteMenuItemDoseStopsMutationVariables> = (props) => {
+          const {id,gid} = props ?? {};
+
+          return  deleteMenuItemDoseStops(id,gid,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteMenuItemDoseStopsMutationResult = NonNullable<Awaited<ReturnType<typeof deleteMenuItemDoseStops>>>
+
+    export type DeleteMenuItemDoseStopsMutationError = ErrorBody
+    export type DeleteMenuItemDoseStopsMutationVariables = {id: string;gid: string}
+
+    /**
+ * @summary The drink goes back to the branch's or the organisation's named stops.
+Answers the item's doses.
+ */
+export const useDeleteMenuItemDoseStops = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteMenuItemDoseStops>>, TError,DeleteMenuItemDoseStopsMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteMenuItemDoseStops>>,
+        TError,
+        DeleteMenuItemDoseStopsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteMenuItemDoseStopsMutationOptions(options), queryClient);
+    }
+
 export const duplicateItem = (
     id: string,
  options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
@@ -25931,7 +26441,7 @@ export const usePutModifierGroupAmount = <TError = ErrorBody,
 
 /**
  * @summary Make a dose group an ordinary choice group again. Its starting amounts per
-size go with it.
+size and its named stops, at every level, go with it.
  */
 export const deleteModifierGroupAmount = (
     gid: string,
@@ -25984,7 +26494,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     /**
  * @summary Make a dose group an ordinary choice group again. Its starting amounts per
-size go with it.
+size and its named stops, at every level, go with it.
  */
 export const useDeleteModifierGroupAmount = <TError = ErrorBody,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteModifierGroupAmount>>, TError,DeleteModifierGroupAmountMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
@@ -39690,6 +40200,194 @@ export function useBranchMaterialCostTrend<TData = Awaited<ReturnType<typeof bra
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getBranchMaterialCostTrendQueryOptions(branchId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const branchPayouts = (
+    branchId: string,
+    params?: BranchPayoutsParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<PayoutsReport>(
+      {url: `/reports/branches/${branchId}/payouts`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getBranchPayoutsQueryKey = (branchId: string,
+    params?: BranchPayoutsParams,) => {
+    return [
+    `/reports/branches/${branchId}/payouts`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getBranchPayoutsQueryOptions = <TData = Awaited<ReturnType<typeof branchPayouts>>, TError = ErrorBody>(branchId: string,
+    params?: BranchPayoutsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof branchPayouts>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getBranchPayoutsQueryKey(branchId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof branchPayouts>>> = ({ signal }) => branchPayouts(branchId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: branchId !== null && branchId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof branchPayouts>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type BranchPayoutsQueryResult = NonNullable<Awaited<ReturnType<typeof branchPayouts>>>
+export type BranchPayoutsQueryError = ErrorBody
+
+
+export function useBranchPayouts<TData = Awaited<ReturnType<typeof branchPayouts>>, TError = ErrorBody>(
+ branchId: string,
+    params: undefined |  BranchPayoutsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof branchPayouts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof branchPayouts>>,
+          TError,
+          Awaited<ReturnType<typeof branchPayouts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBranchPayouts<TData = Awaited<ReturnType<typeof branchPayouts>>, TError = ErrorBody>(
+ branchId: string,
+    params?: BranchPayoutsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof branchPayouts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof branchPayouts>>,
+          TError,
+          Awaited<ReturnType<typeof branchPayouts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBranchPayouts<TData = Awaited<ReturnType<typeof branchPayouts>>, TError = ErrorBody>(
+ branchId: string,
+    params?: BranchPayoutsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof branchPayouts>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBranchPayouts<TData = Awaited<ReturnType<typeof branchPayouts>>, TError = ErrorBody>(
+ branchId: string,
+    params?: BranchPayoutsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof branchPayouts>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getBranchPayoutsQueryOptions(branchId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const branchPayoutRows = (
+    branchId: string,
+    params?: BranchPayoutRowsParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<PayoutRow[]>(
+      {url: `/reports/branches/${branchId}/payouts/rows`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getBranchPayoutRowsQueryKey = (branchId: string,
+    params?: BranchPayoutRowsParams,) => {
+    return [
+    `/reports/branches/${branchId}/payouts/rows`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getBranchPayoutRowsQueryOptions = <TData = Awaited<ReturnType<typeof branchPayoutRows>>, TError = ErrorBody>(branchId: string,
+    params?: BranchPayoutRowsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof branchPayoutRows>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getBranchPayoutRowsQueryKey(branchId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof branchPayoutRows>>> = ({ signal }) => branchPayoutRows(branchId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: branchId !== null && branchId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof branchPayoutRows>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type BranchPayoutRowsQueryResult = NonNullable<Awaited<ReturnType<typeof branchPayoutRows>>>
+export type BranchPayoutRowsQueryError = ErrorBody
+
+
+export function useBranchPayoutRows<TData = Awaited<ReturnType<typeof branchPayoutRows>>, TError = ErrorBody>(
+ branchId: string,
+    params: undefined |  BranchPayoutRowsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof branchPayoutRows>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof branchPayoutRows>>,
+          TError,
+          Awaited<ReturnType<typeof branchPayoutRows>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBranchPayoutRows<TData = Awaited<ReturnType<typeof branchPayoutRows>>, TError = ErrorBody>(
+ branchId: string,
+    params?: BranchPayoutRowsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof branchPayoutRows>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof branchPayoutRows>>,
+          TError,
+          Awaited<ReturnType<typeof branchPayoutRows>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBranchPayoutRows<TData = Awaited<ReturnType<typeof branchPayoutRows>>, TError = ErrorBody>(
+ branchId: string,
+    params?: BranchPayoutRowsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof branchPayoutRows>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBranchPayoutRows<TData = Awaited<ReturnType<typeof branchPayoutRows>>, TError = ErrorBody>(
+ branchId: string,
+    params?: BranchPayoutRowsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof branchPayoutRows>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getBranchPayoutRowsQueryOptions(branchId,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

@@ -1,5 +1,6 @@
 /* eslint-disable */
 // @ts-nocheck
+import type { DoseStop } from './doseStop';
 import type { GroupAmount } from './groupAmount';
 import type { ItemDoseBySize } from './itemDoseBySize';
 import type { ItemDoseMaxBySize } from './itemDoseMaxBySize';
@@ -37,4 +38,17 @@ export interface ItemDose {
   /** @nullable */
   option_name?: string | null;
   rule: GroupAmount;
+  /**
+     * The named stops this drink's dial shows wherever a branch has no list
+     * of its own: the drink's own list, else the organisation's (`rule.stops`).
+     * Always answered by this server; optional in the schema so a client
+     * still reads a server that predates named stops.
+     */
+  stops?: DoseStop[];
+  /**
+     * Where `stops` come from: `drink` (its own list, which also wins over
+     * any branch's), `organisation`, or `none`. Always answered by this
+     * server; optional in the schema, like `stops`.
+     */
+  stops_source?: string;
 }

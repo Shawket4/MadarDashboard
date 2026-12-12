@@ -162,18 +162,26 @@ export function PreviewPanel({ studio }: { studio: StudioAggregate }) {
                       decimals={dial.places}
                       minDecimals={dial.places}
                       allowEmpty
-                      emptyLabel={fmtAmount(dial.start, dial.places)}
+                      // An optional dose left empty is none, as the server previews it: never its start.
+                      emptyLabel={dial.optional ? t("modeling.preview.doseNotSet", "Not set") : fmtAmount(dial.start, dial.places)}
                       suffix={dial.unit || undefined}
                       unitWord={dial.unit || undefined}
                     />
                   </div>
                   <span className="text-xs text-muted-foreground">
-                    {t("modeling.preview.doseRange", {
-                      start: fmtAmount(dial.start, dial.places),
-                      max: fmtAmount(dial.max, dial.places),
-                      unit: dial.unit,
-                      defaultValue: "Starts at {{start}} {{unit}}, up to {{max}} {{unit}} for this size.",
-                    })}
+                    {dial.optional
+                      ? t("modeling.preview.doseOptionalRange", {
+                          start: fmtAmount(dial.start, dial.places),
+                          max: fmtAmount(dial.max, dial.places),
+                          unit: dial.unit,
+                          defaultValue: "Optional: none until an amount is set. Opens at {{start}} {{unit}}, up to {{max}} {{unit}} for this size.",
+                        })
+                      : t("modeling.preview.doseRange", {
+                          start: fmtAmount(dial.start, dial.places),
+                          max: fmtAmount(dial.max, dial.places),
+                          unit: dial.unit,
+                          defaultValue: "Starts at {{start}} {{unit}}, up to {{max}} {{unit}} for this size.",
+                        })}
                   </span>
                 </div>
               </Row>

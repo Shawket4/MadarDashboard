@@ -63,6 +63,8 @@ import {
   MOCK_PEAK_DAYS,
   MOCK_PEAK_HOURS,
   MOCK_TILL_SESSIONS,
+  MOCK_PAYOUT_ROWS,
+  MOCK_PAYOUTS_REPORT,
   MOCK_TIMESERIES,
   MOCK_TOKEN,
   MOCK_USER,
@@ -579,6 +581,17 @@ export const handlers = [
   // ── Reports ───────────────────────────────────────────────────────────────
   http.get("*/reports/orgs/*/comparison", () => HttpResponse.json(MOCK_COMPARISON)),
   http.get("*/reports/branches/*/tills", () => HttpResponse.json(MOCK_TILL_SESSIONS)),
+  http.get("*/reports/branches/*/payouts/rows", ({ request }) => {
+    // With `limit`, one page (newest first), as the export reads it; without, the whole list.
+    const q = new URL(request.url).searchParams;
+    const limit = q.get("limit");
+    if (limit === null) return HttpResponse.json(MOCK_PAYOUT_ROWS);
+    const offset = Number(q.get("offset") ?? 0);
+    return HttpResponse.json(MOCK_PAYOUT_ROWS.slice(offset, offset + Math.min(Math.max(Number(limit), 1), 2000)));
+  }),
+  http.get("*/reports/branches/*/payouts", ({ request }) =>
+    HttpResponse.json(MOCK_PAYOUTS_REPORT(new URL(request.url).searchParams.get("granularity") ?? "day")),
+  ),
   http.get("*/reports/branches/*/sales/timeseries", () => HttpResponse.json(MOCK_TIMESERIES)),
   http.get("*/reports/branches/*/sales/peak-hours", () => HttpResponse.json(MOCK_PEAK_HOURS)),
   http.get("*/reports/branches/*/sales/peak-days", () => HttpResponse.json(MOCK_PEAK_DAYS)),

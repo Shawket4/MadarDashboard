@@ -81,6 +81,7 @@ import { Route as AppReportsTillsRouteImport } from './routes/_app/reports/tills
 import { Route as AppReportsStaffPoolRouteImport } from './routes/_app/reports/staff-pool'
 import { Route as AppReportsStaffRouteImport } from './routes/_app/reports/staff'
 import { Route as AppReportsSalesRouteImport } from './routes/_app/reports/sales'
+import { Route as AppReportsPayoutsRouteImport } from './routes/_app/reports/payouts'
 import { Route as AppReportsOrderFlowRouteImport } from './routes/_app/reports/order-flow'
 import { Route as AppReportsLoyaltyRouteImport } from './routes/_app/reports/loyalty'
 import { Route as AppReportsLegalRouteImport } from './routes/_app/reports/legal'
@@ -488,6 +489,11 @@ const AppReportsSalesRoute = AppReportsSalesRouteImport.update({
   path: '/reports/sales',
   getParentRoute: () => AppRouteRoute,
 } as any)
+const AppReportsPayoutsRoute = AppReportsPayoutsRouteImport.update({
+  id: '/reports/payouts',
+  path: '/reports/payouts',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const AppReportsOrderFlowRoute = AppReportsOrderFlowRouteImport.update({
   id: '/reports/order-flow',
   path: '/reports/order-flow',
@@ -776,6 +782,7 @@ export interface FileRoutesByFullPath {
   '/reports/legal': typeof AppReportsLegalRoute
   '/reports/loyalty': typeof AppReportsLoyaltyRoute
   '/reports/order-flow': typeof AppReportsOrderFlowRoute
+  '/reports/payouts': typeof AppReportsPayoutsRoute
   '/reports/sales': typeof AppReportsSalesRoute
   '/reports/staff': typeof AppReportsStaffRoute
   '/reports/staff-pool': typeof AppReportsStaffPoolRoute
@@ -886,6 +893,7 @@ export interface FileRoutesByTo {
   '/reports/legal': typeof AppReportsLegalRoute
   '/reports/loyalty': typeof AppReportsLoyaltyRoute
   '/reports/order-flow': typeof AppReportsOrderFlowRoute
+  '/reports/payouts': typeof AppReportsPayoutsRoute
   '/reports/sales': typeof AppReportsSalesRoute
   '/reports/staff': typeof AppReportsStaffRoute
   '/reports/staff-pool': typeof AppReportsStaffPoolRoute
@@ -1004,6 +1012,7 @@ export interface FileRoutesById {
   '/_app/reports/legal': typeof AppReportsLegalRoute
   '/_app/reports/loyalty': typeof AppReportsLoyaltyRoute
   '/_app/reports/order-flow': typeof AppReportsOrderFlowRoute
+  '/_app/reports/payouts': typeof AppReportsPayoutsRoute
   '/_app/reports/sales': typeof AppReportsSalesRoute
   '/_app/reports/staff': typeof AppReportsStaffRoute
   '/_app/reports/staff-pool': typeof AppReportsStaffPoolRoute
@@ -1122,6 +1131,7 @@ export interface FileRouteTypes {
     | '/reports/legal'
     | '/reports/loyalty'
     | '/reports/order-flow'
+    | '/reports/payouts'
     | '/reports/sales'
     | '/reports/staff'
     | '/reports/staff-pool'
@@ -1232,6 +1242,7 @@ export interface FileRouteTypes {
     | '/reports/legal'
     | '/reports/loyalty'
     | '/reports/order-flow'
+    | '/reports/payouts'
     | '/reports/sales'
     | '/reports/staff'
     | '/reports/staff-pool'
@@ -1349,6 +1360,7 @@ export interface FileRouteTypes {
     | '/_app/reports/legal'
     | '/_app/reports/loyalty'
     | '/_app/reports/order-flow'
+    | '/_app/reports/payouts'
     | '/_app/reports/sales'
     | '/_app/reports/staff'
     | '/_app/reports/staff-pool'
@@ -1913,6 +1925,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppReportsSalesRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    '/_app/reports/payouts': {
+      id: '/_app/reports/payouts'
+      path: '/reports/payouts'
+      fullPath: '/reports/payouts'
+      preLoaderRoute: typeof AppReportsPayoutsRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/_app/reports/order-flow': {
       id: '/_app/reports/order-flow'
       path: '/reports/order-flow'
@@ -2424,6 +2443,7 @@ interface AppRouteRouteChildren {
   AppReportsLegalRoute: typeof AppReportsLegalRoute
   AppReportsLoyaltyRoute: typeof AppReportsLoyaltyRoute
   AppReportsOrderFlowRoute: typeof AppReportsOrderFlowRoute
+  AppReportsPayoutsRoute: typeof AppReportsPayoutsRoute
   AppReportsSalesRoute: typeof AppReportsSalesRoute
   AppReportsStaffRoute: typeof AppReportsStaffRoute
   AppReportsStaffPoolRoute: typeof AppReportsStaffPoolRoute
@@ -2482,6 +2502,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppReportsLegalRoute: AppReportsLegalRoute,
   AppReportsLoyaltyRoute: AppReportsLoyaltyRoute,
   AppReportsOrderFlowRoute: AppReportsOrderFlowRoute,
+  AppReportsPayoutsRoute: AppReportsPayoutsRoute,
   AppReportsSalesRoute: AppReportsSalesRoute,
   AppReportsStaffRoute: AppReportsStaffRoute,
   AppReportsStaffPoolRoute: AppReportsStaffPoolRoute,

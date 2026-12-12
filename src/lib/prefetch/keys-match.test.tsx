@@ -108,6 +108,8 @@ const SAMPLE: [string, Record<string, unknown>, string[]?][] = [
   ["/reports/operations", scoped],
   ["/reports/operations", { ...scoped, tab: "items" }],
   ["/reports/financial", { ...scoped, tab: "revenue" }],
+  ["/reports/payouts", scoped],
+  ["/reports/payouts", { ...scoped, gran: "week" }],
   ["/menu/items", scoped],
   ["/menu/combined", scoped],
   ["/menu/combined", { preset: "today" }],
