@@ -18,10 +18,11 @@ import { getDeviceToken, setDeviceToken } from "@/features/public-shell/guest";
 const create = vi.fn();
 const requestCode = vi.fn();
 
-const info = {
+const baseInfo = {
   enabled: true, today: "2026-12-12", min_party: 1, max_party: 8, horizon_days: 30, blackout_dates: [],
-  require_otp: true, branch_name: "Zamalek", org_name: "Test Cafe", timezone: "Africa/Cairo",
+  require_otp: true, branch_name: "Zamalek", org_id: "o-1", org_name: "Test Cafe", timezone: "Africa/Cairo",
 };
+let info: Record<string, unknown> = baseInfo;
 
 vi.mock("@/data/api/generated/api", () => ({
   useBookingBranches: () => ({ data: [], isLoading: false }),
@@ -76,6 +77,7 @@ const confirm = () => userEvent.click(screen.getByRole("button", { name: "Confir
 
 beforeEach(() => {
   localStorage.clear();
+  info = baseInfo;
   create.mockReset();
   requestCode.mockReset().mockResolvedValue({});
 });
@@ -103,5 +105,28 @@ describe("a stored device token the server refuses", () => {
     await confirm();
     await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
     expect(getDeviceToken(PHONE)).toBe("tok-good");
+  });
+});
+
+describe("a branch of another shop under this shop's address (sweep CUST-U20)", () => {
+  it("reads as not found, never as this shop's booking page", () => {
+    info = { ...baseInfo, org_id: "o-2", org_name: "Other Shop", branch_name: "Their branch" };
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ReservePage orgId="o-1" branchId="b-of-o-2" />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText("Online booking isn’t available yet")).toBeInTheDocument();
+    expect(screen.queryByText(/Their branch|Other Shop|Test Cafe/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
+  });
+
+  it("its own branch books as before", () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ReservePage orgId="o-1" branchId="b-1" />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText("Book a table at Zamalek")).toBeInTheDocument();
   });
 });

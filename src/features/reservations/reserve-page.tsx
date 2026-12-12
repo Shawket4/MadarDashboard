@@ -74,7 +74,11 @@ export function ReservePage({ orgId, branchId: initialBranch }: Props) {
 
   const branchesQ = useBookingBranches({ org_id: orgId }, { query: { enabled: step === "branch" } });
   const infoQ = useBookingInfo(branchId ?? "", { query: { enabled: !!branchId, retry: false } });
-  const info = infoQ.data;
+  // A branch of ANOTHER shop under this shop's address (`/<orgA>/<branchOfB>`)
+  // would be booked wearing this shop's name: it reads as not found (sweep
+  // CUST-U20). An older server sends no `org_id`, and is taken at its word.
+  const foreign = !!infoQ.data?.org_id && infoQ.data.org_id.toLowerCase() !== orgId.toLowerCase();
+  const info = foreign ? undefined : infoQ.data;
 
   useEffect(() => {
     if (info && !date) {
