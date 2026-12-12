@@ -136,14 +136,14 @@ describe("a dose on the wire: amount_asked", () => {
 
   it("one that says nothing of it (untouched, or kept from before the marker) is sent without it", () => {
     expect(toCartLineInput(untouched).addons).toEqual([{ addon_item_id: "sugar", quantity: 1, amount: 0 }]);
-    expect(toCartLineInput(untouched).addons[0]).not.toHaveProperty("amount_asked");
+    expect(toCartLineInput(untouched).addons?.[0]).not.toHaveProperty("amount_asked");
   });
 
   it("survives the kept basket, and the quote's key tells the two apart", () => {
     saveCart("org", "branch", [asked, untouched]);
     const back = loadCart("org", "branch");
     expect(back.map(toCartLineInput)).toEqual([asked, untouched].map(toCartLineInput));
-    expect(toCartLineInput(back[0]).addons[0]).toHaveProperty("amount_asked", true);
+    expect(toCartLineInput(back[0]).addons?.[0]).toHaveProperty("amount_asked", true);
     expect(cartContentKey([asked])).not.toBe(cartContentKey([untouched]));
   });
 });
