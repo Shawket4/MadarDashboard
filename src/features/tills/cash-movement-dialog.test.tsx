@@ -38,6 +38,9 @@ vi.mock("@/data/api/generated/api", () => ({
         ? [
             { id: "ing_milk", name: "Full-cream milk", category_name: "Dairy", is_active: true, archived_at: null },
             { id: "ing_sugar", name: "Sugar", category_name: "Dry", is_active: true, archived_at: null },
+            // Switched off for the season, not archived: `status=active` still returns it.
+            { id: "ing_syrup", name: "Pumpkin syrup", category_name: "Syrups", is_active: false, archived_at: null },
+            { id: "ing_beans", name: "Old beans", category_name: "Coffee", is_active: true, archived_at: "2026-09-01T00:00:00Z" },
           ]
         : undefined,
     };
@@ -147,6 +150,35 @@ describe("CashMovementDialog: what a pay-out was for", () => {
     await userEvent.click(await screen.findByRole("option", { name: "Full-cream milk" }));
     await save();
     expect(calls()[0][0].data).toMatchObject({ payout_type: "stock_purchase", payout_item_id: "ing_milk" });
+  });
+
+  it("offers only items that are switched on and not archived", async () => {
+    render(<CashMovementDialog tillId="t1" open onOpenChange={vi.fn()} />);
+    await out();
+    await userEvent.click(screen.getByRole("button", { name: "Stock purchase" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "What was bought" }));
+    await screen.findByRole("option", { name: "Full-cream milk" });
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(
+      expect.arrayContaining([expect.stringContaining("Full-cream milk"), expect.stringContaining("Sugar")]),
+    );
+    expect(screen.queryByRole("option", { name: /Pumpkin syrup/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /Old beans/ })).not.toBeInTheDocument();
+  });
+
+  it("asks in the till's order: direction, amount, what it was for, the item, the note", async () => {
+    render(<CashMovementDialog tillId="t1" open onOpenChange={vi.fn()} />);
+    await out();
+    await userEvent.click(screen.getByRole("button", { name: "Stock purchase" }));
+    const order = [
+      screen.getByRole("group", { name: "Direction" }),
+      screen.getByLabelText("Amount"),
+      screen.getByRole("group", { name: "What was it for?" }),
+      screen.getByRole("combobox", { name: "What was bought" }),
+      screen.getByLabelText("Notes"),
+    ];
+    for (let i = 1; i < order.length; i++) {
+      expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
   });
 
   it("a stock purchase with no item sends the type alone; another type drops the item", async () => {

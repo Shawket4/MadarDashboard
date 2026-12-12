@@ -26,6 +26,7 @@ import { useHasFeature } from "@/hooks/use-plan";
 import { useAttemptKeys } from "@/lib/attempt-key";
 import { egpToPiastres } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { isPickable } from "@/features/inventory/archive";
 import { PAYOUT_TYPES, payoutTypeLabel } from "./payout-types";
 
 /** The item picker's "no item": a stock purchase may name none. */
@@ -76,7 +77,8 @@ export function CashMovementDialog({ tillId, open, onOpenChange }: Props) {
   const itemOptions = useMemo(
     () => [
       { value: NO_ITEM, label: t("tills.payoutItemNone", "Not named") },
-      ...(catalog.data ?? []).map((c) => ({ value: c.id, label: c.name, keywords: c.category_name })),
+      // `status=active` is only "not archived": an item switched off is not offered either, as in every picker.
+      ...(catalog.data ?? []).filter(isPickable).map((c) => ({ value: c.id, label: c.name, keywords: c.category_name })),
     ],
     [catalog.data, t],
   );
@@ -120,6 +122,11 @@ export function CashMovementDialog({ tillId, open, onOpenChange }: Props) {
               {t("tills.cashOut", "Cash out")}
             </Button>
           </div>
+          {/* The till's order: direction, amount, what it was for, the item, the note. */}
+          <div className="space-y-2">
+            <Label htmlFor="cm-amount">{t("common.amount", "Amount")}</Label>
+            <Input id="cm-amount" type="number" inputMode="decimal" step="0.01" min="0" value={amount} onChange={(e) => setAmount(e.target.value)} />
+          </div>
           {out ? (
             <div className="space-y-2">
               <p id="cm-type-label" className="text-sm font-medium">
@@ -160,10 +167,6 @@ export function CashMovementDialog({ tillId, open, onOpenChange }: Props) {
               </p>
             </div>
           ) : null}
-          <div className="space-y-2">
-            <Label htmlFor="cm-amount">{t("common.amount", "Amount")}</Label>
-            <Input id="cm-amount" type="number" inputMode="decimal" step="0.01" min="0" value={amount} onChange={(e) => setAmount(e.target.value)} />
-          </div>
           <div className="space-y-2">
             <Label htmlFor="cm-note">{t("common.notes", "Notes")}</Label>
             <Input id="cm-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("tills.cashNotePlaceholder", "Reason for this movement")} />
