@@ -8387,6 +8387,8 @@
   },
   "rewardsTeller": {
     "alreadyStamped": "Already stamped",
+    "earlierStampLanded": "The earlier stamp went through",
+    "earlierStampLandedBody": "Nothing more was added. If this is a new purchase, press Stamp again.",
     "askOwner": "Ask the shop owner.",
     "cameraBlocked": "The camera is blocked",
     "cameraBlockedHint": "Allow the camera in the browser's settings, or scan with a card reader or type the phone number.",

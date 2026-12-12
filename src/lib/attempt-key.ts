@@ -64,6 +64,12 @@ export interface AttemptKeys {
   settle(act: unknown): void;
   /** Forget every pending act (a new checkout starts). */
   reset(): void;
+  /**
+   * Whether this act already has a key from an earlier try whose outcome is
+   * unknown: `keyFor` will hand that key back, so an "already" answer to it is
+   * the earlier try landing (review r2 N2).
+   */
+  holds(act: unknown): boolean;
 }
 
 export function attemptKeys(mint: () => string = newAttemptKey): AttemptKeys {
@@ -83,6 +89,9 @@ export function attemptKeys(mint: () => string = newAttemptKey): AttemptKeys {
     },
     reset() {
       keys.clear();
+    },
+    holds(act) {
+      return keys.has(actName(act));
     },
   };
 }
@@ -120,6 +129,9 @@ export function retryKey(ttlMs: number, mint: () => string = newAttemptKey, now:
     },
     reset() {
       held = null;
+    },
+    holds(act) {
+      return held !== null && held.name === actName(act) && now() - held.at <= ttlMs;
     },
   };
 }

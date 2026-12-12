@@ -69,6 +69,20 @@ describe("retryKey: a key for the immediate retry of the last act only (sweep re
     expect(keys.keyFor({ redeem: "m1", track: 1 })).not.toBe(redeem);
   });
 
+  it("holds says whether keyFor will hand back an earlier try's key (review r2 N2)", () => {
+    let t = 0;
+    const keys = retryKey(60_000, newAttemptKey, () => t);
+    expect(keys.holds({ stamp: "m1" })).toBe(false);
+    keys.keyFor({ stamp: "m1" });
+    expect(keys.holds({ stamp: "m1" })).toBe(true);
+    expect(keys.holds({ stamp: "m2" })).toBe(false);
+    t = 61_000;
+    expect(keys.holds({ stamp: "m1" })).toBe(false); // past the window keyFor starts a new key
+    keys.keyFor({ stamp: "m1" });
+    keys.settle({ stamp: "m1" });
+    expect(keys.holds({ stamp: "m1" })).toBe(false);
+  });
+
   it("an outcome (settle) or a new member (reset) spends it", () => {
     const keys = retryKey(60_000);
     const a = keys.keyFor({ gift: "m1" });

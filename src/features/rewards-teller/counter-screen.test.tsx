@@ -107,7 +107,34 @@ describe("CounterScreen", () => {
       await waitFor(() => expect(stampCall).toHaveBeenCalledTimes(2));
       const [first, second] = keysOf(stampCall);
       expect(second).toBe(first);
-      expect(await screen.findByText("Already stamped")).toBeTruthy();
+      // The held key's "already" is the EARLIER stamp landing (review r2 N2).
+      expect(await screen.findByText("The earlier stamp went through")).toBeTruthy();
+    });
+
+    it("a genuine second stamp inside the window is told the earlier one went through, then stamps (review r2 N2)", async () => {
+      lookupCall.mockResolvedValueOnce(scan(1)).mockResolvedValueOnce(scan(2));
+      stampCall
+        .mockRejectedValueOnce(lost())
+        .mockResolvedValueOnce({ already: true, stamps: 1, member: member(2) })
+        .mockResolvedValueOnce({ already: false, stamps: 1, member: member(3) });
+      renderCounter();
+      await findMariam();
+      fireEvent.click(screen.getByRole("button", { name: "Stamp 1 item" }));
+      await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Couldn't confirm"));
+      await waitFor(() => expect(screen.getByRole("img", { name: "2 of 8 stamps" })).toBeTruthy());
+
+      // A second purchase: the teller presses Stamp (not Try again). The held key answers "already".
+      fireEvent.click(screen.getByRole("button", { name: "Stamp 1 item" }));
+      expect(await screen.findByText("The earlier stamp went through")).toBeTruthy();
+      expect(screen.getByText(/If this is a new purchase, press Stamp again/)).toBeTruthy();
+      expect(screen.queryByText("Already stamped")).toBeNull();
+
+      // Pressed again, it is a new stamp with a new key.
+      fireEvent.click(screen.getByRole("button", { name: "Stamp 1 item" }));
+      expect(await screen.findByText("1 stamp added")).toBeTruthy();
+      const [first, second, third] = keysOf(stampCall);
+      expect(second).toBe(first);
+      expect(third).not.toBe(first);
     });
 
     it("a gateway's 502/503/504 on a write reads as no answer too (review F9)", async () => {

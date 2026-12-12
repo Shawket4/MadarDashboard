@@ -331,7 +331,11 @@ export function CounterScreen({ setup, onExpired }: { setup: Setup; onExpired: (
     )
       return;
     setNotice(null);
-    const run = () =>
+    const run = () => {
+      // Sent with an earlier try's key (that try got no answer), an "already"
+      // means the EARLIER stamp landed, and this press added nothing: say so,
+      // so a genuine second purchase is stamped on the next press (review r2 N2).
+      const earlier = keys.holds({ stamp: member.id });
       stamp.mutate(
         { data: { branch_id: setup.branchId, customer_id: member.id, items, idempotency_key: keys.keyFor({ stamp: member.id }) } },
         {
@@ -341,6 +345,17 @@ export function CounterScreen({ setup, onExpired }: { setup: Setup; onExpired: (
             keys.settle({ stamp: member.id });
             const [tr] = tracksOf(r.member);
             if (!r.already) remember({ memberId: r.member.id, name, kind: "stamp", count: r.stamps });
+            if (r.already && earlier) {
+              succeed({
+                tone: "ok",
+                title: t("rewardsTeller.earlierStampLanded", "The earlier stamp went through"),
+                body: t(
+                  "rewardsTeller.earlierStampLandedBody",
+                  "Nothing more was added. If this is a new purchase, press Stamp again.",
+                ),
+              });
+              return;
+            }
             succeed({
               tone: "ok",
               title: r.already
@@ -354,6 +369,7 @@ export function CounterScreen({ setup, onExpired }: { setup: Setup; onExpired: (
           onError: (e) => fail(e, run, true),
         },
       );
+    };
     run();
   };
 
