@@ -10,7 +10,8 @@
  *
  * Every number on screen is the server's: how many stamps a visit earns, the
  * card's size, whether it is full. The page sends who and how many items.
- * Each attempt carries its own key, so a retried tap never stamps twice.
+ * Each act carries one key, kept across its retries, so a retried tap never
+ * stamps twice.
  */
 import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { useTranslation } from "react-i18next";
@@ -94,8 +95,10 @@ export function CounterScreen({ setup, onExpired }: { setup: Setup; onExpired: (
   const [fromCamera, setFromCamera] = useState(false);
   const answer = useRef<((yes: boolean) => void) | null>(null);
   // One key per act (`@/lib/attempt-key`), kept across a failed try so the retry
-  // is the same act; a new member found starts every act afresh. Redeem is one
-  // act per track: a retry of track 2 must not reuse track 3's key.
+  // is the same act. Acts are per member (`stamp:<member>`, `redeem:<member>:<track>`,
+  // `gift:<member>`): finding the same card again keeps its unsettled keys, and
+  // another member's acts are their own. Redeem is one act per track: a retry
+  // of track 2 must not reuse track 3's key.
   const stampKeys = useAttemptKeys();
   const redeemKeys = useAttemptKeys();
   const giftKeys = useAttemptKeys();
@@ -126,15 +129,30 @@ export function CounterScreen({ setup, onExpired }: { setup: Setup; onExpired: (
     feedback("ok");
   };
 
-  /** Say what went wrong, where the teller is looking, in their language. */
-  const fail = (e: unknown, retry?: () => void) => {
+  /**
+   * Say what went wrong, where the teller is looking, in their language. A
+   * write (`wrote`) that got no answer may have landed: it says so, rather than
+   * "Nothing was saved" (sweep WEB-U2).
+   */
+  const fail = (e: unknown, retry?: () => void, wrote = false) => {
     const f = failureOf(e);
     if (f.kind === "expired") {
       onExpired();
       return;
     }
     const n: Notice =
-      f.kind === "offline"
+      f.kind === "offline" && wrote
+        ? {
+            tone: "fail",
+            icon: <WifiOff className="size-6" />,
+            title: t("rewardsTeller.unconfirmedTitle", "Couldn't confirm"),
+            body: t(
+              "rewardsTeller.unconfirmedBody",
+              "No answer came back, so it may already be on the card. Check the card before trying again.",
+            ),
+            retry,
+          }
+        : f.kind === "offline"
         ? {
             tone: "fail",
             icon: <WifiOff className="size-6" />,
@@ -192,9 +210,9 @@ export function CounterScreen({ setup, onExpired }: { setup: Setup; onExpired: (
             setFromCamera(viaCamera);
             setItems(1);
             setRaw("");
-            stampKeys.reset();
-            redeemKeys.reset();
-            giftKeys.reset();
+            // Keys are per member (sweep WEB-U2): finding the SAME card again
+            // keeps an act that never heard back on its key, so pressing it
+            // again after a timeout is the same stamp, never a second one.
             feedback("ok");
           },
           onError: (e) => fail(e, run),
@@ -273,12 +291,12 @@ export function CounterScreen({ setup, onExpired }: { setup: Setup; onExpired: (
     setNotice(null);
     const run = () =>
       stamp.mutate(
-        { data: { branch_id: setup.branchId, customer_id: member.id, items, idempotency_key: stampKeys.keyFor("stamp") } },
+        { data: { branch_id: setup.branchId, customer_id: member.id, items, idempotency_key: stampKeys.keyFor({ stamp: member.id }) } },
         {
           onSuccess: (r) => {
             setMember(r.member);
             setItems(1);
-            stampKeys.settle("stamp");
+            stampKeys.settle({ stamp: member.id });
             const [tr] = tracksOf(r.member);
             if (!r.already) remember({ memberId: r.member.id, name, kind: "stamp", count: r.stamps });
             succeed({
@@ -291,7 +309,7 @@ export function CounterScreen({ setup, onExpired }: { setup: Setup; onExpired: (
                 : tNames(t, "rewardsTeller.nowHas", { defaultValue: "{{name}} now has {{have}} of {{size}}.", name, have: tr?.filled ?? 0, size: tr?.size ?? 0 }, ["name"]),
             });
           },
-          onError: (e) => fail(e, run),
+          onError: (e) => fail(e, run, true),
         },
       );
     run();
@@ -317,7 +335,7 @@ export function CounterScreen({ setup, onExpired }: { setup: Setup; onExpired: (
           data: {
             branch_id: setup.branchId,
             customer_id: member.id,
-            idempotency_key: redeemKeys.keyFor(track.position),
+            idempotency_key: redeemKeys.keyFor({ redeem: member.id, track: track.position }),
             // Track 1 is the card itself: the body old servers know, unchanged.
             ...(track.position > 1 ? { track: track.position } : {}),
           },
@@ -325,7 +343,7 @@ export function CounterScreen({ setup, onExpired }: { setup: Setup; onExpired: (
         {
           onSuccess: (r) => {
             setMember(r.member);
-            redeemKeys.settle(track.position);
+            redeemKeys.settle({ redeem: member.id, track: track.position });
             if (!r.already) remember({ memberId: r.member.id, name, kind: "redeem", count: track.size });
             succeed({
               tone: "ok",
@@ -333,7 +351,7 @@ export function CounterScreen({ setup, onExpired }: { setup: Setup; onExpired: (
               body: t("rewardsTeller.redeemedBody", "Hand over the reward. Enjoy!"),
             });
           },
-          onError: (e) => fail(e, run),
+          onError: (e) => fail(e, run, true),
           onSettled: () => setRedeeming(null),
         },
       );
@@ -353,12 +371,12 @@ export function CounterScreen({ setup, onExpired }: { setup: Setup; onExpired: (
     setNotice(null);
     const run = () =>
       claimGift.mutate(
-        { data: { branch_id: setup.branchId, customer_id: member.id, idempotency_key: giftKeys.keyFor("gift") } },
+        { data: { branch_id: setup.branchId, customer_id: member.id, idempotency_key: giftKeys.keyFor({ gift: member.id }) } },
         {
           onSuccess: (r) => {
             setMember(r.member);
             setGift(giftState(r.birthday_gift));
-            giftKeys.settle("gift");
+            giftKeys.settle({ gift: member.id });
             if (!r.already) remember({ memberId: r.member.id, name, kind: "gift", count: 0 });
             succeed({
               tone: "ok",
@@ -373,7 +391,7 @@ export function CounterScreen({ setup, onExpired }: { setup: Setup; onExpired: (
           onError: (e) => {
             // Gone since the lookup (expired, or claimed at another till): say so on the card too.
             if (failureOf(e).kind === "giftNone") setGift((g) => (g ? { ...g, status: "expired" } : g));
-            fail(e, run);
+            fail(e, run, true);
           },
         },
       );

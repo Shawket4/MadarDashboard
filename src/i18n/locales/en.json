@@ -8481,7 +8481,9 @@
     "toGo_one": "1 more stamp to a reward",
     "toGo_other": "{{count}} more stamps to a reward",
     "trackStampsOf": "{{track}}: {{have}} of {{size}} stamps",
-    "tryAgain": "Try again"
+    "tryAgain": "Try again",
+    "unconfirmedTitle": "Couldn't confirm",
+    "unconfirmedBody": "No answer came back, so it may already be on the card. Check the card before trying again."
   },
   "toast": {
     "title": {

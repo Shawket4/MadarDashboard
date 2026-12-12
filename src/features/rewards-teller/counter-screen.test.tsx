@@ -8,7 +8,8 @@ import { AxiosError, AxiosHeaders } from "axios";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 beforeEach(() => {
-  redeemCall.mockReset();
+  // Every queue starts empty, so one failed test cannot feed the next its answers.
+  for (const call of [lookupCall, stampCall, redeemCall, giftCall]) call.mockReset();
 });
 
 const lookupCall = vi.fn();
@@ -76,6 +77,60 @@ describe("CounterScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Stamp 1 item" }));
     expect(await screen.findByText("1 stamp added")).toBeTruthy();
     expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  describe("a stamp that got no answer (sweep WEB-U2)", () => {
+    const lost = () => new AxiosError("timeout of 15000ms exceeded", "ECONNABORTED");
+
+    it("says it couldn't confirm, and the same card found again stamps with the same key", async () => {
+      lookupCall
+        .mockResolvedValueOnce({ member: member(1), recent: [], rewards: [], any_item: true, any_item_cost: 8 })
+        .mockResolvedValueOnce({ member: member(2), recent: [], rewards: [], any_item: true, any_item_cost: 8 });
+      stampCall.mockRejectedValueOnce(lost()).mockResolvedValueOnce({ already: true, stamps: 1, member: member(2) });
+      renderCounter();
+      await findMariam();
+      fireEvent.click(screen.getByRole("button", { name: "Stamp 1 item" }));
+      await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Couldn't confirm"));
+      expect(screen.getByRole("alert").textContent).toContain("Check the card");
+      expect(screen.getByRole("alert").textContent).not.toContain("Nothing was saved");
+
+      // The teller goes back and finds the same card again to check it, then presses Stamp.
+      fireEvent.click(screen.getByRole("button", { name: "Next customer" }));
+      await findMariam();
+      fireEvent.click(screen.getByRole("button", { name: "Stamp 1 item" }));
+      await waitFor(() => expect(stampCall).toHaveBeenCalledTimes(2));
+      const [first, second] = stampCall.mock.calls.map((c) => (c[0] as { idempotency_key: string }).idempotency_key);
+      expect(second).toBe(first);
+    });
+
+    it("gives another member's stamp a key of its own", async () => {
+      const other = { ...member(1), id: "m2", name: "Omar" };
+      lookupCall
+        .mockResolvedValueOnce({ member: member(1), recent: [], rewards: [], any_item: true, any_item_cost: 8 })
+        .mockResolvedValueOnce({ member: other, recent: [], rewards: [], any_item: true, any_item_cost: 8 });
+      stampCall.mockRejectedValueOnce(lost()).mockResolvedValueOnce({ already: false, stamps: 1, member: { ...other, balance: 2 } });
+      renderCounter();
+      await findMariam();
+      fireEvent.click(screen.getByRole("button", { name: "Stamp 1 item" }));
+      await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Couldn't confirm"));
+      fireEvent.click(screen.getByRole("button", { name: "Next customer" }));
+      fireEvent.change(screen.getByLabelText("Or type the phone number"), { target: { value: "01001234568" } });
+      fireEvent.click(screen.getByRole("button", { name: "Find" }));
+      await screen.findByRole("heading", { name: "Omar" });
+      fireEvent.click(screen.getByRole("button", { name: "Stamp 1 item" }));
+      await waitFor(() => expect(stampCall).toHaveBeenCalledTimes(2));
+      const [first, second] = stampCall.mock.calls.map((c) => c[0] as { customer_id: string; idempotency_key: string });
+      expect(second.customer_id).toBe("m2");
+      expect(second.idempotency_key).not.toBe(first.idempotency_key);
+    });
+
+    it("a lookup with no answer still says nothing was saved", async () => {
+      lookupCall.mockRejectedValueOnce(lost());
+      renderCounter();
+      fireEvent.change(screen.getByLabelText("Or type the phone number"), { target: { value: "01001234567" } });
+      fireEvent.click(screen.getByRole("button", { name: "Find" }));
+      await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Nothing was saved"));
+    });
   });
 
   it("says when nobody has that number", async () => {
@@ -157,7 +212,8 @@ describe("CounterScreen", () => {
       await findMariam();
       fireEvent.click(screen.getByRole("button", { name: "Give the gift" }));
       fireEvent.click((await screen.findAllByRole("button", { name: "Give the gift" })).at(-1)!);
-      await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("No connection"));
+      // A write with no answer may have landed: never "Nothing was saved" (sweep WEB-U2).
+      await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Couldn't confirm"));
       fireEvent.click(screen.getByRole("button", { name: "Try again" }));
       expect(await screen.findByText("Gift given")).toBeTruthy();
       expect(giftCall.mock.calls.at(-2)![0].idempotency_key).toBe(giftCall.mock.calls.at(-1)![0].idempotency_key);
