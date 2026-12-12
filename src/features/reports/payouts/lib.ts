@@ -5,13 +5,31 @@
  * positive (the cash that left), net of corrections, as the API sends them.
  */
 import { TZDate } from "@date-fns/tz";
+import type { TFunction } from "i18next";
 
-import type { PayoutRow, PayoutsCashFlow, PayoutTrendPoint, PayoutTypeTotal } from "@/data/api/generated/models";
+import type { PayoutItemTotal, PayoutRow, PayoutsCashFlow, PayoutTrendPoint, PayoutTypeTotal } from "@/data/api/generated/models";
 import { businessDate, fmtPeriod, getActiveTz } from "@/lib/format";
 import { PAYOUT_TYPE_KEYS, payoutTypeKey } from "@/features/tills/payout-types";
 
 export type Granularity = "day" | "week" | "month";
 export const GRANULARITIES: readonly Granularity[] = ["day", "week", "month"];
+
+const DAY_MS = 86_400_000;
+
+/**
+ * The period size a range opens on when the link names none (both dashboards
+ * alike): up to 32 days Daily, up to 186 Weekly, past that Monthly. A year by
+ * day would be 365 bars too thin to read.
+ */
+export function defaultGranularity(from: string | null | undefined, to: string | null | undefined): Granularity {
+  const days = (Date.parse(to ?? "") - Date.parse(from ?? "")) / DAY_MS;
+  if (!Number.isFinite(days) || days <= 32) return "day";
+  return days <= 186 ? "week" : "month";
+}
+
+/** The period size on screen: the one the link names, else the range's default. */
+export const granularityOf = (named: Granularity | "", from: string | null | undefined, to: string | null | undefined): Granularity =>
+  named || defaultGranularity(from, to);
 
 export interface TypeFigure {
   amount: number;
@@ -42,6 +60,17 @@ export function typesPresent(totals: readonly PayoutTypeTotal[]): string[] {
   return [...known, ...other];
 }
 
+/**
+ * A tile for each of the six (the five types, then Unspecified), then one for
+ * each word a newer server sends, in either period, so every pay-out is in
+ * some tile and the export's Total row is the subtitle's.
+ */
+export function tileKeys(totals: readonly PayoutTypeTotal[], previous: readonly PayoutTypeTotal[]): string[] {
+  const known = PAYOUT_TYPE_KEYS as readonly string[];
+  const other = new Set([...totals, ...previous].map((r) => payoutTypeKey(r.payout_type)).filter((k) => !known.includes(k)));
+  return [...known, ...[...other].sort()];
+}
+
 /** How a type's total compares with the previous period of equal length. */
 export type Change =
   /** No previous period to compare with, or nothing in either. */
@@ -59,6 +88,13 @@ export function changeOf(current: number, previous: number, hasPrevious: boolean
   const ratio = Math.abs(current - previous) / previous;
   return { kind: current > previous ? "up" : "down", ratio };
 }
+
+/**
+ * The export's Change column: signed (0.125 = 12.5% more, -0.2 = 20% less),
+ * `null` when nothing was paid out before (no percentage of nothing).
+ */
+export const changeRatio = (current: number, previous: number): number | null =>
+  previous === 0 ? null : (current - previous) / previous;
 
 // ── The trend ────────────────────────────────────────────────────────────────
 
@@ -171,11 +207,14 @@ export function splitRows<T extends { payout_type?: string | null; amount: numbe
 /** The types that are a cost of running the shop; the rest is money moved, not spent. */
 const NOT_COSTS = new Set(["owner_withdrawal", "bank_deposit"]);
 
+/** The cost types, each a line of its own even at 0, in the tiles' order. */
+const COST_KEYS = PAYOUT_TYPE_KEYS.filter((k) => !NOT_COSTS.has(k));
+
 export interface CashFlowLines {
   tills: number;
   cashTaken: number;
   payIns: number;
-  /** Expense, stock purchase, staff payment and Unspecified (and any newer word), each as a line. */
+  /** Expense, stock purchase, staff payment and Unspecified (each always), then any newer word with an amount. */
   costs: { key: string; amount: number }[];
   costsTotal: number;
   ownerWithdrawals: number;
@@ -195,14 +234,12 @@ export interface CashFlowLines {
  */
 export function cashFlowLines(flow: PayoutsCashFlow, totals: readonly PayoutTypeTotal[]): CashFlowLines {
   const by = figuresByType(totals);
-  const costs = [...by.entries()]
-    .filter(([key, f]) => !NOT_COSTS.has(key) && f.amount !== 0)
+  const known = PAYOUT_TYPE_KEYS as readonly string[];
+  const newer = [...by.entries()]
+    .filter(([key, f]) => !known.includes(key) && f.amount !== 0)
     .map(([key, f]) => ({ key, amount: f.amount }))
-    .sort((a, b) => {
-      const ia = PAYOUT_TYPE_KEYS.indexOf(a.key as never);
-      const ib = PAYOUT_TYPE_KEYS.indexOf(b.key as never);
-      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
-    });
+    .sort((a, b) => a.key.localeCompare(b.key));
+  const costs = [...COST_KEYS.map((key) => ({ key: key as string, amount: by.get(key)?.amount ?? 0 })), ...newer];
   return {
     tills: flow.tills,
     cashTaken: flow.net_cash_payment,
@@ -217,7 +254,32 @@ export function cashFlowLines(flow: PayoutsCashFlow, totals: readonly PayoutType
   };
 }
 
+// ── Stock purchases by item ──────────────────────────────────────────────────
+
+export interface StockItemLine extends PayoutItemTotal {
+  /** Of every stock purchase in the period (0.25 = a quarter). */
+  share: number;
+}
+
+/**
+ * The items the period's stock purchases named, each with its share of them.
+ * An item whose purchases were all corrected (nothing left, none counted) is
+ * left out: it was not bought.
+ */
+export function stockItemLines(items: readonly PayoutItemTotal[]): StockItemLine[] {
+  const kept = items.filter((i) => i.amount !== 0 || i.count > 0);
+  const all = kept.reduce((s, i) => s + i.amount, 0);
+  return kept.map((i) => ({ ...i, share: all > 0 ? i.amount / all : 0 }));
+}
+
 // ── The list ─────────────────────────────────────────────────────────────────
+
+/**
+ * A pay-out's Item, on screen and in the file: the item a stock purchase
+ * named, "Not named" for one that named none, nothing for the other types.
+ */
+export const payoutItemText = (t: TFunction, r: Pick<PayoutRow, "payout_item_name" | "payout_type">): string | null =>
+  r.payout_item_name || (r.payout_type === "stock_purchase" ? t("tills.payoutItemNone", "Not named") : null);
 
 /** The list's "item" filter value for a stock purchase that names no item. */
 export const NO_ITEM = "none";
