@@ -53,7 +53,7 @@ vi.mock("./use-pass-download", () => ({ usePassDownload: () => ({ phase: "idle" 
 const i18n = (await import("@/i18n")).default;
 const { CardPage } = await import("./card-page");
 
-const base = { name: "Sara", mode: "points", balance: 10, rewards: [], passes: { any: false }, brand: { social_links: [] } } as unknown as Partial<CardView>;
+const base = { name: "Sara", mode: "points", balance: 10, rewards: [], passes: { any: false }, brand: { social_links: [] }, timezone: "Africa/Cairo" } as unknown as Partial<CardView>;
 
 beforeEach(async () => {
   card = { ...base };
@@ -135,6 +135,14 @@ describe("CardPage — birthday gift", () => {
     card = { ...base, birthday_gift: { status: "open", valid_until } } as Partial<CardView>;
     render(<CardPage token="card-token" />);
     expect(screen.getByText("منتج مجاني بانتظارك حتى 21 نوفمبر 2026.")).toBeInTheDocument();
+  });
+
+  it("names the last day on the SHOP's clock, not Cairo's (sweep WEB-U3)", () => {
+    // A New York shop: its gift ends at its own midnight, 05:00 UTC. On Cairo's
+    // clock that moment is already the 22nd; the shop's day is the 21st.
+    card = { ...base, timezone: "America/New_York", birthday_gift: { status: "open", valid_until: "2026-11-22T05:00:00Z" } } as Partial<CardView>;
+    render(<CardPage token="card-token" />);
+    expect(screen.getByText("A free item is waiting for you until 21 Nov 2026.")).toBeInTheDocument();
   });
 
   it("is a quiet line once claimed, and nothing when there is none", () => {
