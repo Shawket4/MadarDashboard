@@ -800,6 +800,8 @@ export const ActivateResponse = zod.object({
   "branch_id": zod.uuid().nullish(),
   "code": zod.string(),
   "code_conflict": zod.boolean().describe('Another live device at the same branch uses the same code.'),
+  "credential_keyed_at": zod.iso.datetime({"offset":true}).nullish(),
+  "credential_keyed_by_name": zod.string().nullish().describe('Who keyed this till by signing in on it (a tablet bound the old way;\nreview round 1, S1), and when. Null for a key an activation code gave.'),
   "first_seen_at": zod.iso.datetime({"offset":true}),
   "id": zod.uuid(),
   "kind": zod.enum(['pos', 'kds', 'waiter']).describe('OpenAPI-only vocabulary for `devices.kind` (CHECK `kind IN (\'pos\',\'kds\',\'waiter\')`).\nThe struct fields stay `String`, so the wire strings are unchanged.'),
@@ -1132,7 +1134,11 @@ export const ExplainResponse = zod.object({
 
 export const ListFlagsQueryParams = zod.object({
   "include_reviewed": zod.boolean().optional().describe('Include flags already reviewed. Default false: the queue is what is left\nto look at.'),
-  "approval": zod.string().nullish().describe('Optional one-time manager approval, the ordinary `ReplayApproval` shape\nJSON-encoded (a GET has no body). A till signed in as a TELLER uses it\nto pull its own branch\'s flags with a manager\'s PIN; leaving it out is\nexactly the old behaviour, `approvals.review` on the bearer.')
+  "approval": zod.string().nullish().describe('Optional one-time manager approval, the ordinary `ReplayApproval` shape\nJSON-encoded (a GET has no body). A till signed in as a TELLER uses it\nto pull its own branch\'s flags with a manager\'s PIN; leaving it out is\nexactly the old behaviour, `approvals.review` on the bearer. Tills from\nreview round 1 send it as the `X-Madar-Approval` header instead, which\nwins; this parameter stays for the tills before them.')
+})
+
+export const ListFlagsHeader = zod.object({
+  "X-Madar-Approval": zod.string().nullish().describe('A one-time manager approval (a `ReplayApproval` as JSON), preferred over the `approval` query parameter, which proxies log.')
 })
 
 export const ListFlagsResponseItem = zod.object({
@@ -5501,6 +5507,8 @@ export const ListDevicesResponseItem = zod.object({
   "branch_id": zod.uuid().nullish(),
   "code": zod.string(),
   "code_conflict": zod.boolean().describe('Another live device at the same branch uses the same code.'),
+  "credential_keyed_at": zod.iso.datetime({"offset":true}).nullish(),
+  "credential_keyed_by_name": zod.string().nullish().describe('Who keyed this till by signing in on it (a tablet bound the old way;\nreview round 1, S1), and when. Null for a key an activation code gave.'),
   "first_seen_at": zod.iso.datetime({"offset":true}),
   "id": zod.uuid(),
   "kind": zod.enum(['pos', 'kds', 'waiter']).describe('OpenAPI-only vocabulary for `devices.kind` (CHECK `kind IN (\'pos\',\'kds\',\'waiter\')`).\nThe struct fields stay `String`, so the wire strings are unchanged.'),
@@ -5646,6 +5654,8 @@ export const RegisterDeviceResponse = zod.object({
   "branch_id": zod.uuid().nullish(),
   "code": zod.string(),
   "code_conflict": zod.boolean().describe('Another live device at the same branch uses the same code.'),
+  "credential_keyed_at": zod.iso.datetime({"offset":true}).nullish(),
+  "credential_keyed_by_name": zod.string().nullish().describe('Who keyed this till by signing in on it (a tablet bound the old way;\nreview round 1, S1), and when. Null for a key an activation code gave.'),
   "first_seen_at": zod.iso.datetime({"offset":true}),
   "id": zod.uuid(),
   "kind": zod.enum(['pos', 'kds', 'waiter']).describe('OpenAPI-only vocabulary for `devices.kind` (CHECK `kind IN (\'pos\',\'kds\',\'waiter\')`).\nThe struct fields stay `String`, so the wire strings are unchanged.'),
@@ -5674,6 +5684,8 @@ export const UpdateDeviceResponse = zod.object({
   "branch_id": zod.uuid().nullish(),
   "code": zod.string(),
   "code_conflict": zod.boolean().describe('Another live device at the same branch uses the same code.'),
+  "credential_keyed_at": zod.iso.datetime({"offset":true}).nullish(),
+  "credential_keyed_by_name": zod.string().nullish().describe('Who keyed this till by signing in on it (a tablet bound the old way;\nreview round 1, S1), and when. Null for a key an activation code gave.'),
   "first_seen_at": zod.iso.datetime({"offset":true}),
   "id": zod.uuid(),
   "kind": zod.enum(['pos', 'kds', 'waiter']).describe('OpenAPI-only vocabulary for `devices.kind` (CHECK `kind IN (\'pos\',\'kds\',\'waiter\')`).\nThe struct fields stay `String`, so the wire strings are unchanged.'),
