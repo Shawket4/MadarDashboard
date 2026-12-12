@@ -222,7 +222,9 @@ describe("an optional dose with named stops (Turkish-coffee sugar)", () => {
 });
 
 describe("a dose that is not optional, with named stops", () => {
-  const plain = { ...SUGAR, optional: undefined, default: 10 };
+  // Left out, as the server's JSON leaves it out (the wasm refuses an `undefined` bool).
+  const { optional: _optional, ...notOptional } = SUGAR;
+  const plain = { ...notOptional, default: 10 };
 
   it("opens at its start, as before, and sends it untouched; the chips still jump it", () => {
     open(turkish(plain));
