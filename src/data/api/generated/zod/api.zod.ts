@@ -2089,7 +2089,8 @@ export const ListBranchDoseStopsResponseItem = zod.object({
   "label": zod.string().describe('Its name ("Mazboot"), read in English and every language without its own.'),
   "label_ar": zod.string().nullish().describe('Its Arabic name ("مظبوط").')
 }).describe('A named stop on a dose dial, in the numbers a person reads.')).nullish().describe('The organisation\'s named stops on the dial, least first. A branch or a\ndrink may replace them (`/branch-dose-stops`,\n`/menu-items/{id}/doses/{gid}/stops`). Always answered; left out of a\nsave, what is stored stays; `[]` clears them. Each must be inside the\nrange and on the step (400 `DOSE_STOP_INVALID`).'),
-  "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.')
+  "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.'),
+  "unit_ar": zod.string().nullish().describe('The unit\'s Arabic word ("معلقة"): Arabic lines read it in place of\n`unit`; without one `unit` is read in every language. Answered when\nset; left out of a save (an older editor), what is stored stays; `""`\nclears it.')
 }).describe('The group\'s rule, with the organisation\'s stops.'),
   "stops": zod.array(zod.object({
   "amount": zod.number().describe('The amount, in the dial\'s units (`0.5`).'),
@@ -2139,7 +2140,8 @@ export const PutBranchDoseStopsResponseItem = zod.object({
   "label": zod.string().describe('Its name ("Mazboot"), read in English and every language without its own.'),
   "label_ar": zod.string().nullish().describe('Its Arabic name ("مظبوط").')
 }).describe('A named stop on a dose dial, in the numbers a person reads.')).nullish().describe('The organisation\'s named stops on the dial, least first. A branch or a\ndrink may replace them (`/branch-dose-stops`,\n`/menu-items/{id}/doses/{gid}/stops`). Always answered; left out of a\nsave, what is stored stays; `[]` clears them. Each must be inside the\nrange and on the step (400 `DOSE_STOP_INVALID`).'),
-  "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.')
+  "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.'),
+  "unit_ar": zod.string().nullish().describe('The unit\'s Arabic word ("معلقة"): Arabic lines read it in place of\n`unit`; without one `unit` is read in every language. Answered when\nset; left out of a save (an older editor), what is stored stays; `""`\nclears it.')
 }).describe('The group\'s rule, with the organisation\'s stops.'),
   "stops": zod.array(zod.object({
   "amount": zod.number().describe('The amount, in the dial\'s units (`0.5`).'),
@@ -2180,7 +2182,8 @@ export const DeleteBranchDoseStopsResponseItem = zod.object({
   "label": zod.string().describe('Its name ("Mazboot"), read in English and every language without its own.'),
   "label_ar": zod.string().nullish().describe('Its Arabic name ("مظبوط").')
 }).describe('A named stop on a dose dial, in the numbers a person reads.')).nullish().describe('The organisation\'s named stops on the dial, least first. A branch or a\ndrink may replace them (`/branch-dose-stops`,\n`/menu-items/{id}/doses/{gid}/stops`). Always answered; left out of a\nsave, what is stored stays; `[]` clears them. Each must be inside the\nrange and on the step (400 `DOSE_STOP_INVALID`).'),
-  "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.')
+  "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.'),
+  "unit_ar": zod.string().nullish().describe('The unit\'s Arabic word ("معلقة"): Arabic lines read it in place of\n`unit`; without one `unit` is read in every language. Answered when\nset; left out of a save (an older editor), what is stored stays; `""`\nclears it.')
 }).describe('The group\'s rule, with the organisation\'s stops.'),
   "stops": zod.array(zod.object({
   "amount": zod.number().describe('The amount, in the dial\'s units (`0.5`).'),
@@ -6067,7 +6070,8 @@ export const ListDosePresetsResponseItem = zod.object({
   "label": zod.string().describe('Its name ("Mazboot"), read in English and every language without its own.'),
   "label_ar": zod.string().nullish().describe('Its Arabic name ("مظبوط").')
 }).describe('A named stop on a dose dial, in the numbers a person reads.')).nullish().describe('The organisation\'s named stops on the dial, least first. A branch or a\ndrink may replace them (`/branch-dose-stops`,\n`/menu-items/{id}/doses/{gid}/stops`). Always answered; left out of a\nsave, what is stored stays; `[]` clears them. Each must be inside the\nrange and on the step (400 `DOSE_STOP_INVALID`).'),
-  "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.')
+  "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.'),
+  "unit_ar": zod.string().nullish().describe('The unit\'s Arabic word ("معلقة"): Arabic lines read it in place of\n`unit`; without one `unit` is read in every language. Answered when\nset; left out of a save (an older editor), what is stored stays; `""`\nclears it.')
 }).describe('The whole rule it sets, with its stops.')
 }).describe('A built-in starting point for a dose group.')
 export const ListDosePresetsResponse = zod.array(ListDosePresetsResponseItem)
@@ -14352,7 +14356,8 @@ export const GetMenuItemDosesResponseItem = zod.object({
   "label": zod.string().describe('Its name ("Mazboot"), read in English and every language without its own.'),
   "label_ar": zod.string().nullish().describe('Its Arabic name ("مظبوط").')
 }).describe('A named stop on a dose dial, in the numbers a person reads.')).nullish().describe('The organisation\'s named stops on the dial, least first. A branch or a\ndrink may replace them (`/branch-dose-stops`,\n`/menu-items/{id}/doses/{gid}/stops`). Always answered; left out of a\nsave, what is stored stays; `[]` clears them. Each must be inside the\nrange and on the step (400 `DOSE_STOP_INVALID`).'),
-  "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.')
+  "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.'),
+  "unit_ar": zod.string().nullish().describe('The unit\'s Arabic word ("معلقة"): Arabic lines read it in place of\n`unit`; without one `unit` is read in every language. Answered when\nset; left out of a save (an older editor), what is stored stays; `""`\nclears it.')
 }).describe('A dose group\'s rule, in the numbers a person reads (`17.5`), not in ticks.'),
   "stops": zod.array(zod.object({
   "amount": zod.number().describe('The amount, in the dial\'s units (`0.5`).'),
@@ -14402,7 +14407,8 @@ export const PutMenuItemDoseResponseItem = zod.object({
   "label": zod.string().describe('Its name ("Mazboot"), read in English and every language without its own.'),
   "label_ar": zod.string().nullish().describe('Its Arabic name ("مظبوط").')
 }).describe('A named stop on a dose dial, in the numbers a person reads.')).nullish().describe('The organisation\'s named stops on the dial, least first. A branch or a\ndrink may replace them (`/branch-dose-stops`,\n`/menu-items/{id}/doses/{gid}/stops`). Always answered; left out of a\nsave, what is stored stays; `[]` clears them. Each must be inside the\nrange and on the step (400 `DOSE_STOP_INVALID`).'),
-  "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.')
+  "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.'),
+  "unit_ar": zod.string().nullish().describe('The unit\'s Arabic word ("معلقة"): Arabic lines read it in place of\n`unit`; without one `unit` is read in every language. Answered when\nset; left out of a save (an older editor), what is stored stays; `""`\nclears it.')
 }).describe('A dose group\'s rule, in the numbers a person reads (`17.5`), not in ticks.'),
   "stops": zod.array(zod.object({
   "amount": zod.number().describe('The amount, in the dial\'s units (`0.5`).'),
@@ -14455,7 +14461,8 @@ export const PutMenuItemDoseStopsResponseItem = zod.object({
   "label": zod.string().describe('Its name ("Mazboot"), read in English and every language without its own.'),
   "label_ar": zod.string().nullish().describe('Its Arabic name ("مظبوط").')
 }).describe('A named stop on a dose dial, in the numbers a person reads.')).nullish().describe('The organisation\'s named stops on the dial, least first. A branch or a\ndrink may replace them (`/branch-dose-stops`,\n`/menu-items/{id}/doses/{gid}/stops`). Always answered; left out of a\nsave, what is stored stays; `[]` clears them. Each must be inside the\nrange and on the step (400 `DOSE_STOP_INVALID`).'),
-  "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.')
+  "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.'),
+  "unit_ar": zod.string().nullish().describe('The unit\'s Arabic word ("معلقة"): Arabic lines read it in place of\n`unit`; without one `unit` is read in every language. Answered when\nset; left out of a save (an older editor), what is stored stays; `""`\nclears it.')
 }).describe('A dose group\'s rule, in the numbers a person reads (`17.5`), not in ticks.'),
   "stops": zod.array(zod.object({
   "amount": zod.number().describe('The amount, in the dial\'s units (`0.5`).'),
@@ -14500,7 +14507,8 @@ export const DeleteMenuItemDoseStopsResponseItem = zod.object({
   "label": zod.string().describe('Its name ("Mazboot"), read in English and every language without its own.'),
   "label_ar": zod.string().nullish().describe('Its Arabic name ("مظبوط").')
 }).describe('A named stop on a dose dial, in the numbers a person reads.')).nullish().describe('The organisation\'s named stops on the dial, least first. A branch or a\ndrink may replace them (`/branch-dose-stops`,\n`/menu-items/{id}/doses/{gid}/stops`). Always answered; left out of a\nsave, what is stored stays; `[]` clears them. Each must be inside the\nrange and on the step (400 `DOSE_STOP_INVALID`).'),
-  "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.')
+  "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.'),
+  "unit_ar": zod.string().nullish().describe('The unit\'s Arabic word ("معلقة"): Arabic lines read it in place of\n`unit`; without one `unit` is read in every language. Answered when\nset; left out of a save (an older editor), what is stored stays; `""`\nclears it.')
 }).describe('A dose group\'s rule, in the numbers a person reads (`17.5`), not in ticks.'),
   "stops": zod.array(zod.object({
   "amount": zod.number().describe('The amount, in the dial\'s units (`0.5`).'),
@@ -15811,7 +15819,8 @@ export const ListGroupsResponseItem = zod.object({
   "label": zod.string().describe('Its name ("Mazboot"), read in English and every language without its own.'),
   "label_ar": zod.string().nullish().describe('Its Arabic name ("مظبوط").')
 }).describe('A named stop on a dose dial, in the numbers a person reads.')).nullish().describe('The organisation\'s named stops on the dial, least first. A branch or a\ndrink may replace them (`/branch-dose-stops`,\n`/menu-items/{id}/doses/{gid}/stops`). Always answered; left out of a\nsave, what is stored stays; `[]` clears them. Each must be inside the\nrange and on the step (400 `DOSE_STOP_INVALID`).'),
-  "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.')
+  "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.'),
+  "unit_ar": zod.string().nullish().describe('The unit\'s Arabic word ("معلقة"): Arabic lines read it in place of\n`unit`; without one `unit` is read in every language. Answered when\nset; left out of a save (an older editor), what is stored stays; `""`\nclears it.')
 }).describe('Set when the group is a DOSE: its option is sold in an amount the\nteller dials inside this range (`PUT /modifier-groups/{gid}/amount`).\nAbsent for an ordinary group.'),zod.null()]).optional(),
   "effect": zod.string().describe('What choosing does: `none` | `adds` | `swaps`.'),
   "id": zod.uuid(),
@@ -15881,7 +15890,8 @@ export const CreateGroupResponse = zod.object({
   "label": zod.string().describe('Its name ("Mazboot"), read in English and every language without its own.'),
   "label_ar": zod.string().nullish().describe('Its Arabic name ("مظبوط").')
 }).describe('A named stop on a dose dial, in the numbers a person reads.')).nullish().describe('The organisation\'s named stops on the dial, least first. A branch or a\ndrink may replace them (`/branch-dose-stops`,\n`/menu-items/{id}/doses/{gid}/stops`). Always answered; left out of a\nsave, what is stored stays; `[]` clears them. Each must be inside the\nrange and on the step (400 `DOSE_STOP_INVALID`).'),
-  "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.')
+  "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.'),
+  "unit_ar": zod.string().nullish().describe('The unit\'s Arabic word ("معلقة"): Arabic lines read it in place of\n`unit`; without one `unit` is read in every language. Answered when\nset; left out of a save (an older editor), what is stored stays; `""`\nclears it.')
 }).describe('Set when the group is a DOSE: its option is sold in an amount the\nteller dials inside this range (`PUT /modifier-groups/{gid}/amount`).\nAbsent for an ordinary group.'),zod.null()]).optional(),
   "effect": zod.string().describe('What choosing does: `none` | `adds` | `swaps`.'),
   "id": zod.uuid(),
@@ -15962,7 +15972,8 @@ export const PatchGroupResponse = zod.object({
   "label": zod.string().describe('Its name ("Mazboot"), read in English and every language without its own.'),
   "label_ar": zod.string().nullish().describe('Its Arabic name ("مظبوط").')
 }).describe('A named stop on a dose dial, in the numbers a person reads.')).nullish().describe('The organisation\'s named stops on the dial, least first. A branch or a\ndrink may replace them (`/branch-dose-stops`,\n`/menu-items/{id}/doses/{gid}/stops`). Always answered; left out of a\nsave, what is stored stays; `[]` clears them. Each must be inside the\nrange and on the step (400 `DOSE_STOP_INVALID`).'),
-  "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.')
+  "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.'),
+  "unit_ar": zod.string().nullish().describe('The unit\'s Arabic word ("معلقة"): Arabic lines read it in place of\n`unit`; without one `unit` is read in every language. Answered when\nset; left out of a save (an older editor), what is stored stays; `""`\nclears it.')
 }).describe('Set when the group is a DOSE: its option is sold in an amount the\nteller dials inside this range (`PUT /modifier-groups/{gid}/amount`).\nAbsent for an ordinary group.'),zod.null()]).optional(),
   "effect": zod.string().describe('What choosing does: `none` | `adds` | `swaps`.'),
   "id": zod.uuid(),
@@ -16027,7 +16038,8 @@ export const PutModifierGroupAmountBody = zod.object({
   "label": zod.string().describe('Its name ("Mazboot"), read in English and every language without its own.'),
   "label_ar": zod.string().nullish().describe('Its Arabic name ("مظبوط").')
 }).describe('A named stop on a dose dial, in the numbers a person reads.')).nullish().describe('The organisation\'s named stops on the dial, least first. A branch or a\ndrink may replace them (`/branch-dose-stops`,\n`/menu-items/{id}/doses/{gid}/stops`). Always answered; left out of a\nsave, what is stored stays; `[]` clears them. Each must be inside the\nrange and on the step (400 `DOSE_STOP_INVALID`).'),
-  "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.')
+  "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.'),
+  "unit_ar": zod.string().nullish().describe('The unit\'s Arabic word ("معلقة"): Arabic lines read it in place of\n`unit`; without one `unit` is read in every language. Answered when\nset; left out of a save (an older editor), what is stored stays; `""`\nclears it.')
 }).describe('A dose group\'s rule, in the numbers a person reads (`17.5`), not in ticks.')
 
 export const putModifierGroupAmountResponseDecimalsMin = 0;
@@ -16046,7 +16058,8 @@ export const PutModifierGroupAmountResponse = zod.object({
   "label": zod.string().describe('Its name ("Mazboot"), read in English and every language without its own.'),
   "label_ar": zod.string().nullish().describe('Its Arabic name ("مظبوط").')
 }).describe('A named stop on a dose dial, in the numbers a person reads.')).nullish().describe('The organisation\'s named stops on the dial, least first. A branch or a\ndrink may replace them (`/branch-dose-stops`,\n`/menu-items/{id}/doses/{gid}/stops`). Always answered; left out of a\nsave, what is stored stays; `[]` clears them. Each must be inside the\nrange and on the step (400 `DOSE_STOP_INVALID`).'),
-  "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.')
+  "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.'),
+  "unit_ar": zod.string().nullish().describe('The unit\'s Arabic word ("معلقة"): Arabic lines read it in place of\n`unit`; without one `unit` is read in every language. Answered when\nset; left out of a save (an older editor), what is stored stays; `""`\nclears it.')
 }).describe('A dose group\'s rule, in the numbers a person reads (`17.5`), not in ticks.')
 
 

@@ -42,4 +42,12 @@ export interface GroupAmount {
      * @nullable
      */
   unit?: string | null;
+  /**
+     * The unit's Arabic word ("معلقة"): Arabic lines read it in place of
+     * `unit`; without one `unit` is read in every language. Answered when
+     * set; left out of a save (an older editor), what is stored stays; `""`
+     * clears it.
+     * @nullable
+     */
+  unit_ar?: string | null;
 }
