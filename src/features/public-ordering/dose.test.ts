@@ -25,6 +25,7 @@ import {
   stopsFor,
   ticksToAmount,
   unitIn,
+  wasDialled,
   writtenText,
   type DoseRule,
 } from "./dose";
@@ -222,6 +223,27 @@ describe("named stops and an optional dose", () => {
     expect(fmtShort(10, 1)).toBe("1");
     expect(fmtShort(5, 1)).toBe("0.5");
     expect(fmtShort(18, 0)).toBe("18");
+  });
+});
+
+describe("was a kept dose dialled (wasDialled)", () => {
+  const r = rule({ by_size: [{ label: "Small", amount: 140 }] });
+
+  it("a line that says so was, whatever its amount", () => {
+    expect(wasDialled({ ticks: 140, asked: true }, r, "Small")).toBe(true);
+    expect(wasDialled({ ticks: 0, asked: true }, r, "Small")).toBe(true);
+  });
+
+  it("one that does not is read from its amount: off the size's start it was dialled, at it not", () => {
+    expect(wasDialled({ ticks: 140 }, r, "Small")).toBe(false);
+    expect(wasDialled({ ticks: 145 }, r, "Small")).toBe(true);
+    expect(wasDialled({ ticks: 180 }, r, null)).toBe(false);
+    // An optional sugar opening at 0, kept from before the marker at 0: untouched.
+    expect(wasDialled({ ticks: 0 }, rule({ default: 0, optional: true }), null)).toBe(false);
+  });
+
+  it("without a rule (not a dose any more) it was not", () => {
+    expect(wasDialled({ ticks: 145 }, undefined, "Small")).toBe(false);
   });
 });
 

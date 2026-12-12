@@ -89,6 +89,16 @@ vi.mock("./components/cart-sheet", () => ({
 }));
 const latte = { uid: "l-1", item: { id: "i-1" }, size_label: null, base_price: 5000, quantity: 1, addons: [], optionals: [], notes: null } as unknown as CartLine;
 const cake = { ...latte, uid: "l-2", item: { id: "i-2" } } as unknown as CartLine;
+/** A Turkish coffee: Sada dialled on its optional sugar, its coffee dose left as it opened. */
+const turkish = {
+  ...latte,
+  uid: "l-3",
+  item: { id: "i-3" },
+  addons: [
+    { addon_item_id: "sugar", quantity: 1, name: "Sugar", name_translations: {}, type: "extra", dose: { ticks: 0, decimals: 1, unit: "tsp", optional: true, asked: true } },
+    { addon_item_id: "coffee", quantity: 1, name: "Coffee", name_translations: {}, type: "extra", dose: { ticks: 70, decimals: 1, unit: "g" } },
+  ],
+} as unknown as CartLine;
 vi.mock("./components/menu-step", () => ({
   MenuStep: ({ onAdd, cartSlot }: { onAdd: (l: CartLine) => void; cartSlot: React.ReactNode }) => (
     <div data-testid="menu-step">
@@ -98,6 +108,9 @@ vi.mock("./components/menu-step", () => ({
       <button type="button" onClick={() => onAdd(cake)}>
         Add cake
       </button>
+      <button type="button" onClick={() => onAdd(turkish)}>
+        Add Turkish coffee
+      </button>
       {cartSlot}
     </div>
   ),
@@ -106,6 +119,7 @@ vi.mock("./components/menu-step", () => ({
 const i18n = (await import("@/i18n")).default;
 await i18n.changeLanguage("en");
 const { PublicOrderingPage } = await import("./public-ordering-page");
+const { saveCart } = await import("./utils");
 
 /** The connection dropped: no response, so nobody knows whether it went through. */
 const lost = () => new AxiosError("Network Error", "ERR_NETWORK");
@@ -221,5 +235,32 @@ describe("a device token the server no longer honours (WEB-4)", () => {
     await place();
     await waitFor(() => expect(sendOrder).toHaveBeenCalledTimes(1));
     expect(getDeviceToken("201000004567")).toBe("tok-1");
+  });
+});
+
+describe("a dose on the order (amount_asked)", () => {
+  const addonsSent = () => (sendOrder.mock.calls[0][0] as { items: { addons: unknown[] }[] }).items[0].addons;
+  const SENT = [
+    // Dialled, zero included: asked for, so an optional sugar's 0 is "Sada".
+    { addon_item_id: "sugar", quantity: 1, amount: 0, amount_asked: true },
+    // Left as it opened: its start, and no marker.
+    { addon_item_id: "coffee", quantity: 1, amount: 7 },
+  ];
+
+  it("a dose the customer dialled says so on the order; one left as it opened does not", async () => {
+    sendOrder.mockResolvedValueOnce({ id: "order-3" });
+    await toCheckout("Add Turkish coffee");
+    await place();
+    await waitFor(() => expect(sendOrder).toHaveBeenCalledTimes(1));
+    expect(addonsSent()).toEqual(SENT);
+  });
+
+  it("a basket kept on this phone and restored keeps the marker", async () => {
+    saveCart("org-1", "b-1", [turkish]);
+    sendOrder.mockResolvedValueOnce({ id: "order-4" });
+    await toCheckout();
+    await place();
+    await waitFor(() => expect(sendOrder).toHaveBeenCalledTimes(1));
+    expect(addonsSent()).toEqual(SENT);
   });
 });

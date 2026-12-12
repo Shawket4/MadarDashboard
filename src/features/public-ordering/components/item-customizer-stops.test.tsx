@@ -9,8 +9,10 @@
  * untouched ("Not set"): no amount is sent and no line is shown until a chip
  * or the dial sets it, and "Clear" goes back; an asked-for zero (Sada) IS
  * sent; the basket reads as the sale records it ("Sugar: Mazboot (1 tsp)").
- * A dose that is not optional behaves exactly as before. With the unit's
- * Arabic word (`unit_ar`), the Arabic sheet and basket read it ("1 معلقة").
+ * Every dose the customer dialled (a chip, the dial, + or −) is sent with
+ * `amount_asked: true`, zero included; an untouched one never is. A dose
+ * that is not optional behaves exactly as before. With the unit's Arabic
+ * word (`unit_ar`), the Arabic sheet and basket read it ("1 معلقة").
  */
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -141,7 +143,7 @@ describe("an optional dose with named stops (Turkish-coffee sugar)", () => {
     expect(chip(/Mazboot/)).toHaveAttribute("aria-pressed", "true");
     expect(asked?.options).toEqual([{ id: "sugar", quantity: 10 }]);
     add();
-    expect(sent()).toEqual([{ addon_item_id: "sugar", quantity: 1, amount: 1 }]);
+    expect(sent()).toEqual([{ addon_item_id: "sugar", quantity: 1, amount: 1, amount_asked: true }]);
     expect(summarizeLine(confirmed(), "en")).toBe("Single · Sugar: Mazboot (1 tsp)");
   });
 
@@ -150,7 +152,7 @@ describe("an optional dose with named stops (Turkish-coffee sugar)", () => {
     fireEvent.click(chip(/Sada/));
     expect(dial()).toHaveAttribute("aria-valuetext", "0.0 tsp, Sada");
     add();
-    expect(sent()).toEqual([{ addon_item_id: "sugar", quantity: 1, amount: 0 }]);
+    expect(sent()).toEqual([{ addon_item_id: "sugar", quantity: 1, amount: 0, amount_asked: true }]);
     expect(summarizeLine(confirmed(), "en")).toBe("Single · Sugar: Sada (0 tsp)");
   });
 
@@ -164,8 +166,34 @@ describe("an optional dose with named stops (Turkish-coffee sugar)", () => {
     // Off a stop: no chip is lit (Clear is there, the dose being set).
     expect(within(chips()).queryAllByRole("button", { pressed: true })).toHaveLength(0);
     add();
-    expect(sent()).toEqual([{ addon_item_id: "sugar", quantity: 1, amount: 1.5 }]);
+    expect(sent()).toEqual([{ addon_item_id: "sugar", quantity: 1, amount: 1.5, amount_asked: true }]);
     expect(summarizeLine(confirmed(), "en")).toBe("Single · Sugar: 1.5 tsp");
+  });
+
+  it("+ and − say it was asked for too, and so does the keyboard", () => {
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "More Sugar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Less Sugar" }));
+    expect(dial()).toHaveAttribute("aria-valuetext", "0.0 tsp, Sada");
+    add();
+    expect(sent()).toEqual([{ addon_item_id: "sugar", quantity: 1, amount: 0, amount_asked: true }]);
+    cleanup();
+    open();
+    fireEvent.keyDown(dial(), { key: "ArrowUp" });
+    add();
+    expect(sent()).toEqual([{ addon_item_id: "sugar", quantity: 1, amount: 0.5, amount_asked: true }]);
+  });
+
+  it("editing a dialled line keeps it asked for, without touching it again", () => {
+    open();
+    fireEvent.click(chip(/Sada/));
+    add();
+    const line = confirmed();
+    cleanup();
+    open(turkish(), line);
+    expect(dial()).toHaveAttribute("aria-valuetext", "0.0 tsp, Sada");
+    add();
+    expect(sent()).toEqual([{ addon_item_id: "sugar", quantity: 1, amount: 0, amount_asked: true }]);
   });
 
   it("Clear goes back to untouched", () => {
@@ -240,8 +268,8 @@ describe("the unit's Arabic word (unit_ar)", () => {
     expect(within(ar).queryByText("tsp")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /^(أضف|تحديث) ·/ }));
     expect(summarizeLine(confirmed(), "ar")).toBe("Single · سكر: مظبوط (1 معلقة)");
-    // What is sent is the amount alone: the words are the server's to write.
-    expect(sent()).toEqual([{ addon_item_id: "sugar", quantity: 1, amount: 1 }]);
+    // What is sent is the amount (asked for): the words are the server's to write.
+    expect(sent()).toEqual([{ addon_item_id: "sugar", quantity: 1, amount: 1, amount_asked: true }]);
     // The same line, read in English, reads the unit.
     expect(summarizeLine(confirmed(), "en")).toBe("Single · Sugar: Mazboot (1 tsp)");
   });
@@ -274,12 +302,13 @@ describe("a dose that is not optional, with named stops", () => {
     expect(dial()).toHaveAttribute("aria-valuetext", "1.0 tsp, Mazboot");
     expect(screen.queryByRole("button", { name: "Clear" })).toBeNull();
     add();
+    // Untouched: its start, not asked for.
     expect(sent()).toEqual([{ addon_item_id: "sugar", quantity: 1, amount: 1 }]);
     cleanup();
     open(turkish(plain));
     fireEvent.click(chip(/Ala el-riha/));
     add();
-    expect(sent()).toEqual([{ addon_item_id: "sugar", quantity: 1, amount: 0.5 }]);
+    expect(sent()).toEqual([{ addon_item_id: "sugar", quantity: 1, amount: 0.5, amount_asked: true }]);
     expect(summarizeLine(confirmed(), "en")).toBe("Single · Sugar: Ala el-riha (0.5 tsp)");
   });
 
@@ -287,7 +316,7 @@ describe("a dose that is not optional, with named stops", () => {
     open(turkish(plain));
     fireEvent.click(chip(/Sada/));
     add();
-    expect(sent()).toEqual([{ addon_item_id: "sugar", quantity: 1, amount: 0 }]);
+    expect(sent()).toEqual([{ addon_item_id: "sugar", quantity: 1, amount: 0, amount_asked: true }]);
     expect(summarizeLine(confirmed(), "en")).toBe("Single");
   });
 });
@@ -299,3 +328,4 @@ describe("a plain dose (no stops, not optional)", () => {
     expect(dial()).toHaveAttribute("aria-valuetext", "1.0 tsp");
   });
 });
+

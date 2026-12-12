@@ -275,6 +275,25 @@ export interface DialledDose {
   optional?: boolean;
   /** The stops its dial named, so the line reads "Sugar: Mazboot (1 tsp)". */
   stops?: DoseStop[];
+  /**
+   * The customer dialled it (a chip, the dial, + or −), zero included: the
+   * order says so (`amount_asked`), so an optional dose's 0 is "Sada" and not
+   * a dial left at its start. Left out when untouched, and on lines kept from
+   * before the marker (the server reads those as an older app's).
+   */
+  asked?: true;
+}
+
+/**
+ * Was a dose a cart line carries dialled by the customer, so that editing the
+ * line opens its dial where it was left (and the order still says it was
+ * asked for)? A line from this storefront says so (`asked`). One kept from
+ * before the marker is read from its amount: dialled when it is not where the
+ * dial starts for the line's size, since an untouched dial sells its start.
+ */
+export function wasDialled(dose: Pick<DialledDose, "ticks" | "asked">, rule: DoseRule | undefined, size: string | null | undefined): boolean {
+  if (dose.asked) return true;
+  return rule !== undefined && dose.ticks !== startTicks(rule, size);
 }
 
 /**

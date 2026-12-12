@@ -31,7 +31,7 @@ import type {
 import { useShowPrices } from "../price-mode";
 import { itemBasePrice, lineUnitPrice, newUid } from "../utils";
 import { channelPrices, optionCharge, priceOptions, storefrontView, type DosePriced } from "../pricing";
-import { fmtTicks, holdFor, holdTicks, itemDoses, soldTicks, startTicks, stepTicks, stopAt, stopLabel, stopsFor, unitIn } from "../dose";
+import { fmtTicks, holdFor, holdTicks, itemDoses, soldTicks, startTicks, stepTicks, stopAt, stopLabel, stopsFor, unitIn, wasDialled } from "../dose";
 import { DoseDial, DoseStopChips } from "./dose-dial";
 import { FIELD_LIMITS } from "../limits";
 
@@ -258,15 +258,16 @@ export function ItemCustomizer({
     if (!open || !item) return;
     setAddonQuery("");
     setShowAll(false);
-    const doseIds = new Set(itemDoses(item).map((d) => d.optionId));
+    const ruleOf = new Map(itemDoses(item).map((d) => [d.optionId, d.rule]));
     if (editing) {
       setSize(editing.size_label);
       const sel: AddonSelections = {};
       const dial: Record<string, number> = {};
       for (const a of editing.addons) {
-        // A dose the line carries is where its dial was left; the dose option is never a tick.
-        if (!doseIds.has(a.addon_item_id)) sel[a.addon_item_id] = a.quantity;
-        else if (a.dose) dial[a.addon_item_id] = a.dose.ticks;
+        // A dose the customer dialled opens where its dial was left; one left untouched
+        // follows the size again (and an optional one stays unset). Never a tick.
+        if (!ruleOf.has(a.addon_item_id)) sel[a.addon_item_id] = a.quantity;
+        else if (a.dose && wasDialled(a.dose, ruleOf.get(a.addon_item_id), editing.size_label)) dial[a.addon_item_id] = a.dose.ticks;
       }
       setDialled(dial);
       setSelections(sel);
@@ -400,6 +401,8 @@ export function ItemCustomizer({
           // What the basket needs to write it as the sale will: "Sugar: Mazboot (1 tsp)".
           ...(d.rule.optional ? { optional: true } : {}),
           ...(d.rule.stops?.length ? { stops: d.rule.stops } : {}),
+          // Dialled (a chip, the dial, + or −), zero included: the order says it was asked for.
+          ...(dialled[d.optionId] !== undefined ? { asked: true as const } : {}),
         },
       });
     }
@@ -417,7 +420,7 @@ export function ItemCustomizer({
       optionals: opts,
       notes: notes.trim() || null,
     };
-  }, [item, view, showPrices, channelPrice, optionById, selections, doses, doseOptionIds, soldOf, visibleOptionals, optionals, size, qty, notes, editing]);
+  }, [item, view, showPrices, channelPrice, optionById, selections, doses, doseOptionIds, soldOf, dialled, visibleOptionals, optionals, size, qty, notes, editing]);
 
   if (!item) return null;
 

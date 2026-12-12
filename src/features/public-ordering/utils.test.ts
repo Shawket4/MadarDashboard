@@ -10,7 +10,7 @@ import type { DeliveryMenuItem } from "@/data/api/generated/models/deliveryMenuI
 import type { CartLine } from "./types";
 import { APP_TZ } from "@/data/config/constants";
 
-import { branchZone, displaySize, lineTotal, lineUnitPrice, loadCart, saveCart, toCartLineInput, trackHref } from "./utils";
+import { branchZone, cartContentKey, displaySize, lineTotal, lineUnitPrice, loadCart, saveCart, toCartLineInput, trackHref } from "./utils";
 
 const comboItem = {
   id: "combo-1",
@@ -111,6 +111,40 @@ describe("persisted online cart", () => {
     expect(back).toEqual(comboLine);
     expect(lineUnitPrice(back)).toBe(lineUnitPrice(comboLine));
     expect(toCartLineInput(back)).toEqual(toCartLineInput(comboLine));
+  });
+});
+
+describe("a dose on the wire: amount_asked", () => {
+  const sugar = (dose: Record<string, unknown>) =>
+    ({
+      ...comboLine,
+      uid: "l-sugar",
+      combo: undefined,
+      size_label: "Single",
+      quantity: 1,
+      addons: [{ addon_item_id: "sugar", quantity: 1, name: "Sugar", name_translations: {}, type: "extra", dose: { decimals: 1, unit: "tsp", optional: true, ...dose } }],
+    }) as CartLine;
+  const asked = sugar({ ticks: 0, asked: true });
+  const untouched = sugar({ ticks: 0 });
+
+  beforeEach(() => localStorage.clear());
+
+  it("a dose the customer dialled is sent as asked for, zero included", () => {
+    expect(toCartLineInput(asked).addons).toEqual([{ addon_item_id: "sugar", quantity: 1, amount: 0, amount_asked: true }]);
+    expect(toCartLineInput(sugar({ ticks: 15, asked: true })).addons).toEqual([{ addon_item_id: "sugar", quantity: 1, amount: 1.5, amount_asked: true }]);
+  });
+
+  it("one that says nothing of it (untouched, or kept from before the marker) is sent without it", () => {
+    expect(toCartLineInput(untouched).addons).toEqual([{ addon_item_id: "sugar", quantity: 1, amount: 0 }]);
+    expect(toCartLineInput(untouched).addons[0]).not.toHaveProperty("amount_asked");
+  });
+
+  it("survives the kept basket, and the quote's key tells the two apart", () => {
+    saveCart("org", "branch", [asked, untouched]);
+    const back = loadCart("org", "branch");
+    expect(back.map(toCartLineInput)).toEqual([asked, untouched].map(toCartLineInput));
+    expect(toCartLineInput(back[0]).addons[0]).toHaveProperty("amount_asked", true);
+    expect(cartContentKey([asked])).not.toBe(cartContentKey([untouched]));
   });
 });
 
