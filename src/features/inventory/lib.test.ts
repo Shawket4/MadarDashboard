@@ -20,6 +20,7 @@ import {
   missingReasons,
   needsFirstCount,
   parseCount,
+  rowUnitCost,
   roundQty,
   isBelowZero,
   lastPriceIn,
@@ -76,6 +77,19 @@ describe("buildCountPayload", () => {
   it("treats a blank reason as none", () => {
     expect(buildCountPayload(["a"], { a: "0" }, { a: "" })[0].variance_reason).toBeNull();
     expect(parseCount(" ")).toBeNull();
+  });
+});
+
+describe("rowUnitCost (catalog review round 2, N5)", () => {
+  it("prefers the exact cost, so a past count keeps its value after kg → g", () => {
+    // Flour counted at 400 piastres/kg, now in grams: whole 0, exact 0.4.
+    expect(rowUnitCost({ unit_cost: 0, unit_cost_exact: 0.4 })).toBe(0.4);
+    expect(rules.line_cost(-2000, rowUnitCost({ unit_cost: 0, unit_cost_exact: 0.4 })!)).toBe(-800);
+  });
+  it("falls back to the whole cost, and is null when neither is known", () => {
+    expect(rowUnitCost({ unit_cost: 400, unit_cost_exact: null })).toBe(400);
+    expect(rowUnitCost({ unit_cost: 400 })).toBe(400);
+    expect(rowUnitCost({ unit_cost: null, unit_cost_exact: null })).toBeNull();
   });
 });
 
