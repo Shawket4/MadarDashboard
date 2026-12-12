@@ -1,7 +1,9 @@
 import { useFormContext, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import { Info } from "lucide-react";
+import { Info, Sparkles } from "lucide-react";
 
+import { useListDosePresets } from "@/data/api/generated/api";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -10,11 +12,14 @@ import { useConfirm } from "@/components/app/confirm-dialog";
 import { NumberField } from "@/components/inputs";
 import { warnTextClass } from "@/components/inputs/shell";
 
-import { DOSE_OFF, MAX_DOSE, MAX_UNIT_CHARS, doseOptionState, type DoseDraft, type DoseMessages } from "./dose";
+import { DOSE_OFF, MAX_DOSE, MAX_UNIT_CHARS, doseDraftOf, doseOptionState, type DoseMessages } from "./dose";
+import { StopRows } from "./dose-stops-editor";
+import { STOP_MESSAGES, type StopDraft, type StopMessages } from "./dose-stops";
 import type { GroupFormInput, GroupFormValues } from "./group-model";
 
 /** The dose rule's validation words, translated (the group editor's schema takes them). */
-export const doseMessages = (t: (key: string, fallback: string) => string): DoseMessages => ({
+export const doseMessages = (t: (key: string, fallback: string) => string, stops: StopMessages = STOP_MESSAGES): DoseMessages => ({
+  stops,
   required: t("menu.dose.errors.required", "Enter a number."),
   whole: t("menu.dose.errors.whole", "Whole numbers only. Choose one decimal above to allow 0.5."),
   oneDecimal: t("menu.dose.errors.oneDecimal", "One decimal place at most."),
@@ -49,8 +54,16 @@ export function DoseSection({ groupName, stored }: Props) {
   const { t } = useTranslation();
   const confirm = useConfirm();
   const { control, setValue, getValues, formState } = useFormContext<GroupFormInput, unknown, GroupFormValues>();
-  const amount: DoseDraft = useWatch({ control, name: "amount" }) ?? DOSE_OFF;
+  const watched = useWatch({ control, name: "amount" }) ?? DOSE_OFF;
+  const amount = { ...watched, optional: watched.optional ?? false, stops: watched.stops ?? [] };
   const effect = useWatch({ control, name: "effect" });
+  // The built-in starting points (the Egyptian sugar levels): one copy, the server's.
+  const presetsQ = useListDosePresets({ query: { enabled: amount.on, staleTime: Infinity } });
+  const sugar = presetsQ.data?.find((p) => p.key === "sugar");
+  const stopErrors = formState.errors.amount?.stops as
+    | ({ [K in keyof StopDraft]?: { message?: string } } | undefined)[]
+    | { message?: string; root?: { message?: string } }
+    | undefined;
   const options = useWatch({ control, name: "options" }) ?? [];
   const swaps = effect === "swaps";
 
@@ -82,6 +95,15 @@ export function DoseSection({ groupName, stored }: Props) {
 
   const live = options.filter((o) => o.is_active);
   const optionState = doseOptionState(options);
+  const validate = { shouldDirty: true, shouldValidate: formState.isSubmitted };
+
+  // The preset FILLS the form (the rule, optional, the stops); nothing is written until Save.
+  const usePreset = () => {
+    if (!sugar) return;
+    setValue("amount", { ...doseDraftOf(sugar.rule), on: true }, validate);
+  };
+  // An optional dose that does not start at 0: an older till rings the start when the dial is untouched.
+  const startNotZero = amount.optional && typeof amount.default === "number" && Number.isFinite(amount.default) && amount.default !== 0;
 
   return (
     <fieldset className="space-y-3 rounded-md border px-3 py-2.5">
@@ -98,6 +120,21 @@ export function DoseSection({ groupName, stored }: Props) {
 
       {amount.on ? (
         <>
+          {sugar ? (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <Button type="button" variant="outline" size="sm" onClick={usePreset}>
+                <Sparkles className="size-3.5" aria-hidden />
+                {t("menu.dose.preset.sugar", "Use the standard sugar levels")}
+              </Button>
+              <p className="min-w-48 flex-1 text-xs text-muted-foreground">
+                {t(
+                  "menu.dose.preset.sugarHelp",
+                  "Fills the dial with 0 to 4 tsp in halves, optional, with Sada, Ala el-riha, Mazboot and Ziyada. Nothing changes until you save.",
+                )}
+              </p>
+            </div>
+          ) : null}
+
           <div className="flex flex-wrap items-center gap-3">
             <span className="text-xs font-medium text-muted-foreground" id="dose-decimals-label">
               {t("menu.dose.decimals", "Decimals")}
@@ -155,6 +192,36 @@ export function DoseSection({ groupName, stored }: Props) {
                   <FormMessage />
                 </FormItem>
               )}
+            />
+          </div>
+
+          <div className="space-y-1">
+            <label className="flex items-center gap-2 text-sm font-medium">
+              <Switch checked={amount.optional} onCheckedChange={(on) => setValue("amount.optional", on, validate)} />
+              {t("menu.dose.optional", "Optional")}
+            </label>
+            <p className="text-xs text-muted-foreground">{t("menu.dose.optionalHelp", "Untouched means none: no line on the order.")}</p>
+            {startNotZero ? (
+              <p className={warnTextClass}>
+                {t("menu.dose.optionalStartZero", "Start an optional dose at 0: older tills ring the starting amount when the dial is untouched.")}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="space-y-2 border-t pt-3">
+            <p className="text-sm font-medium">{t("menu.dose.stops.title", "Named stops")}</p>
+            <p className="text-xs text-muted-foreground">
+              {t(
+                "menu.dose.stops.help",
+                "Names for amounts on the dial. The till shows them as buttons that jump the dial; any amount in range can still be dialled.",
+              )}
+            </p>
+            <StopRows
+              rule={{ min: amount.min ?? 0, max: amount.max ?? MAX_DOSE, step: amount.step ?? 1, decimals: amount.decimals, unit: amount.unit }}
+              value={amount.stops}
+              onChange={(next) => setValue("amount.stops", next, validate)}
+              errorOf={(i, field) => (Array.isArray(stopErrors) ? stopErrors[i]?.[field]?.message : undefined)}
+              listError={Array.isArray(stopErrors) ? undefined : (stopErrors?.message ?? stopErrors?.root?.message)}
             />
           </div>
 

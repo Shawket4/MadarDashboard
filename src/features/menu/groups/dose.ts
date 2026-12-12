@@ -3,6 +3,8 @@ import { z } from "zod";
 import type { GroupAmount, ItemDoseInput } from "@/data/api/generated/models";
 import { fmtNumber } from "@/lib/format";
 
+import { STOP_MESSAGES, sameStops, stopIssues, stopsBody, stopsDraftOf, type StopDraft, type StopMessages } from "./dose-stops";
+
 /**
  * The dose, as the dashboard edits it: a choice group whose one option is sold
  * in an amount the teller dials (a coffee dose in grams).
@@ -34,15 +36,29 @@ export interface DoseDraft {
   step: number | null;
   default: number | null;
   unit: string;
+  /** Untouched means none: a line that says nothing about it sells no dose (not the default). */
+  optional: boolean;
+  /** The organisation's named stops on the dial (./dose-stops.ts). */
+  stops: StopDraft[];
 }
 
-export const DOSE_OFF: DoseDraft = { on: false, decimals: 0, min: 0, max: null, step: 1, default: null, unit: "" };
+export const DOSE_OFF: DoseDraft = { on: false, decimals: 0, min: 0, max: null, step: 1, default: null, unit: "", optional: false, stops: [] };
 
 export const amountPlaces = (rule: Pick<DoseRule, "decimals">): DosePlaces => (rule.decimals === 1 ? 1 : 0);
 
 export const doseDraftOf = (rule: DoseRule | null | undefined): DoseDraft =>
   rule
-    ? { on: true, decimals: amountPlaces(rule), min: rule.min ?? 0, max: rule.max, step: rule.step ?? 1, default: rule.default, unit: rule.unit ?? "" }
+    ? {
+        on: true,
+        decimals: amountPlaces(rule),
+        min: rule.min ?? 0,
+        max: rule.max,
+        step: rule.step ?? 1,
+        default: rule.default,
+        unit: rule.unit ?? "",
+        optional: rule.optional ?? false,
+        stops: stopsDraftOf(rule.stops),
+      }
     : DOSE_OFF;
 
 const isNum = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
@@ -65,6 +81,8 @@ export interface DoseMessages {
   unitTooLong: string;
   /** A swap group cannot be a dose (the server's 409 `DOSE_GROUP_SWAPS`). */
   swaps: string;
+  /** The named stops' words; plain English when left out. */
+  stops?: StopMessages;
 }
 
 /** What the schema says when a caller gives it no words (tests of other things). */
@@ -83,6 +101,8 @@ export const DOSE_MESSAGES: DoseMessages = {
 
 const numberOrNull = z.custom<number | null>((v) => v === null || typeof v === "number");
 
+const stopRow = z.object({ label: z.string(), label_ar: z.string(), amount: numberOrNull });
+
 /**
  * The rule's form. Off, it asks nothing. On, it holds what the server holds:
  * every number present and with no more places than `decimals`, least ≥ 0,
@@ -98,6 +118,8 @@ export const makeDoseSchema = (m: DoseMessages) =>
       step: numberOrNull,
       default: numberOrNull,
       unit: z.string(),
+      optional: z.boolean().default(false),
+      stops: z.array(stopRow).default([]),
     })
     .superRefine((v, ctx) => {
       if (!v.on) return;
@@ -122,9 +144,19 @@ export const makeDoseSchema = (m: DoseMessages) =>
       if (max > MAX_DOSE) return bad("max", m.maxTooLarge);
       if (step <= 0) return bad("step", m.stepAboveZero);
       if (start < min || start > max) bad("default", m.defaultInRange);
+      // The stops, against the rule being saved (the server checks them so too).
+      const rule = { min, max, step, decimals: v.decimals };
+      for (const issue of stopIssues(rule, v.stops, m.stops ?? STOP_MESSAGES, (n) => fmtAmount(n, v.decimals))) {
+        const path = issue.index === null ? ["stops"] : ["stops", issue.index, issue.field as string];
+        ctx.addIssue({ code: "custom", path, message: issue.message });
+      }
     });
 
-/** The `PUT /modifier-groups/{gid}/amount` body of a VALID draft. */
+/**
+ * The `PUT /modifier-groups/{gid}/amount` body of a VALID draft. `optional`
+ * and `stops` are always sent: this editor holds them (`stops: []` clears
+ * the organisation's), where an older one leaves them out and they are kept.
+ */
 export const doseBody = (d: DoseDraft): DoseRule => {
   const unit = d.unit.trim();
   return {
@@ -134,17 +166,21 @@ export const doseBody = (d: DoseDraft): DoseRule => {
     default: d.default as number,
     decimals: d.decimals,
     ...(unit ? { unit } : {}),
+    optional: d.optional,
+    stops: stopsBody(d.stops),
   };
 };
 
-/** Two rules that say the same thing (a stored one may leave out what defaults). */
+/** Two rules that say the same thing (a stored one may leave out what defaults; a server from before named stops sends neither). */
 export const sameRule = (a: DoseRule, b: DoseRule): boolean =>
   (a.min ?? 0) === (b.min ?? 0) &&
   a.max === b.max &&
   (a.step ?? 1) === (b.step ?? 1) &&
   a.default === b.default &&
   amountPlaces(a) === amountPlaces(b) &&
-  (a.unit ?? "") === (b.unit ?? "");
+  (a.unit ?? "") === (b.unit ?? "") &&
+  (a.optional ?? false) === (b.optional ?? false) &&
+  sameStops(a.stops, b.stops);
 
 /** An amount for reading, as the rule's precision says: "18" at whole numbers; "17.5" and "18.0" at one decimal. */
 export const fmtAmount = (n: number, places: number): string => fmtNumber(n, { minimumFractionDigits: places, maximumFractionDigits: places });

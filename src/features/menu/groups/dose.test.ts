@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import type { StopDraft } from "./dose-stops";
 import { DOSE_OFF, amountPlaces, bySizeBody, doseBody, doseDraftOf, doseOptionState, doseRange, fmtAmount, makeBySizeSchema, makeDoseSchema, sameRule } from "./dose";
 
 const m = {
@@ -15,7 +16,7 @@ const m = {
   swaps: "swaps",
 };
 const schema = makeDoseSchema(m);
-const on = { on: true, decimals: 0, min: 0, max: 20, step: 1, default: 14, unit: "g" } as const;
+const on = { on: true, decimals: 0, min: 0, max: 20, step: 1, default: 14, unit: "g", optional: false, stops: [] as StopDraft[] } as const;
 const issues = (v: unknown) => {
   const r = schema.safeParse(v);
   return r.success ? [] : r.error.issues.map((i) => [i.path.join("."), i.message]);
@@ -68,13 +69,62 @@ describe("the dose rule's schema (mirrors the server's GroupAmount::validated)",
 
 describe("the dose rule on the wire", () => {
   it("is the numbers as typed, the decimals, and the unit only when there is one", () => {
-    expect(doseBody({ ...on, unit: " g " })).toEqual({ min: 0, max: 20, step: 1, default: 14, decimals: 0, unit: "g" });
-    expect(doseBody({ ...on, decimals: 1, step: 0.5, default: 17.5, unit: "  " })).toEqual({ min: 0, max: 20, step: 0.5, default: 17.5, decimals: 1 });
+    expect(doseBody({ ...on, unit: " g " })).toEqual({ min: 0, max: 20, step: 1, default: 14, decimals: 0, unit: "g", optional: false, stops: [] });
+    expect(doseBody({ ...on, decimals: 1, step: 0.5, default: 17.5, unit: "  " })).toEqual({ min: 0, max: 20, step: 0.5, default: 17.5, decimals: 1, optional: false, stops: [] });
+  });
+
+  it("always says optional and the stops: this editor holds them ([] clears the organisation's)", () => {
+    const sugar = {
+      ...on,
+      decimals: 1 as const,
+      max: 4,
+      step: 0.5,
+      default: 0,
+      unit: "tsp",
+      optional: true,
+      stops: [
+        { label: " Mazboot ", label_ar: "مظبوط", amount: 1 },
+        { label: "Sada", label_ar: "  ", amount: 0 },
+      ],
+    };
+    expect(doseBody(sugar)).toEqual({
+      min: 0,
+      max: 4,
+      step: 0.5,
+      default: 0,
+      decimals: 1,
+      unit: "tsp",
+      optional: true,
+      // Least first, names trimmed, a blank Arabic name left out: as the server stores them.
+      stops: [
+        { label: "Sada", amount: 0 },
+        { label: "Mazboot", label_ar: "مظبوط", amount: 1 },
+      ],
+    });
+  });
+
+  it("checks the stops against the rule being saved", () => {
+    const sugar = { ...on, decimals: 1 as const, max: 4, step: 0.5, default: 0 };
+    expect(issues({ ...sugar, stops: [{ label: "Mazboot", label_ar: "", amount: 1 }] })).toEqual([]);
+    expect(issues({ ...sugar, stops: [{ label: "Too much", label_ar: "", amount: 4.5 }] })).toEqual([["stops.0.amount", "Must be between 0.0 and 4.0."]]);
+    expect(issues({ ...sugar, stops: [{ label: "", label_ar: "", amount: 0.7 }] })).toEqual([
+      ["stops.0.label", "Each stop needs a name."],
+      ["stops.0.amount", "Must be on the dial's step of 0.5."],
+    ]);
+    // A rule that does not hold yet says so first; its stops wait.
+    expect(issues({ ...sugar, max: null, stops: [{ label: "", label_ar: "", amount: 9 }] })).toEqual([["max", "required"]]);
+    // A form from before the stops (no `optional`, no `stops`) still reads.
+    const { optional: _o, stops: _s, ...old } = on;
+    expect(issues(old)).toEqual([]);
   });
 
   it("reads a stored rule back as the form holds it", () => {
-    expect(doseDraftOf({ min: 0, max: 20, step: 0.5, default: 17.5, decimals: 1, unit: "g" })).toEqual({ on: true, decimals: 1, min: 0, max: 20, step: 0.5, default: 17.5, unit: "g" });
-    expect(doseDraftOf({ max: 20, default: 14 })).toEqual({ on: true, decimals: 0, min: 0, max: 20, step: 1, default: 14, unit: "" });
+    expect(doseDraftOf({ min: 0, max: 20, step: 0.5, default: 17.5, decimals: 1, unit: "g" })).toEqual({ on: true, decimals: 1, min: 0, max: 20, step: 0.5, default: 17.5, unit: "g", optional: false, stops: [] });
+    expect(doseDraftOf({ max: 20, default: 14 })).toEqual({ on: true, decimals: 0, min: 0, max: 20, step: 1, default: 14, unit: "", optional: false, stops: [] });
+    expect(doseDraftOf({ max: 4, step: 0.5, default: 0, decimals: 1, optional: true, stops: [{ label: "Sada", amount: 0 }] })).toMatchObject({
+      optional: true,
+      stops: [{ label: "Sada", label_ar: "", amount: 0 }],
+    });
     expect(doseDraftOf(null)).toEqual(DOSE_OFF);
     expect(doseDraftOf(undefined).on).toBe(false);
   });
@@ -86,6 +136,12 @@ describe("the dose rule on the wire", () => {
     expect(sameRule(stored, doseBody({ ...on, unit: "" }))).toBe(false);
     expect(sameRule(stored, doseBody({ ...on, decimals: 1 }))).toBe(false);
     expect(sameRule({ max: 20, default: 14 }, doseBody({ ...on, unit: "" }))).toBe(true);
+    // A server from before named stops sends neither optional nor stops: the same as off and none.
+    expect(sameRule(stored, doseBody({ ...on, optional: true }))).toBe(false);
+    expect(sameRule(stored, doseBody({ ...on, stops: [{ label: "Half", label_ar: "", amount: 10 }] }))).toBe(false);
+    const named = { ...stored, optional: true, stops: [{ label: "Half", label_ar: "نص", amount: 10 }] };
+    expect(sameRule(named, doseBody({ ...on, optional: true, stops: [{ label: " Half ", label_ar: "نص", amount: 10 }] }))).toBe(true);
+    expect(sameRule(named, doseBody({ ...on, optional: true, stops: [{ label: "Half", label_ar: "", amount: 10 }] }))).toBe(false);
   });
 });
 

@@ -49,6 +49,8 @@ const group = (over: Partial<GroupOut> = {}): GroupOut => ({
   ...over,
 });
 const RULE = { min: 0, max: 20, step: 1, default: 14, decimals: 0, unit: "g" };
+/** What this editor always says beside the numbers: not optional, no named stops. */
+const PLAIN = { optional: false, stops: [] };
 
 /** The items the group is on, and the per-size starting amounts each holds for it. */
 let usage: { item_id: string }[] = [];
@@ -143,7 +145,7 @@ describe("the group editor: sold as an amount", () => {
     fireEvent.change(screen.getByLabelText("Unit"), { target: { value: "g" } });
     save();
     await waitFor(() => expect(sent("PUT", "/modifier-groups/g-1/amount")).toHaveLength(1));
-    expect(sent("PUT", "/modifier-groups/g-1/amount")[0].data).toEqual(RULE);
+    expect(sent("PUT", "/modifier-groups/g-1/amount")[0].data).toEqual({ ...RULE, ...PLAIN });
     // A dose deducts: the group is saved as one that adds ingredients.
     expect((sent("PATCH", "/modifier-groups/g-1")[0].data as { effect: string }).effect).toBe("adds");
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
@@ -159,7 +161,7 @@ describe("the group editor: sold as an amount", () => {
     type("Starts at", "١٧٫٥");
     save();
     await waitFor(() => expect(sent("PUT", "/modifier-groups/g-1/amount")).toHaveLength(1));
-    expect(sent("PUT", "/modifier-groups/g-1/amount")[0].data).toEqual({ min: 0, max: 22, step: 0.5, default: 17.5, decimals: 1 });
+    expect(sent("PUT", "/modifier-groups/g-1/amount")[0].data).toEqual({ min: 0, max: 22, step: 0.5, default: 17.5, decimals: 1, ...PLAIN });
   });
 
   it("refuses a range that does not hold together, before asking the server", async () => {
@@ -243,7 +245,7 @@ describe("the group editor: sold as an amount", () => {
     confirm.mockResolvedValue(true);
     save();
     await waitFor(() => expect(sent("PUT", "/modifier-groups/g-1/amount")).toHaveLength(1));
-    expect(sent("PUT", "/modifier-groups/g-1/amount")[0].data).toEqual({ ...RULE, decimals: 0, step: 1 });
+    expect(sent("PUT", "/modifier-groups/g-1/amount")[0].data).toEqual({ ...RULE, decimals: 0, step: 1, ...PLAIN });
   });
 
   it("changing the decimals asks nothing when no item holds a per-size amount", async () => {
@@ -253,7 +255,7 @@ describe("the group editor: sold as an amount", () => {
     fireEvent.click(screen.getByRole("radio", { name: "One decimal" }));
     save();
     await waitFor(() => expect(sent("PUT", "/modifier-groups/g-1/amount")).toHaveLength(1));
-    expect(sent("PUT", "/modifier-groups/g-1/amount")[0].data).toEqual({ ...RULE, decimals: 1 });
+    expect(sent("PUT", "/modifier-groups/g-1/amount")[0].data).toEqual({ ...RULE, decimals: 1, ...PLAIN });
     expect(confirm).not.toHaveBeenCalled();
   });
 

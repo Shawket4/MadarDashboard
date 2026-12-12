@@ -1,0 +1,292 @@
+/**
+ * The choice-group editor's named stops, optional switch and the sugar preset
+ * (P3, Sash Coffee's Turkish-coffee sugar).
+ *
+ * The requests are the real generated ones, caught at the transport: the
+ * preset only FILLS the form (nothing is sent until Save), Save is one
+ * `PUT …/amount` carrying `optional` and the organisation's `stops` exactly
+ * as the server stores them, a stop off the dial is refused beside its row
+ * before the server is asked, and the server's 400 `DOSE_STOP_INVALID` reads
+ * in words.
+ */
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { AxiosError, type AxiosRequestConfig, type AxiosResponse } from "axios";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { toast } from "@/components/ui/toast";
+import type { GroupAmount, GroupOptionOut, GroupOut } from "@/data/api/generated/models";
+
+Element.prototype.scrollIntoView ??= () => {};
+
+const confirm = vi.fn();
+vi.mock("@/components/app/confirm-dialog", () => ({ useConfirm: () => confirm }));
+
+const option = (over: Partial<GroupOptionOut> = {}): GroupOptionOut => ({
+  id: "o-1",
+  name: "Sugar",
+  name_translations: {},
+  price: 0,
+  is_active: true,
+  is_default: false,
+  sort: 0,
+  recipe: [],
+  ...over,
+});
+const group = (over: Partial<GroupOut> = {}): GroupOut => ({
+  id: "g-1",
+  org_id: "org-1",
+  name: "Sugar",
+  name_translations: {},
+  selection_type: "multi",
+  min_selections: 0,
+  max_selections: null,
+  is_required: false,
+  sort: 0,
+  is_active: true,
+  legacy_addon_type: "extra",
+  effect: "adds",
+  options: [option()],
+  ...over,
+});
+
+/** `GET /dose-presets`, as the server answers it (madar-shared `dose::sugar_preset`). */
+const SUGAR: GroupAmount = {
+  min: 0,
+  max: 4,
+  step: 0.5,
+  default: 0,
+  decimals: 1,
+  unit: "tsp",
+  optional: true,
+  stops: [
+    { label: "Sada", label_ar: "سادة", amount: 0 },
+    { label: "Ala el-riha", label_ar: "ع الريحة", amount: 0.5 },
+    { label: "Mazboot", label_ar: "مظبوط", amount: 1 },
+    { label: "Ziyada", label_ar: "زيادة", amount: 2 },
+  ],
+};
+
+let refuse: AxiosError | null = null;
+const calls: AxiosRequestConfig[] = [];
+const sent = (method: string, url: string | RegExp) =>
+  calls.filter((c) => c.method === method && (typeof url === "string" ? c.url === url : url.test(c.url ?? "")));
+
+vi.mock("@/data/api/custom-instance", () => ({
+  customInstance: async (config: AxiosRequestConfig) => {
+    calls.push(config);
+    const { method, url = "" } = config;
+    if (method === "GET" && url === "/dose-presets") return [{ key: "sugar", rule: SUGAR }];
+    if (method === "GET") return [];
+    if (url.endsWith("/amount")) {
+      if (refuse) throw refuse;
+      return method === "PUT" ? config.data : undefined;
+    }
+    if (method === "PATCH" && /^\/modifier-groups\/[^/]+$/.test(url)) return { ...group(), ...(config.data as object) };
+    return {};
+  },
+}));
+
+const i18n = (await import("@/i18n")).default;
+const { GroupEditorDialog } = await import("./group-editor-dialog");
+
+const onOpenChange = vi.fn();
+const mount = (g: GroupOut | null) =>
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <GroupEditorDialog orgId="org-1" group={g} open onOpenChange={onOpenChange} />
+    </QueryClientProvider>,
+  );
+
+const theSwitch = () => screen.findByRole("switch", { name: "Sold as an amount" });
+const optional = () => screen.getByRole("switch", { name: "Optional" });
+const stopRow = (n: number) => screen.getByRole("group", { name: `Named stops ${n}` });
+/** Type into one of the kit's number fields: it reads the text when it loses focus. */
+const typeNumber = (field: HTMLElement, text: string) => {
+  fireEvent.change(field, { target: { value: text } });
+  fireEvent.blur(field);
+};
+const fillStop = (n: number, label: string, amount: string, ar = "") => {
+  const r = within(stopRow(n));
+  fireEvent.change(r.getByRole("textbox", { name: "Name" }), { target: { value: label } });
+  if (ar) fireEvent.change(r.getByRole("textbox", { name: "Arabic name" }), { target: { value: ar } });
+  typeNumber(r.getByRole("spinbutton", { name: "Amount" }), amount);
+};
+const save = () => fireEvent.click(screen.getByRole("button", { name: "Save" }));
+const putBody = () => sent("PUT", "/modifier-groups/g-1/amount")[0].data;
+
+beforeEach(async () => {
+  refuse = null;
+  calls.length = 0;
+  onOpenChange.mockReset();
+  confirm.mockReset().mockResolvedValue(true);
+  await i18n.changeLanguage("en");
+});
+afterEach(() => i18n.changeLanguage("en"));
+
+describe("the group editor: the standard sugar levels", () => {
+  it("one button fills the dial, optional and the four stops; nothing is sent until Save", async () => {
+    mount(group());
+    fireEvent.click(await theSwitch());
+    fireEvent.click(await screen.findByRole("button", { name: "Use the standard sugar levels" }));
+    expect(screen.getByRole("spinbutton", { name: "Most" })).toHaveValue("4.0");
+    expect(screen.getByRole("spinbutton", { name: "Step" })).toHaveValue("0.5");
+    expect(screen.getByRole("spinbutton", { name: "Starts at" })).toHaveValue("0.0");
+    expect(screen.getByLabelText("Unit")).toHaveValue("tsp");
+    expect(screen.getByRole("radio", { name: "One decimal" })).toBeChecked();
+    expect(optional()).toBeChecked();
+    expect(within(stopRow(3)).getByRole("textbox", { name: "Name" })).toHaveValue("Mazboot");
+    expect(within(stopRow(3)).getByRole("textbox", { name: "Arabic name" })).toHaveValue("مظبوط");
+    expect(within(stopRow(4)).getByRole("spinbutton", { name: "Amount" })).toHaveValue("2.0");
+    expect(calls.filter((c) => c.method !== "GET")).toHaveLength(0);
+
+    save();
+    await waitFor(() => expect(sent("PUT", "/modifier-groups/g-1/amount")).toHaveLength(1));
+    expect(putBody()).toEqual(SUGAR);
+  });
+
+  it("the filled form can be changed before saving", async () => {
+    mount(group());
+    fireEvent.click(await theSwitch());
+    fireEvent.click(await screen.findByRole("button", { name: "Use the standard sugar levels" }));
+    fireEvent.click(within(stopRow(2)).getByRole("button", { name: "Remove this stop" }));
+    fireEvent.click(optional());
+    save();
+    await waitFor(() => expect(sent("PUT", "/modifier-groups/g-1/amount")).toHaveLength(1));
+    const body = putBody() as GroupAmount;
+    expect(body.optional).toBe(false);
+    expect(body.stops?.map((s) => s.label)).toEqual(["Sada", "Mazboot", "Ziyada"]);
+  });
+});
+
+describe("the group editor: optional", () => {
+  it("says what it means, and is saved in the rule", async () => {
+    mount(group({ amount: { min: 0, max: 4, step: 0.5, default: 0, decimals: 1, unit: "tsp" } }));
+    await theSwitch();
+    expect(screen.getByText("Untouched means none: no line on the order.")).toBeInTheDocument();
+    expect(optional()).not.toBeChecked();
+    fireEvent.click(optional());
+    save();
+    await waitFor(() => expect(sent("PUT", "/modifier-groups/g-1/amount")).toHaveLength(1));
+    expect(putBody()).toMatchObject({ optional: true, stops: [] });
+  });
+
+  it("suggests a start at 0 for an optional dose, without forcing it", async () => {
+    mount(group({ amount: { min: 0, max: 4, step: 0.5, default: 1, decimals: 1, unit: "tsp", optional: true, stops: [] } }));
+    await theSwitch();
+    expect(screen.getByText(/Start an optional dose at 0/)).toBeInTheDocument();
+    save();
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    // Unchanged: nothing is written again.
+    expect(sent("PUT", /amount$/)).toHaveLength(0);
+  });
+
+  it("no hint for a start at 0, nor for a dose that is not optional", async () => {
+    mount(group({ amount: { min: 0, max: 4, step: 0.5, default: 1, decimals: 1, optional: false } }));
+    await theSwitch();
+    expect(screen.queryByText(/Start an optional dose at 0/)).not.toBeInTheDocument();
+    typeNumber(screen.getByRole("spinbutton", { name: "Starts at" }), "0");
+    fireEvent.click(optional());
+    expect(screen.queryByText(/Start an optional dose at 0/)).not.toBeInTheDocument();
+  });
+});
+
+describe("the group editor: the organisation's named stops", () => {
+  it("adds rows and saves them least first, an empty Arabic name left out", async () => {
+    mount(group({ amount: { min: 0, max: 4, step: 0.5, default: 0, decimals: 1, unit: "tsp" } }));
+    await theSwitch();
+    const add = screen.getByRole("button", { name: "Add a stop" });
+    fireEvent.click(add);
+    fillStop(1, "Mazboot", "1", "مظبوط");
+    fireEvent.click(add);
+    fillStop(2, "Sada", "0");
+    save();
+    await waitFor(() => expect(sent("PUT", "/modifier-groups/g-1/amount")).toHaveLength(1));
+    expect((putBody() as GroupAmount).stops).toEqual([
+      { label: "Sada", amount: 0 },
+      { label: "Mazboot", label_ar: "مظبوط", amount: 1 },
+    ]);
+  });
+
+  it("refuses a stop off the dial, unnamed or on another's amount, beside its row, before asking the server", async () => {
+    mount(group({ amount: { min: 0, max: 4, step: 0.5, default: 0, decimals: 1, unit: "tsp" } }));
+    await theSwitch();
+    const add = screen.getByRole("button", { name: "Add a stop" });
+    fireEvent.click(add);
+    fillStop(1, "Too much", "4.5");
+    save();
+    // The field itself refuses past the most, and so does the check.
+    expect(await within(stopRow(1)).findByText("Must be between 0.0 and 4.0.")).toBeInTheDocument();
+    fillStop(1, "", "0.7");
+    save();
+    expect(await within(stopRow(1)).findByText("Each stop needs a name.")).toBeInTheDocument();
+    expect(within(stopRow(1)).getByText("Must be on the dial's step of 0.5.")).toBeInTheDocument();
+    fillStop(1, "Half", "0.5");
+    fireEvent.click(add);
+    fillStop(2, "Also half", "0.5");
+    save();
+    expect(await within(stopRow(2)).findByText("Another stop is on this amount.")).toBeInTheDocument();
+    expect(calls.filter((c) => c.method !== "GET")).toHaveLength(0);
+  });
+
+  it("checks the stops against the rule as it will be saved", async () => {
+    mount(group({ amount: { ...SUGAR } }));
+    await theSwitch();
+    // Ziyada sits at 2: a dial cut to 1.5 no longer reaches it.
+    typeNumber(screen.getByRole("spinbutton", { name: "Most" }), "1.5");
+    save();
+    expect(await within(stopRow(4)).findByText("Must be between 0.0 and 1.5.")).toBeInTheDocument();
+    expect(calls.filter((c) => c.method !== "GET")).toHaveLength(0);
+  });
+
+  it("opens a group with its stops; an unchanged group writes nothing", async () => {
+    mount(group({ amount: { ...SUGAR } }));
+    await theSwitch();
+    expect(within(stopRow(1)).getByRole("textbox", { name: "Name" })).toHaveValue("Sada");
+    expect(optional()).toBeChecked();
+    save();
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(sent("PUT", /amount$/)).toHaveLength(0);
+  });
+
+  it("removing every stop clears the organisation's ([] on the wire)", async () => {
+    mount(group({ amount: { ...SUGAR, stops: [SUGAR.stops![2]] } }));
+    await theSwitch();
+    fireEvent.click(within(stopRow(1)).getByRole("button", { name: "Remove this stop" }));
+    save();
+    await waitFor(() => expect(sent("PUT", "/modifier-groups/g-1/amount")).toHaveLength(1));
+    expect((putBody() as GroupAmount).stops).toEqual([]);
+  });
+
+  it("at most 12: the add button stops there", async () => {
+    const twelve = Array.from({ length: 12 }, (_, i) => ({ label: `S${i}`, amount: i * 0.5 }));
+    mount(group({ amount: { min: 0, max: 10, step: 0.5, default: 0, decimals: 1, stops: twelve } }));
+    await theSwitch();
+    expect(screen.getByRole("button", { name: "Add a stop" })).toBeDisabled();
+  });
+
+  it("the server's DOSE_STOP_INVALID reads in words, in English and Arabic", async () => {
+    refuse = new AxiosError("400", "ERR_BAD_REQUEST", undefined, undefined, {
+      status: 400,
+      data: { code: "DOSE_STOP_INVALID", error: "Bad request: Each stop must be inside the dial's range and on its step" },
+    } as AxiosResponse);
+    mount(group({ amount: { min: 0, max: 4, step: 0.5, default: 0, decimals: 1 } }));
+    await theSwitch();
+    fireEvent.click(optional());
+    save();
+    await waitFor(() => expect(toast.error).toHaveBeenCalledOnce());
+    expect(vi.mocked(toast.error).mock.calls[0][0]).toMatch(/named stop must have a name, sit inside the dial's range/);
+    const { getErrorMessage } = await import("@/data/api/errors");
+    await i18n.changeLanguage("ar");
+    expect(getErrorMessage(refuse)).toMatch(/للكمية المسمّاة اسم/);
+  });
+
+  it("reads in Arabic", async () => {
+    await i18n.changeLanguage("ar");
+    mount(group({ amount: { ...SUGAR } }));
+    expect(await screen.findByRole("switch", { name: "اختيارية" })).toBeChecked();
+    expect(await screen.findByRole("button", { name: "استخدم مستويات السكر المعتادة" })).toBeInTheDocument();
+    expect(screen.getByText("الكميات المسمّاة")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "إضافة كمية مسمّاة" })).toBeInTheDocument();
+  });
+});

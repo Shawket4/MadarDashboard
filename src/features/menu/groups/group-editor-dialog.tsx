@@ -49,6 +49,7 @@ import { OptionSizeGrid } from "./option-size-grid";
 import { DOSE_OFF, amountPlaces, doseBody, doseDraftOf, sameRule, type DoseRule } from "./dose";
 import { useConfirm } from "@/components/app/confirm-dialog";
 import { DoseSection, doseMessages } from "./dose-section";
+import { useStopMessages } from "./dose-stops-editor";
 import { useGroupSizeLabels } from "./use-group-usage";
 import {
   SWAP_SLUGS,
@@ -196,6 +197,7 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
   const categories = useMemo(() => categoriesQ.data ?? [], [categoriesQ.data]);
   // Size labels of the items this group is attached to: the per-size columns.
   const itemSizeLabels = useGroupSizeLabels(group?.id ?? null, open && !!group);
+  const stopMessages = useStopMessages();
 
   const schema = useMemo(
     () =>
@@ -206,9 +208,9 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
         swapNeedsCategory: t("menu.groups.editor.swapNeedsCategory", "Pick the ingredient category this group swaps"),
         duplicateIngredient: t("menu.groups.editor.duplicateIngredient", "This ingredient is already on this option"),
         qtyPositive: t("menu.groups.editor.qtyPositive", "Enter an amount above 0"),
-        dose: doseMessages((key, fallback) => t(key, fallback)),
+        dose: doseMessages((key, fallback) => t(key, fallback), stopMessages),
       }),
-    [t],
+    [t, stopMessages],
   );
 
   const form = useForm<GroupFormInput, unknown, GroupFormValues>({ resolver: zodResolver(schema), defaultValues: EMPTY });
