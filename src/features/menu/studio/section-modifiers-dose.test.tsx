@@ -66,6 +66,8 @@ const dose = (over: Partial<ItemDose> = {}): ItemDose => ({
   by_size: { Small: 14 },
   max_by_size: {},
   doubles_up: false,
+  stops: [],
+  stops_source: "none",
   ...over,
 });
 

@@ -48,7 +48,8 @@ import { arOf, invalidateCatalog } from "../util";
 import { OptionSizeGrid } from "./option-size-grid";
 import { DOSE_OFF, amountPlaces, doseBody, doseDraftOf, sameRule, type DoseRule } from "./dose";
 import { useConfirm } from "@/components/app/confirm-dialog";
-import { DoseSection, doseMessages } from "./dose-section";
+import { DoseSection, doseMessages, useDoseServer } from "./dose-section";
+import { useStopMessages } from "./dose-stops-editor";
 import { useGroupSizeLabels } from "./use-group-usage";
 import {
   SWAP_SLUGS,
@@ -196,6 +197,7 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
   const categories = useMemo(() => categoriesQ.data ?? [], [categoriesQ.data]);
   // Size labels of the items this group is attached to: the per-size columns.
   const itemSizeLabels = useGroupSizeLabels(group?.id ?? null, open && !!group);
+  const stopMessages = useStopMessages();
 
   const schema = useMemo(
     () =>
@@ -206,9 +208,9 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
         swapNeedsCategory: t("menu.groups.editor.swapNeedsCategory", "Pick the ingredient category this group swaps"),
         duplicateIngredient: t("menu.groups.editor.duplicateIngredient", "This ingredient is already on this option"),
         qtyPositive: t("menu.groups.editor.qtyPositive", "Enter an amount above 0"),
-        dose: doseMessages((key, fallback) => t(key, fallback)),
+        dose: doseMessages((key, fallback) => t(key, fallback), stopMessages),
       }),
-    [t],
+    [t, stopMessages],
   );
 
   const form = useForm<GroupFormInput, unknown, GroupFormValues>({ resolver: zodResolver(schema), defaultValues: EMPTY });
@@ -278,6 +280,8 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
   const effect = useWatch({ control: form.control, name: "effect" });
   const pick = useWatch({ control: form.control, name: "pick" });
   const dose = useWatch({ control: form.control, name: "amount.on" }) ?? false;
+  // A server from before named stops keeps none of them: neither offered nor sent (DoseSection, doseBody).
+  const { named, sugar } = useDoseServer(group?.amount, dose);
   const swapCategoryId = useWatch({ control: form.control, name: "swap_category_id" });
   const categoryOptions = useMemo<ComboboxOption[]>(
     () => categories.map((c) => ({ value: c.id, label: c.name })),
@@ -456,7 +460,7 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
       const written = progress.dose();
       const storedRule = written !== undefined ? written : (group?.amount ?? null);
       if (v.amount.on) {
-        const rule = doseBody(v.amount);
+        const rule = doseBody(v.amount, named);
         if (!storedRule || !sameRule(storedRule, rule)) {
           await putModifierGroupAmount(saved.id, rule);
           progress.setDose(rule);
@@ -593,7 +597,7 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
               )}
 
               {/* Sold as an amount (the dose): stock is the paid plan's, like the effect above. */}
-              {stock || dose ? <DoseSection groupName={group?.name ?? ""} stored={!!group?.amount} /> : null}
+              {stock || dose ? <DoseSection groupName={group?.name ?? ""} stored={!!group?.amount} named={named} sugar={sugar} /> : null}
 
               {/* Customer must pick. Not asked of a dose: "how many may be picked"
                   means nothing for an amount, and the till shows a dial. The

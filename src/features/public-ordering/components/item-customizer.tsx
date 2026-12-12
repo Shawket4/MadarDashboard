@@ -31,8 +31,8 @@ import type {
 import { useShowPrices } from "../price-mode";
 import { itemBasePrice, lineUnitPrice, newUid } from "../utils";
 import { channelPrices, optionCharge, priceOptions, storefrontView, type DosePriced } from "../pricing";
-import { fmtTicks, holdTicks, itemDoses, startTicks, stepTicks } from "../dose";
-import { DoseDial } from "./dose-dial";
+import { fmtTicks, holdFor, holdTicks, itemDoses, soldTicks, startTicks, stepTicks, stopAt, stopLabel, stopsFor, unitIn, wasDialled } from "../dose";
+import { DoseDial, DoseStopChips } from "./dose-dial";
 import { FIELD_LIMITS } from "../limits";
 
 interface ItemCustomizerProps {
@@ -89,7 +89,8 @@ export function ItemCustomizer({
   const [addonQuery, setAddonQuery] = useState("");
   const [showAll, setShowAll] = useState(false);
   // Doses the customer has dialled, in ticks, by the dose option's id. A dose
-  // not in here still follows the size (it starts at the size's own amount).
+  // not in here still follows the size (it starts at the size's own amount);
+  // an OPTIONAL one not in here is untouched: nothing is sent, no line is made.
   const [dialled, setDialled] = useState<Record<string, number>>({});
 
   // The item's doses (../dose.ts): each is a dial under the sizes, and neither
@@ -112,10 +113,15 @@ export function ItemCustomizer({
   }, [item, addons, lang]);
   const doseGroupIds = useMemo(() => new Set(doses.map((d) => d.groupId)), [doses]);
   const doseOptionIds = useMemo(() => new Set(doses.map((d) => d.optionId)), [doses]);
-  /** Where a dose's dial stands: what was dialled, else the size's own amount; always held to the rule. */
+  /** Where a dose's dial stands: what was dialled, else the size's own amount; always held to the size's range. */
   const ticksOf = useCallback(
     (d: { optionId: string; rule: (typeof doses)[number]["rule"] }, at: string | null = size) =>
-      holdTicks(d.rule, dialled[d.optionId] ?? startTicks(d.rule, at)),
+      holdFor(d.rule, at, dialled[d.optionId] ?? startTicks(d.rule, at)),
+    [dialled, size],
+  );
+  /** What the line sells of a dose (the rule's `sold`): `null` for an optional dose nobody touched. */
+  const soldOf = useCallback(
+    (d: { optionId: string; rule: (typeof doses)[number]["rule"] }) => soldTicks(d.rule, size, dialled[d.optionId] ?? null),
     [dialled, size],
   );
 
@@ -252,15 +258,16 @@ export function ItemCustomizer({
     if (!open || !item) return;
     setAddonQuery("");
     setShowAll(false);
-    const doseIds = new Set(itemDoses(item).map((d) => d.optionId));
+    const ruleOf = new Map(itemDoses(item).map((d) => [d.optionId, d.rule]));
     if (editing) {
       setSize(editing.size_label);
       const sel: AddonSelections = {};
       const dial: Record<string, number> = {};
       for (const a of editing.addons) {
-        // A dose the line carries is where its dial was left; the dose option is never a tick.
-        if (!doseIds.has(a.addon_item_id)) sel[a.addon_item_id] = a.quantity;
-        else if (a.dose) dial[a.addon_item_id] = a.dose.ticks;
+        // A dose the customer dialled opens where its dial was left; one left untouched
+        // follows the size again (and an optional one stays unset). Never a tick.
+        if (!ruleOf.has(a.addon_item_id)) sel[a.addon_item_id] = a.quantity;
+        else if (a.dose && wasDialled(a.dose, ruleOf.get(a.addon_item_id), editing.size_label)) dial[a.addon_item_id] = a.dose.ticks;
       }
       setDialled(dial);
       setSelections(sel);
@@ -342,8 +349,12 @@ export function ItemCustomizer({
       .map(([id, quantity]) => ({ id, quantity }));
     // Each dose is a pick of its option whose quantity is the dose in TICKS,
     // zero included ("none" is an answer; leaving it out would sell the size's
-    // own amount). The rule settles and prices it as one line.
-    const dosePicks = doses.map((d) => ({ id: d.optionId, quantity: ticksOf(d) }));
+    // own amount). The rule settles and prices it as one line. An optional dose
+    // nobody touched is no pick at all: the rule sells none of it.
+    const dosePicks = doses.flatMap((d) => {
+      const sold = soldOf(d);
+      return sold === null ? [] : [{ id: d.optionId, quantity: sold }];
+    });
     // The line as the server will make and charge it: one of each swap family
     // (the last pick, once), each priced over the recipe's own choice.
     const priced = view ? priceOptions(view, { size_label: size, options: [...picks, ...dosePicks] }) : null;
@@ -370,7 +381,9 @@ export function ItemCustomizer({
     // package is from before doses), or when the channel prices the option
     // itself: the basket's server quote then says what it costs.
     for (const d of doses) {
-      const ticks = ticksOf(d);
+      const ticks = soldOf(d);
+      // An optional dose nobody touched: no line, nothing sent (the server sells none).
+      if (ticks === null) continue;
       const sold = pricedOk?.options.find((o) => o.id === d.optionId) as DosePriced | undefined;
       const charge = ticks === 0 ? 0 : sold?.dose && !channelPrice.has(d.optionId) ? sold.unit_price : undefined;
       selected.push({
@@ -380,7 +393,17 @@ export function ItemCustomizer({
         name_translations: d.name_translations,
         ...(showPrices && charge !== undefined ? { price: charge } : {}),
         type: d.type,
-        dose: { ticks, decimals: d.rule.decimals, unit: d.rule.unit },
+        dose: {
+          ticks,
+          decimals: d.rule.decimals,
+          unit: d.rule.unit,
+          ...(d.rule.unit_ar ? { unit_ar: d.rule.unit_ar } : {}),
+          // What the basket needs to write it as the sale will: "Sugar: Mazboot (1 tsp)".
+          ...(d.rule.optional ? { optional: true } : {}),
+          ...(d.rule.stops?.length ? { stops: d.rule.stops } : {}),
+          // Dialled (a chip, the dial, + or −), zero included: the order says it was asked for.
+          ...(dialled[d.optionId] !== undefined ? { asked: true as const } : {}),
+        },
       });
     }
     const opts: SelectedOptional[] = visibleOptionals
@@ -397,7 +420,7 @@ export function ItemCustomizer({
       optionals: opts,
       notes: notes.trim() || null,
     };
-  }, [item, view, showPrices, channelPrice, optionById, selections, doses, doseOptionIds, ticksOf, visibleOptionals, optionals, size, qty, notes, editing]);
+  }, [item, view, showPrices, channelPrice, optionById, selections, doses, doseOptionIds, soldOf, dialled, visibleOptionals, optionals, size, qty, notes, editing]);
 
   if (!item) return null;
 
@@ -480,20 +503,44 @@ export function ItemCustomizer({
             {/* The dose: dialled under the size, which decides where it starts. */}
             {doses.map((d) => {
               const ticks = ticksOf(d);
+              // An optional dose starts untouched: "Not set", until a chip or the dial sets it.
+              const unset = !!d.rule.optional && dialled[d.optionId] === undefined;
+              // The top this size reaches: its own ceiling (a single up to 15 g), else the group's.
+              const top = holdFor(d.rule, size, d.rule.max);
               const least = fmtTicks(holdTicks(d.rule, d.rule.min), d.rule.decimals);
-              const most = fmtTicks(holdTicks(d.rule, d.rule.max), d.rule.decimals);
+              const most = fmtTicks(top, d.rule.decimals);
+              const onStop = unset ? undefined : stopAt(d.rule, ticks);
               return (
-                <Section key={d.groupId} title={d.title} rule={[`${least}–${most}`, d.rule.unit].filter(Boolean).join(" ")}>
+                <Section key={d.groupId} title={d.title} rule={[`${least}–${most}`, unitIn(d.rule, lang)].filter(Boolean).join(" ")}>
                   <DoseDial
                     label={d.title}
                     rule={d.rule}
                     ticks={ticks}
+                    max={top}
+                    unset={unset}
+                    caption={onStop ? stopLabel(onStop, lang) : undefined}
                     charge={draft?.addons.find((a) => a.addon_item_id === d.optionId)?.price}
                     onStep={(steps) =>
                       setDialled((prev) => ({
                         ...prev,
-                        [d.optionId]: stepTicks(d.rule, prev[d.optionId] ?? startTicks(d.rule, size), steps),
+                        [d.optionId]: stepTicks(d.rule, prev[d.optionId] ?? startTicks(d.rule, size), steps, size),
                       }))
+                    }
+                  />
+                  <DoseStopChips
+                    label={d.title}
+                    rule={d.rule}
+                    stops={stopsFor(d.rule, size)}
+                    active={onStop ? onStop.amount : null}
+                    onPick={(amount) => setDialled((prev) => ({ ...prev, [d.optionId]: amount }))}
+                    onClear={
+                      d.rule.optional && !unset
+                        ? () =>
+                            setDialled((prev) => {
+                              const { [d.optionId]: _cleared, ...rest } = prev;
+                              return rest;
+                            })
+                        : undefined
                     }
                   />
                 </Section>
