@@ -6,7 +6,7 @@ import { useListDosePresets } from "@/data/api/generated/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { SegmentedControl } from "@/components/app/segmented-control";
 import { useConfirm } from "@/components/app/confirm-dialog";
 import { NumberField } from "@/components/inputs";
@@ -150,7 +150,7 @@ export function DoseSection({ groupName, stored }: Props) {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {NUMBERS.map((name) => (
               <FormField
                 key={name}
@@ -180,15 +180,45 @@ export function DoseSection({ groupName, stored }: Props) {
                 )}
               />
             ))}
+          </div>
+
+          {/* The unit word, and its Arabic word: Arabic receipts and the Arabic menu read "1 معلقة", else the unit. */}
+          <div className="flex flex-wrap items-start gap-3">
             <FormField
               control={control}
               name="amount.unit"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="w-36">
                   <FormLabel className="text-xs text-muted-foreground">{t("menu.dose.unit", "Unit")}</FormLabel>
                   <FormControl>
                     <Input {...field} value={field.value ?? ""} maxLength={MAX_UNIT_CHARS} placeholder={t("menu.dose.unitPh", "g")} />
                   </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={control}
+              name="amount.unit_ar"
+              render={({ field }) => (
+                <FormItem className="min-w-48 flex-1">
+                  <FormLabel className="text-xs text-muted-foreground">{t("menu.dose.unitAr", "Unit in Arabic")}</FormLabel>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <FormControl>
+                      <Input
+                        {...field}
+                        value={field.value ?? ""}
+                        dir="rtl"
+                        lang="ar"
+                        className="w-36"
+                        maxLength={MAX_UNIT_CHARS}
+                        placeholder={t("menu.dose.unitArPh", "معلقة")}
+                      />
+                    </FormControl>
+                    <FormDescription className="min-w-40 flex-1 text-xs">
+                      {t("menu.dose.unitArHelp", "Arabic receipts and the Arabic menu read this word. Leave it empty to use the unit above.")}
+                    </FormDescription>
+                  </div>
                   <FormMessage />
                 </FormItem>
               )}

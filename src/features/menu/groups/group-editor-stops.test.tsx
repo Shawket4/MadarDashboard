@@ -7,7 +7,8 @@
  * `PUT …/amount` carrying `optional` and the organisation's `stops` exactly
  * as the server stores them, a stop off the dial is refused beside its row
  * before the server is asked, and the server's 400 `DOSE_STOP_INVALID` reads
- * in words.
+ * in words. The unit's Arabic word ("معلقة") is filled by the preset and
+ * always sent (`""` clears it).
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -58,6 +59,7 @@ const SUGAR: GroupAmount = {
   default: 0,
   decimals: 1,
   unit: "tsp",
+  unit_ar: "معلقة",
   optional: true,
   stops: [
     { label: "Sada", label_ar: "سادة", amount: 0 },
@@ -133,6 +135,7 @@ describe("the group editor: the standard sugar levels", () => {
     expect(screen.getByRole("spinbutton", { name: "Step" })).toHaveValue("0.5");
     expect(screen.getByRole("spinbutton", { name: "Starts at" })).toHaveValue("0.0");
     expect(screen.getByLabelText("Unit")).toHaveValue("tsp");
+    expect(screen.getByLabelText("Unit in Arabic")).toHaveValue("معلقة");
     expect(screen.getByRole("radio", { name: "One decimal" })).toBeChecked();
     expect(optional()).toBeChecked();
     expect(within(stopRow(3)).getByRole("textbox", { name: "Name" })).toHaveValue("Mazboot");
@@ -156,6 +159,68 @@ describe("the group editor: the standard sugar levels", () => {
     const body = putBody() as GroupAmount;
     expect(body.optional).toBe(false);
     expect(body.stops?.map((s) => s.label)).toEqual(["Sada", "Mazboot", "Ziyada"]);
+  });
+});
+
+describe("the group editor: the unit's Arabic word", () => {
+  const unitAr = () => screen.getByLabelText("Unit in Arabic");
+
+  it("sits beside the unit with its placeholder and help, and a word typed is saved", async () => {
+    mount(group({ amount: { min: 0, max: 4, step: 0.5, default: 0, decimals: 1, unit: "tsp", optional: true, stops: [] } }));
+    await theSwitch();
+    expect(unitAr()).toHaveValue("");
+    expect(unitAr()).toHaveAttribute("placeholder", "معلقة");
+    expect(unitAr()).toHaveAttribute("dir", "rtl");
+    expect(unitAr()).toHaveAccessibleDescription("Arabic receipts and the Arabic menu read this word. Leave it empty to use the unit above.");
+    fireEvent.change(unitAr(), { target: { value: " معلقة " } });
+    save();
+    await waitFor(() => expect(sent("PUT", "/modifier-groups/g-1/amount")).toHaveLength(1));
+    expect(putBody()).toMatchObject({ unit: "tsp", unit_ar: "معلقة" });
+  });
+
+  it("reads the stored word, and emptying it sends \"\" (left out, the server would keep it)", async () => {
+    mount(group({ amount: { min: 0, max: 4, step: 0.5, default: 0, decimals: 1, unit: "tsp", unit_ar: "معلقة", optional: true, stops: [] } }));
+    await theSwitch();
+    expect(unitAr()).toHaveValue("معلقة");
+    fireEvent.change(unitAr(), { target: { value: "" } });
+    save();
+    await waitFor(() => expect(sent("PUT", "/modifier-groups/g-1/amount")).toHaveLength(1));
+    expect(putBody()).toHaveProperty("unit_ar", "");
+  });
+
+  it("a save that changes something else still carries the word", async () => {
+    mount(group({ amount: { min: 0, max: 4, step: 0.5, default: 0, decimals: 1, unit: "tsp", unit_ar: "معلقة", optional: true, stops: [] } }));
+    await theSwitch();
+    fireEvent.click(optional());
+    save();
+    await waitFor(() => expect(sent("PUT", "/modifier-groups/g-1/amount")).toHaveLength(1));
+    expect(putBody()).toMatchObject({ optional: false, unit_ar: "معلقة" });
+  });
+
+  it("an unchanged word is not written again", async () => {
+    mount(group({ amount: { min: 0, max: 4, step: 0.5, default: 0, decimals: 1, unit: "tsp", unit_ar: "معلقة", optional: true, stops: [] } }));
+    await theSwitch();
+    save();
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(sent("PUT", /amount$/)).toHaveLength(0);
+  });
+
+  it("over 12 characters is refused beside the field before the server is asked", async () => {
+    mount(group({ amount: { min: 0, max: 4, step: 0.5, default: 0, decimals: 1, unit: "tsp", optional: true, stops: [] } }));
+    await theSwitch();
+    fireEvent.change(unitAr(), { target: { value: "م".repeat(13) } });
+    save();
+    expect(await screen.findByText("12 characters at most.")).toBeInTheDocument();
+    expect(sent("PUT", /amount$/)).toHaveLength(0);
+  });
+
+  it("reads in Arabic", async () => {
+    await i18n.changeLanguage("ar");
+    mount(group({ amount: { min: 0, max: 4, step: 0.5, default: 0, decimals: 1, unit: "tsp", optional: true, stops: [] } }));
+    await screen.findByRole("switch", { name: "يُباع بالكمية" });
+    expect(screen.getByLabelText("الوحدة بالعربية")).toHaveAccessibleDescription(
+      "تظهر هذه الكلمة في الإيصالات والقائمة بالعربية. اتركها فارغة لاستخدام الوحدة أعلاه.",
+    );
   });
 });
 

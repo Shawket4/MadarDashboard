@@ -49,8 +49,8 @@ const group = (over: Partial<GroupOut> = {}): GroupOut => ({
   ...over,
 });
 const RULE = { min: 0, max: 20, step: 1, default: 14, decimals: 0, unit: "g" };
-/** What this editor always says beside the numbers: not optional, no named stops. */
-const PLAIN = { optional: false, stops: [] };
+/** What this editor always says beside the numbers: no Arabic unit word, not optional, no named stops. */
+const PLAIN = { unit_ar: "", optional: false, stops: [] };
 
 /** The items the group is on, and the per-size starting amounts each holds for it. */
 let usage: { item_id: string }[] = [];

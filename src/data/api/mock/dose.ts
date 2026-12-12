@@ -17,6 +17,10 @@
  * a rule left out of a save keeps its stops and `optional`; a new range drops
  * the stops that no longer fit. `GET /dose-presets` answers the sugar levels.
  *
+ * The unit's Arabic word (`unit_ar`): left out of a save it is kept, `""`
+ * clears it, over 12 characters is a 400 `DOSE_RULE_INVALID`, and it is
+ * answered only when set.
+ *
  * Not mocked: attaching and detaching (`PUT /menu-items/{id}/modifier-groups`);
  * the seeded attachments stand.
  */
@@ -35,6 +39,7 @@ const SUGAR: GroupAmount = {
   default: 0,
   decimals: 1,
   unit: "tsp",
+  unit_ar: "معلقة",
   optional: true,
   stops: [
     { label: "Sada", label_ar: "سادة", amount: 0 },
@@ -241,14 +246,18 @@ export const doseHandlers = [
   http.put("*/modifier-groups/:gid/amount", async ({ params, request }) => {
     const g = find(String(params.gid));
     if (!g) return notFound();
-    const body = (await request.json()) as GroupAmount;
-    // Left out of a save (an older editor), `optional` and the stops stay as stored.
+    const { unit_ar: askedUnitAr, ...body } = (await request.json()) as GroupAmount;
+    // Left out of a save (an older editor), the Arabic unit, `optional` and the stops stay as stored; `unit_ar: ""` clears it.
+    const unitAr = askedUnitAr == null ? g.amount?.unit_ar : askedUnitAr.trim();
+    if ([...(unitAr ?? "")].length > 12) return refuse(400, "DOSE_RULE_INVALID", "The unit is at most 12 characters");
     const rule: GroupAmount = {
       ...body,
       min: body.min ?? 0,
       step: body.step ?? 1,
       decimals: body.decimals ?? 0,
       unit: body.unit?.trim() || null,
+      // Answered only when set.
+      ...(unitAr ? { unit_ar: unitAr } : {}),
       optional: body.optional ?? g.amount?.optional ?? false,
       stops: body.stops ?? g.amount?.stops ?? [],
     };

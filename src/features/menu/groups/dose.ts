@@ -36,13 +36,15 @@ export interface DoseDraft {
   step: number | null;
   default: number | null;
   unit: string;
+  /** The unit's Arabic word ("معلقة"): Arabic receipts and the Arabic menu read it in place of `unit`. Empty = none. */
+  unit_ar: string;
   /** Untouched means none: a line that says nothing about it sells no dose (not the default). */
   optional: boolean;
   /** The organisation's named stops on the dial (./dose-stops.ts). */
   stops: StopDraft[];
 }
 
-export const DOSE_OFF: DoseDraft = { on: false, decimals: 0, min: 0, max: null, step: 1, default: null, unit: "", optional: false, stops: [] };
+export const DOSE_OFF: DoseDraft = { on: false, decimals: 0, min: 0, max: null, step: 1, default: null, unit: "", unit_ar: "", optional: false, stops: [] };
 
 export const amountPlaces = (rule: Pick<DoseRule, "decimals">): DosePlaces => (rule.decimals === 1 ? 1 : 0);
 
@@ -56,6 +58,7 @@ export const doseDraftOf = (rule: DoseRule | null | undefined): DoseDraft =>
         step: rule.step ?? 1,
         default: rule.default,
         unit: rule.unit ?? "",
+        unit_ar: rule.unit_ar ?? "",
         optional: rule.optional ?? false,
         stops: stopsDraftOf(rule.stops),
       }
@@ -106,7 +109,8 @@ const stopRow = z.object({ label: z.string(), label_ar: z.string(), amount: numb
 /**
  * The rule's form. Off, it asks nothing. On, it holds what the server holds:
  * every number present and with no more places than `decimals`, least ≥ 0,
- * most ≥ least, step above 0, the start inside the range, a short unit word.
+ * most ≥ least, step above 0, the start inside the range, short unit words
+ * (the Arabic one too).
  */
 export const makeDoseSchema = (m: DoseMessages) =>
   z
@@ -118,6 +122,7 @@ export const makeDoseSchema = (m: DoseMessages) =>
       step: numberOrNull,
       default: numberOrNull,
       unit: z.string(),
+      unit_ar: z.string().default(""),
       optional: z.boolean().default(false),
       stops: z.array(stopRow).default([]),
     })
@@ -137,6 +142,7 @@ export const makeDoseSchema = (m: DoseMessages) =>
         }
       }
       if ([...v.unit.trim()].length > MAX_UNIT_CHARS) bad("unit", m.unitTooLong);
+      if ([...v.unit_ar.trim()].length > MAX_UNIT_CHARS) bad("unit_ar", m.unitTooLong);
       if (!whole) return;
       const [min, max, step, start] = fields.map((f) => v[f] as number);
       if (min < 0) return bad("min", m.minAtLeastZero);
@@ -153,9 +159,10 @@ export const makeDoseSchema = (m: DoseMessages) =>
     });
 
 /**
- * The `PUT /modifier-groups/{gid}/amount` body of a VALID draft. `optional`
- * and `stops` are always sent: this editor holds them (`stops: []` clears
- * the organisation's), where an older one leaves them out and they are kept.
+ * The `PUT /modifier-groups/{gid}/amount` body of a VALID draft. `unit_ar`,
+ * `optional` and `stops` are always sent: this editor holds them (`unit_ar:
+ * ""` and `stops: []` clear what is stored), where an older one leaves them
+ * out and they are kept.
  */
 export const doseBody = (d: DoseDraft): DoseRule => {
   const unit = d.unit.trim();
@@ -166,12 +173,13 @@ export const doseBody = (d: DoseDraft): DoseRule => {
     default: d.default as number,
     decimals: d.decimals,
     ...(unit ? { unit } : {}),
+    unit_ar: d.unit_ar.trim(),
     optional: d.optional,
     stops: stopsBody(d.stops),
   };
 };
 
-/** Two rules that say the same thing (a stored one may leave out what defaults; a server from before named stops sends neither). */
+/** Two rules that say the same thing (a stored one may leave out what defaults; a server from before named stops or the Arabic unit sends none of them). */
 export const sameRule = (a: DoseRule, b: DoseRule): boolean =>
   (a.min ?? 0) === (b.min ?? 0) &&
   a.max === b.max &&
@@ -179,6 +187,7 @@ export const sameRule = (a: DoseRule, b: DoseRule): boolean =>
   a.default === b.default &&
   amountPlaces(a) === amountPlaces(b) &&
   (a.unit ?? "") === (b.unit ?? "") &&
+  (a.unit_ar ?? "").trim() === (b.unit_ar ?? "").trim() &&
   (a.optional ?? false) === (b.optional ?? false) &&
   sameStops(a.stops, b.stops);
 
