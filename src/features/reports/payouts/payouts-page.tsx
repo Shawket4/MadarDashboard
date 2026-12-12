@@ -225,7 +225,8 @@ export function PayoutsPage() {
       const every = wantsRows ? filterRows(await fetchEveryPayout(scopeBranchId, { from, to }, data.payout_rows), rowFilter) : [];
       const yesNo = (v: boolean) => (v ? t("common.yes", "Yes") : t("common.no", "No"));
       const listCols: ExcelColumn<PayoutRow>[] = [
-        { header: t("reports.payouts.col.businessDate", "Business day"), accessor: (r) => r.business_date, type: "date" },
+        // The shop's calendar day as it came (YYYY-MM-DD): typed as a date it would be read as an instant and could move a day.
+        { header: t("reports.payouts.col.businessDate", "Business day"), accessor: (r) => r.business_date, type: "text" },
         { header: t("reports.payouts.col.when", "When"), accessor: (r) => r.created_at, type: "dateTime" },
         { header: t("reports.payouts.col.branch", "Branch"), accessor: (r) => r.branch_name, type: "text" },
         { header: t("reports.payouts.col.recordedBy", "Recorded by"), accessor: (r) => r.teller_name, type: "text" },

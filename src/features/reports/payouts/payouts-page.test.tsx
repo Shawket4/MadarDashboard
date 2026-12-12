@@ -556,7 +556,7 @@ describe("Pay-outs · export", () => {
     expect(rows.columns.map((c) => c.header)).toEqual([
       "Business day", "When", "Branch", "Recorded by", "Type", "Item", "Note", "Amount", "Corrected", "Expense advance",
     ]);
-    expect(rows.columns.map((c) => c.type)).toEqual(["date", "dateTime", "text", "text", "text", "text", "text", "money", "text", "text"]);
+    expect(rows.columns.map((c) => c.type)).toEqual(["text", "dateTime", "text", "text", "text", "text", "text", "money", "text", "text"]);
     expect(rows.rows.map((r) => values(rows, r))).toEqual([
       ["2026-09-18", "2026-09-18T14:20:00Z", "Maadi", "Omar Fathy", "Stock purchase", "Full-cream milk", "Milk, 10 L from the corner shop", 8000, "No", "No"],
       ["2026-09-18", "2026-09-18T11:05:00Z", "Maadi", "Omar Fathy", "Expense", "", "Cleaning supplies", 4000, "No", "No"],
