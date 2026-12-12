@@ -340,10 +340,11 @@ describe("the group editor: the organisation's named stops", () => {
     fireEvent.click(optional());
     save();
     await waitFor(() => expect(toast.error).toHaveBeenCalledOnce());
-    expect(vi.mocked(toast.error).mock.calls[0][0]).toMatch(/named stop must have a name, sit inside the dial's range/);
+    // The 40-character limit is said too (N8).
+    expect(vi.mocked(toast.error).mock.calls[0][0]).toMatch(/named stop must have a name of at most 40 characters, sit inside the dial's range/);
     const { getErrorMessage } = await import("@/data/api/errors");
     await i18n.changeLanguage("ar");
-    expect(getErrorMessage(refuse)).toMatch(/للكمية المسمّاة اسم/);
+    expect(getErrorMessage(refuse)).toMatch(/للكمية المسمّاة اسم لا يزيد على 40 حرفًا/);
   });
 
   it("reads in Arabic", async () => {
