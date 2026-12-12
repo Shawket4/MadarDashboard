@@ -7,11 +7,12 @@
  * from at this branch, in words, and how many drinks keep their own list
  * here too; "Give this branch its own stops" saves one
  * `PUT /branch-dose-stops/{bid}/{gid}` with the whole list; "Reset to the
- * organisation's" is one `DELETE`.
+ * organisation's" is one `DELETE`. A failed read says so without naming
+ * items (the item matrix beside it is fine).
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import type { AxiosRequestConfig } from "axios";
+import { AxiosError, type AxiosRequestConfig, type AxiosResponse } from "axios";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { BranchDoseStops, DoseStop } from "@/data/api/generated/models";
@@ -28,6 +29,8 @@ const ORG: DoseStop[] = [
 ];
 let own: DoseStop[] | null = null;
 let drinksWithOwn = 0;
+/** The list's read fails with this status. */
+let failWith: number | null = null;
 const list = (): BranchDoseStops[] => [
   {
     group_id: "g-espresso",
@@ -54,7 +57,10 @@ vi.mock("@/data/api/custom-instance", () => ({
   customInstance: async (config: AxiosRequestConfig) => {
     calls.push(config);
     const { method, url = "" } = config;
-    if (method === "GET" && url === "/branch-dose-stops") return (config.params as { branch_id: string }).branch_id === "b-1" ? list() : [];
+    if (method === "GET" && url === "/branch-dose-stops") {
+      if (failWith) throw new AxiosError(String(failWith), "ERR_BAD_RESPONSE", undefined, undefined, { status: failWith, data: {} } as AxiosResponse);
+      return (config.params as { branch_id: string }).branch_id === "b-1" ? list() : [];
+    }
     if (method === "PUT" && url === URL_SUGAR) {
       own = (config.data as { stops: DoseStop[] }).stops;
       return list();
@@ -82,6 +88,7 @@ beforeEach(async () => {
   held = ["menu.items.read", "menu.items.edit"];
   own = null;
   drinksWithOwn = 0;
+  failWith = null;
   calls.length = 0;
   await i18n.changeLanguage("en");
 });
@@ -132,6 +139,16 @@ describe("a branch's own named stops", () => {
   it("an organisation with no dose group says so", async () => {
     mount("b-other");
     expect(await screen.findByText("No named stops")).toBeInTheDocument();
+  });
+
+  it("a failed read says it could not load, not that items failed, and offers a retry", async () => {
+    failWith = 500;
+    mount();
+    expect(await screen.findByText("Couldn't load this")).toBeInTheDocument();
+    expect(screen.queryByText("Couldn't load items")).toBeNull();
+    failWith = null;
+    fireEvent.click(screen.getByRole("button", { name: /Retry|Try again/ }));
+    expect(await card("Sugar")).toBeInTheDocument();
   });
 
   it("reads in Arabic, with the Arabic plural", async () => {

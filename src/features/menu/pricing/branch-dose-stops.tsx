@@ -40,7 +40,7 @@ export function BranchDoseStopsPanel({ branchId }: { branchId: string }) {
   if (q.isError) {
     return (
       <ErrorState
-        title={t("menu.pricing.loadError", "Couldn't load items")}
+        title={t("common.loadFailed", "Couldn't load this")}
         message={getErrorMessage(q.error)}
         onRetry={() => void q.refetch()}
         retrying={q.isFetching}
