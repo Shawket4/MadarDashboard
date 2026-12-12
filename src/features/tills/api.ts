@@ -39,6 +39,7 @@ import type {
   TillReportResponse as GenTillReportResponse,
   TillStatus,
   TillSpotView,
+  TillDrawerOpen,
 } from "@/data/api/generated/models";
 import { keepWhilePaging } from "@/data/api/keep-while-paging";
 import { queryClient } from "@/data/api/query";
@@ -55,6 +56,7 @@ export type {
   LastTillWarning,
   OpenBillsNotice,
   Till,
+  TillDrawerOpen,
   TillSpotView,
   TillStatus,
 };

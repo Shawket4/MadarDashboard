@@ -138,7 +138,30 @@ export function DevicesTable({
           );
         },
       },
-      { accessorKey: "label", header: t("devices.label", "Name"), meta: { label: t("devices.label", "Name") }, cell: ({ row }) => row.original.label ?? <span className="text-muted-foreground">—</span> },
+      {
+        accessorKey: "label",
+        header: t("devices.label", "Name"),
+        meta: { label: t("devices.label", "Name") },
+        cell: ({ row }) => {
+          const d = row.original;
+          const label = d.label ?? <span className="text-muted-foreground">—</span>;
+          // A till keyed by someone signing in on it (not by an activation
+          // code) says who and when, quietly, under its name.
+          if (!d.credential_keyed_by_name) return label;
+          return (
+            <div className="min-w-0">
+              <p>{label}</p>
+              <p className="text-xs text-muted-foreground" data-testid="device-keyed-by">
+                {t("devices.keyedBy", {
+                  name: d.credential_keyed_by_name,
+                  when: fmtStamp(d.credential_keyed_at),
+                  defaultValue: "Keyed on the till by {{name}}, {{when}}",
+                })}
+              </p>
+            </div>
+          );
+        },
+      },
       { accessorKey: "kind", header: t("devices.kind", "Type"), meta: { label: t("devices.kind", "Type") }, cell: ({ row }) => t(`devices.kinds.${row.original.kind}`, row.original.kind) },
       {
         id: "app",
