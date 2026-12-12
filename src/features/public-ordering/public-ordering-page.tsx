@@ -13,6 +13,7 @@ import {
   useGuestOrderHistory,
   useGuestPastLocations,
   createDeliveryOrder,
+  deliveryQuote,
   getDeliveryQuoteQueryKey,
 } from "@/data/api/generated/api";
 import type { PublicBranch } from "@/data/api/generated/models/publicBranch";
@@ -494,15 +495,19 @@ export function PublicOrderingPage({
   })();
 
   // The fee comes from the location-step quote for map channels (outside: zone
-  // fee; in-mall: flat fee + haversine distance) or the flat quote above.
-  const activeQuote = feeWithoutLocation ? flatQuote : mapQuote;
+  // fee; in-mall: flat fee + haversine distance) or the flat quote above, or
+  // from the page's own re-quote when neither had one to show (review F5).
+  const feeAt = JSON.stringify([branchId, selectedChannel, point?.lat ?? null, point?.lng ?? null]);
+  const [requoted, setRequoted] = useState<{ at: string; quote: QuoteResponse } | null>(null);
+  const [requoting, setRequoting] = useState(false);
+  const activeQuote = requoted?.at === feeAt ? requoted.quote : feeWithoutLocation ? flatQuote : mapQuote;
   const quotedFee: number | null = activeQuote?.status === "ok" ? (activeQuote.fee ?? 0) : null;
   // The fee shown is the most the order is charged: it goes with the order as
-  // `quoted_fee` (sweep CUST-U7). When the server prices it higher at intake
-  // (routing picked another ring since the quote), it refuses with the new fee
-  // and stores nothing; that fee is then the one shown, and sent, for this
-  // branch, channel and pin, and the customer places again.
-  const feeAt = JSON.stringify([branchId, selectedChannel, point?.lat ?? null, point?.lng ?? null]);
+  // `quoted_fee` (sweep CUST-U7), always, and no order is placed without one on
+  // screen (review F5). When the server prices it higher at intake (routing
+  // picked another ring since the quote), it refuses with the new fee and
+  // stores nothing; that fee is then the one shown, and sent, for this branch,
+  // channel and pin, and the customer places again.
   const [feeChange, setFeeChange] = useState<{ at: string; fee: number } | null>(null);
   const deliveryFee: number | null = feeChange?.at === feeAt ? feeChange.fee : quotedFee;
   const queryClient = useQueryClient();
@@ -741,8 +746,9 @@ export function PublicOrderingPage({
     device_token: deviceToken,
     items: lines.map(toCartLineInput),
     // Not part of the order's act (`orderActOf`): a re-quoted fee is the same
-    // order, so it keeps its Idempotency-Key.
-    ...(deliveryFee != null ? { quoted_fee: deliveryFee } : {}),
+    // order, so it keeps its Idempotency-Key. Never null here: `sendOrder`
+    // places nothing without a fee on screen.
+    quoted_fee: deliveryFee,
   });
 
   // Send the order and say how it went. It never throws and never writes the
@@ -750,6 +756,8 @@ export function PublicOrderingPage({
   // customer (`useOrderIdentity`), not failures to report.
   const sendOrder = async (identity: OrderIdentityFields): Promise<PlaceOutcome> => {
     setSubmitError(null);
+    // The customer is never charged a fee they were not shown (review F5).
+    if (deliveryFee == null) return { ok: false, message: noFeeWords() };
     const estimate = basketBill(lines, pricing.quote, discountAmount, deliveryFee, taxPolicy).total;
     try {
       const order = await createOrder.mutateAsync({ data: { ...buildInput(identity.device_token), ...identity } });
@@ -791,6 +799,44 @@ export function PublicOrderingPage({
       // its picks, an item that just sold out) rather than "try again".
       return { ok: false, status, code, message: code ? getErrorMessage(e) : undefined };
     }
+  };
+
+  const noFeeWords = () =>
+    t("order.checkout.errNoFee", "We couldn't get the delivery fee just now. Check your connection, then try again.");
+
+  /**
+   * No fee on screen (the quote failed, or routing was down): quote again.
+   * A fee that comes back is SHOWN, and the customer places again having seen
+   * it; none, and "Place order" says so (review F5). Answers whether to go on.
+   */
+  const ensureFee = async (): Promise<boolean> => {
+    if (deliveryFee != null) return true;
+    if (!branchId || !selectedChannel) return false;
+    setRequoting(true);
+    try {
+      const fresh = await deliveryQuote(branchId, {
+        lat: feeWithoutLocation ? 0 : (point?.lat ?? 0),
+        lng: feeWithoutLocation ? 0 : (point?.lng ?? 0),
+        channel: selectedChannel,
+      });
+      if (fresh?.status === "ok") {
+        setRequoted({ at: feeAt, quote: fresh });
+        const fee = fresh.fee ?? 0;
+        setSubmitError(
+          t("order.checkout.feeReady", {
+            defaultValue: "The delivery fee is {{fee}}. Check your total, then place your order.",
+            fee: fee === 0 ? t("order.cart.free") : fmtMoney(fee),
+          }),
+        );
+        return false;
+      }
+    } catch {
+      /* said below */
+    } finally {
+      setRequoting(false);
+    }
+    setSubmitError(noFeeWords());
+    return false;
   };
 
   const reportOutcome = (outcome: PlaceOutcome) => {
@@ -902,7 +948,7 @@ export function PublicOrderingPage({
   const handlePlace = async () => {
     // Guard against a double-tap firing a second OTP request / order before the
     // button's disabled state catches up.
-    if (createOrder.isPending || otp.sending || identity.busy) return;
+    if (createOrder.isPending || otp.sending || identity.busy || requoting) return;
     if (channelClosed) {
       setSubmitError(
         t("order.checkout.errChannelClosed", {
@@ -916,6 +962,7 @@ export function PublicOrderingPage({
       setSubmitError(err);
       return;
     }
+    if (!(await ensureFee())) return;
     // From a card the customer is already proved; what is left to settle is
     // whether the name or number they typed is theirs.
     if (orderNow) {
@@ -1180,7 +1227,7 @@ export function PublicOrderingPage({
                 discountAmount={discountAmount}
                 quote={pricing.quote}
                 taxPolicy={taxPolicy}
-                submitting={createOrder.isPending || otp.sending || identity.busy}
+                submitting={createOrder.isPending || otp.sending || identity.busy || requoting}
                 error={submitError}
                 phoneError={phoneError}
                 onSubmit={handlePlace}
