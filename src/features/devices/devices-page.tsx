@@ -155,7 +155,7 @@ export function DevicesTable({
                 {t("devices.keyedBy", {
                   name: d.credential_keyed_by_name,
                   when: fmtStamp(d.credential_keyed_at),
-                  defaultValue: "Keyed on the till by {{name}} · {{when}}",
+                  defaultValue: "Keyed on the till by {{name}}, {{when}}",
                 })}
               </p>
             </div>

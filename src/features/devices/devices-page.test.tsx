@@ -34,7 +34,7 @@ describe("DevicesTable", () => {
     );
     const lines = screen.getAllByTestId("device-keyed-by");
     expect(lines).toHaveLength(1);
-    expect(lines[0]).toHaveTextContent(`Keyed on the till by Karim Saleh · ${fmtStamp(keyedAt)}`);
+    expect(lines[0]).toHaveTextContent(`Keyed on the till by Karim Saleh, ${fmtStamp(keyedAt)}`);
     // Under the keyed device's name, not the other's.
     const [keyedRow, plainRow] = screen.getAllByRole("row").slice(1);
     expect(within(keyedRow).getByText("Front till")).toBeInTheDocument();
