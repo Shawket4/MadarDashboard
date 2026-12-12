@@ -1063,6 +1063,7 @@ export const StaffOtpRequestResponse = zod.object({
 
 export const StaffOtpVerifyBody = zod.object({
   "code": zod.string(),
+  "install_id": zod.string().nullish().describe('This install of the app, made once and kept across sign-outs (review\nN2): signing in again from it reuses its device, so a punch parked at\nsign-out still carries a signed time that verifies. Older apps send\nnone: a new device each time, as before.'),
   "model": zod.string().nullish(),
   "org_id": zod.uuid().nullish().describe('The business to sign in to, when the number works at more than one (RO-5).'),
   "phone": zod.string(),
@@ -2055,6 +2056,137 @@ export const DeleteBranchAddonOverrideQueryParams = zod.object({
 })
 
 export const DeleteBranchAddonOverrideResponse = zod.void()
+
+
+/**
+ * @summary Every dose group of the organisation, with the named stops a branch's
+dials show and where they come from.
+ */
+export const ListBranchDoseStopsQueryParams = zod.object({
+  "branch_id": zod.uuid()
+})
+
+export const listBranchDoseStopsResponseRuleDecimalsMin = 0;
+
+
+
+export const ListBranchDoseStopsResponseItem = zod.object({
+  "drinks_with_own": zod.int().describe('Drinks with a list of their own for this group: theirs wins at every\nbranch, this one too.'),
+  "group_id": zod.uuid(),
+  "group_name": zod.string(),
+  "rule": zod.object({
+  "decimals": zod.int().min(listBranchDoseStopsResponseRuleDecimalsMin).optional().describe('How many decimal places an amount has: 0 (whole) or 1 (to a tenth).\nEvery number of the rule has at most this many.'),
+  "default": zod.number().describe('Where the dial starts when a size names no amount of its own.'),
+  "max": zod.number(),
+  "min": zod.number().optional().describe('The least a dose may be. 0 lets the drink be made without.'),
+  "optional": zod.boolean().nullish().describe('An OPTIONAL dose (sugar in a Turkish coffee): a line that says nothing\nabout it sells none, not the default (the default is only where the\ndial opens); a dialled zero is sold as a free line, so "no sugar" is\non the chit. Always answered; left out of a save (an editor that\npredates it), what is stored stays.'),
+  "step": zod.number().optional().describe('The dial moves in multiples of this, counted from `min` (1, 0.5, 0.1…).'),
+  "stops": zod.array(zod.object({
+  "amount": zod.number().describe('The amount, in the dial\'s units (`0.5`).'),
+  "label": zod.string().describe('Its name ("Mazboot"), read in English and every language without its own.'),
+  "label_ar": zod.string().nullish().describe('Its Arabic name ("مظبوط").')
+}).describe('A named stop on a dose dial, in the numbers a person reads.')).nullish().describe('The organisation\'s named stops on the dial, least first. A branch or a\ndrink may replace them (`/branch-dose-stops`,\n`/menu-items/{id}/doses/{gid}/stops`). Always answered; left out of a\nsave, what is stored stays; `[]` clears them. Each must be inside the\nrange and on the step (400 `DOSE_STOP_INVALID`).'),
+  "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.')
+}).describe('The group\'s rule, with the organisation\'s stops.'),
+  "stops": zod.array(zod.object({
+  "amount": zod.number().describe('The amount, in the dial\'s units (`0.5`).'),
+  "label": zod.string().describe('Its name ("Mazboot"), read in English and every language without its own.'),
+  "label_ar": zod.string().nullish().describe('Its Arabic name ("مظبوط").')
+}).describe('A named stop on a dose dial, in the numbers a person reads.')).describe('What this branch\'s dials show for a drink with no list of its own:\nthe branch\'s list, else the organisation\'s.'),
+  "stops_source": zod.string().describe('Where `stops` come from: `branch`, `organisation` or `none`.')
+}).describe('One dose group as a branch\'s dials show it.')
+export const ListBranchDoseStopsResponse = zod.array(ListBranchDoseStopsResponseItem)
+
+
+/**
+ * @summary A branch's own named stops for a dose group: they replace the
+organisation's at this branch (a drink's own list still wins). Answers the
+branch's dose groups.
+ */
+export const PutBranchDoseStopsParams = zod.object({
+  "bid": zod.uuid().describe('Branch id'),
+  "gid": zod.uuid().describe('Dose group id')
+})
+
+export const PutBranchDoseStopsBody = zod.object({
+  "stops": zod.array(zod.object({
+  "amount": zod.number().describe('The amount, in the dial\'s units (`0.5`).'),
+  "label": zod.string().describe('Its name ("Mazboot"), read in English and every language without its own.'),
+  "label_ar": zod.string().nullish().describe('Its Arabic name ("مظبوط").')
+}).describe('A named stop on a dose dial, in the numbers a person reads.')).describe('Least first or in any order (they are stored least first). `[]` is a\nlist too: this level names no stops, whatever the next one says.')
+}).describe('A whole list of named stops, replacing what the level held.')
+
+export const putBranchDoseStopsResponseRuleDecimalsMin = 0;
+
+
+
+export const PutBranchDoseStopsResponseItem = zod.object({
+  "drinks_with_own": zod.int().describe('Drinks with a list of their own for this group: theirs wins at every\nbranch, this one too.'),
+  "group_id": zod.uuid(),
+  "group_name": zod.string(),
+  "rule": zod.object({
+  "decimals": zod.int().min(putBranchDoseStopsResponseRuleDecimalsMin).optional().describe('How many decimal places an amount has: 0 (whole) or 1 (to a tenth).\nEvery number of the rule has at most this many.'),
+  "default": zod.number().describe('Where the dial starts when a size names no amount of its own.'),
+  "max": zod.number(),
+  "min": zod.number().optional().describe('The least a dose may be. 0 lets the drink be made without.'),
+  "optional": zod.boolean().nullish().describe('An OPTIONAL dose (sugar in a Turkish coffee): a line that says nothing\nabout it sells none, not the default (the default is only where the\ndial opens); a dialled zero is sold as a free line, so "no sugar" is\non the chit. Always answered; left out of a save (an editor that\npredates it), what is stored stays.'),
+  "step": zod.number().optional().describe('The dial moves in multiples of this, counted from `min` (1, 0.5, 0.1…).'),
+  "stops": zod.array(zod.object({
+  "amount": zod.number().describe('The amount, in the dial\'s units (`0.5`).'),
+  "label": zod.string().describe('Its name ("Mazboot"), read in English and every language without its own.'),
+  "label_ar": zod.string().nullish().describe('Its Arabic name ("مظبوط").')
+}).describe('A named stop on a dose dial, in the numbers a person reads.')).nullish().describe('The organisation\'s named stops on the dial, least first. A branch or a\ndrink may replace them (`/branch-dose-stops`,\n`/menu-items/{id}/doses/{gid}/stops`). Always answered; left out of a\nsave, what is stored stays; `[]` clears them. Each must be inside the\nrange and on the step (400 `DOSE_STOP_INVALID`).'),
+  "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.')
+}).describe('The group\'s rule, with the organisation\'s stops.'),
+  "stops": zod.array(zod.object({
+  "amount": zod.number().describe('The amount, in the dial\'s units (`0.5`).'),
+  "label": zod.string().describe('Its name ("Mazboot"), read in English and every language without its own.'),
+  "label_ar": zod.string().nullish().describe('Its Arabic name ("مظبوط").')
+}).describe('A named stop on a dose dial, in the numbers a person reads.')).describe('What this branch\'s dials show for a drink with no list of its own:\nthe branch\'s list, else the organisation\'s.'),
+  "stops_source": zod.string().describe('Where `stops` come from: `branch`, `organisation` or `none`.')
+}).describe('One dose group as a branch\'s dials show it.')
+export const PutBranchDoseStopsResponse = zod.array(PutBranchDoseStopsResponseItem)
+
+
+/**
+ * @summary The branch goes back to the organisation's named stops for a dose group.
+Answers the branch's dose groups.
+ */
+export const DeleteBranchDoseStopsParams = zod.object({
+  "bid": zod.uuid().describe('Branch id'),
+  "gid": zod.uuid().describe('Dose group id')
+})
+
+export const deleteBranchDoseStopsResponseRuleDecimalsMin = 0;
+
+
+
+export const DeleteBranchDoseStopsResponseItem = zod.object({
+  "drinks_with_own": zod.int().describe('Drinks with a list of their own for this group: theirs wins at every\nbranch, this one too.'),
+  "group_id": zod.uuid(),
+  "group_name": zod.string(),
+  "rule": zod.object({
+  "decimals": zod.int().min(deleteBranchDoseStopsResponseRuleDecimalsMin).optional().describe('How many decimal places an amount has: 0 (whole) or 1 (to a tenth).\nEvery number of the rule has at most this many.'),
+  "default": zod.number().describe('Where the dial starts when a size names no amount of its own.'),
+  "max": zod.number(),
+  "min": zod.number().optional().describe('The least a dose may be. 0 lets the drink be made without.'),
+  "optional": zod.boolean().nullish().describe('An OPTIONAL dose (sugar in a Turkish coffee): a line that says nothing\nabout it sells none, not the default (the default is only where the\ndial opens); a dialled zero is sold as a free line, so "no sugar" is\non the chit. Always answered; left out of a save (an editor that\npredates it), what is stored stays.'),
+  "step": zod.number().optional().describe('The dial moves in multiples of this, counted from `min` (1, 0.5, 0.1…).'),
+  "stops": zod.array(zod.object({
+  "amount": zod.number().describe('The amount, in the dial\'s units (`0.5`).'),
+  "label": zod.string().describe('Its name ("Mazboot"), read in English and every language without its own.'),
+  "label_ar": zod.string().nullish().describe('Its Arabic name ("مظبوط").')
+}).describe('A named stop on a dose dial, in the numbers a person reads.')).nullish().describe('The organisation\'s named stops on the dial, least first. A branch or a\ndrink may replace them (`/branch-dose-stops`,\n`/menu-items/{id}/doses/{gid}/stops`). Always answered; left out of a\nsave, what is stored stays; `[]` clears them. Each must be inside the\nrange and on the step (400 `DOSE_STOP_INVALID`).'),
+  "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.')
+}).describe('The group\'s rule, with the organisation\'s stops.'),
+  "stops": zod.array(zod.object({
+  "amount": zod.number().describe('The amount, in the dial\'s units (`0.5`).'),
+  "label": zod.string().describe('Its name ("Mazboot"), read in English and every language without its own.'),
+  "label_ar": zod.string().nullish().describe('Its Arabic name ("مظبوط").')
+}).describe('A named stop on a dose dial, in the numbers a person reads.')).describe('What this branch\'s dials show for a drink with no list of its own:\nthe branch\'s list, else the organisation\'s.'),
+  "stops_source": zod.string().describe('Where `stops` come from: `branch`, `organisation` or `none`.')
+}).describe('One dose group as a branch\'s dials show it.')
+export const DeleteBranchDoseStopsResponse = zod.array(DeleteBranchDoseStopsResponseItem)
 
 
 export const ListBranchMenuOverridesQueryParams = zod.object({
@@ -5864,6 +5996,35 @@ export const UpdateDiscountResponse = zod.object({
   "value": zod.int().describe('LEGACY SPELLING — an integer, 0-100 for a percentage, minor units for\n`fixed`. What every shipped client was generated against; see\n`discounts::wire`. Read [`Discount::value_rate`] for the real stored\nnumber.'),
   "value_rate": zod.number().optional().describe('The stored value: a FRACTION for `percentage` (0.14 = 14%, like every\nother rate in this schema), or minor units for `fixed`. The same\ncolumn as [`Discount::value`], spelled the way the engine holds it.')
 })
+
+
+/**
+ * @summary The built-in starting points a shop may fill a dose group from (the
+standard Egyptian sugar levels: Sada, Ala el-riha, Mazboot, Ziyada). One
+copy, madar-shared's; nothing is applied until the group is saved.
+ */
+export const listDosePresetsResponseRuleDecimalsMin = 0;
+
+
+
+export const ListDosePresetsResponseItem = zod.object({
+  "key": zod.string().describe('`sugar`: the standard Egyptian sugar levels. The dashboards name it.'),
+  "rule": zod.object({
+  "decimals": zod.int().min(listDosePresetsResponseRuleDecimalsMin).optional().describe('How many decimal places an amount has: 0 (whole) or 1 (to a tenth).\nEvery number of the rule has at most this many.'),
+  "default": zod.number().describe('Where the dial starts when a size names no amount of its own.'),
+  "max": zod.number(),
+  "min": zod.number().optional().describe('The least a dose may be. 0 lets the drink be made without.'),
+  "optional": zod.boolean().nullish().describe('An OPTIONAL dose (sugar in a Turkish coffee): a line that says nothing\nabout it sells none, not the default (the default is only where the\ndial opens); a dialled zero is sold as a free line, so "no sugar" is\non the chit. Always answered; left out of a save (an editor that\npredates it), what is stored stays.'),
+  "step": zod.number().optional().describe('The dial moves in multiples of this, counted from `min` (1, 0.5, 0.1…).'),
+  "stops": zod.array(zod.object({
+  "amount": zod.number().describe('The amount, in the dial\'s units (`0.5`).'),
+  "label": zod.string().describe('Its name ("Mazboot"), read in English and every language without its own.'),
+  "label_ar": zod.string().nullish().describe('Its Arabic name ("مظبوط").')
+}).describe('A named stop on a dose dial, in the numbers a person reads.')).nullish().describe('The organisation\'s named stops on the dial, least first. A branch or a\ndrink may replace them (`/branch-dose-stops`,\n`/menu-items/{id}/doses/{gid}/stops`). Always answered; left out of a\nsave, what is stored stays; `[]` clears them. Each must be inside the\nrange and on the step (400 `DOSE_STOP_INVALID`).'),
+  "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.')
+}).describe('The whole rule it sets, with its stops.')
+}).describe('A built-in starting point for a dose group.')
+export const ListDosePresetsResponse = zod.array(ListDosePresetsResponseItem)
 
 
 /**
@@ -14138,9 +14299,21 @@ export const GetMenuItemDosesResponseItem = zod.object({
   "default": zod.number().describe('Where the dial starts when a size names no amount of its own.'),
   "max": zod.number(),
   "min": zod.number().optional().describe('The least a dose may be. 0 lets the drink be made without.'),
+  "optional": zod.boolean().nullish().describe('An OPTIONAL dose (sugar in a Turkish coffee): a line that says nothing\nabout it sells none, not the default (the default is only where the\ndial opens); a dialled zero is sold as a free line, so "no sugar" is\non the chit. Always answered; left out of a save (an editor that\npredates it), what is stored stays.'),
   "step": zod.number().optional().describe('The dial moves in multiples of this, counted from `min` (1, 0.5, 0.1…).'),
+  "stops": zod.array(zod.object({
+  "amount": zod.number().describe('The amount, in the dial\'s units (`0.5`).'),
+  "label": zod.string().describe('Its name ("Mazboot"), read in English and every language without its own.'),
+  "label_ar": zod.string().nullish().describe('Its Arabic name ("مظبوط").')
+}).describe('A named stop on a dose dial, in the numbers a person reads.')).nullish().describe('The organisation\'s named stops on the dial, least first. A branch or a\ndrink may replace them (`/branch-dose-stops`,\n`/menu-items/{id}/doses/{gid}/stops`). Always answered; left out of a\nsave, what is stored stays; `[]` clears them. Each must be inside the\nrange and on the step (400 `DOSE_STOP_INVALID`).'),
   "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.')
-}).describe('A dose group\'s rule, in the numbers a person reads (`17.5`), not in ticks.')
+}).describe('A dose group\'s rule, in the numbers a person reads (`17.5`), not in ticks.'),
+  "stops": zod.array(zod.object({
+  "amount": zod.number().describe('The amount, in the dial\'s units (`0.5`).'),
+  "label": zod.string().describe('Its name ("Mazboot"), read in English and every language without its own.'),
+  "label_ar": zod.string().nullish().describe('Its Arabic name ("مظبوط").')
+}).describe('A named stop on a dose dial, in the numbers a person reads.')).describe('The named stops this drink\'s dial shows wherever a branch has no list\nof its own: the drink\'s own list, else the organisation\'s (`rule.stops`).'),
+  "stops_source": zod.string().describe('Where `stops` come from: `drink` (its own list, which also wins over\nany branch\'s), `organisation`, or `none`.')
 }).describe('One dose of an item.')
 export const GetMenuItemDosesResponse = zod.array(GetMenuItemDosesResponseItem)
 
@@ -14176,11 +14349,121 @@ export const PutMenuItemDoseResponseItem = zod.object({
   "default": zod.number().describe('Where the dial starts when a size names no amount of its own.'),
   "max": zod.number(),
   "min": zod.number().optional().describe('The least a dose may be. 0 lets the drink be made without.'),
+  "optional": zod.boolean().nullish().describe('An OPTIONAL dose (sugar in a Turkish coffee): a line that says nothing\nabout it sells none, not the default (the default is only where the\ndial opens); a dialled zero is sold as a free line, so "no sugar" is\non the chit. Always answered; left out of a save (an editor that\npredates it), what is stored stays.'),
   "step": zod.number().optional().describe('The dial moves in multiples of this, counted from `min` (1, 0.5, 0.1…).'),
+  "stops": zod.array(zod.object({
+  "amount": zod.number().describe('The amount, in the dial\'s units (`0.5`).'),
+  "label": zod.string().describe('Its name ("Mazboot"), read in English and every language without its own.'),
+  "label_ar": zod.string().nullish().describe('Its Arabic name ("مظبوط").')
+}).describe('A named stop on a dose dial, in the numbers a person reads.')).nullish().describe('The organisation\'s named stops on the dial, least first. A branch or a\ndrink may replace them (`/branch-dose-stops`,\n`/menu-items/{id}/doses/{gid}/stops`). Always answered; left out of a\nsave, what is stored stays; `[]` clears them. Each must be inside the\nrange and on the step (400 `DOSE_STOP_INVALID`).'),
   "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.')
-}).describe('A dose group\'s rule, in the numbers a person reads (`17.5`), not in ticks.')
+}).describe('A dose group\'s rule, in the numbers a person reads (`17.5`), not in ticks.'),
+  "stops": zod.array(zod.object({
+  "amount": zod.number().describe('The amount, in the dial\'s units (`0.5`).'),
+  "label": zod.string().describe('Its name ("Mazboot"), read in English and every language without its own.'),
+  "label_ar": zod.string().nullish().describe('Its Arabic name ("مظبوط").')
+}).describe('A named stop on a dose dial, in the numbers a person reads.')).describe('The named stops this drink\'s dial shows wherever a branch has no list\nof its own: the drink\'s own list, else the organisation\'s (`rule.stops`).'),
+  "stops_source": zod.string().describe('Where `stops` come from: `drink` (its own list, which also wins over\nany branch\'s), `organisation`, or `none`.')
 }).describe('One dose of an item.')
 export const PutMenuItemDoseResponse = zod.array(PutMenuItemDoseResponseItem)
+
+
+/**
+ * @summary A drink's own named stops for one of its dose groups: they replace the
+organisation's and any branch's for this drink. Answers the item's doses.
+ */
+export const PutMenuItemDoseStopsParams = zod.object({
+  "id": zod.uuid().describe('Menu item id'),
+  "gid": zod.uuid().describe('Dose group id')
+})
+
+export const PutMenuItemDoseStopsBody = zod.object({
+  "stops": zod.array(zod.object({
+  "amount": zod.number().describe('The amount, in the dial\'s units (`0.5`).'),
+  "label": zod.string().describe('Its name ("Mazboot"), read in English and every language without its own.'),
+  "label_ar": zod.string().nullish().describe('Its Arabic name ("مظبوط").')
+}).describe('A named stop on a dose dial, in the numbers a person reads.')).describe('Least first or in any order (they are stored least first). `[]` is a\nlist too: this level names no stops, whatever the next one says.')
+}).describe('A whole list of named stops, replacing what the level held.')
+
+export const putMenuItemDoseStopsResponseRuleDecimalsMin = 0;
+
+
+
+export const PutMenuItemDoseStopsResponseItem = zod.object({
+  "by_size": zod.record(zod.string(), zod.number()).describe('The starting amount for a size, by the size\'s label. A size not named\nstarts at the rule\'s default.'),
+  "doubles_up": zod.boolean().describe('The drink\'s own recipe already holds an ingredient of the kind the\ndose deducts (its coffee): selling a dose would deduct it twice. Take\nit out of the recipe.'),
+  "group_id": zod.uuid(),
+  "group_name": zod.string(),
+  "max_by_size": zod.record(zod.string(), zod.number()).describe('The most a size may be dialled to, by the size\'s label, where it has\na ceiling of its own under the rule\'s `max`. A size not named goes up\nto the rule\'s `max`.'),
+  "option_id": zod.uuid().nullish().describe('The option the dose sells: one unit of it is what one unit of the dose\ndeducts. Absent when the group has no live option yet (nothing can be\nsold or deducted until it has one with a recipe).'),
+  "option_name": zod.string().nullish(),
+  "rule": zod.object({
+  "decimals": zod.int().min(putMenuItemDoseStopsResponseRuleDecimalsMin).optional().describe('How many decimal places an amount has: 0 (whole) or 1 (to a tenth).\nEvery number of the rule has at most this many.'),
+  "default": zod.number().describe('Where the dial starts when a size names no amount of its own.'),
+  "max": zod.number(),
+  "min": zod.number().optional().describe('The least a dose may be. 0 lets the drink be made without.'),
+  "optional": zod.boolean().nullish().describe('An OPTIONAL dose (sugar in a Turkish coffee): a line that says nothing\nabout it sells none, not the default (the default is only where the\ndial opens); a dialled zero is sold as a free line, so "no sugar" is\non the chit. Always answered; left out of a save (an editor that\npredates it), what is stored stays.'),
+  "step": zod.number().optional().describe('The dial moves in multiples of this, counted from `min` (1, 0.5, 0.1…).'),
+  "stops": zod.array(zod.object({
+  "amount": zod.number().describe('The amount, in the dial\'s units (`0.5`).'),
+  "label": zod.string().describe('Its name ("Mazboot"), read in English and every language without its own.'),
+  "label_ar": zod.string().nullish().describe('Its Arabic name ("مظبوط").')
+}).describe('A named stop on a dose dial, in the numbers a person reads.')).nullish().describe('The organisation\'s named stops on the dial, least first. A branch or a\ndrink may replace them (`/branch-dose-stops`,\n`/menu-items/{id}/doses/{gid}/stops`). Always answered; left out of a\nsave, what is stored stays; `[]` clears them. Each must be inside the\nrange and on the step (400 `DOSE_STOP_INVALID`).'),
+  "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.')
+}).describe('A dose group\'s rule, in the numbers a person reads (`17.5`), not in ticks.'),
+  "stops": zod.array(zod.object({
+  "amount": zod.number().describe('The amount, in the dial\'s units (`0.5`).'),
+  "label": zod.string().describe('Its name ("Mazboot"), read in English and every language without its own.'),
+  "label_ar": zod.string().nullish().describe('Its Arabic name ("مظبوط").')
+}).describe('A named stop on a dose dial, in the numbers a person reads.')).describe('The named stops this drink\'s dial shows wherever a branch has no list\nof its own: the drink\'s own list, else the organisation\'s (`rule.stops`).'),
+  "stops_source": zod.string().describe('Where `stops` come from: `drink` (its own list, which also wins over\nany branch\'s), `organisation`, or `none`.')
+}).describe('One dose of an item.')
+export const PutMenuItemDoseStopsResponse = zod.array(PutMenuItemDoseStopsResponseItem)
+
+
+/**
+ * @summary The drink goes back to the branch's or the organisation's named stops.
+Answers the item's doses.
+ */
+export const DeleteMenuItemDoseStopsParams = zod.object({
+  "id": zod.uuid().describe('Menu item id'),
+  "gid": zod.uuid().describe('Dose group id')
+})
+
+export const deleteMenuItemDoseStopsResponseRuleDecimalsMin = 0;
+
+
+
+export const DeleteMenuItemDoseStopsResponseItem = zod.object({
+  "by_size": zod.record(zod.string(), zod.number()).describe('The starting amount for a size, by the size\'s label. A size not named\nstarts at the rule\'s default.'),
+  "doubles_up": zod.boolean().describe('The drink\'s own recipe already holds an ingredient of the kind the\ndose deducts (its coffee): selling a dose would deduct it twice. Take\nit out of the recipe.'),
+  "group_id": zod.uuid(),
+  "group_name": zod.string(),
+  "max_by_size": zod.record(zod.string(), zod.number()).describe('The most a size may be dialled to, by the size\'s label, where it has\na ceiling of its own under the rule\'s `max`. A size not named goes up\nto the rule\'s `max`.'),
+  "option_id": zod.uuid().nullish().describe('The option the dose sells: one unit of it is what one unit of the dose\ndeducts. Absent when the group has no live option yet (nothing can be\nsold or deducted until it has one with a recipe).'),
+  "option_name": zod.string().nullish(),
+  "rule": zod.object({
+  "decimals": zod.int().min(deleteMenuItemDoseStopsResponseRuleDecimalsMin).optional().describe('How many decimal places an amount has: 0 (whole) or 1 (to a tenth).\nEvery number of the rule has at most this many.'),
+  "default": zod.number().describe('Where the dial starts when a size names no amount of its own.'),
+  "max": zod.number(),
+  "min": zod.number().optional().describe('The least a dose may be. 0 lets the drink be made without.'),
+  "optional": zod.boolean().nullish().describe('An OPTIONAL dose (sugar in a Turkish coffee): a line that says nothing\nabout it sells none, not the default (the default is only where the\ndial opens); a dialled zero is sold as a free line, so "no sugar" is\non the chit. Always answered; left out of a save (an editor that\npredates it), what is stored stays.'),
+  "step": zod.number().optional().describe('The dial moves in multiples of this, counted from `min` (1, 0.5, 0.1…).'),
+  "stops": zod.array(zod.object({
+  "amount": zod.number().describe('The amount, in the dial\'s units (`0.5`).'),
+  "label": zod.string().describe('Its name ("Mazboot"), read in English and every language without its own.'),
+  "label_ar": zod.string().nullish().describe('Its Arabic name ("مظبوط").')
+}).describe('A named stop on a dose dial, in the numbers a person reads.')).nullish().describe('The organisation\'s named stops on the dial, least first. A branch or a\ndrink may replace them (`/branch-dose-stops`,\n`/menu-items/{id}/doses/{gid}/stops`). Always answered; left out of a\nsave, what is stored stays; `[]` clears them. Each must be inside the\nrange and on the step (400 `DOSE_STOP_INVALID`).'),
+  "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.')
+}).describe('A dose group\'s rule, in the numbers a person reads (`17.5`), not in ticks.'),
+  "stops": zod.array(zod.object({
+  "amount": zod.number().describe('The amount, in the dial\'s units (`0.5`).'),
+  "label": zod.string().describe('Its name ("Mazboot"), read in English and every language without its own.'),
+  "label_ar": zod.string().nullish().describe('Its Arabic name ("مظبوط").')
+}).describe('A named stop on a dose dial, in the numbers a person reads.')).describe('The named stops this drink\'s dial shows wherever a branch has no list\nof its own: the drink\'s own list, else the organisation\'s (`rule.stops`).'),
+  "stops_source": zod.string().describe('Where `stops` come from: `drink` (its own list, which also wins over\nany branch\'s), `organisation`, or `none`.')
+}).describe('One dose of an item.')
+export const DeleteMenuItemDoseStopsResponse = zod.array(DeleteMenuItemDoseStopsResponseItem)
 
 
 export const DuplicateItemParams = zod.object({
@@ -15475,7 +15758,13 @@ export const ListGroupsResponseItem = zod.object({
   "default": zod.number().describe('Where the dial starts when a size names no amount of its own.'),
   "max": zod.number(),
   "min": zod.number().optional().describe('The least a dose may be. 0 lets the drink be made without.'),
+  "optional": zod.boolean().nullish().describe('An OPTIONAL dose (sugar in a Turkish coffee): a line that says nothing\nabout it sells none, not the default (the default is only where the\ndial opens); a dialled zero is sold as a free line, so "no sugar" is\non the chit. Always answered; left out of a save (an editor that\npredates it), what is stored stays.'),
   "step": zod.number().optional().describe('The dial moves in multiples of this, counted from `min` (1, 0.5, 0.1…).'),
+  "stops": zod.array(zod.object({
+  "amount": zod.number().describe('The amount, in the dial\'s units (`0.5`).'),
+  "label": zod.string().describe('Its name ("Mazboot"), read in English and every language without its own.'),
+  "label_ar": zod.string().nullish().describe('Its Arabic name ("مظبوط").')
+}).describe('A named stop on a dose dial, in the numbers a person reads.')).nullish().describe('The organisation\'s named stops on the dial, least first. A branch or a\ndrink may replace them (`/branch-dose-stops`,\n`/menu-items/{id}/doses/{gid}/stops`). Always answered; left out of a\nsave, what is stored stays; `[]` clears them. Each must be inside the\nrange and on the step (400 `DOSE_STOP_INVALID`).'),
   "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.')
 }).describe('Set when the group is a DOSE: its option is sold in an amount the\nteller dials inside this range (`PUT /modifier-groups/{gid}/amount`).\nAbsent for an ordinary group.'),zod.null()]).optional(),
   "effect": zod.string().describe('What choosing does: `none` | `adds` | `swaps`.'),
@@ -15539,7 +15828,13 @@ export const CreateGroupResponse = zod.object({
   "default": zod.number().describe('Where the dial starts when a size names no amount of its own.'),
   "max": zod.number(),
   "min": zod.number().optional().describe('The least a dose may be. 0 lets the drink be made without.'),
+  "optional": zod.boolean().nullish().describe('An OPTIONAL dose (sugar in a Turkish coffee): a line that says nothing\nabout it sells none, not the default (the default is only where the\ndial opens); a dialled zero is sold as a free line, so "no sugar" is\non the chit. Always answered; left out of a save (an editor that\npredates it), what is stored stays.'),
   "step": zod.number().optional().describe('The dial moves in multiples of this, counted from `min` (1, 0.5, 0.1…).'),
+  "stops": zod.array(zod.object({
+  "amount": zod.number().describe('The amount, in the dial\'s units (`0.5`).'),
+  "label": zod.string().describe('Its name ("Mazboot"), read in English and every language without its own.'),
+  "label_ar": zod.string().nullish().describe('Its Arabic name ("مظبوط").')
+}).describe('A named stop on a dose dial, in the numbers a person reads.')).nullish().describe('The organisation\'s named stops on the dial, least first. A branch or a\ndrink may replace them (`/branch-dose-stops`,\n`/menu-items/{id}/doses/{gid}/stops`). Always answered; left out of a\nsave, what is stored stays; `[]` clears them. Each must be inside the\nrange and on the step (400 `DOSE_STOP_INVALID`).'),
   "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.')
 }).describe('Set when the group is a DOSE: its option is sold in an amount the\nteller dials inside this range (`PUT /modifier-groups/{gid}/amount`).\nAbsent for an ordinary group.'),zod.null()]).optional(),
   "effect": zod.string().describe('What choosing does: `none` | `adds` | `swaps`.'),
@@ -15614,7 +15909,13 @@ export const PatchGroupResponse = zod.object({
   "default": zod.number().describe('Where the dial starts when a size names no amount of its own.'),
   "max": zod.number(),
   "min": zod.number().optional().describe('The least a dose may be. 0 lets the drink be made without.'),
+  "optional": zod.boolean().nullish().describe('An OPTIONAL dose (sugar in a Turkish coffee): a line that says nothing\nabout it sells none, not the default (the default is only where the\ndial opens); a dialled zero is sold as a free line, so "no sugar" is\non the chit. Always answered; left out of a save (an editor that\npredates it), what is stored stays.'),
   "step": zod.number().optional().describe('The dial moves in multiples of this, counted from `min` (1, 0.5, 0.1…).'),
+  "stops": zod.array(zod.object({
+  "amount": zod.number().describe('The amount, in the dial\'s units (`0.5`).'),
+  "label": zod.string().describe('Its name ("Mazboot"), read in English and every language without its own.'),
+  "label_ar": zod.string().nullish().describe('Its Arabic name ("مظبوط").')
+}).describe('A named stop on a dose dial, in the numbers a person reads.')).nullish().describe('The organisation\'s named stops on the dial, least first. A branch or a\ndrink may replace them (`/branch-dose-stops`,\n`/menu-items/{id}/doses/{gid}/stops`). Always answered; left out of a\nsave, what is stored stays; `[]` clears them. Each must be inside the\nrange and on the step (400 `DOSE_STOP_INVALID`).'),
   "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.')
 }).describe('Set when the group is a DOSE: its option is sold in an amount the\nteller dials inside this range (`PUT /modifier-groups/{gid}/amount`).\nAbsent for an ordinary group.'),zod.null()]).optional(),
   "effect": zod.string().describe('What choosing does: `none` | `adds` | `swaps`.'),
@@ -15673,7 +15974,13 @@ export const PutModifierGroupAmountBody = zod.object({
   "default": zod.number().describe('Where the dial starts when a size names no amount of its own.'),
   "max": zod.number(),
   "min": zod.number().optional().describe('The least a dose may be. 0 lets the drink be made without.'),
+  "optional": zod.boolean().nullish().describe('An OPTIONAL dose (sugar in a Turkish coffee): a line that says nothing\nabout it sells none, not the default (the default is only where the\ndial opens); a dialled zero is sold as a free line, so "no sugar" is\non the chit. Always answered; left out of a save (an editor that\npredates it), what is stored stays.'),
   "step": zod.number().optional().describe('The dial moves in multiples of this, counted from `min` (1, 0.5, 0.1…).'),
+  "stops": zod.array(zod.object({
+  "amount": zod.number().describe('The amount, in the dial\'s units (`0.5`).'),
+  "label": zod.string().describe('Its name ("Mazboot"), read in English and every language without its own.'),
+  "label_ar": zod.string().nullish().describe('Its Arabic name ("مظبوط").')
+}).describe('A named stop on a dose dial, in the numbers a person reads.')).nullish().describe('The organisation\'s named stops on the dial, least first. A branch or a\ndrink may replace them (`/branch-dose-stops`,\n`/menu-items/{id}/doses/{gid}/stops`). Always answered; left out of a\nsave, what is stored stays; `[]` clears them. Each must be inside the\nrange and on the step (400 `DOSE_STOP_INVALID`).'),
   "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.')
 }).describe('A dose group\'s rule, in the numbers a person reads (`17.5`), not in ticks.')
 
@@ -15686,14 +15993,20 @@ export const PutModifierGroupAmountResponse = zod.object({
   "default": zod.number().describe('Where the dial starts when a size names no amount of its own.'),
   "max": zod.number(),
   "min": zod.number().optional().describe('The least a dose may be. 0 lets the drink be made without.'),
+  "optional": zod.boolean().nullish().describe('An OPTIONAL dose (sugar in a Turkish coffee): a line that says nothing\nabout it sells none, not the default (the default is only where the\ndial opens); a dialled zero is sold as a free line, so "no sugar" is\non the chit. Always answered; left out of a save (an editor that\npredates it), what is stored stays.'),
   "step": zod.number().optional().describe('The dial moves in multiples of this, counted from `min` (1, 0.5, 0.1…).'),
+  "stops": zod.array(zod.object({
+  "amount": zod.number().describe('The amount, in the dial\'s units (`0.5`).'),
+  "label": zod.string().describe('Its name ("Mazboot"), read in English and every language without its own.'),
+  "label_ar": zod.string().nullish().describe('Its Arabic name ("مظبوط").')
+}).describe('A named stop on a dose dial, in the numbers a person reads.')).nullish().describe('The organisation\'s named stops on the dial, least first. A branch or a\ndrink may replace them (`/branch-dose-stops`,\n`/menu-items/{id}/doses/{gid}/stops`). Always answered; left out of a\nsave, what is stored stays; `[]` clears them. Each must be inside the\nrange and on the step (400 `DOSE_STOP_INVALID`).'),
   "unit": zod.string().nullish().describe('What one unit is called on the till and the chit ("g"). Display only.')
 }).describe('A dose group\'s rule, in the numbers a person reads (`17.5`), not in ticks.')
 
 
 /**
  * @summary Make a dose group an ordinary choice group again. Its starting amounts per
-size go with it.
+size and its named stops, at every level, go with it.
  */
 export const DeleteModifierGroupAmountParams = zod.object({
   "gid": zod.uuid().describe('Modifier group id')
@@ -25308,6 +25621,7 @@ night shift's business date and the shift's own branch apply exactly as
 for the app.
  */
 export const PunchForBody = zod.object({
+  "direction": zod.string().nullish().describe('What the manager meant: `in` or `out`, from what their screen showed\nwhen they tapped (APPS-U5). Queued and drained after the person\'s own\nphone changed things, a punch that would now do the opposite is\nrefused (409 `PUNCH_DIRECTION_CHANGED`) instead. Omitted (older apps):\nthe server decides from whether a shift is open, as before.'),
   "employee_id": zod.uuid(),
   "offline": zod.union([zod.object({
   "anchor": zod.string().nullish().describe('The `X-Dawam-Time` value of the last response the phone saw (signed).'),
@@ -27661,6 +27975,8 @@ export const CurrentResponse = zod.object({
   "created_at": zod.iso.datetime({"offset":true}),
   "employee_count": zod.int(),
   "end_date": zod.iso.date(),
+  "full_end": zod.iso.date().nullish(),
+  "full_start": zod.iso.date().nullish().describe('A bridge after the pay day changed (STAFF-8): the whole month it is\npart of, first and last day. Its base and monthly lines are paid for\nits days over that month\'s days. `null` = a full period.'),
   "generated_at": zod.iso.datetime({"offset":true}).nullish(),
   "generated_by": zod.uuid().nullish(),
   "id": zod.uuid(),
@@ -27708,6 +28024,8 @@ export const CurrentResponse = zod.object({
   "created_at": zod.iso.datetime({"offset":true}),
   "employee_count": zod.int(),
   "end_date": zod.iso.date(),
+  "full_end": zod.iso.date().nullish(),
+  "full_start": zod.iso.date().nullish().describe('A bridge after the pay day changed (STAFF-8): the whole month it is\npart of, first and last day. Its base and monthly lines are paid for\nits days over that month\'s days. `null` = a full period.'),
   "generated_at": zod.iso.datetime({"offset":true}).nullish(),
   "generated_by": zod.uuid().nullish(),
   "id": zod.uuid(),
@@ -27897,6 +28215,8 @@ export const ListPeriodsResponseItem = zod.object({
   "created_at": zod.iso.datetime({"offset":true}),
   "employee_count": zod.int(),
   "end_date": zod.iso.date(),
+  "full_end": zod.iso.date().nullish(),
+  "full_start": zod.iso.date().nullish().describe('A bridge after the pay day changed (STAFF-8): the whole month it is\npart of, first and last day. Its base and monthly lines are paid for\nits days over that month\'s days. `null` = a full period.'),
   "generated_at": zod.iso.datetime({"offset":true}).nullish(),
   "generated_by": zod.uuid().nullish(),
   "id": zod.uuid(),
@@ -27922,6 +28242,8 @@ export const CreatePeriodResponse = zod.object({
   "created_at": zod.iso.datetime({"offset":true}),
   "employee_count": zod.int(),
   "end_date": zod.iso.date(),
+  "full_end": zod.iso.date().nullish(),
+  "full_start": zod.iso.date().nullish().describe('A bridge after the pay day changed (STAFF-8): the whole month it is\npart of, first and last day. Its base and monthly lines are paid for\nits days over that month\'s days. `null` = a full period.'),
   "generated_at": zod.iso.datetime({"offset":true}).nullish(),
   "generated_by": zod.uuid().nullish(),
   "id": zod.uuid(),
@@ -28130,6 +28452,8 @@ export const SetPeriodStatusResponse = zod.object({
   "created_at": zod.iso.datetime({"offset":true}),
   "employee_count": zod.int(),
   "end_date": zod.iso.date(),
+  "full_end": zod.iso.date().nullish(),
+  "full_start": zod.iso.date().nullish().describe('A bridge after the pay day changed (STAFF-8): the whole month it is\npart of, first and last day. Its base and monthly lines are paid for\nits days over that month\'s days. `null` = a full period.'),
   "generated_at": zod.iso.datetime({"offset":true}).nullish(),
   "generated_by": zod.uuid().nullish(),
   "id": zod.uuid(),
