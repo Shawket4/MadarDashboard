@@ -371,3 +371,23 @@ describe("BranchDialog: tax override (WEB-U9)", () => {
     });
   });
 });
+
+/**
+ * FDASH-U7 (client half): `Branch.timezone` is the EFFECTIVE zone (COALESCE(branch, org)), and every save
+ * sent it back, so editing anything on a branch that follows the business's zone pinned that zone on it: a
+ * later change of the business's zone no longer moved the branch. A save now sends the zone only when it
+ * was changed here (absent leaves it as it is, MadarRust `timezone = COALESCE(NULLIF($5,''), timezone)`).
+ */
+describe("BranchDialog: the zone (FDASH-U7)", () => {
+  it("an edit that does not touch the zone does not send it", async () => {
+    const user = userEvent.setup();
+    render(<BranchDialog orgId="o1" branch={branch()} open onOpenChange={vi.fn()} />);
+    const name = screen.getByRole("textbox", { name: "Branch Name" });
+    await user.clear(name);
+    await user.type(name, "Zamalek 2");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(patchBranch).toHaveBeenCalled());
+    expect(patchBranch.mock.calls[0][1]).toMatchObject({ name: "Zamalek 2" });
+    expect(patchBranch.mock.calls[0][1]).not.toHaveProperty("timezone");
+  });
+});

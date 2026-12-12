@@ -197,7 +197,10 @@ export function BranchDialog({ orgId, branch, defaultKind = "branch", open, onOp
       name: v.name,
       address: v.address || null,
       phone: v.phone || null,
-      timezone: v.timezone,
+      // `branch.timezone` is the EFFECTIVE zone (the business's for a branch that follows it): sending it
+      // back on every save pinned the business's zone on such a branch. An edit sends it only when changed
+      // here; absent leaves it as it is (FDASH-U7).
+      ...(!branch || v.timezone !== branch.timezone ? { timezone: v.timezone } : {}),
       printer_brand: hasPrinter ? (v.printer_brand as "star" | "epson") : null,
       printer_ip: hasPrinter ? (v.printer_ip || null) : null,
       printer_port: hasPrinter ? numOrNull(v.printer_port) : null,
