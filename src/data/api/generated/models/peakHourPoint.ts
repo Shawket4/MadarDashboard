@@ -2,7 +2,7 @@
 // @ts-nocheck
 
 export interface PeakHourPoint {
-  /** SUM(order_item_addons.quantity) across non-voided orders in this hour bucket. */
+  /** Add-ons sold, per unit (each add-on row × its line's quantity), across non-voided orders in this hour bucket. */
   addons: number;
   /** Orders averaged over the number of calendar days (may be fractional). */
   avg_orders_per_day: number;

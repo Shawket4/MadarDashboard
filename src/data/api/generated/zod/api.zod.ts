@@ -1129,7 +1129,7 @@ export const ListFlagsResponseItem = zod.object({
   "id": zod.int(),
   "occurred_at": zod.iso.datetime({"offset":true}).describe('When the act happened on the device.'),
   "op": zod.string().describe('The replayed op, e.g. `CashMovement`.'),
-  "reason": zod.string().describe('`stale_snapshot` — they held it when they acted and the device had not\nheard the revocation yet. `unauthorized_offline` — nothing explains it.\n`pin_wrong_branch` — their correct PIN was typed at a branch they may\nnot sign in at (`op` = `PinSignIn`, `details.attempts` counts the tries).'),
+  "reason": zod.string().describe('`stale_snapshot` — they held it when they acted and the device had not\nheard the revocation yet. `unauthorized_offline` — nothing explains it.\n`pin_wrong_branch` — their correct PIN was typed at a branch they may\nnot sign in at (`op` = `PinSignIn`, `details.attempts` counts the tries).\nAbout a BILL, not a permission: `bill_mismatch` — a queued sale or\nsettle whose total differed from the server\'s bill, booked at what the\ntill took (`details`: both totals and why); `settled_twice` — one bill\npaid on two tills offline (`details`: both tills and the amount).'),
   "reviewed_at": zod.iso.datetime({"offset":true}).nullish(),
   "reviewed_by": zod.uuid().nullish()
 }).describe('One offline act that was accepted despite failing the permission re-check\n(PERMISSIONS_ARCHITECTURE §4.4.5). The money already moved; this is the\nowner\'s notice, not a rollback.')
@@ -6050,6 +6050,7 @@ export const CreateFloorTableResponse = zod.object({
 
 export const SwapTablesBody = zod.object({
   "branch_id": zod.uuid(),
+  "id": zod.uuid().nullish().describe('The till\'s own id for this swap (its outbox op id). A swap already\napplied under this id answers again without moving anything, so a\nresend after a lost answer cannot swap the parties back. Additive:\nabsent, every call swaps, as before.'),
   "table_a": zod.uuid(),
   "table_b": zod.uuid()
 })
@@ -15788,6 +15789,7 @@ export const ListOpenTicketsQueryParams = zod.object({
 
 export const ListOpenTicketsResponseItem = zod.object({
   "bill": zod.object({
+  "deals_amount": zod.int().optional().describe('What the deals a QR table\'s bill takes by itself come to (§11.2, the\nsettle\'s `deals::order::auto` on the QR channel). `subtotal` is\nalready net of them, so `total` is what the customer\'s page quoted and\nwhat the settle books (MONEY-2). 0 on every other bill. Additive.'),
   "discount_amount": zod.int().describe('The waiter\'s discount, resolved (a `discount_id` is looked up the way\nthe settle looks it up). A cashier who clears it at settle will see a\ndifferent total than this one, and that is the point of showing it.'),
   "service_charge_amount": zod.int(),
   "service_charge_rate": zod.number(),
@@ -15876,6 +15878,10 @@ export const CreateOpenTicketBody = zod.object({
   "menu_item_id": zod.uuid().nullish(),
   "notes": zod.string().nullish(),
   "optional_field_ids": zod.array(zod.uuid()).optional(),
+  "optional_prices": zod.array(zod.object({
+  "optional_field_id": zod.uuid(),
+  "unit_price": zod.int()
+}).describe('An optional field AS CHARGED (MONEY-7): its id and the unit price the till\nput on the bill, in piastres. Read only where a line\'s prices are the\ntill\'s (a replay, a table bill\'s frozen line), exactly like an add-on\'s\n`unit_price`.')).optional().describe('What each optional field on `optional_field_ids` was CHARGED (MONEY-7),\nread only where the line\'s prices are the till\'s — a replay, a table\nbill\'s frozen line — as `unit_price` and the add-ons\' prices are. A\ntable line freezes them when it is fired, so a price changed (or a\nfield switched off) before the settle no longer moves the bill.\nAdditive: absent, today\'s catalogue price stands, as before.'),
   "quantity": zod.int(),
   "service_mode": zod.string().nullish().describe('Where THIS line is going, when it differs from the cart:\n`"takeaway"` or `"dine_in"`. Absent (or anything else) ⇒ as the order\'s\n`service_mode` says. Same single effect: no packaging comes off stock\nfor a dine-in line. Additive; older tills omit it.'),
   "size_label": zod.string().nullish(),
@@ -15894,6 +15900,7 @@ export const CreateOpenTicketBody = zod.object({
 
 export const CreateOpenTicketResponse = zod.object({
   "bill": zod.object({
+  "deals_amount": zod.int().optional().describe('What the deals a QR table\'s bill takes by itself come to (§11.2, the\nsettle\'s `deals::order::auto` on the QR channel). `subtotal` is\nalready net of them, so `total` is what the customer\'s page quoted and\nwhat the settle books (MONEY-2). 0 on every other bill. Additive.'),
   "discount_amount": zod.int().describe('The waiter\'s discount, resolved (a `discount_id` is looked up the way\nthe settle looks it up). A cashier who clears it at settle will see a\ndifferent total than this one, and that is the point of showing it.'),
   "service_charge_amount": zod.int(),
   "service_charge_rate": zod.number(),
@@ -15949,6 +15956,7 @@ export const GetOpenTicketParams = zod.object({
 
 export const GetOpenTicketResponse = zod.object({
   "bill": zod.object({
+  "deals_amount": zod.int().optional().describe('What the deals a QR table\'s bill takes by itself come to (§11.2, the\nsettle\'s `deals::order::auto` on the QR channel). `subtotal` is\nalready net of them, so `total` is what the customer\'s page quoted and\nwhat the settle books (MONEY-2). 0 on every other bill. Additive.'),
   "discount_amount": zod.int().describe('The waiter\'s discount, resolved (a `discount_id` is looked up the way\nthe settle looks it up). A cashier who clears it at settle will see a\ndifferent total than this one, and that is the point of showing it.'),
   "service_charge_amount": zod.int(),
   "service_charge_rate": zod.number(),
@@ -16030,6 +16038,7 @@ export const VoidTicketLineBody = zod.object({
 
 export const VoidTicketLineResponse = zod.object({
   "bill": zod.object({
+  "deals_amount": zod.int().optional().describe('What the deals a QR table\'s bill takes by itself come to (§11.2, the\nsettle\'s `deals::order::auto` on the QR channel). `subtotal` is\nalready net of them, so `total` is what the customer\'s page quoted and\nwhat the settle books (MONEY-2). 0 on every other bill. Additive.'),
   "discount_amount": zod.int().describe('The waiter\'s discount, resolved (a `discount_id` is looked up the way\nthe settle looks it up). A cashier who clears it at settle will see a\ndifferent total than this one, and that is the point of showing it.'),
   "service_charge_amount": zod.int(),
   "service_charge_rate": zod.number(),
@@ -16113,6 +16122,10 @@ export const AddRoundBody = zod.object({
   "menu_item_id": zod.uuid().nullish(),
   "notes": zod.string().nullish(),
   "optional_field_ids": zod.array(zod.uuid()).optional(),
+  "optional_prices": zod.array(zod.object({
+  "optional_field_id": zod.uuid(),
+  "unit_price": zod.int()
+}).describe('An optional field AS CHARGED (MONEY-7): its id and the unit price the till\nput on the bill, in piastres. Read only where a line\'s prices are the\ntill\'s (a replay, a table bill\'s frozen line), exactly like an add-on\'s\n`unit_price`.')).optional().describe('What each optional field on `optional_field_ids` was CHARGED (MONEY-7),\nread only where the line\'s prices are the till\'s — a replay, a table\nbill\'s frozen line — as `unit_price` and the add-ons\' prices are. A\ntable line freezes them when it is fired, so a price changed (or a\nfield switched off) before the settle no longer moves the bill.\nAdditive: absent, today\'s catalogue price stands, as before.'),
   "quantity": zod.int(),
   "service_mode": zod.string().nullish().describe('Where THIS line is going, when it differs from the cart:\n`"takeaway"` or `"dine_in"`. Absent (or anything else) ⇒ as the order\'s\n`service_mode` says. Same single effect: no packaging comes off stock\nfor a dine-in line. Additive; older tills omit it.'),
   "size_label": zod.string().nullish(),
@@ -16128,6 +16141,7 @@ export const AddRoundBody = zod.object({
 
 export const AddRoundResponse = zod.object({
   "bill": zod.object({
+  "deals_amount": zod.int().optional().describe('What the deals a QR table\'s bill takes by itself come to (§11.2, the\nsettle\'s `deals::order::auto` on the QR channel). `subtotal` is\nalready net of them, so `total` is what the customer\'s page quoted and\nwhat the settle books (MONEY-2). 0 on every other bill. Additive.'),
   "discount_amount": zod.int().describe('The waiter\'s discount, resolved (a `discount_id` is looked up the way\nthe settle looks it up). A cashier who clears it at settle will see a\ndifferent total than this one, and that is the point of showing it.'),
   "service_charge_amount": zod.int(),
   "service_charge_rate": zod.number(),
@@ -16366,6 +16380,7 @@ export const MoveTicketTableBody = zod.object({
 
 export const MoveTicketTableResponse = zod.object({
   "bill": zod.object({
+  "deals_amount": zod.int().optional().describe('What the deals a QR table\'s bill takes by itself come to (§11.2, the\nsettle\'s `deals::order::auto` on the QR channel). `subtotal` is\nalready net of them, so `total` is what the customer\'s page quoted and\nwhat the settle books (MONEY-2). 0 on every other bill. Additive.'),
   "discount_amount": zod.int().describe('The waiter\'s discount, resolved (a `discount_id` is looked up the way\nthe settle looks it up). A cashier who clears it at settle will see a\ndifferent total than this one, and that is the point of showing it.'),
   "service_charge_amount": zod.int(),
   "service_charge_rate": zod.number(),
@@ -16426,6 +16441,7 @@ export const VoidOpenTicketBody = zod.object({
 
 export const VoidOpenTicketResponse = zod.object({
   "bill": zod.object({
+  "deals_amount": zod.int().optional().describe('What the deals a QR table\'s bill takes by itself come to (§11.2, the\nsettle\'s `deals::order::auto` on the QR channel). `subtotal` is\nalready net of them, so `total` is what the customer\'s page quoted and\nwhat the settle books (MONEY-2). 0 on every other bill. Additive.'),
   "discount_amount": zod.int().describe('The waiter\'s discount, resolved (a `discount_id` is looked up the way\nthe settle looks it up). A cashier who clears it at settle will see a\ndifferent total than this one, and that is the point of showing it.'),
   "service_charge_amount": zod.int(),
   "service_charge_rate": zod.number(),
@@ -16819,6 +16835,10 @@ export const CreateOrderBody = zod.object({
   "menu_item_id": zod.uuid().nullish(),
   "notes": zod.string().nullish(),
   "optional_field_ids": zod.array(zod.uuid()).optional(),
+  "optional_prices": zod.array(zod.object({
+  "optional_field_id": zod.uuid(),
+  "unit_price": zod.int()
+}).describe('An optional field AS CHARGED (MONEY-7): its id and the unit price the till\nput on the bill, in piastres. Read only where a line\'s prices are the\ntill\'s (a replay, a table bill\'s frozen line), exactly like an add-on\'s\n`unit_price`.')).optional().describe('What each optional field on `optional_field_ids` was CHARGED (MONEY-7),\nread only where the line\'s prices are the till\'s — a replay, a table\nbill\'s frozen line — as `unit_price` and the add-ons\' prices are. A\ntable line freezes them when it is fired, so a price changed (or a\nfield switched off) before the settle no longer moves the bill.\nAdditive: absent, today\'s catalogue price stands, as before.'),
   "quantity": zod.int(),
   "service_mode": zod.string().nullish().describe('Where THIS line is going, when it differs from the cart:\n`"takeaway"` or `"dine_in"`. Absent (or anything else) ⇒ as the order\'s\n`service_mode` says. Same single effect: no packaging comes off stock\nfor a dine-in line. Additive; older tills omit it.'),
   "size_label": zod.string().nullish(),
@@ -19226,6 +19246,10 @@ export const PublicBranchCartQuoteBody = zod.object({
   "menu_item_id": zod.uuid().nullish(),
   "notes": zod.string().nullish(),
   "optional_field_ids": zod.array(zod.uuid()).optional(),
+  "optional_prices": zod.array(zod.object({
+  "optional_field_id": zod.uuid(),
+  "unit_price": zod.int()
+}).describe('An optional field AS CHARGED (MONEY-7): its id and the unit price the till\nput on the bill, in piastres. Read only where a line\'s prices are the\ntill\'s (a replay, a table bill\'s frozen line), exactly like an add-on\'s\n`unit_price`.')).optional().describe('What each optional field on `optional_field_ids` was CHARGED (MONEY-7),\nread only where the line\'s prices are the till\'s — a replay, a table\nbill\'s frozen line — as `unit_price` and the add-ons\' prices are. A\ntable line freezes them when it is fired, so a price changed (or a\nfield switched off) before the settle no longer moves the bill.\nAdditive: absent, today\'s catalogue price stands, as before.'),
   "quantity": zod.int(),
   "service_mode": zod.string().nullish().describe('Where THIS line is going, when it differs from the cart:\n`"takeaway"` or `"dine_in"`. Absent (or anything else) ⇒ as the order\'s\n`service_mode` says. Same single effect: no packaging comes off stock\nfor a dine-in line. Additive; older tills omit it.'),
   "size_label": zod.string().nullish(),
@@ -21018,6 +21042,10 @@ export const PublicTableOrderBody = zod.object({
   "menu_item_id": zod.uuid().nullish(),
   "notes": zod.string().nullish(),
   "optional_field_ids": zod.array(zod.uuid()).optional(),
+  "optional_prices": zod.array(zod.object({
+  "optional_field_id": zod.uuid(),
+  "unit_price": zod.int()
+}).describe('An optional field AS CHARGED (MONEY-7): its id and the unit price the till\nput on the bill, in piastres. Read only where a line\'s prices are the\ntill\'s (a replay, a table bill\'s frozen line), exactly like an add-on\'s\n`unit_price`.')).optional().describe('What each optional field on `optional_field_ids` was CHARGED (MONEY-7),\nread only where the line\'s prices are the till\'s — a replay, a table\nbill\'s frozen line — as `unit_price` and the add-ons\' prices are. A\ntable line freezes them when it is fired, so a price changed (or a\nfield switched off) before the settle no longer moves the bill.\nAdditive: absent, today\'s catalogue price stands, as before.'),
   "quantity": zod.int(),
   "service_mode": zod.string().nullish().describe('Where THIS line is going, when it differs from the cart:\n`"takeaway"` or `"dine_in"`. Absent (or anything else) ⇒ as the order\'s\n`service_mode` says. Same single effect: no packaging comes off stock\nfor a dine-in line. Additive; older tills omit it.'),
   "size_label": zod.string().nullish(),
@@ -21122,6 +21150,10 @@ export const PublicTableCartQuoteBody = zod.object({
   "menu_item_id": zod.uuid().nullish(),
   "notes": zod.string().nullish(),
   "optional_field_ids": zod.array(zod.uuid()).optional(),
+  "optional_prices": zod.array(zod.object({
+  "optional_field_id": zod.uuid(),
+  "unit_price": zod.int()
+}).describe('An optional field AS CHARGED (MONEY-7): its id and the unit price the till\nput on the bill, in piastres. Read only where a line\'s prices are the\ntill\'s (a replay, a table bill\'s frozen line), exactly like an add-on\'s\n`unit_price`.')).optional().describe('What each optional field on `optional_field_ids` was CHARGED (MONEY-7),\nread only where the line\'s prices are the till\'s — a replay, a table\nbill\'s frozen line — as `unit_price` and the add-ons\' prices are. A\ntable line freezes them when it is fired, so a price changed (or a\nfield switched off) before the settle no longer moves the bill.\nAdditive: absent, today\'s catalogue price stands, as before.'),
   "quantity": zod.int(),
   "service_mode": zod.string().nullish().describe('Where THIS line is going, when it differs from the cart:\n`"takeaway"` or `"dine_in"`. Absent (or anything else) ⇒ as the order\'s\n`service_mode` says. Same single effect: no packaging comes off stock\nfor a dine-in line. Additive; older tills omit it.'),
   "size_label": zod.string().nullish(),
@@ -22457,7 +22489,7 @@ export const BranchAddonSalesResponseItem = zod.object({
 
 }),
   "addon_type": zod.string(),
-  "quantity_sold": zod.int(),
+  "quantity_sold": zod.int().describe('How many were sold, per unit: a line of 3 lattes with the add-on once\ncounts 3 (each add-on row × its line\'s quantity), like `revenue`.'),
   "revenue": zod.int()
 })
 export const BranchAddonSalesResponse = zod.array(BranchAddonSalesResponseItem)
@@ -22772,7 +22804,7 @@ export const BranchSalesPeakDaysQueryParams = zod.object({
 })
 
 export const BranchSalesPeakDaysResponseItem = zod.object({
-  "addons": zod.int().describe('SUM(order_item_addons.quantity) across non-voided orders on this weekday.'),
+  "addons": zod.int().describe('Add-ons sold, per unit (each add-on row × its line\'s quantity), across non-voided orders on this weekday.'),
   "avg_orders_per_day": zod.number().describe('Orders averaged over how many times this weekday occurred (may be fractional).'),
   "avg_revenue_per_day": zod.int().describe('Revenue in piastres averaged over how many times this weekday occurred in the queried range.'),
   "day_of_week": zod.int().describe('Day of week per `EXTRACT(dow ...)`: 0 = Sunday .. 6 = Saturday.'),
@@ -22799,7 +22831,7 @@ export const BranchSalesPeakHoursQueryParams = zod.object({
 })
 
 export const BranchSalesPeakHoursResponseItem = zod.object({
-  "addons": zod.int().describe('SUM(order_item_addons.quantity) across non-voided orders in this hour bucket.'),
+  "addons": zod.int().describe('Add-ons sold, per unit (each add-on row × its line\'s quantity), across non-voided orders in this hour bucket.'),
   "avg_orders_per_day": zod.number().describe('Orders averaged over the number of calendar days (may be fractional).'),
   "avg_revenue_per_day": zod.int().describe('Revenue in piastres averaged over the number of calendar days in the queried range.'),
   "discount": zod.int(),
@@ -22826,7 +22858,7 @@ export const BranchSalesTimeseriesQueryParams = zod.object({
 })
 
 export const BranchSalesTimeseriesResponseItem = zod.object({
-  "addons": zod.int().describe('SUM(order_item_addons.quantity) across non-voided orders in this period.'),
+  "addons": zod.int().describe('Add-ons sold, per unit (each add-on row × its line\'s quantity), across non-voided orders in this period.'),
   "discount": zod.int(),
   "line_items": zod.int().describe('SUM(order_items.quantity) across non-voided orders in this period.'),
   "orders": zod.int(),

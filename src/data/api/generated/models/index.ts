@@ -186,6 +186,7 @@ export * from './channelOverride';
 export * from './channelOverrideInput';
 export * from './channelOverrideOut';
 export * from './channelToggles';
+export * from './chargedOptional';
 export * from './chatFrame';
 export * from './checkInRequest';
 export * from './checkLevel';

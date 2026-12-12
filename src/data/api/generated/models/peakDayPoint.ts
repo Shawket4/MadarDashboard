@@ -2,7 +2,7 @@
 // @ts-nocheck
 
 export interface PeakDayPoint {
-  /** SUM(order_item_addons.quantity) across non-voided orders on this weekday. */
+  /** Add-ons sold, per unit (each add-on row × its line's quantity), across non-voided orders on this weekday. */
   addons: number;
   /** Orders averaged over how many times this weekday occurred (may be fractional). */
   avg_orders_per_day: number;
