@@ -199,10 +199,14 @@ export function TillsPage() {
       // Every till under the filters, not the page on screen.
       // The endpoint pages by number at a fixed size, so the walk's offset is
       // always a whole number of pages.
-      const all = await fetchAllPages<Till>(async (offset) => {
-        const res = await listTills(scopeBranchId, tillsExportParams(search, Math.floor(offset / TILLS_OPTIONS_WINDOW) + 1), EXPORT_REQUEST);
-        return { rows: res.data, total: res.total };
-      });
+      // Newest first by page number: a till opened mid-walk shifts the pages, and the walk keeps each once (FDASH-U3).
+      const all = await fetchAllPages<Till>(
+        async (offset) => {
+          const res = await listTills(scopeBranchId, tillsExportParams(search, Math.floor(offset / TILLS_OPTIONS_WINDOW) + 1), EXPORT_REQUEST);
+          return { rows: res.data, total: res.total };
+        },
+        (tl) => tl.id,
+      );
       await exportFile({
         filename: "Madar-Tills",
         logoUrl,

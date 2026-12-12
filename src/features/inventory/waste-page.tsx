@@ -200,9 +200,12 @@ export function WastePage() {
   const handleExport = async () => {
     setExporting(true);
     try {
-      const rows = await fetchAllPages<StockMovement>(async (offset, limit) => ({
-        rows: await listWaste(scopeBranchId, { limit, offset }, EXPORT_REQUEST),
-      }));
+      const rows = await fetchAllPages<StockMovement>(
+        async (offset, limit) => ({
+          rows: await listWaste(scopeBranchId, { limit, offset }, EXPORT_REQUEST),
+        }),
+        (m) => m.id,
+      );
       const cols: ExcelColumn<StockMovement>[] = [
         { header: t("common.date", "Date"), accessor: (m) => wasteWhen(m), type: "dateTime", width: 20 },
         { header: t("inventory.waste.receivedColumn", "Received"), accessor: (m) => wasteReceivedLate(m) ?? "", type: "dateTime", width: 20 },

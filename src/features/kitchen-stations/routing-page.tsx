@@ -122,13 +122,16 @@ export function RoutingPage() {
     if (!branchId || !orgId) return;
     setExporting(true);
     try {
-      const allItems = await fetchAllPages<MenuItemWithCosts>(async (offset, limit) => {
-        const res = await listMenuCatalog(
-          { org_id: orgId, search: itemsSearchQ || undefined, page: Math.floor(offset / limit) + 1, per_page: limit },
-          EXPORT_REQUEST,
-        );
-        return { rows: res.data, total: res.total };
-      });
+      const allItems = await fetchAllPages<MenuItemWithCosts>(
+        async (offset, limit) => {
+          const res = await listMenuCatalog(
+            { org_id: orgId, search: itemsSearchQ || undefined, page: Math.floor(offset / limit) + 1, per_page: limit },
+            EXPORT_REQUEST,
+          );
+          return { rows: res.data, total: res.total };
+        },
+        (m) => m.id,
+      );
 
       const unassigned = t("kitchen.unassigned", "Default / unassigned");
       const catCols: ExcelColumn<(typeof categories)[number]>[] = [

@@ -165,9 +165,12 @@ export function TransfersPage() {
     try {
       // The list's own filters (direction, status tab), every row of them: never the window on screen.
       const { direction, status } = transfersListParams(filters.values);
-      const rows = await fetchAllPages<StockTransfer>(async (offset, limit) => ({
-        rows: await listTransfers(scopeBranchId, { direction, status, limit, offset }, EXPORT_REQUEST),
-      }));
+      const rows = await fetchAllPages<StockTransfer>(
+        async (offset, limit) => ({
+          rows: await listTransfers(scopeBranchId, { direction, status, limit, offset }, EXPORT_REQUEST),
+        }),
+        (tr) => tr.id,
+      );
       // One row per line: a spreadsheet wants quantities it can sum.
       const flat = rows.flatMap((tr) => tr.lines.map((l) => ({ tr, l })));
       type Row = (typeof flat)[number];

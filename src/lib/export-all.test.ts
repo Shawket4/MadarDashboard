@@ -14,7 +14,7 @@ const endpoint = (total: number, cap: number, withTotal: boolean) =>
 describe("fetchAllPages: an export is every row matching the filters", () => {
   it("walks 500 at a time to the end, with a total", async () => {
     const page = endpoint(1_234, 500, true);
-    const rows = await fetchAllPages(page);
+    const rows = await fetchAllPages(page, (r) => r);
     expect(rows).toHaveLength(1_234);
     expect(rows[1_233]).toBe(1_233);
     expect(page.mock.calls.map((c) => c[0])).toEqual([0, 500, 1_000]);
@@ -24,19 +24,19 @@ describe("fetchAllPages: an export is every row matching the filters", () => {
 
   it("walks to an empty page when the endpoint counts nothing", async () => {
     const page = endpoint(1_000, 500, false);
-    expect(await fetchAllPages(page)).toHaveLength(1_000);
+    expect(await fetchAllPages(page, (r) => r)).toHaveLength(1_000);
     expect(page).toHaveBeenCalledTimes(3); // 500, 500, then the empty page
   });
 
   it("a server clamp costs requests, never rows", async () => {
     const page = endpoint(950, 200, true);
-    expect(await fetchAllPages(page)).toHaveLength(950);
+    expect(await fetchAllPages(page, (r) => r)).toHaveLength(950);
     expect(page.mock.calls.map((c) => c[0])).toEqual([0, 200, 400, 600, 800]);
   });
 
   it("several thousand rows over more than ten requests all arrive", async () => {
     const page = endpoint(6_300, 500, false);
-    const rows = await fetchAllPages(page);
+    const rows = await fetchAllPages(page, (r) => r);
     expect(rows).toHaveLength(6_300);
     expect(new Set(rows).size).toBe(6_300);
     expect(page.mock.calls.length).toBeGreaterThan(10);
@@ -45,15 +45,32 @@ describe("fetchAllPages: an export is every row matching the filters", () => {
   it("has no row cap: an export above the old 50,000 ceiling completes with every row", async () => {
     // Counted by the endpoint (the old refusal read the first page's total)…
     const counted = endpoint(50_001, 500, true);
-    const rows = await fetchAllPages(counted);
+    const rows = await fetchAllPages(counted, (r) => r);
     expect(rows).toHaveLength(50_001);
     expect(rows[50_000]).toBe(50_000);
     // …and uncounted, clamped to 200 a request: 1,253 requests, every row once.
     const blind = endpoint(250_400, 200, false);
-    const all = await fetchAllPages(blind);
+    const all = await fetchAllPages(blind, (r) => r);
     expect(all).toHaveLength(250_400);
     expect(new Set(all).size).toBe(250_400);
     expect(blind).toHaveBeenCalledTimes(1_253);
+  });
+
+  // FDASH-U3: the walk pages a newest-first list; a row added at the top while it runs pushes every page
+  // down by one, so the last row of one page comes again at the top of the next (a till's opening cash and
+  // discrepancy written twice). Every walk names its rows' identity and keeps each once.
+  it("a row a shifted page repeats is written once", async () => {
+    let inserted = 0;
+    const live = vi.fn(async (offset: number, limit: number) => {
+      // 600 tills newest first; one more opens after the first page was read.
+      const all = Array.from({ length: 600 + inserted }, (_, i) => ({ id: `t${600 + inserted - i}` }));
+      const rows = all.slice(offset, offset + Math.min(limit, 500));
+      inserted = 1;
+      return { rows, total: all.length };
+    });
+    const rows = await fetchAllPages(live, (r) => r.id);
+    expect(rows).toHaveLength(600);
+    expect(new Set(rows.map((r) => r.id)).size).toBe(600);
   });
 
   it("marks its reads as one export", () => {
@@ -66,14 +83,14 @@ describe("an export in flight", () => {
     const run = new ExportRun();
     const seen: unknown[] = [];
     run.subscribe(() => seen.push(run.progress()));
-    await runExport(run, () => fetchAllPages(endpoint(1_200, 500, true)));
+    await runExport(run, () => fetchAllPages(endpoint(1_200, 500, true), (r) => r));
     expect(seen).toEqual([
       { rows: 500, total: 1_200 },
       { rows: 1_000, total: 1_200 },
       { rows: 1_200, total: 1_200 },
     ]);
     const blind = new ExportRun();
-    await runExport(blind, () => fetchAllPages(endpoint(700, 500, false)));
+    await runExport(blind, () => fetchAllPages(endpoint(700, 500, false), (r) => r));
     expect(blind.progress()).toEqual({ rows: 700 });
   });
 
@@ -86,7 +103,7 @@ describe("an export in flight", () => {
     });
     await expect(
       runExport(run, async () => {
-        saved(await fetchAllPages(page));
+        saved(await fetchAllPages(page, (r) => r));
       }),
     ).rejects.toBeInstanceOf(ExportCancelled);
     expect(page).toHaveBeenCalledTimes(2);
@@ -94,7 +111,7 @@ describe("an export in flight", () => {
   });
 
   it("a walk outside any run still works (no panel, no progress)", async () => {
-    expect(await fetchAllPages(endpoint(3, 500, true))).toEqual([0, 1, 2]);
+    expect(await fetchAllPages(endpoint(3, 500, true), (r) => r)).toEqual([0, 1, 2]);
   });
 });
 
@@ -136,7 +153,7 @@ describe("a long walk paced by the server", () => {
       }
       return serve(offset, limit);
     });
-    const walk = fetchAllPages(page);
+    const walk = fetchAllPages(page, (r) => r);
     await vi.advanceTimersByTimeAsync(10_000);
     const rows = await walk;
     expect(rows).toHaveLength(2_300);
@@ -149,7 +166,7 @@ describe("a long walk paced by the server", () => {
     const page = vi.fn(async () => {
       throw tooMany("EXPORT_RATE_LIMITED");
     });
-    await expect(fetchAllPages(page)).rejects.toMatchObject({ response: { status: 429 } });
+    await expect(fetchAllPages(page, (r) => r)).rejects.toMatchObject({ response: { status: 429 } });
     expect(page).toHaveBeenCalledTimes(1);
   });
 
@@ -158,7 +175,7 @@ describe("a long walk paced by the server", () => {
     const page = vi.fn(async () => {
       throw tooMany("RATE_LIMITED", "1");
     });
-    const walk = fetchAllPages(page);
+    const walk = fetchAllPages(page, (r) => r);
     const failed = expect(walk).rejects.toMatchObject({ response: { status: 429 } });
     await vi.advanceTimersByTimeAsync(RATE_WAIT.tries * 1_000 + 1_000);
     await failed;
@@ -171,7 +188,7 @@ describe("a long walk paced by the server", () => {
     const page = vi.fn(async () => {
       throw tooMany("RATE_LIMITED", "30");
     });
-    const walk = runExport(run, () => fetchAllPages(page));
+    const walk = runExport(run, () => fetchAllPages(page, (r) => r));
     const cancelled = expect(walk).rejects.toBeInstanceOf(ExportCancelled);
     await vi.advanceTimersByTimeAsync(100);
     run.cancel();

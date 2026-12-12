@@ -215,7 +215,7 @@ describe("ExportButton, a large export", () => {
 
   it("“Export anyway” writes every row", async () => {
     const written: number[][] = [];
-    const onExport = async () => void written.push(await fetchAllPages(walk(48_200)));
+    const onExport = async () => void written.push(await fetchAllPages(walk(48_200), (r) => r));
     render(<ExportButton onExport={onExport} rowCount={48_200} />);
     await exportVia();
     fireEvent.click(within(await screen.findByRole("dialog", { name: "Export 48,200 rows?" })).getByRole("button", { name: "Export anyway" }));
@@ -227,7 +227,7 @@ describe("ExportButton, a large export", () => {
 
   it("no row cap: an export far above the old 50,000 ceiling asks once, then writes every row", async () => {
     const written: number[][] = [];
-    const onExport = vi.fn(async () => void written.push(await fetchAllPages(walk(120_500))));
+    const onExport = vi.fn(async () => void written.push(await fetchAllPages(walk(120_500), (r) => r)));
     render(<ExportButton onExport={onExport} rowCount={120_500} />);
     await exportVia();
     // The dialog is the only prompt: one question, no refusal, nothing else to answer.
@@ -297,10 +297,13 @@ describe("ExportButton, an export in flight", () => {
     const saved = vi.fn();
     const onExport = async () => {
       try {
-        const rows = await fetchAllPages(async (offset, limit) => {
-          await gate();
-          return walk(5_000)(offset, limit);
-        });
+        const rows = await fetchAllPages(
+          async (offset, limit) => {
+            await gate();
+            return walk(5_000)(offset, limit);
+          },
+          (r) => r,
+        );
         saved(rows);
       } catch (e) {
         toastExportError(e);
