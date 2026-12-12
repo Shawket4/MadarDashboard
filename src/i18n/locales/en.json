@@ -1109,7 +1109,44 @@
         "most": "Up to",
         "sizeMost": "{{size}} goes up to",
         "startAboveMost": "Starts above the most this size may be."
-      }
+      },
+      "optional": "Optional",
+      "optionalHelp": "Untouched means none: no line on the order.",
+      "optionalStartZero": "Start an optional dose at 0: older tills ring the starting amount when the dial is untouched.",
+      "preset": {
+        "sugar": "Use the standard sugar levels",
+        "sugarHelp": "Fills the dial with 0 to 4 tsp in halves, optional, with Sada, Ala el-riha, Mazboot and Ziyada. Nothing changes until you save."
+      },
+      "stops": {
+        "title": "Named stops",
+        "help": "Names for amounts on the dial. The till shows them as buttons that jump the dial; any amount in range can still be dialled.",
+        "name": "Name",
+        "amount": "Amount",
+        "add": "Add a stop",
+        "remove": "Remove this stop",
+        "none": "No named stops",
+        "fromOrg": "From the organisation",
+        "fromBranch": "This branch",
+        "fromDrink": "This drink",
+        "ownDrink": "Give this drink its own stops",
+        "ownBranch": "Give this branch its own stops",
+        "reset": "Reset to the organisation's",
+        "save": "Save stops",
+        "drinkHelp": "This drink's own stops win at every branch.",
+        "branchHelp": "What this branch's dials show for drinks without their own stops.",
+        "drinksWithOwn_one": "{{count}} drink keeps its own stops, at this branch too.",
+        "drinksWithOwn_other": "{{count}} drinks keep their own stops, at this branch too.",
+        "errors": {
+          "name": "Each stop needs a name.",
+          "tooLong": "40 characters at most.",
+          "range": "Must be between {{min}} and {{max}}.",
+          "step": "Must be on the dial's step of {{step}}.",
+          "duplicate": "Another stop is on this amount.",
+          "tooMany": "A dial has at most 12 named stops."
+        }
+      },
+      "stopsBadge_one": "{{count}} named stop",
+      "stopsBadge_other": "{{count}} named stops"
     },
     "groups": {
       "title": "Choice groups",
@@ -2786,7 +2823,8 @@
       "LOYALTY_TRACK_UNKNOWN": "That stamp track doesn't exist any more. Reload and try again.",
       "LOYALTY_TAP_TILL_INVALID": "That till is not a till of this branch. Pick another.",
       "PASSWORD_TOO_SHORT": "Password must be at least 8 characters.",
-      "EMAIL_IN_USE": "This email is already used by another account."
+      "EMAIL_IN_USE": "This email is already used by another account.",
+      "DOSE_STOP_INVALID": "A named stop must have a name, sit inside the dial's range and on its step, and have an amount of its own (12 stops at most)."
     },
     "tooManyRequests": "Too many requests just now. Try again in a moment.",
     "contact": "Contact Madar",
@@ -3579,7 +3617,10 @@
     },
     "dose": {
       "less": "Less {{name}}",
-      "more": "More {{name}}"
+      "more": "More {{name}}",
+      "notSet": "Not set",
+      "clear": "Clear",
+      "stops": "{{name}} levels"
     },
     "cart": {
       "title": "Your cart",
