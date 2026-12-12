@@ -237,6 +237,7 @@ describe("ReviewPage — bill and trust flags, with what their details add", () 
     flag(3, { reason: "approved_offline", capability: "orders.refund", approver_name: "Karim Saleh", details: { token_problem: "token expired" } }),
     flag(4, { reason: "author_not_on_device", capability: "pos.sign_in", details: { claimed_author_name: "Mona Adel" } }),
     flag(5, { reason: "discarded", capability: "orders.void", details: { amount_minor: 5_000, approver_name: "Karim Saleh", last_error: "SERVER SAID NO" } }),
+    flag(6, { reason: "value_unknown", capability: "inventory.waste.record", details: { stated_value_minor: 4_250, approver_id: "u-9", approver_name: "Karim Saleh" } }),
   ];
 
   it("names each reason in words, in its tone, with the detail line under it", () => {
@@ -248,6 +249,7 @@ describe("ReviewPage — bill and trust flags, with what their details add", () 
       ["A manager approved on the till without the server checking the PIN", "warning"],
       ["Recorded under the person signed in: the named person was not signed in on this till", "danger"],
       ["A refused record was thrown away on the till", "danger"],
+      ["A waste the server could not value was approved for the till's figure", "warning"],
     ];
     for (const [words, tone] of tones) expect(screen.getByText(words).closest("[data-tone]")).toHaveAttribute("data-tone", tone);
     const lines = screen.getAllByTestId("flag-detail").map((n) => n.textContent);
@@ -257,9 +259,10 @@ describe("ReviewPage — bill and trust flags, with what their details add", () 
       "Approved by Karim Saleh",
       "It named Mona Adel",
       `Thrown away: ${fmtMoney(5_000)} · Approved by Karim Saleh`,
+      `The till's figure: ${fmtMoney(4_250)} · Approved by Karim Saleh`,
     ]);
     // The server's own English never reaches the owner, nor a raw reason key.
-    expect(container.textContent).not.toMatch(/token expired|SERVER SAID NO|access\.review|bill_mismatch|approved_offline/);
+    expect(container.textContent).not.toMatch(/token expired|SERVER SAID NO|access\.review|bill_mismatch|approved_offline|value_unknown/);
   });
 
   it("shows no detail line when the details have nothing to add", () => {
@@ -276,8 +279,9 @@ describe("ReviewPage — bill and trust flags, with what their details add", () 
       const { container } = renderPage();
       expect(screen.getByText("دُفعت الفاتورة نفسها على جهازين")).toBeInTheDocument();
       expect(screen.getByText("حُذف سجل مرفوض من الجهاز")).toBeInTheDocument();
+      expect(screen.getByText("اعتُمد هدر لم يستطع الخادم تقدير قيمته بالقيمة المسجّلة على الجهاز")).toBeInTheDocument();
       expect(screen.getAllByTestId("flag-detail").map((n) => n.textContent)).toContain("كانت باسم Mona Adel");
-      expect(container.textContent).not.toMatch(/Bill |Approved by|It named|Thrown away|access\.review/);
+      expect(container.textContent).not.toMatch(/Bill |Approved by|It named|Thrown away|The till's figure|access\.review/);
     } finally {
       await i18n.changeLanguage("en");
     }

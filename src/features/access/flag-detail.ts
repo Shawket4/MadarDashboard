@@ -32,6 +32,8 @@ export const REASON_TONE: Record<string, StatusTone> = {
   approved_offline: "warning",
   author_not_on_device: "danger",
   discarded: "danger",
+  // A waste the server could not value, approved (server-checked) at the till's figure.
+  value_unknown: "warning",
 };
 
 /** The i18n key of a reason's wording (`access.review.reasons.*`). */
@@ -81,6 +83,10 @@ export function flagDetailLines(flag: FlagForDetail, money: (piastres: number) =
     case "discarded": {
       const amount = minor(d, "amount_minor");
       return [...(amount != null ? [{ key: "access.review.detail.discardedAmount", vars: { amount: money(amount) } }] : []), ...approvedBy()];
+    }
+    case "value_unknown": {
+      const stated = minor(d, "stated_value_minor");
+      return [...(stated != null ? [{ key: "access.review.detail.statedValue", vars: { amount: money(stated) } }] : []), ...approvedBy()];
     }
     case "author_not_on_device": {
       const name = text(d, "claimed_author_name");
