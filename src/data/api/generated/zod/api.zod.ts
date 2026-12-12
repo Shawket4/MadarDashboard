@@ -14363,8 +14363,8 @@ export const GetMenuItemDosesResponseItem = zod.object({
   "amount": zod.number().describe('The amount, in the dial\'s units (`0.5`).'),
   "label": zod.string().describe('Its name ("Mazboot"), read in English and every language without its own.'),
   "label_ar": zod.string().nullish().describe('Its Arabic name ("مظبوط").')
-}).describe('A named stop on a dose dial, in the numbers a person reads.')).describe('The named stops this drink\'s dial shows wherever a branch has no list\nof its own: the drink\'s own list, else the organisation\'s (`rule.stops`).'),
-  "stops_source": zod.string().describe('Where `stops` come from: `drink` (its own list, which also wins over\nany branch\'s), `organisation`, or `none`.')
+}).describe('A named stop on a dose dial, in the numbers a person reads.')).optional().describe('The named stops this drink\'s dial shows wherever a branch has no list\nof its own: the drink\'s own list, else the organisation\'s (`rule.stops`).\nAlways answered by this server; optional in the schema so a client\nstill reads a server that predates named stops.'),
+  "stops_source": zod.string().optional().describe('Where `stops` come from: `drink` (its own list, which also wins over\nany branch\'s), `organisation`, or `none`. Always answered by this\nserver; optional in the schema, like `stops`.')
 }).describe('One dose of an item.')
 export const GetMenuItemDosesResponse = zod.array(GetMenuItemDosesResponseItem)
 
@@ -14414,8 +14414,8 @@ export const PutMenuItemDoseResponseItem = zod.object({
   "amount": zod.number().describe('The amount, in the dial\'s units (`0.5`).'),
   "label": zod.string().describe('Its name ("Mazboot"), read in English and every language without its own.'),
   "label_ar": zod.string().nullish().describe('Its Arabic name ("مظبوط").')
-}).describe('A named stop on a dose dial, in the numbers a person reads.')).describe('The named stops this drink\'s dial shows wherever a branch has no list\nof its own: the drink\'s own list, else the organisation\'s (`rule.stops`).'),
-  "stops_source": zod.string().describe('Where `stops` come from: `drink` (its own list, which also wins over\nany branch\'s), `organisation`, or `none`.')
+}).describe('A named stop on a dose dial, in the numbers a person reads.')).optional().describe('The named stops this drink\'s dial shows wherever a branch has no list\nof its own: the drink\'s own list, else the organisation\'s (`rule.stops`).\nAlways answered by this server; optional in the schema so a client\nstill reads a server that predates named stops.'),
+  "stops_source": zod.string().optional().describe('Where `stops` come from: `drink` (its own list, which also wins over\nany branch\'s), `organisation`, or `none`. Always answered by this\nserver; optional in the schema, like `stops`.')
 }).describe('One dose of an item.')
 export const PutMenuItemDoseResponse = zod.array(PutMenuItemDoseResponseItem)
 
@@ -14468,8 +14468,8 @@ export const PutMenuItemDoseStopsResponseItem = zod.object({
   "amount": zod.number().describe('The amount, in the dial\'s units (`0.5`).'),
   "label": zod.string().describe('Its name ("Mazboot"), read in English and every language without its own.'),
   "label_ar": zod.string().nullish().describe('Its Arabic name ("مظبوط").')
-}).describe('A named stop on a dose dial, in the numbers a person reads.')).describe('The named stops this drink\'s dial shows wherever a branch has no list\nof its own: the drink\'s own list, else the organisation\'s (`rule.stops`).'),
-  "stops_source": zod.string().describe('Where `stops` come from: `drink` (its own list, which also wins over\nany branch\'s), `organisation`, or `none`.')
+}).describe('A named stop on a dose dial, in the numbers a person reads.')).optional().describe('The named stops this drink\'s dial shows wherever a branch has no list\nof its own: the drink\'s own list, else the organisation\'s (`rule.stops`).\nAlways answered by this server; optional in the schema so a client\nstill reads a server that predates named stops.'),
+  "stops_source": zod.string().optional().describe('Where `stops` come from: `drink` (its own list, which also wins over\nany branch\'s), `organisation`, or `none`. Always answered by this\nserver; optional in the schema, like `stops`.')
 }).describe('One dose of an item.')
 export const PutMenuItemDoseStopsResponse = zod.array(PutMenuItemDoseStopsResponseItem)
 
@@ -14514,8 +14514,8 @@ export const DeleteMenuItemDoseStopsResponseItem = zod.object({
   "amount": zod.number().describe('The amount, in the dial\'s units (`0.5`).'),
   "label": zod.string().describe('Its name ("Mazboot"), read in English and every language without its own.'),
   "label_ar": zod.string().nullish().describe('Its Arabic name ("مظبوط").')
-}).describe('A named stop on a dose dial, in the numbers a person reads.')).describe('The named stops this drink\'s dial shows wherever a branch has no list\nof its own: the drink\'s own list, else the organisation\'s (`rule.stops`).'),
-  "stops_source": zod.string().describe('Where `stops` come from: `drink` (its own list, which also wins over\nany branch\'s), `organisation`, or `none`.')
+}).describe('A named stop on a dose dial, in the numbers a person reads.')).optional().describe('The named stops this drink\'s dial shows wherever a branch has no list\nof its own: the drink\'s own list, else the organisation\'s (`rule.stops`).\nAlways answered by this server; optional in the schema so a client\nstill reads a server that predates named stops.'),
+  "stops_source": zod.string().optional().describe('Where `stops` come from: `drink` (its own list, which also wins over\nany branch\'s), `organisation`, or `none`. Always answered by this\nserver; optional in the schema, like `stops`.')
 }).describe('One dose of an item.')
 export const DeleteMenuItemDoseStopsResponse = zod.array(DeleteMenuItemDoseStopsResponseItem)
 
@@ -16279,6 +16279,7 @@ export const CreateOpenTicketBody = zod.object({
   "addons": zod.array(zod.object({
   "addon_item_id": zod.uuid(),
   "amount": zod.number().nullish().describe('THE DOSE, for the option of a dose group (`madar_catalog::dose`): the\namount that was dialled, in real units and to at most one decimal\n(`17.5`), zero included. Only an app that shows the\ndial sends it. A line that names a dose option WITHOUT it (an older\ntill or the online menu, where the dose looks like an ordinary add-on\nand is merely ticked) says nothing about the dose, and is made at the\nsize\'s own amount: a tick must never be read as "one gram". Ignored for\nevery other option.'),
+  "amount_asked": zod.boolean().nullish().describe('The dose\'s `amount` was ASKED FOR: an app that knows named stops and\noptional doses (tills and the storefront from this release) sends\n`true` with every dose someone dialled. On an OPTIONAL dose, an\n`amount` of 0 WITHOUT it is a dial left at its start by an older app\n(every till before named stops sends every dose, untouched ones at\ntheir start; so does a cached storefront tab, and a sale queued by one\nand replayed later): nothing was said, and no line is sold. With it,\n0 is an asked-for "none" ("Sugar: Sada"). Ignored for every other\ndose and every other amount.'),
   "quantity": zod.int().optional(),
   "unit_price": zod.int().nullish().describe('Charged unit price (piastres) the POS applied for this addon. When present\nit is RECORDED as the addon\'s unit_price; absent → the server\'s expected\n(catalog) price is used.')
 })).optional(),
@@ -16287,6 +16288,7 @@ export const CreateOpenTicketBody = zod.object({
   "addons": zod.array(zod.object({
   "addon_item_id": zod.uuid(),
   "amount": zod.number().nullish().describe('THE DOSE, for the option of a dose group (`madar_catalog::dose`): the\namount that was dialled, in real units and to at most one decimal\n(`17.5`), zero included. Only an app that shows the\ndial sends it. A line that names a dose option WITHOUT it (an older\ntill or the online menu, where the dose looks like an ordinary add-on\nand is merely ticked) says nothing about the dose, and is made at the\nsize\'s own amount: a tick must never be read as "one gram". Ignored for\nevery other option.'),
+  "amount_asked": zod.boolean().nullish().describe('The dose\'s `amount` was ASKED FOR: an app that knows named stops and\noptional doses (tills and the storefront from this release) sends\n`true` with every dose someone dialled. On an OPTIONAL dose, an\n`amount` of 0 WITHOUT it is a dial left at its start by an older app\n(every till before named stops sends every dose, untouched ones at\ntheir start; so does a cached storefront tab, and a sale queued by one\nand replayed later): nothing was said, and no line is sold. With it,\n0 is an asked-for "none" ("Sugar: Sada"). Ignored for every other\ndose and every other amount.'),
   "quantity": zod.int().optional(),
   "unit_price": zod.int().nullish().describe('Charged unit price (piastres) the POS applied for this addon. When present\nit is RECORDED as the addon\'s unit_price; absent → the server\'s expected\n(catalog) price is used.')
 })).optional(),
@@ -16523,6 +16525,7 @@ export const AddRoundBody = zod.object({
   "addons": zod.array(zod.object({
   "addon_item_id": zod.uuid(),
   "amount": zod.number().nullish().describe('THE DOSE, for the option of a dose group (`madar_catalog::dose`): the\namount that was dialled, in real units and to at most one decimal\n(`17.5`), zero included. Only an app that shows the\ndial sends it. A line that names a dose option WITHOUT it (an older\ntill or the online menu, where the dose looks like an ordinary add-on\nand is merely ticked) says nothing about the dose, and is made at the\nsize\'s own amount: a tick must never be read as "one gram". Ignored for\nevery other option.'),
+  "amount_asked": zod.boolean().nullish().describe('The dose\'s `amount` was ASKED FOR: an app that knows named stops and\noptional doses (tills and the storefront from this release) sends\n`true` with every dose someone dialled. On an OPTIONAL dose, an\n`amount` of 0 WITHOUT it is a dial left at its start by an older app\n(every till before named stops sends every dose, untouched ones at\ntheir start; so does a cached storefront tab, and a sale queued by one\nand replayed later): nothing was said, and no line is sold. With it,\n0 is an asked-for "none" ("Sugar: Sada"). Ignored for every other\ndose and every other amount.'),
   "quantity": zod.int().optional(),
   "unit_price": zod.int().nullish().describe('Charged unit price (piastres) the POS applied for this addon. When present\nit is RECORDED as the addon\'s unit_price; absent → the server\'s expected\n(catalog) price is used.')
 })).optional(),
@@ -16531,6 +16534,7 @@ export const AddRoundBody = zod.object({
   "addons": zod.array(zod.object({
   "addon_item_id": zod.uuid(),
   "amount": zod.number().nullish().describe('THE DOSE, for the option of a dose group (`madar_catalog::dose`): the\namount that was dialled, in real units and to at most one decimal\n(`17.5`), zero included. Only an app that shows the\ndial sends it. A line that names a dose option WITHOUT it (an older\ntill or the online menu, where the dose looks like an ordinary add-on\nand is merely ticked) says nothing about the dose, and is made at the\nsize\'s own amount: a tick must never be read as "one gram". Ignored for\nevery other option.'),
+  "amount_asked": zod.boolean().nullish().describe('The dose\'s `amount` was ASKED FOR: an app that knows named stops and\noptional doses (tills and the storefront from this release) sends\n`true` with every dose someone dialled. On an OPTIONAL dose, an\n`amount` of 0 WITHOUT it is a dial left at its start by an older app\n(every till before named stops sends every dose, untouched ones at\ntheir start; so does a cached storefront tab, and a sale queued by one\nand replayed later): nothing was said, and no line is sold. With it,\n0 is an asked-for "none" ("Sugar: Sada"). Ignored for every other\ndose and every other amount.'),
   "quantity": zod.int().optional(),
   "unit_price": zod.int().nullish().describe('Charged unit price (piastres) the POS applied for this addon. When present\nit is RECORDED as the addon\'s unit_price; absent → the server\'s expected\n(catalog) price is used.')
 })).optional(),
@@ -17237,6 +17241,7 @@ export const CreateOrderBody = zod.object({
   "addons": zod.array(zod.object({
   "addon_item_id": zod.uuid(),
   "amount": zod.number().nullish().describe('THE DOSE, for the option of a dose group (`madar_catalog::dose`): the\namount that was dialled, in real units and to at most one decimal\n(`17.5`), zero included. Only an app that shows the\ndial sends it. A line that names a dose option WITHOUT it (an older\ntill or the online menu, where the dose looks like an ordinary add-on\nand is merely ticked) says nothing about the dose, and is made at the\nsize\'s own amount: a tick must never be read as "one gram". Ignored for\nevery other option.'),
+  "amount_asked": zod.boolean().nullish().describe('The dose\'s `amount` was ASKED FOR: an app that knows named stops and\noptional doses (tills and the storefront from this release) sends\n`true` with every dose someone dialled. On an OPTIONAL dose, an\n`amount` of 0 WITHOUT it is a dial left at its start by an older app\n(every till before named stops sends every dose, untouched ones at\ntheir start; so does a cached storefront tab, and a sale queued by one\nand replayed later): nothing was said, and no line is sold. With it,\n0 is an asked-for "none" ("Sugar: Sada"). Ignored for every other\ndose and every other amount.'),
   "quantity": zod.int().optional(),
   "unit_price": zod.int().nullish().describe('Charged unit price (piastres) the POS applied for this addon. When present\nit is RECORDED as the addon\'s unit_price; absent → the server\'s expected\n(catalog) price is used.')
 })).optional(),
@@ -17245,6 +17250,7 @@ export const CreateOrderBody = zod.object({
   "addons": zod.array(zod.object({
   "addon_item_id": zod.uuid(),
   "amount": zod.number().nullish().describe('THE DOSE, for the option of a dose group (`madar_catalog::dose`): the\namount that was dialled, in real units and to at most one decimal\n(`17.5`), zero included. Only an app that shows the\ndial sends it. A line that names a dose option WITHOUT it (an older\ntill or the online menu, where the dose looks like an ordinary add-on\nand is merely ticked) says nothing about the dose, and is made at the\nsize\'s own amount: a tick must never be read as "one gram". Ignored for\nevery other option.'),
+  "amount_asked": zod.boolean().nullish().describe('The dose\'s `amount` was ASKED FOR: an app that knows named stops and\noptional doses (tills and the storefront from this release) sends\n`true` with every dose someone dialled. On an OPTIONAL dose, an\n`amount` of 0 WITHOUT it is a dial left at its start by an older app\n(every till before named stops sends every dose, untouched ones at\ntheir start; so does a cached storefront tab, and a sale queued by one\nand replayed later): nothing was said, and no line is sold. With it,\n0 is an asked-for "none" ("Sugar: Sada"). Ignored for every other\ndose and every other amount.'),
   "quantity": zod.int().optional(),
   "unit_price": zod.int().nullish().describe('Charged unit price (piastres) the POS applied for this addon. When present\nit is RECORDED as the addon\'s unit_price; absent → the server\'s expected\n(catalog) price is used.')
 })).optional(),
@@ -19661,6 +19667,7 @@ export const PublicBranchCartQuoteBody = zod.object({
   "addons": zod.array(zod.object({
   "addon_item_id": zod.uuid(),
   "amount": zod.number().nullish().describe('THE DOSE, for the option of a dose group (`madar_catalog::dose`): the\namount that was dialled, in real units and to at most one decimal\n(`17.5`), zero included. Only an app that shows the\ndial sends it. A line that names a dose option WITHOUT it (an older\ntill or the online menu, where the dose looks like an ordinary add-on\nand is merely ticked) says nothing about the dose, and is made at the\nsize\'s own amount: a tick must never be read as "one gram". Ignored for\nevery other option.'),
+  "amount_asked": zod.boolean().nullish().describe('The dose\'s `amount` was ASKED FOR: an app that knows named stops and\noptional doses (tills and the storefront from this release) sends\n`true` with every dose someone dialled. On an OPTIONAL dose, an\n`amount` of 0 WITHOUT it is a dial left at its start by an older app\n(every till before named stops sends every dose, untouched ones at\ntheir start; so does a cached storefront tab, and a sale queued by one\nand replayed later): nothing was said, and no line is sold. With it,\n0 is an asked-for "none" ("Sugar: Sada"). Ignored for every other\ndose and every other amount.'),
   "quantity": zod.int().optional(),
   "unit_price": zod.int().nullish().describe('Charged unit price (piastres) the POS applied for this addon. When present\nit is RECORDED as the addon\'s unit_price; absent → the server\'s expected\n(catalog) price is used.')
 })).optional(),
@@ -19669,6 +19676,7 @@ export const PublicBranchCartQuoteBody = zod.object({
   "addons": zod.array(zod.object({
   "addon_item_id": zod.uuid(),
   "amount": zod.number().nullish().describe('THE DOSE, for the option of a dose group (`madar_catalog::dose`): the\namount that was dialled, in real units and to at most one decimal\n(`17.5`), zero included. Only an app that shows the\ndial sends it. A line that names a dose option WITHOUT it (an older\ntill or the online menu, where the dose looks like an ordinary add-on\nand is merely ticked) says nothing about the dose, and is made at the\nsize\'s own amount: a tick must never be read as "one gram". Ignored for\nevery other option.'),
+  "amount_asked": zod.boolean().nullish().describe('The dose\'s `amount` was ASKED FOR: an app that knows named stops and\noptional doses (tills and the storefront from this release) sends\n`true` with every dose someone dialled. On an OPTIONAL dose, an\n`amount` of 0 WITHOUT it is a dial left at its start by an older app\n(every till before named stops sends every dose, untouched ones at\ntheir start; so does a cached storefront tab, and a sale queued by one\nand replayed later): nothing was said, and no line is sold. With it,\n0 is an asked-for "none" ("Sugar: Sada"). Ignored for every other\ndose and every other amount.'),
   "quantity": zod.int().optional(),
   "unit_price": zod.int().nullish().describe('Charged unit price (piastres) the POS applied for this addon. When present\nit is RECORDED as the addon\'s unit_price; absent → the server\'s expected\n(catalog) price is used.')
 })).optional(),
@@ -19985,6 +19993,7 @@ export const CreateDeliveryOrderBody = zod.object({
   "addons": zod.array(zod.object({
   "addon_item_id": zod.uuid(),
   "amount": zod.number().nullish().describe('THE DOSE, for the option of a dose group (`madar_catalog::dose`): the\namount that was dialled, in real units and to at most one decimal\n(`17.5`), zero included. Only an app that shows the\ndial sends it. A line that names a dose option WITHOUT it (an older\ntill or the online menu, where the dose looks like an ordinary add-on\nand is merely ticked) says nothing about the dose, and is made at the\nsize\'s own amount: a tick must never be read as "one gram". Ignored for\nevery other option.'),
+  "amount_asked": zod.boolean().nullish().describe('The dose\'s `amount` was ASKED FOR: an app that knows named stops and\noptional doses (tills and the storefront from this release) sends\n`true` with every dose someone dialled. On an OPTIONAL dose, an\n`amount` of 0 WITHOUT it is a dial left at its start by an older app\n(every till before named stops sends every dose, untouched ones at\ntheir start; so does a cached storefront tab, and a sale queued by one\nand replayed later): nothing was said, and no line is sold. With it,\n0 is an asked-for "none" ("Sugar: Sada"). Ignored for every other\ndose and every other amount.'),
   "quantity": zod.int().optional(),
   "unit_price": zod.int().nullish().describe('Charged unit price (piastres) the POS applied for this addon. When present\nit is RECORDED as the addon\'s unit_price; absent → the server\'s expected\n(catalog) price is used.')
 })).optional(),
@@ -19993,6 +20002,7 @@ export const CreateDeliveryOrderBody = zod.object({
   "addons": zod.array(zod.object({
   "addon_item_id": zod.uuid(),
   "amount": zod.number().nullish().describe('THE DOSE, for the option of a dose group (`madar_catalog::dose`): the\namount that was dialled, in real units and to at most one decimal\n(`17.5`), zero included. Only an app that shows the\ndial sends it. A line that names a dose option WITHOUT it (an older\ntill or the online menu, where the dose looks like an ordinary add-on\nand is merely ticked) says nothing about the dose, and is made at the\nsize\'s own amount: a tick must never be read as "one gram". Ignored for\nevery other option.'),
+  "amount_asked": zod.boolean().nullish().describe('The dose\'s `amount` was ASKED FOR: an app that knows named stops and\noptional doses (tills and the storefront from this release) sends\n`true` with every dose someone dialled. On an OPTIONAL dose, an\n`amount` of 0 WITHOUT it is a dial left at its start by an older app\n(every till before named stops sends every dose, untouched ones at\ntheir start; so does a cached storefront tab, and a sale queued by one\nand replayed later): nothing was said, and no line is sold. With it,\n0 is an asked-for "none" ("Sugar: Sada"). Ignored for every other\ndose and every other amount.'),
   "quantity": zod.int().optional(),
   "unit_price": zod.int().nullish().describe('Charged unit price (piastres) the POS applied for this addon. When present\nit is RECORDED as the addon\'s unit_price; absent → the server\'s expected\n(catalog) price is used.')
 })).optional(),
@@ -21457,6 +21467,7 @@ export const PublicTableOrderBody = zod.object({
   "addons": zod.array(zod.object({
   "addon_item_id": zod.uuid(),
   "amount": zod.number().nullish().describe('THE DOSE, for the option of a dose group (`madar_catalog::dose`): the\namount that was dialled, in real units and to at most one decimal\n(`17.5`), zero included. Only an app that shows the\ndial sends it. A line that names a dose option WITHOUT it (an older\ntill or the online menu, where the dose looks like an ordinary add-on\nand is merely ticked) says nothing about the dose, and is made at the\nsize\'s own amount: a tick must never be read as "one gram". Ignored for\nevery other option.'),
+  "amount_asked": zod.boolean().nullish().describe('The dose\'s `amount` was ASKED FOR: an app that knows named stops and\noptional doses (tills and the storefront from this release) sends\n`true` with every dose someone dialled. On an OPTIONAL dose, an\n`amount` of 0 WITHOUT it is a dial left at its start by an older app\n(every till before named stops sends every dose, untouched ones at\ntheir start; so does a cached storefront tab, and a sale queued by one\nand replayed later): nothing was said, and no line is sold. With it,\n0 is an asked-for "none" ("Sugar: Sada"). Ignored for every other\ndose and every other amount.'),
   "quantity": zod.int().optional(),
   "unit_price": zod.int().nullish().describe('Charged unit price (piastres) the POS applied for this addon. When present\nit is RECORDED as the addon\'s unit_price; absent → the server\'s expected\n(catalog) price is used.')
 })).optional(),
@@ -21465,6 +21476,7 @@ export const PublicTableOrderBody = zod.object({
   "addons": zod.array(zod.object({
   "addon_item_id": zod.uuid(),
   "amount": zod.number().nullish().describe('THE DOSE, for the option of a dose group (`madar_catalog::dose`): the\namount that was dialled, in real units and to at most one decimal\n(`17.5`), zero included. Only an app that shows the\ndial sends it. A line that names a dose option WITHOUT it (an older\ntill or the online menu, where the dose looks like an ordinary add-on\nand is merely ticked) says nothing about the dose, and is made at the\nsize\'s own amount: a tick must never be read as "one gram". Ignored for\nevery other option.'),
+  "amount_asked": zod.boolean().nullish().describe('The dose\'s `amount` was ASKED FOR: an app that knows named stops and\noptional doses (tills and the storefront from this release) sends\n`true` with every dose someone dialled. On an OPTIONAL dose, an\n`amount` of 0 WITHOUT it is a dial left at its start by an older app\n(every till before named stops sends every dose, untouched ones at\ntheir start; so does a cached storefront tab, and a sale queued by one\nand replayed later): nothing was said, and no line is sold. With it,\n0 is an asked-for "none" ("Sugar: Sada"). Ignored for every other\ndose and every other amount.'),
   "quantity": zod.int().optional(),
   "unit_price": zod.int().nullish().describe('Charged unit price (piastres) the POS applied for this addon. When present\nit is RECORDED as the addon\'s unit_price; absent → the server\'s expected\n(catalog) price is used.')
 })).optional(),
@@ -21565,6 +21577,7 @@ export const PublicTableCartQuoteBody = zod.object({
   "addons": zod.array(zod.object({
   "addon_item_id": zod.uuid(),
   "amount": zod.number().nullish().describe('THE DOSE, for the option of a dose group (`madar_catalog::dose`): the\namount that was dialled, in real units and to at most one decimal\n(`17.5`), zero included. Only an app that shows the\ndial sends it. A line that names a dose option WITHOUT it (an older\ntill or the online menu, where the dose looks like an ordinary add-on\nand is merely ticked) says nothing about the dose, and is made at the\nsize\'s own amount: a tick must never be read as "one gram". Ignored for\nevery other option.'),
+  "amount_asked": zod.boolean().nullish().describe('The dose\'s `amount` was ASKED FOR: an app that knows named stops and\noptional doses (tills and the storefront from this release) sends\n`true` with every dose someone dialled. On an OPTIONAL dose, an\n`amount` of 0 WITHOUT it is a dial left at its start by an older app\n(every till before named stops sends every dose, untouched ones at\ntheir start; so does a cached storefront tab, and a sale queued by one\nand replayed later): nothing was said, and no line is sold. With it,\n0 is an asked-for "none" ("Sugar: Sada"). Ignored for every other\ndose and every other amount.'),
   "quantity": zod.int().optional(),
   "unit_price": zod.int().nullish().describe('Charged unit price (piastres) the POS applied for this addon. When present\nit is RECORDED as the addon\'s unit_price; absent → the server\'s expected\n(catalog) price is used.')
 })).optional(),
@@ -21573,6 +21586,7 @@ export const PublicTableCartQuoteBody = zod.object({
   "addons": zod.array(zod.object({
   "addon_item_id": zod.uuid(),
   "amount": zod.number().nullish().describe('THE DOSE, for the option of a dose group (`madar_catalog::dose`): the\namount that was dialled, in real units and to at most one decimal\n(`17.5`), zero included. Only an app that shows the\ndial sends it. A line that names a dose option WITHOUT it (an older\ntill or the online menu, where the dose looks like an ordinary add-on\nand is merely ticked) says nothing about the dose, and is made at the\nsize\'s own amount: a tick must never be read as "one gram". Ignored for\nevery other option.'),
+  "amount_asked": zod.boolean().nullish().describe('The dose\'s `amount` was ASKED FOR: an app that knows named stops and\noptional doses (tills and the storefront from this release) sends\n`true` with every dose someone dialled. On an OPTIONAL dose, an\n`amount` of 0 WITHOUT it is a dial left at its start by an older app\n(every till before named stops sends every dose, untouched ones at\ntheir start; so does a cached storefront tab, and a sale queued by one\nand replayed later): nothing was said, and no line is sold. With it,\n0 is an asked-for "none" ("Sugar: Sada"). Ignored for every other\ndose and every other amount.'),
   "quantity": zod.int().optional(),
   "unit_price": zod.int().nullish().describe('Charged unit price (piastres) the POS applied for this addon. When present\nit is RECORDED as the addon\'s unit_price; absent → the server\'s expected\n(catalog) price is used.')
 })).optional(),
