@@ -17,7 +17,7 @@
  *   the generated models, plus the delivery order's header) sends one, so a new
  *   page that calls such an endpoint without a key fails here.
  * Each page has its own behavioural test of a retry (checkout-retry.test.tsx,
- * table-ordering-page.test.tsx, counter-screen.test.tsx).
+ * table-ordering-page.test.tsx, counter-screen.test.tsx, reserve-page.test.tsx).
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -43,9 +43,10 @@ const WRAPS: Record<string, string> = {
 /**
  * Keyed by a header the spec does not describe, so the models cannot say so:
  * `POST /public/delivery-orders` (MadarRust src/delivery/public.rs replays by
- * the `Idempotency-Key` header).
+ * the `Idempotency-Key` header) and `POST /public/bookings` (src/bookings/public.rs,
+ * sweep WEB-U1).
  */
-const HEADER_KEYED = ["createDeliveryOrder"];
+const HEADER_KEYED = ["createDeliveryOrder", "createPublicBooking"];
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -119,7 +120,7 @@ describe("idempotency keys: one per act, kept across retries", () => {
   const files = walk(SRC).map((f) => ({ file: relative(ROOT, f), ...scan(f, readFileSync(f, "utf8")) }));
 
   it("knows the keyed endpoints (the models still carry the field)", () => {
-    for (const fn of ["usePublicTableOrder", "useLoyaltyCounterStamp", "useLoyaltyCounterRedeem", "useLoyaltyCounterBirthdayGift", "useCreateDeliveryOrder", "useAddCashMovement"]) {
+    for (const fn of ["usePublicTableOrder", "useLoyaltyCounterStamp", "useLoyaltyCounterRedeem", "useLoyaltyCounterBirthdayGift", "useCreateDeliveryOrder", "useCreatePublicBooking", "useAddCashMovement"]) {
       expect(keyed).toContain(fn);
     }
   });
@@ -144,6 +145,7 @@ describe("idempotency keys: one per act, kept across retries", () => {
       expect.arrayContaining([
         "src/features/public-ordering/public-ordering-page.tsx",
         "src/features/public-ordering/table-ordering-page.tsx",
+        "src/features/reservations/reserve-page.tsx",
         "src/features/rewards-teller/counter-screen.tsx",
         "src/features/tills/cash-movement-dialog.tsx",
       ]),

@@ -17,8 +17,9 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  useBookingBranches, useBookingInfo, useBookingSlots, useCreatePublicBooking,
+  createPublicBooking, useBookingBranches, useBookingInfo, useBookingSlots, useCreatePublicBooking,
 } from "@/data/api/generated/api";
+import type { PublicBookingInput } from "@/data/api/generated/models/publicBookingInput";
 import type { PublicBookingView } from "@/data/api/generated/models/publicBookingView";
 import { getErrorMessage } from "@/data/api/errors";
 import { StorefrontShell } from "@/features/public-shell/storefront-shell";
@@ -28,11 +29,12 @@ import { useErrorToast } from "@/components/ui/toast";
 import { clearDeviceToken, getGuestPhone, setGuestPhone } from "@/features/public-shell/guest";
 import { stepSwap, successBadge, useStepDirection } from "@/features/public-shell/motion";
 import { DISTANCE, Reveal, recipes, Stagger, SwapPresence } from "@/lib/motion";
+import { useAttemptKeys } from "@/lib/attempt-key";
 import { formatPhoneInput } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 
 import { PhoneVerify } from "./phone-verify";
-import { fmtDay, fmtSlot, fmtWhen, pickableDates } from "./util";
+import { bookingActOf, fmtDay, fmtSlot, fmtWhen, pickableDates } from "./util";
 import { Spinner } from "@/components/ui/spinner";
 
 type Step = "branch" | "when" | "you" | "done";
@@ -92,7 +94,23 @@ export function ReservePage({ orgId, branchId: initialBranch }: Props) {
     { date: date ?? "", party_size: party },
     { query: { enabled: !!branchId && !!date && !!info?.enabled, retry: false } },
   );
-  const create = useCreatePublicBooking();
+  // One Idempotency-Key per booking (`@/lib/attempt-key`), kept across every
+  // retry of it (a lost answer, a refusal, a second tap) and new when the
+  // booking changes: since one phone may hold one booking at a time, a retry
+  // after a lost answer would otherwise be refused as an overlap with the very
+  // booking that landed (sweep WEB-U1). A replay answers 200, a success like 201.
+  const bookingKeys = useAttemptKeys();
+  const create = useCreatePublicBooking({
+    mutation: {
+      mutationFn: ({ data }: { data: PublicBookingInput }) =>
+        createPublicBooking(data, {
+          headers: {
+            "Content-Type": "application/json",
+            "Idempotency-Key": bookingKeys.keyFor(bookingActOf(data)),
+          },
+        }),
+    },
+  });
 
   const dates = useMemo(() => (info ? pickableDates(info.today, Math.min(info.horizon_days, 60)) : []), [info]);
   const blackouts = useMemo(() => new Set(info?.blackout_dates ?? []), [info]);
@@ -100,19 +118,20 @@ export function ReservePage({ orgId, branchId: initialBranch }: Props) {
   const submit = async (phone: string, deviceToken: string | null) => {
     if (!branchId || !slot) return;
     setError(null);
+    const data: PublicBookingInput = {
+      branch_id: branchId,
+      starts_at: slot,
+      party_size: party,
+      guest_name: name.trim(),
+      phone,
+      device_token: deviceToken,
+      notes: notes.trim() || null,
+      locale: lang.startsWith("ar") ? "ar" : "en",
+    };
     try {
-      const res = await create.mutateAsync({
-        data: {
-          branch_id: branchId,
-          starts_at: slot,
-          party_size: party,
-          guest_name: name.trim(),
-          phone,
-          device_token: deviceToken,
-          notes: notes.trim() || null,
-          locale: lang.startsWith("ar") ? "ar" : "en",
-        },
-      });
+      const res = await create.mutateAsync({ data });
+      // Booked: its key is spent.
+      bookingKeys.settle(bookingActOf(data));
       setGuestPhone(orgId, phone);
       setDone(res);
       setStep("done");

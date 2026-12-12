@@ -1,4 +1,5 @@
 /** Pure helpers for the public reservations site (branch-zone rendering). */
+import type { PublicBookingInput } from "@/data/api/generated/models/publicBookingInput";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -32,3 +33,16 @@ export const fmtWhen = (iso: string, tz: string, lang = "en"): string =>
     weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: true, timeZone: tz,
   }).format(new Date(iso));
 
+/**
+ * What makes two booking requests the SAME booking, for its Idempotency-Key
+ * (`@/lib/attempt-key`): the branch, the slot, the party and the phone. Not
+ * the phone's proof (a token refreshed between two tries), nor the name, the
+ * notes or the language: a retry that corrects a typo there is still the
+ * booking that may already have landed (sweep WEB-U1).
+ */
+export const bookingActOf = (b: PublicBookingInput) => ({
+  branch: b.branch_id,
+  at: b.starts_at,
+  party: b.party_size,
+  phone: b.phone,
+});
