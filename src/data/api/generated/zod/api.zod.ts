@@ -30084,6 +30084,7 @@ export const PullResponse = zod.object({
   "next": zod.int().nullish(),
   "protocol": zod.int().min(pullResponseProtocolMin).nullish().describe('The negotiated sync protocol; only when the request named one.'),
   "resync_required": zod.boolean().optional(),
+  "server_features": zod.array(zod.string()).optional().describe('The replay ops this server takes that an older one refuses, for a\nclient that names a protocol. A till queues such an op only once it has\nheard its name here (review U1: an older server answers an unknown op\n400, which dead-letters it).'),
   "server_time": zod.string(),
   "since": zod.int().nullish(),
   "snapshot_cursor": zod.union([zod.object({
