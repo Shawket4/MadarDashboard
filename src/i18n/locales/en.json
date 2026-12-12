@@ -2786,7 +2786,11 @@
       "LOYALTY_TRACK_UNKNOWN": "That stamp track doesn't exist any more. Reload and try again.",
       "LOYALTY_TAP_TILL_INVALID": "That till is not a till of this branch. Pick another.",
       "PASSWORD_TOO_SHORT": "Password must be at least 8 characters.",
-      "EMAIL_IN_USE": "This email is already used by another account."
+      "EMAIL_IN_USE": "This email is already used by another account.",
+      "ACCOUNT_REMOVED": "Your account was removed by a manager. Ask the owner or a manager if this is a mistake.",
+      "ACCOUNT_INACTIVE": "Your account was turned off by a manager. Ask them to turn it back on.",
+      "NAME_TAKEN": "Someone who signs in at the till already goes by this name. Choose a different name.",
+      "NAME_REQUIRED": "Enter a name."
     },
     "tooManyRequests": "Too many requests just now. Try again in a moment.",
     "contact": "Contact Madar",
