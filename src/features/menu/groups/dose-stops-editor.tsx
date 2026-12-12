@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, Trash2 } from "lucide-react";
 
@@ -191,6 +191,9 @@ interface OverrideProps {
   onSave: (stops: DoseStop[]) => Promise<unknown>;
   /** Back to the next level's (`DELETE …/stops`). */
   onReset: () => Promise<unknown>;
+  /** The reset button's words, and what it leads to; "Reset to the organisation's" when left out. */
+  resetLabel?: string;
+  resetHelp?: string;
   readOnly?: boolean;
 }
 
@@ -201,8 +204,9 @@ interface OverrideProps {
  * own list from what is shown, "Save stops" writes it whole, and "Reset to
  * the organisation's" deletes it. Saved on its own, like the per-size amounts.
  */
-export function StopsOverride({ rule, stops, own, sourceLabel, help, ownLabel, note, onSave, onReset, readOnly }: OverrideProps) {
+export function StopsOverride({ rule, stops, own, sourceLabel, help, ownLabel, note, onSave, onReset, resetLabel, resetHelp, readOnly }: OverrideProps) {
   const { t, i18n } = useTranslation();
+  const resetHelpId = useId();
   const messages = useStopMessages();
   const places = amountPlaces(rule);
   const withUnit = amountWithUnit(rule);
@@ -265,12 +269,24 @@ export function StopsOverride({ rule, stops, own, sourceLabel, help, ownLabel, n
                 </Button>
               ) : null}
               {own ? (
-                <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void run(onReset)}>
-                  {t("menu.dose.stops.reset", "Reset to the organisation's")}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={busy}
+                  aria-describedby={resetHelp ? resetHelpId : undefined}
+                  onClick={() => void run(onReset)}
+                >
+                  {resetLabel ?? t("menu.dose.stops.reset", "Reset to the organisation's")}
                 </Button>
               ) : null}
             </div>
           )}
+          {own && resetHelp && !readOnly ? (
+            <p id={resetHelpId} className="text-xs text-muted-foreground">
+              {resetHelp}
+            </p>
+          ) : null}
         </>
       ) : (
         <>

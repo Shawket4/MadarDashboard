@@ -4,10 +4,12 @@
  * The requests are the real generated ones, caught at the transport. Pinned:
  * where the dial's stops come from is said in words; "Give this drink its own
  * stops" starts from what is shown and Save is one
- * `PUT /menu-items/{id}/doses/{gid}/stops` with the whole list; "Reset to the
- * organisation's" is one `DELETE` of it; a stop off the dial is refused beside
- * its row before the server is asked; the server's `DOSE_STOP_INVALID` reads
- * in words.
+ * `PUT /menu-items/{id}/doses/{gid}/stops` with the whole list; "Remove this
+ * drink's own stops" (which says where the dial then falls back to) is one
+ * `DELETE` of it; either refreshes every branch's Named stops (its count of
+ * drinks with their own); a stop off the dial is refused beside its row
+ * before the server is asked; the server's `DOSE_STOP_INVALID` reads in
+ * words. A server from before named stops (no `stops_source`) shows nothing.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -27,6 +29,8 @@ const ORG: DoseStop[] = [
 let own: DoseStop[] | null = null;
 let orgStops: DoseStop[] = ORG;
 let refuse: AxiosError | null = null;
+/** A server from before named stops: its doses carry no `stops` or `stops_source`. */
+let older = false;
 const dose = (): ItemDose => ({
   group_id: "g-sugar",
   group_name: "Sugar",
@@ -36,8 +40,12 @@ const dose = (): ItemDose => ({
   by_size: {},
   max_by_size: {},
   doubles_up: false,
-  stops: own ?? orgStops,
-  stops_source: own ? "drink" : orgStops.length ? "organisation" : "none",
+  ...(older
+    ? {}
+    : {
+        stops: own ?? orgStops,
+        stops_source: own ? "drink" : orgStops.length ? "organisation" : "none",
+      }),
 });
 const calls: AxiosRequestConfig[] = [];
 const sent = (method: string, url: string) => calls.filter((c) => c.method === method && c.url === url);
@@ -57,12 +65,13 @@ vi.mock("@/data/api/custom-instance", () => ({
       own = null;
       return [dose()];
     }
+    if (method === "GET" && url === "/branch-dose-stops") return [];
     return [];
   },
 }));
 
 const i18n = (await import("@/i18n")).default;
-const { useGetMenuItemDoses } = await import("@/data/api/generated/api");
+const { useGetMenuItemDoses, useListBranchDoseStops } = await import("@/data/api/generated/api");
 const { DoseStopsForDrink } = await import("./dose-stops-drink");
 
 /** The studio's card in miniature: the item's doses, read and kept in the query cache. */
@@ -71,10 +80,16 @@ function Card({ readOnly = false }: { readOnly?: boolean }) {
   const d = q.data?.[0];
   return d ? <DoseStopsForDrink itemId="m-1" dose={d} readOnly={readOnly} /> : null;
 }
+/** A branch's Named stops tab, open in the same app (its "N drinks keep their own stops"). */
+function BranchTab() {
+  useListBranchDoseStops({ branch_id: "b-1" });
+  return null;
+}
 const mount = (readOnly = false) =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <Card readOnly={readOnly} />
+      <BranchTab />
     </QueryClientProvider>,
   );
 const row = (n: number) => screen.getByRole("group", { name: `Named stops ${n}` });
@@ -85,6 +100,7 @@ const typeNumber = (field: HTMLElement, text: string) => {
 
 beforeEach(async () => {
   own = null;
+  older = false;
   orgStops = ORG;
   refuse = null;
   calls.length = 0;
@@ -98,7 +114,7 @@ describe("a drink's own named stops", () => {
     expect(await screen.findByText("From the organisation")).toBeInTheDocument();
     expect(screen.getByText("Sada 0.0 tsp · Mazboot 1.0 tsp")).toBeInTheDocument();
     expect(screen.getByText("This drink's own stops win at every branch.")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Reset to the organisation's" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Remove this drink's own stops" })).toBeNull();
     expect(screen.queryByRole("group", { name: "Named stops 1" })).toBeNull();
   });
 
@@ -115,8 +131,10 @@ describe("a drink's own named stops", () => {
     expect(sent("PUT", STOPS_URL)[0].data).toEqual({ stops: [...ORG, { label: "Ziyada", label_ar: "زيادة", amount: 2 }] });
     // The answer is the item's doses again: the card now says the list is the drink's.
     expect(await screen.findByText("This drink")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Reset to the organisation's" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remove this drink's own stops" })).toBeInTheDocument();
     expect(sent("GET", "/menu-items/m-1/doses")).toHaveLength(1);
+    // Every branch's Named stops is read again: this drink now keeps its own there too (N4).
+    await waitFor(() => expect(sent("GET", "/branch-dose-stops")).toHaveLength(2));
   });
 
   it("an own empty list is a list: this drink names none", async () => {
@@ -137,14 +155,21 @@ describe("a drink's own named stops", () => {
     expect(calls.filter((c) => c.method !== "GET")).toHaveLength(0);
   });
 
-  it("Reset to the organisation's is one DELETE", async () => {
+  it("\"Remove this drink's own stops\" says where the dial falls back to, and is one DELETE", async () => {
     own = [{ label: "Half", amount: 0.5 }];
     mount();
     expect(await screen.findByText("This drink")).toBeInTheDocument();
     expect(within(row(1)).getByRole("textbox", { name: "Name" })).toHaveValue("Half");
-    fireEvent.click(screen.getByRole("button", { name: "Reset to the organisation's" }));
+    // Not "Reset to the organisation's": a branch with its own list comes first (N3).
+    expect(screen.queryByRole("button", { name: "Reset to the organisation's" })).toBeNull();
+    const remove = screen.getByRole("button", { name: "Remove this drink's own stops" });
+    expect(remove).toHaveAccessibleDescription("The drink then shows the branch's stops where a branch has its own, else the organisation's.");
+    await waitFor(() => expect(sent("GET", "/branch-dose-stops")).toHaveLength(1));
+    fireEvent.click(remove);
     await waitFor(() => expect(sent("DELETE", STOPS_URL)).toHaveLength(1));
     expect(await screen.findByText("From the organisation")).toBeInTheDocument();
+    expect(screen.queryByText(/The drink then shows the branch's stops/)).toBeNull();
+    await waitFor(() => expect(sent("GET", "/branch-dose-stops")).toHaveLength(2));
   });
 
   it("refuses a stop off the dial beside its row, before asking the server", async () => {
@@ -179,8 +204,20 @@ describe("a drink's own named stops", () => {
     mount(true);
     expect(await screen.findByText("This drink")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Save stops" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Reset to the organisation's" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Remove this drink's own stops" })).toBeNull();
+    expect(screen.queryByText(/The drink then shows the branch's stops/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Add a stop" })).toBeNull();
+  });
+
+  it("a server from before named stops: no stops card at all", async () => {
+    older = true;
+    mount();
+    await waitFor(() => expect(sent("GET", "/menu-items/m-1/doses")).toHaveLength(1));
+    // Give the answer a moment to land, then: nothing to show, nothing to press.
+    await waitFor(() => expect(sent("GET", "/branch-dose-stops")).toHaveLength(1));
+    expect(screen.queryByText("Named stops")).toBeNull();
+    expect(screen.queryByText("No named stops")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Give this drink its own stops" })).toBeNull();
   });
 
   it("reads in Arabic, the stops by their Arabic names", async () => {
@@ -189,5 +226,13 @@ describe("a drink's own named stops", () => {
     expect(await screen.findByText("من المؤسسة")).toBeInTheDocument();
     expect(screen.getByText(/سادة .* · مظبوط/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "كميات مسمّاة خاصة بهذا المشروب" })).toBeInTheDocument();
+  });
+
+  it("the remove button reads in Arabic, with its help", async () => {
+    await i18n.changeLanguage("ar");
+    own = [{ label: "Half", amount: 0.5 }];
+    mount();
+    const remove = await screen.findByRole("button", { name: "إزالة الكميات الخاصة بهذا المشروب" });
+    expect(remove).toHaveAccessibleDescription("يعرض المشروب بعدها كميات الفرع إن كانت للفرع كميات خاصة، وإلا فكميات المؤسسة.");
   });
 });
