@@ -6000,7 +6000,7 @@ export const getCreatePublicBookingMockHandler = (overrideResponse?: PublicBooki
     return HttpResponse.json(overrideResponse !== undefined
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getCreatePublicBookingResponseMock(),
-      { status: 201
+      { status: 200
       })
   }, options)
 }

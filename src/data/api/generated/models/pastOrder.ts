@@ -13,6 +13,8 @@ export interface PastOrder {
      */
   items: string[];
   placed_at: string;
+  /** The branch's IANA zone, where `placed_at` happened (WEB-U3). Additive. */
+  timezone: string;
   /** In piastres, like every other figure on the wire. */
   total: number;
 }

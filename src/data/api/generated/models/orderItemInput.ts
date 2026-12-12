@@ -1,6 +1,7 @@
 /* eslint-disable */
 // @ts-nocheck
 import type { AddonInput } from './addonInput';
+import type { ChargedOptional } from './chargedOptional';
 import type { ComboInput } from './comboInput';
 import type { StaffDrinkLine } from './staffDrinkLine';
 
@@ -12,6 +13,15 @@ export interface OrderItemInput {
   /** @nullable */
   notes?: string | null;
   optional_field_ids?: string[];
+  /**
+     * What each optional field on `optional_field_ids` was CHARGED (MONEY-7),
+     * read only where the line's prices are the till's — a replay, a table
+     * bill's frozen line — as `unit_price` and the add-ons' prices are. A
+     * table line freezes them when it is fired, so a price changed (or a
+     * field switched off) before the settle no longer moves the bill.
+     * Additive: absent, today's catalogue price stands, as before.
+     */
+  optional_prices?: ChargedOptional[];
   quantity: number;
   /**
      * Where THIS line is going, when it differs from the cart:

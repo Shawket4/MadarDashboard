@@ -5351,6 +5351,10 @@ export function useGetBookingSettings<TData = Awaited<ReturnType<typeof getBooki
 
 
 
+/**
+ * @summary Save a branch's booking rules. Needs `bookings.edit` and, at that branch,
+`delivery.settings.edit` (owner and manager by default).
+ */
 export const putBookingSettings = (
     bookingSettings: BookingSettings,
  options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
@@ -5402,7 +5406,11 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PutBookingSettingsMutationError = ErrorBody
     export type PutBookingSettingsMutationVariables = {data: BookingSettings}
 
-    export const usePutBookingSettings = <TError = ErrorBody,
+    /**
+ * @summary Save a branch's booking rules. Needs `bookings.edit` and, at that branch,
+`delivery.settings.edit` (owner and manager by default).
+ */
+export const usePutBookingSettings = <TError = ErrorBody,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putBookingSettings>>, TError,PutBookingSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof putBookingSettings>>,
