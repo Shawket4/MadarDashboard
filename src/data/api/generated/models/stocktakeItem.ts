@@ -29,10 +29,17 @@ export interface StocktakeItem {
   stocktake_id: string;
   unit: string;
   /**
-     * Piastres per unit snapshot; `null` ⟺ unknown.
+     * Piastres per unit snapshot, whole; `null` ⟺ unknown.
      * @nullable
      */
   unit_cost?: number | null;
+  /**
+     * Piastres per unit snapshot at full precision; prefer it over
+     * `unit_cost` when present (a gram of flour costs 0.4, which the whole
+     * figure reads as 0). `null` on counts opened before it was kept.
+     * @nullable
+     */
+  unit_cost_exact?: number | null;
   /**
      * counted − book; `null` until counted.
      * @nullable
