@@ -86,6 +86,8 @@ import type {
   BranchMaterialCostTrendParams,
   BranchMenuOverride,
   BranchMenuOverrideInput,
+  BranchPayoutRowsParams,
+  BranchPayoutsParams,
   BranchPerson,
   BranchPlanView,
   BranchPoLeadTimeParams,
@@ -537,6 +539,8 @@ import type {
   PauseInput,
   PayEstimate,
   PaymentMethodAvailability,
+  PayoutRow,
+  PayoutsReport,
   PayrollAdjustment,
   PayrollHistoryParams,
   PayrollHistoryRow,
@@ -39690,6 +39694,194 @@ export function useBranchMaterialCostTrend<TData = Awaited<ReturnType<typeof bra
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getBranchMaterialCostTrendQueryOptions(branchId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const branchPayouts = (
+    branchId: string,
+    params?: BranchPayoutsParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<PayoutsReport>(
+      {url: `/reports/branches/${branchId}/payouts`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getBranchPayoutsQueryKey = (branchId: string,
+    params?: BranchPayoutsParams,) => {
+    return [
+    `/reports/branches/${branchId}/payouts`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getBranchPayoutsQueryOptions = <TData = Awaited<ReturnType<typeof branchPayouts>>, TError = ErrorBody>(branchId: string,
+    params?: BranchPayoutsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof branchPayouts>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getBranchPayoutsQueryKey(branchId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof branchPayouts>>> = ({ signal }) => branchPayouts(branchId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: branchId !== null && branchId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof branchPayouts>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type BranchPayoutsQueryResult = NonNullable<Awaited<ReturnType<typeof branchPayouts>>>
+export type BranchPayoutsQueryError = ErrorBody
+
+
+export function useBranchPayouts<TData = Awaited<ReturnType<typeof branchPayouts>>, TError = ErrorBody>(
+ branchId: string,
+    params: undefined |  BranchPayoutsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof branchPayouts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof branchPayouts>>,
+          TError,
+          Awaited<ReturnType<typeof branchPayouts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBranchPayouts<TData = Awaited<ReturnType<typeof branchPayouts>>, TError = ErrorBody>(
+ branchId: string,
+    params?: BranchPayoutsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof branchPayouts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof branchPayouts>>,
+          TError,
+          Awaited<ReturnType<typeof branchPayouts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBranchPayouts<TData = Awaited<ReturnType<typeof branchPayouts>>, TError = ErrorBody>(
+ branchId: string,
+    params?: BranchPayoutsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof branchPayouts>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBranchPayouts<TData = Awaited<ReturnType<typeof branchPayouts>>, TError = ErrorBody>(
+ branchId: string,
+    params?: BranchPayoutsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof branchPayouts>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getBranchPayoutsQueryOptions(branchId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const branchPayoutRows = (
+    branchId: string,
+    params?: BranchPayoutRowsParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<PayoutRow[]>(
+      {url: `/reports/branches/${branchId}/payouts/rows`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getBranchPayoutRowsQueryKey = (branchId: string,
+    params?: BranchPayoutRowsParams,) => {
+    return [
+    `/reports/branches/${branchId}/payouts/rows`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getBranchPayoutRowsQueryOptions = <TData = Awaited<ReturnType<typeof branchPayoutRows>>, TError = ErrorBody>(branchId: string,
+    params?: BranchPayoutRowsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof branchPayoutRows>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getBranchPayoutRowsQueryKey(branchId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof branchPayoutRows>>> = ({ signal }) => branchPayoutRows(branchId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: branchId !== null && branchId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof branchPayoutRows>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type BranchPayoutRowsQueryResult = NonNullable<Awaited<ReturnType<typeof branchPayoutRows>>>
+export type BranchPayoutRowsQueryError = ErrorBody
+
+
+export function useBranchPayoutRows<TData = Awaited<ReturnType<typeof branchPayoutRows>>, TError = ErrorBody>(
+ branchId: string,
+    params: undefined |  BranchPayoutRowsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof branchPayoutRows>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof branchPayoutRows>>,
+          TError,
+          Awaited<ReturnType<typeof branchPayoutRows>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBranchPayoutRows<TData = Awaited<ReturnType<typeof branchPayoutRows>>, TError = ErrorBody>(
+ branchId: string,
+    params?: BranchPayoutRowsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof branchPayoutRows>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof branchPayoutRows>>,
+          TError,
+          Awaited<ReturnType<typeof branchPayoutRows>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBranchPayoutRows<TData = Awaited<ReturnType<typeof branchPayoutRows>>, TError = ErrorBody>(
+ branchId: string,
+    params?: BranchPayoutRowsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof branchPayoutRows>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBranchPayoutRows<TData = Awaited<ReturnType<typeof branchPayoutRows>>, TError = ErrorBody>(
+ branchId: string,
+    params?: BranchPayoutRowsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof branchPayoutRows>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getBranchPayoutRowsQueryOptions(branchId,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
