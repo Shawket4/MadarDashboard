@@ -46,7 +46,14 @@ export function AllowListEditor({
 }) {
   const { t } = useTranslation();
   const form = useForm<AllowList>({ resolver: zodResolver(allowListSchema), defaultValues: value });
-  useEffect(() => form.reset(value), [value, form]);
+  // Reset on what the list says, not on the object: the tab builds it afresh on every render
+  // (`allowListFor`), so any re-render or refetch wiped the unsaved toggles of every other card (WEB-U15).
+  const content = `${value.restricted}|${[...value.payment_method_ids].sort().join(",")}`;
+  const latestValue = useRef(value);
+  useEffect(() => {
+    latestValue.current = value;
+  }, [value]);
+  useEffect(() => form.reset(latestValue.current), [content, form]);
   const restricted = form.watch("restricted");
   const selectedCount = form.watch("payment_method_ids").length;
   const saveRef = useRef<HTMLButtonElement>(null);
