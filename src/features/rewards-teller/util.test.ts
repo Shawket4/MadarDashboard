@@ -37,7 +37,7 @@ import { AxiosError, AxiosHeaders } from "axios";
 
 import type { MemberView } from "@/data/api/generated/models";
 
-import { WEDGE_GAP_MS, cardColors, failureOf, feedWedge, giftState, tracksOf, type Wedge } from "./util";
+import { WEDGE_GAP_MS, cardColors, failureOf, feedWedge, giftState, noAnswer, tracksOf, type Wedge } from "./util";
 import { getErrorMessage } from "@/data/api/errors";
 import i18n from "@/i18n";
 
@@ -133,5 +133,17 @@ describe("the birthday gift's refusals", () => {
     expect(getErrorMessage(none)).toBe("لا توجد هدية عيد ميلاد لتسليمها: انتهت صلاحيتها أو سُلّمت من قبل.");
     expect(getErrorMessage(err(409, { code: "LOYALTY_KEY_REUSED", error: "Conflict: x" }))).not.toMatch(/[A-Za-z]{4}/);
     await i18n.changeLanguage("en");
+  });
+});
+
+describe("noAnswer (sweep review F9)", () => {
+  it("is no response at all, or a gateway's in place of the server's", () => {
+    expect(noAnswer(err(null))).toBe(true);
+    for (const status of [502, 503, 504]) expect(noAnswer(err(status)), String(status)).toBe(true);
+  });
+
+  it("is never the server's own answer, nor something that is not a request", () => {
+    for (const status of [400, 401, 404, 409, 500]) expect(noAnswer(err(status)), String(status)).toBe(false);
+    expect(noAnswer(new Error("x"))).toBe(false);
   });
 });

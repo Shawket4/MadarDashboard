@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { actName, attemptKeys, newAttemptKey } from "./attempt-key";
+import { actName, attemptKeys, newAttemptKey, retryKey } from "./attempt-key";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
@@ -41,5 +41,43 @@ describe("attemptKeys", () => {
     } finally {
       Object.defineProperty(crypto, "randomUUID", { value: real, configurable: true });
     }
+  });
+});
+
+describe("retryKey: a key for the immediate retry of the last act only (sweep review F1)", () => {
+  it("the same act tried again within the window keeps its key", () => {
+    let t = 0;
+    const keys = retryKey(60_000, newAttemptKey, () => t);
+    const a = keys.keyFor({ stamp: "m1" });
+    expect(a).toMatch(UUID);
+    t = 59_000;
+    expect(keys.keyFor({ stamp: "m1" })).toBe(a);
+  });
+
+  it("after the window the same act is a new one: an old key never reaches the member's next visit", () => {
+    let t = 0;
+    const keys = retryKey(60_000, newAttemptKey, () => t);
+    const a = keys.keyFor({ stamp: "m1" });
+    t = 61_000;
+    expect(keys.keyFor({ stamp: "m1" })).not.toBe(a);
+  });
+
+  it("any other act replaces it: going back to the first one starts a new key", () => {
+    const keys = retryKey(60_000);
+    const redeem = keys.keyFor({ redeem: "m1", track: 1 });
+    keys.keyFor({ stamp: "m1" });
+    expect(keys.keyFor({ redeem: "m1", track: 1 })).not.toBe(redeem);
+  });
+
+  it("an outcome (settle) or a new member (reset) spends it", () => {
+    const keys = retryKey(60_000);
+    const a = keys.keyFor({ gift: "m1" });
+    keys.settle({ gift: "m2" }); // another act's outcome leaves it alone
+    expect(keys.keyFor({ gift: "m1" })).toBe(a);
+    keys.settle({ gift: "m1" });
+    const b = keys.keyFor({ gift: "m1" });
+    expect(b).not.toBe(a);
+    keys.reset();
+    expect(keys.keyFor({ gift: "m1" })).not.toBe(b);
   });
 });

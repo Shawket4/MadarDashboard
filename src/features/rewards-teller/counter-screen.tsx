@@ -10,8 +10,8 @@
  *
  * Every number on screen is the server's: how many stamps a visit earns, the
  * card's size, whether it is full. The page sends who and how many items.
- * Each act carries one key, kept across its retries, so a retried tap never
- * stamps twice.
+ * A write that got no answer keeps its key for its immediate retry only, so a
+ * retried tap never stamps twice and a later visit never replays it.
  */
 import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { useTranslation } from "react-i18next";
@@ -56,7 +56,7 @@ import { feedback } from "./feedback";
 import { MemberCard } from "./member-card";
 import { type Activity, type Setup, loadRecent, pushRecent } from "./session";
 import { useOnline } from "./use-online";
-import { useAttemptKeys } from "@/lib/attempt-key";
+import { useRetryKey } from "@/lib/attempt-key";
 import {
   MAX_ITEMS,
   type LookupBy,
@@ -67,10 +67,19 @@ import {
   failureOf,
   feedWedge,
   giftState,
+  noAnswer,
   readyToLookUp,
   tracksOf,
   type GiftState,
 } from "./util";
+
+/**
+ * How long a write that got no answer keeps its key for "Try again". The
+ * server answers a key for that member forever, so a key must never outlive
+ * its retry (review F1): sent on the member's next visit it would answer a new
+ * stamp "already", or a new reward "already" with nothing taken off the card.
+ */
+const RETRY_WINDOW_MS = 5 * 60_000;
 
 type Notice =
   | { tone: "ok"; title: ReactNode; body?: ReactNode }
@@ -94,14 +103,19 @@ export function CounterScreen({ setup, onExpired }: { setup: Setup; onExpired: (
   // Camera found the last member: "Next customer" opens it again.
   const [fromCamera, setFromCamera] = useState(false);
   const answer = useRef<((yes: boolean) => void) | null>(null);
-  // One key per act (`@/lib/attempt-key`), kept across a failed try so the retry
-  // is the same act. Acts are per member (`stamp:<member>`, `redeem:<member>:<track>`,
-  // `gift:<member>`): finding the same card again keeps its unsettled keys, and
-  // another member's acts are their own. Redeem is one act per track: a retry
-  // of track 2 must not reuse track 3's key.
-  const stampKeys = useAttemptKeys();
-  const redeemKeys = useAttemptKeys();
-  const giftKeys = useAttemptKeys();
+  // One key, for the immediate retry of the last write only (`retryKey`, review
+  // F1). Acts are per member and per track (`stamp:<member>`,
+  // `redeem:<member>:<track>`, `gift:<member>`). The key is spent as soon as the
+  // outcome is known (done, already done, or refused), on another member or
+  // "Next customer", by any other act, and after RETRY_WINDOW_MS.
+  const keys = useRetryKey(RETRY_WINDOW_MS);
+  // How the member on screen was found, so a write with no answer can read
+  // their card again; and who is on screen, for that read's answer.
+  const foundBy = useRef<LookupBy | null>(null);
+  const shownId = useRef<string | null>(null);
+  useEffect(() => {
+    shownId.current = member?.id ?? null;
+  }, [member]);
   const cardRef = useRef<HTMLElement>(null);
   const noticeRef = useRef<HTMLDivElement>(null);
   const [okSignal, setOkSignal] = useState(0);
@@ -130,9 +144,32 @@ export function CounterScreen({ setup, onExpired }: { setup: Setup; onExpired: (
   };
 
   /**
+   * Read the member's card again after a write that got no answer, so the
+   * teller sees what is on it now. Quietly: the notice stays, and a failed read
+   * changes nothing.
+   */
+  const reread = () => {
+    const by = foundBy.current;
+    if (!by) return;
+    lookup.mutate(
+      { data: { branch_id: setup.branchId, ...by } },
+      {
+        onSuccess: (r) => {
+          if (r.member.id !== shownId.current) return;
+          setMember(r.member);
+          setGift(giftState(r.birthday_gift));
+          setDesign(r.card ?? null);
+        },
+      },
+    );
+  };
+
+  /**
    * Say what went wrong, where the teller is looking, in their language. A
-   * write (`wrote`) that got no answer may have landed: it says so, rather than
-   * "Nothing was saved" (sweep WEB-U2).
+   * write (`wrote`) that got no answer (or only a gateway's) may have landed:
+   * it says so, rather than "Nothing was saved", and reads the card again
+   * (sweep WEB-U2, review F1/F9). Any other answer to a write is its outcome,
+   * and spends its key.
    */
   const fail = (e: unknown, retry?: () => void, wrote = false) => {
     const f = failureOf(e);
@@ -140,8 +177,11 @@ export function CounterScreen({ setup, onExpired }: { setup: Setup; onExpired: (
       onExpired();
       return;
     }
+    const unconfirmed = wrote && noAnswer(e);
+    if (unconfirmed) reread();
+    else if (wrote) keys.reset();
     const n: Notice =
-      f.kind === "offline" && wrote
+      unconfirmed
         ? {
             tone: "fail",
             icon: <WifiOff className="size-6" />,
@@ -204,15 +244,15 @@ export function CounterScreen({ setup, onExpired }: { setup: Setup; onExpired: (
         { data: { branch_id: setup.branchId, ...by } },
         {
           onSuccess: (r) => {
+            // Another member: nothing of the last one's may be sent (review F1).
+            if (r.member.id !== shownId.current) keys.reset();
+            foundBy.current = by;
             setMember(r.member);
             setGift(giftState(r.birthday_gift));
             setDesign(r.card ?? null);
             setFromCamera(viaCamera);
             setItems(1);
             setRaw("");
-            // Keys are per member (sweep WEB-U2): finding the SAME card again
-            // keeps an act that never heard back on its key, so pressing it
-            // again after a timeout is the same stamp, never a second one.
             feedback("ok");
           },
           onError: (e) => fail(e, run),
@@ -259,6 +299,8 @@ export function CounterScreen({ setup, onExpired }: { setup: Setup; onExpired: (
   }, []);
 
   const nextCustomer = () => {
+    keys.reset();
+    foundBy.current = null;
     setMember(null);
     setDesign(null);
     setGift(null);
@@ -291,12 +333,12 @@ export function CounterScreen({ setup, onExpired }: { setup: Setup; onExpired: (
     setNotice(null);
     const run = () =>
       stamp.mutate(
-        { data: { branch_id: setup.branchId, customer_id: member.id, items, idempotency_key: stampKeys.keyFor({ stamp: member.id }) } },
+        { data: { branch_id: setup.branchId, customer_id: member.id, items, idempotency_key: keys.keyFor({ stamp: member.id }) } },
         {
           onSuccess: (r) => {
             setMember(r.member);
             setItems(1);
-            stampKeys.settle({ stamp: member.id });
+            keys.settle({ stamp: member.id });
             const [tr] = tracksOf(r.member);
             if (!r.already) remember({ memberId: r.member.id, name, kind: "stamp", count: r.stamps });
             succeed({
@@ -335,7 +377,7 @@ export function CounterScreen({ setup, onExpired }: { setup: Setup; onExpired: (
           data: {
             branch_id: setup.branchId,
             customer_id: member.id,
-            idempotency_key: redeemKeys.keyFor({ redeem: member.id, track: track.position }),
+            idempotency_key: keys.keyFor({ redeem: member.id, track: track.position }),
             // Track 1 is the card itself: the body old servers know, unchanged.
             ...(track.position > 1 ? { track: track.position } : {}),
           },
@@ -343,12 +385,19 @@ export function CounterScreen({ setup, onExpired }: { setup: Setup; onExpired: (
         {
           onSuccess: (r) => {
             setMember(r.member);
-            redeemKeys.settle({ redeem: member.id, track: track.position });
+            keys.settle({ redeem: member.id, track: track.position });
             if (!r.already) remember({ memberId: r.member.id, name, kind: "redeem", count: track.size });
             succeed({
               tone: "ok",
-              title: t("rewardsTeller.redeemedTitle", "Card completed"),
-              body: t("rewardsTeller.redeemedBody", "Hand over the reward. Enjoy!"),
+              title: r.already
+                ? t("rewardsTeller.redeemAlready", "Already completed")
+                : t("rewardsTeller.redeemedTitle", "Card completed"),
+              body: r.already
+                ? t(
+                    "rewardsTeller.redeemAlreadyBody",
+                    "It was completed a moment ago, so no more stamps came off. Hand over the reward if they haven't had it.",
+                  )
+                : t("rewardsTeller.redeemedBody", "Hand over the reward. Enjoy!"),
             });
           },
           onError: (e) => fail(e, run, true),
@@ -371,12 +420,12 @@ export function CounterScreen({ setup, onExpired }: { setup: Setup; onExpired: (
     setNotice(null);
     const run = () =>
       claimGift.mutate(
-        { data: { branch_id: setup.branchId, customer_id: member.id, idempotency_key: giftKeys.keyFor({ gift: member.id }) } },
+        { data: { branch_id: setup.branchId, customer_id: member.id, idempotency_key: keys.keyFor({ gift: member.id }) } },
         {
           onSuccess: (r) => {
             setMember(r.member);
             setGift(giftState(r.birthday_gift));
-            giftKeys.settle({ gift: member.id });
+            keys.settle({ gift: member.id });
             if (!r.already) remember({ memberId: r.member.id, name, kind: "gift", count: 0 });
             succeed({
               tone: "ok",

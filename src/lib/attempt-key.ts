@@ -92,3 +92,40 @@ export function useAttemptKeys(): AttemptKeys {
   const [keys] = useState(attemptKeys);
   return keys;
 }
+
+/**
+ * A key for the IMMEDIATE retry of the last act, and for nothing later.
+ *
+ * Where the server answers a key it has seen with what that key did for as
+ * long as it keeps it (the Rewards counter answers a stamp, redeem or gift key
+ * for that member forever), a key kept past its retry is a hazard: sent again
+ * on the member's next visit, a new stamp is answered "already" and lost, and a
+ * new reward is answered "already" while the teller hands one over for free
+ * (sweep review F1). So only one key is held: the last act's, while it has no
+ * known outcome and is younger than `ttlMs`. `keyFor` of any other act, or of
+ * the same act after the window, starts a new one; `settle` (the act's outcome
+ * is known) and `reset` (another member) drop it.
+ */
+export function retryKey(ttlMs: number, mint: () => string = newAttemptKey, now: () => number = Date.now): AttemptKeys {
+  let held: { name: string; key: string; at: number } | null = null;
+  return {
+    keyFor(act) {
+      const name = actName(act);
+      const at = now();
+      if (!held || held.name !== name || at - held.at > ttlMs) held = { name, key: mint(), at };
+      return held.key;
+    },
+    settle(act) {
+      if (held?.name === actName(act)) held = null;
+    },
+    reset() {
+      held = null;
+    },
+  };
+}
+
+/** `retryKey(ttlMs)` for the life of a component. */
+export function useRetryKey(ttlMs: number): AttemptKeys {
+  const [keys] = useState(() => retryKey(ttlMs));
+  return keys;
+}

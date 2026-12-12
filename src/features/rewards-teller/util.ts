@@ -101,6 +101,14 @@ export type Failure =
   | { kind: "notAllowed"; plan: boolean }
   | { kind: "other" };
 
+/**
+ * No answer the counter can trust: none at all (a timeout, a dropped
+ * connection), or a gateway's 502/503/504 in place of the server's. A write
+ * that ends this way may have landed (sweep WEB-U2, review F9).
+ */
+export const noAnswer = (e: unknown): boolean =>
+  e instanceof AxiosError && (!e.response || e.response.status === 502 || e.response.status === 503 || e.response.status === 504);
+
 /** The codes that mean "this shop cannot stamp here", not "try again". */
 const NOT_ALLOWED = new Set(["LOYALTY_PROGRAM_OFF", "LOYALTY_COUNTER_STAMPS_ONLY"]);
 
