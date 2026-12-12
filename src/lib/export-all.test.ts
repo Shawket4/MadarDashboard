@@ -96,6 +96,26 @@ describe("an export in flight", () => {
   it("a walk outside any run still works (no panel, no progress)", async () => {
     expect(await fetchAllPages(endpoint(3, 500, true))).toEqual([0, 1, 2]);
   });
+
+  it("keeps a row it already holds once, when the list shifts under the walk (sweep WEB-U14)", async () => {
+    // Ordered by latest activity: "c3" ordered mid-walk and moved up a place,
+    // so the second page starts with a row the first page already had.
+    const pages = [
+      [{ id: "c1" }, { id: "c2" }, { id: "c3" }],
+      [{ id: "c3" }, { id: "c4" }],
+      [],
+    ];
+    const page = vi.fn(async (offset: number) => ({ rows: pages[offset === 0 ? 0 : offset === 3 ? 1 : 2] }));
+    const rows = await fetchAllPages(page);
+    expect(rows.map((r) => r.id)).toEqual(["c1", "c2", "c3", "c4"]);
+    // It still advances by what arrived, so nothing after the repeat is skipped.
+    expect(page.mock.calls.map((c) => c[0])).toEqual([0, 3, 5]);
+  });
+
+  it("keeps rows that carry no id as they come", async () => {
+    const page = vi.fn(async (offset: number) => ({ rows: offset === 0 ? [{ n: 1 }, { n: 1 }, 7, 7] : [] }));
+    expect(await fetchAllPages(page)).toEqual([{ n: 1 }, { n: 1 }, 7, 7]);
+  });
 });
 
 /** The API's 429, as axios raises it. */

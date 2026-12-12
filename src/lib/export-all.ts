@@ -193,6 +193,10 @@ export async function fetchAllPages<T>(
 ): Promise<T[]> {
   const run = current;
   const out: T[] = [];
+  // A row whose `id` the walk already holds is dropped: one that moves up
+  // while the walk runs (a customer who orders mid-export) used to be written
+  // twice (sweep WEB-U14). Rows without an id are kept as they come.
+  const seen = new Set<unknown>();
   let offset = 0;
 
   for (;;) {
@@ -212,7 +216,14 @@ export async function fetchAllPages<T>(
     const { rows, total } = answer;
     if (run?.cancelled) throw new ExportCancelled();
     // A loop, not `push(...rows)`: a page of any size, with no argument limit.
-    for (const row of rows) out.push(row);
+    for (const row of rows) {
+      const id = row && typeof row === "object" ? (row as { id?: unknown }).id : undefined;
+      if (id === undefined || id === null) out.push(row);
+      else if (!seen.has(id)) {
+        seen.add(id);
+        out.push(row);
+      }
+    }
     run?.report(out.length, total);
 
     // Stop on an EMPTY page, never on a short one, and advance by what
