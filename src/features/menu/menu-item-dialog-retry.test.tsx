@@ -10,7 +10,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { AxiosError } from "axios";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { toast } from "@/components/ui/toast";
 
 vi.mock("@/features/recipes/recipe-builder", () => ({ RecipeBuilder: () => null }));
 vi.mock("@/features/recipes/util", () => ({ invalidateRecipes: vi.fn() }));
@@ -22,10 +25,12 @@ const api = vi.hoisted(() => ({
   updateMenuItem: vi.fn(),
   putSizes: vi.fn(),
   putModifierGroups: vi.fn(),
+  listMenuItems: vi.fn(),
 }));
 vi.mock("@/data/api/generated/api", () => ({
   useGetOrg: () => ({ data: undefined }),
   createMenuItem: api.createMenuItem,
+  listMenuItems: api.listMenuItems,
   putModifierGroups: api.putModifierGroups,
   putSizeRecipe: vi.fn().mockResolvedValue({}),
   putSizes: api.putSizes,
@@ -74,5 +79,55 @@ describe("New item: retrying a save that failed part-way", () => {
     expect(api.createMenuItem).toHaveBeenCalledTimes(1);
     expect(api.updateMenuItem).toHaveBeenCalledWith("m-new", expect.objectContaining({ name: "Spanish Latte" }));
     expect(api.putSizes).toHaveBeenLastCalledWith("m-new", expect.anything());
+  });
+});
+
+/**
+ * FDASH-F2 (the Flutter dialog's review S2): a create whose answer is lost may have landed. The dialog
+ * waits for the page's re-read, then looks for the item it made (same name and category, created since the
+ * attempt began): found, it says so and the retry finishes that item; not there, Save is free again.
+ */
+describe("New item: a create whose answer is lost (FDASH-F2)", () => {
+  const lost = () => Object.assign(new AxiosError("Network Error", "ERR_NETWORK"), { saveUnconfirmed: true });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    api.createMenuItem.mockRejectedValueOnce(lost()).mockResolvedValue({ id: "m-2nd" });
+    api.updateMenuItem.mockResolvedValue({ id: "m-lost" });
+    api.putSizes.mockResolvedValue({ sizes: [] });
+  });
+
+  const fill = async () => {
+    await userEvent.type(screen.getByLabelText("Name"), "Spanish Latte");
+    const price = screen.getByLabelText(/^Price \(EGP\)$/i);
+    await userEvent.clear(price);
+    await userEvent.type(price, "95");
+  };
+
+  it("found: says it was saved and finishes the item it made, never a second one", async () => {
+    api.listMenuItems.mockResolvedValue([
+      { id: "m-old", name: "Spanish Latte", category_id: "c-1", created_at: "2020-01-01T00:00:00Z" },
+      { id: "m-lost", name: "Spanish Latte", category_id: "c-1", created_at: new Date().toISOString() },
+    ]);
+    wrap();
+    await fill();
+    await userEvent.click(screen.getByRole("button", { name: /save/i }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("It was saved."));
+    await waitFor(() => expect(api.putSizes).toHaveBeenCalledWith("m-lost", expect.anything()));
+    expect(api.createMenuItem).toHaveBeenCalledTimes(1);
+    expect(api.updateMenuItem).toHaveBeenCalledWith("m-lost", expect.objectContaining({ name: "Spanish Latte" }));
+  });
+
+  it("not there: Save is free again and makes it once", async () => {
+    api.listMenuItems.mockResolvedValue([]);
+    wrap();
+    await fill();
+    await userEvent.click(screen.getByRole("button", { name: /save/i }));
+    await waitFor(() => expect(api.listMenuItems).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByRole("button", { name: /save/i })).toBeEnabled());
+    expect(api.putSizes).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: /save/i }));
+    await waitFor(() => expect(api.putSizes).toHaveBeenCalledWith("m-2nd", expect.anything()));
+    expect(api.createMenuItem).toHaveBeenCalledTimes(2);
   });
 });

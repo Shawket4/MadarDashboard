@@ -14,6 +14,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { AxiosError, AxiosHeaders, type AxiosRequestConfig } from "axios";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { toast } from "@/components/ui/toast";
 import type { GroupOut } from "@/data/api/generated/models";
 
 Element.prototype.scrollIntoView ??= () => {};
@@ -29,14 +30,24 @@ const calls: AxiosRequestConfig[] = [];
 const sent = (method: string, url: string) => calls.filter((c) => c.method === method && c.url === url);
 let failNextOptionNamed: string | null = null;
 let optionSeq = 0;
+/** FDASH-F2: the next group create lands on the server but its answer is lost. */
+let loseNextGroupCreate = false;
+let listedGroups: GroupOut[] = [];
 
 vi.mock("@/data/api/custom-instance", () => ({
   customInstance: async (config: AxiosRequestConfig) => {
     calls.push(config);
     const { method, url = "" } = config;
     const body = (config.data ?? {}) as Record<string, unknown>;
-    if (method === "GET") return [];
-    if (method === "POST" && url === "/modifier-groups") return group({ id: "g-new", name: String(body.name) });
+    if (method === "GET") return url === "/modifier-groups" ? listedGroups : [];
+    if (method === "POST" && url === "/modifier-groups") {
+      if (loseNextGroupCreate) {
+        loseNextGroupCreate = false;
+        listedGroups = [group({ id: "g-lost", name: String(body.name), effect: String(body.effect) as GroupOut["effect"] })];
+        throw Object.assign(new AxiosError("Network Error", "ERR_NETWORK", { headers: new AxiosHeaders() }), { saveUnconfirmed: true });
+      }
+      return group({ id: "g-new", name: String(body.name) });
+    }
     if (method === "POST" && /^\/modifier-groups\/[^/]+\/options$/.test(url)) {
       if (failNextOptionNamed && body.name === failNextOptionNamed) {
         failNextOptionNamed = null;
@@ -74,6 +85,8 @@ beforeEach(async () => {
   calls.length = 0;
   optionSeq = 0;
   failNextOptionNamed = null;
+  loseNextGroupCreate = false;
+  listedGroups = [];
   await i18n.changeLanguage("en");
 });
 
@@ -149,5 +162,24 @@ describe("the group editor: a retry undoes what the manager undid", () => {
     await waitFor(() =>
       expect(sent("PATCH", "/modifier-options/o-old").map((c) => (c.data as { price?: number }).price)).toEqual([1200, 1000]),
     );
+  });
+});
+
+/*
+ * FDASH-F2 (the Flutter editor's review S2): a new group's create whose answer is lost may have landed.
+ * The editor waits for the page's re-read, then looks for it (same name and effect, not known before the
+ * attempt): found, it says so and the retry finishes that group instead of making a second one.
+ */
+describe("the group editor: a new group whose create answer is lost (FDASH-F2)", () => {
+  it("finds the group it made and finishes it", async () => {
+    mount(null);
+    fireEvent.change(screen.getAllByRole("textbox")[0], { target: { value: "Syrups" } });
+    await addOption("Vanilla");
+    loseNextGroupCreate = true;
+    save();
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("It was saved."));
+    await waitFor(() => expect(createdNamed("Vanilla")).toHaveLength(1));
+    expect(sent("POST", "/modifier-groups")).toHaveLength(1);
+    expect(createdNamed("Vanilla")[0].url).toBe("/modifier-groups/g-lost/options");
   });
 });

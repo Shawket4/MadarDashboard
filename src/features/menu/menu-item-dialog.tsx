@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { useMutation } from "@tanstack/react-query";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -27,6 +27,7 @@ import { CategoryDialog } from "./category-dialog";
 import { PriceTaxHint } from "./price-tax-hint";
 import {
   createMenuItem,
+  listMenuItems,
   putModifierGroups,
   putSizeRecipe,
   putSizes,
@@ -40,6 +41,7 @@ import {
 } from "@/data/api/generated/api";
 import type { AddonItem, Category, MenuItem } from "@/data/api/generated/models";
 import { getErrorMessage } from "@/data/api/errors";
+import { LOST_CREATE_SLACK_MS, findLostCreate } from "@/data/api/lost-create";
 import { egpToPiastres, piastresToEgp } from "@/lib/format";
 import { getTranslatedName } from "@/lib/translation";
 import { PaidFeatureLock } from "@/components/app/paid-feature-lock";
@@ -205,8 +207,12 @@ export function MenuItemDialog({ orgId, categories, item, defaultCategoryId, ope
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [liveItem]);
 
+  // A create with no answer: when this attempt began, and Save held while the item is looked for.
+  const attemptAt = useRef(0);
+  const [looking, setLooking] = useState(false);
   const save = useMutation({
     mutationFn: async (v: Values) => {
+      attemptAt.current = Date.now();
       const payload = {
         name: v.name,
         name_translations: v.name_ar ? { ar: v.name_ar } : undefined,
@@ -293,7 +299,28 @@ export function MenuItemDialog({ orgId, categories, item, defaultCategoryId, ope
       void invalidateRecipes();
       onOpenChange(false);
     },
-    onError: (e) => toast.error(getErrorMessage(e)),
+    onError: async (e, v) => {
+      toast.error(getErrorMessage(e));
+      // The create itself got no answer: once the page is read again, the item this save made (its
+      // name and category, created since the attempt began) is the one a retry finishes (FDASH-F2).
+      if (item || progress.createdId) return;
+      setLooking(true);
+      try {
+        const since = attemptAt.current - LOST_CREATE_SLACK_MS;
+        const found = await findLostCreate(e, async () =>
+          (await listMenuItems({ org_id: orgId, category_id: v.category_id }))
+            .filter((i) => i.name === v.name && i.category_id === v.category_id && Date.parse(i.created_at) >= since)
+            .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0],
+        );
+        if (found) {
+          progress.createdId = found.id;
+          toast.success(t("errors.saveFoundSaved", "It was saved."));
+          save.mutate(v);
+        }
+      } finally {
+        setLooking(false);
+      }
+    },
   });
 
   // Addon picker: group by type, filtered by search query.
@@ -672,7 +699,7 @@ export function MenuItemDialog({ orgId, categories, item, defaultCategoryId, ope
                 <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                   {t("common.cancel", "Cancel")}
                 </Button>
-                <Button type="submit" loading={save.isPending}>
+                <Button type="submit" loading={save.isPending || looking}>
                   {t("common.save", "Save")}
                 </Button>
               </DialogFooter>

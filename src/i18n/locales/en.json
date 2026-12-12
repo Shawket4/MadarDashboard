@@ -2525,6 +2525,7 @@
     "networkError": "Network error — please check your connection.",
     "saveUnconfirmed": "Couldn't confirm the save — checking…",
     "saveMaybeSaved": "This may already be saved. Check the list, then press Save again to save it once more.",
+    "saveFoundSaved": "It was saved.",
     "unauthorized": "You don't have permission to perform this action.",
     "notFound": "Not found.",
     "conflict": "This action conflicts with the current state.",
