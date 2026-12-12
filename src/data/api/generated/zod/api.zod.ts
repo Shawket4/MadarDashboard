@@ -12664,8 +12664,7 @@ export const GetLoyaltyMemberQueryParams = zod.object({
   "branch_id": zod.uuid().optional().describe('Scopes the thresholds shown. Omit to use the org default.'),
   "q": zod.string().optional().describe('Name or phone fragment.'),
   "limit": zod.int().optional(),
-  "offset": zod.int().optional(),
-  "after": zod.string().optional().describe('Continue after this row, `<enrolled_at>,<id>` of the last one received\n(a keyset walk in the list\'s order, newest joined first; `offset` is\nthen ignored), so a member leaving mid-export cannot push another out\nof the file (review F6).')
+  "offset": zod.int().optional()
 })
 
 export const getLoyaltyMemberResponseMemberTracksItemPositionMin = 0;

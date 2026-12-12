@@ -8,11 +8,4 @@ export type GetLoyaltyMemberParams = {
   q?: string;
   limit?: number;
   offset?: number;
-  /**
-   * Continue after this row, `<enrolled_at>,<id>` of the last one received
-   * (a keyset walk in the list's order, newest joined first; `offset` is
-   * then ignored), so a member leaving mid-export cannot push another out
-   * of the file (review F6).
-   */
-  after?: string;
 };
