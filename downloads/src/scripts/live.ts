@@ -42,7 +42,12 @@ fetch("/manifest.json", { cache: "no-cache" })
     const open = [...root.querySelectorAll("details[open]")].map((d) => d.closest("section")?.id);
     root.innerHTML = renderProducts(m, lang);
     root.dataset.generated = m.generated;
-    for (const id of open) if (id) root.querySelector<HTMLDetailsElement>(`#${CSS.escape(id)} details`)!.open = true;
+    // A card that now has one release has no older versions to re-open (ADMW-U6): a throw here
+    // would leave the new copy buttons hidden.
+    for (const id of open) {
+      const older = id ? root.querySelector<HTMLDetailsElement>(`#${CSS.escape(id)} details`) : null;
+      if (older) older.open = true;
+    }
     reveal();
     spotlight();
   })
