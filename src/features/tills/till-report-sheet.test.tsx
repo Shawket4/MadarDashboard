@@ -54,20 +54,20 @@ describe("ReconciliationTable", () => {
   });
 });
 
-describe("TillReportSheet — By person (TELLER_PICK)", () => {
-  const figures = {
-    till: till(),
-    payment_summary: [{ payment_method: "cash", is_cash: true, order_count: 3, total: 30_000 }],
-    reconciliation: [],
-    cash_movements: [],
-    cash_movements_in: 0,
-    cash_movements_out: 0,
-    net_payments: 30_000,
-    total_payments: 30_000,
-    total_tips: 0,
-    voided_amount: 0,
-  } as unknown as TillReport;
+const figures = {
+  till: till(),
+  payment_summary: [{ payment_method: "cash", is_cash: true, order_count: 3, total: 30_000 }],
+  reconciliation: [],
+  cash_movements: [],
+  cash_movements_in: 0,
+  cash_movements_out: 0,
+  net_payments: 30_000,
+  total_payments: 30_000,
+  total_tips: 0,
+  voided_amount: 0,
+} as unknown as TillReport;
 
+describe("TillReportSheet — By person (TELLER_PICK)", () => {
   it("shows the section when the report carries by_person", () => {
     report = {
       ...figures,
@@ -87,5 +87,36 @@ describe("TillReportSheet — By person (TELLER_PICK)", () => {
     expect(screen.getByText("Payment summary")).toBeInTheDocument();
     expect(screen.queryByText("By person")).not.toBeInTheDocument();
     expect(screen.queryByTestId("till-person-line")).not.toBeInTheDocument();
+  });
+});
+
+describe("TillReportSheet — drawer opened with no sale", () => {
+  it("lists each press from the report", () => {
+    report = {
+      ...figures,
+      drawer_opens: [
+        { id: "d1", opened_by: "u1", opened_by_name: "Mona Adel", opened_at: "2026-12-11T09:00:00Z", device_id: "dev-1", device_code: "T1" },
+        { id: "d2", opened_by: "u2", opened_by_name: null, opened_at: "2026-12-11T10:00:00Z", device_id: null, device_code: null },
+      ],
+    };
+    render(<TillReportSheet tillId="t1" open onOpenChange={() => {}} />);
+    const section = screen.getByTestId("till-drawer-opens");
+    expect(within(section).getByRole("heading")).toHaveTextContent("Drawer opened with no sale");
+    const rows = within(section).getAllByTestId("drawer-open-row");
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent("Mona Adel");
+    expect(within(rows[0]).getByTestId("drawer-open-device")).toHaveTextContent("T1");
+    expect(rows[1]).toHaveTextContent("Someone");
+    expect(within(rows[1]).queryByTestId("drawer-open-device")).toBeNull();
+  });
+
+  it("has no section when nobody opened the drawer, or the server sends none", () => {
+    for (const drawer_opens of [[], undefined]) {
+      report = { ...figures, drawer_opens };
+      const { unmount } = render(<TillReportSheet tillId="t1" open onOpenChange={() => {}} />);
+      expect(screen.getByText("Payment summary")).toBeInTheDocument();
+      expect(screen.queryByTestId("till-drawer-opens")).not.toBeInTheDocument();
+      unmount();
+    }
   });
 });

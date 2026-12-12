@@ -10,6 +10,14 @@ export interface Device {
   code: string;
   /** Another live device at the same branch uses the same code. */
   code_conflict: boolean;
+  /** @nullable */
+  credential_keyed_at?: string | null;
+  /**
+     * Who keyed this till by signing in on it (a tablet bound the old way;
+     * review round 1, S1), and when. Null for a key an activation code gave.
+     * @nullable
+     */
+  credential_keyed_by_name?: string | null;
   first_seen_at: string;
   id: string;
   kind: DeviceKind;

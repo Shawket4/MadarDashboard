@@ -14,7 +14,7 @@ import { toast } from "@/components/ui/toast";
 import { Page, PageHeader } from "@/components/app/page";
 import { DataTable } from "@/components/app/data-table";
 import { EmptyState } from "@/components/app/empty-state";
-import { StatusPill, type StatusTone } from "@/components/app/status-pill";
+import { StatusPill } from "@/components/app/status-pill";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -29,17 +29,7 @@ import { Cap } from "@/generated/capabilities";
 import { fmtStamp } from "@/lib/format";
 
 import { capLabel, metaOf } from "./catalog";
-import { readFlagCapability } from "./flag-detail";
-
-const REASON_TONE: Record<string, StatusTone> = {
-  stale_snapshot: "info",
-  unauthorized_offline: "danger",
-  pin_wrong_branch: "warning",
-};
-
-function reasonKey(reason: string) {
-  return `access.review.reasons.${reason}`;
-}
+import { flagDetailLines, readFlagCapability, REASON_TONE, reasonKey } from "./flag-detail";
 
 export function ReviewPage() {
   const { t, i18n } = useTranslation();
@@ -144,17 +134,26 @@ export function ReviewPage() {
           // A `capability:detail` flag says what happened in the detail; the
           // fixed reason beside it ("without the permission") would mislead.
           const { known } = readFlagCapability(row.original.capability);
-          if (known) {
-            return (
-              <StatusPill size="sm" tone={known.tone} className="h-auto whitespace-normal py-0.5 text-start">
-                {t(known.key)}
-              </StatusPill>
-            );
-          }
-          return (
+          const pill = known ? (
+            <StatusPill size="sm" tone={known.tone} className="h-auto whitespace-normal py-0.5 text-start">
+              {t(known.key)}
+            </StatusPill>
+          ) : (
             <StatusPill size="sm" tone={REASON_TONE[row.original.reason] ?? "neutral"}>
               {t(reasonKey(row.original.reason), row.original.reason)}
             </StatusPill>
+          );
+          // What the flag's details add (both totals, who approved, whose name
+          // it carried), on one quiet line under the pill.
+          const lines = flagDetailLines(row.original);
+          if (lines.length === 0) return pill;
+          return (
+            <div className="flex flex-col items-start gap-1">
+              {pill}
+              <p className="text-xs text-muted-foreground" data-testid="flag-detail">
+                {lines.map((l) => t(l.key, l.vars)).join(" · ")}
+              </p>
+            </div>
           );
         },
       },
