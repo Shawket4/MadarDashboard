@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, X } from "lucide-react";
 
@@ -24,6 +25,8 @@ import { TillDeductions } from "./till-deductions";
 import { DrawerOpenList } from "./till-drawer-opens";
 import { TillSpotViews } from "./till-spot-views";
 import { fmtDateTime, fmtMoney, fmtMoneySigned } from "@/lib/format";
+import type { CashMovementSummaryRow } from "@/data/api/generated/models";
+import { payoutTypeLabel } from "./payout-types";
 import { AnimatedNumber, Stagger } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
@@ -237,7 +240,8 @@ export function TillReportSheet({ tillId, open, onOpenChange, onOpenTill }: Prop
                         className="sm:px-4"
                         sign={m.amount < 0 ? "out" : "in"}
                         title={m.note || t(m.amount < 0 ? "tills.cashOut" : "tills.cashIn")}
-                        meta={`${m.moved_by_name} · ${fmtDateTime(m.created_at)}`}
+                        meta={movementMeta(t, m)}
+                        wrapMeta
                         value={fmtMoneySigned(m.amount)}
                         numericValue
                       />
@@ -260,4 +264,16 @@ function Row({ label, value, className }: { label: string; value: string; classN
       <bdi className="font-mono font-medium tabular-nums">{value}</bdi>
     </div>
   );
+}
+
+/**
+ * A movement's facts: who and when, and for a pay-out first what it was for
+ * (and the item a stock purchase names), "Unspecified" when it was recorded
+ * without one. Pay-ins, safe drops and corrections read as before.
+ */
+function movementMeta(t: TFunction, m: CashMovementSummaryRow): string {
+  const facts = [m.moved_by_name, fmtDateTime(m.created_at)];
+  if (m.kind !== "pay_out") return facts.join(" · ");
+  const what = [payoutTypeLabel(t, m.payout_type), ...(m.payout_item_name ? [m.payout_item_name] : [])];
+  return [...what, ...facts].join(" · ");
 }

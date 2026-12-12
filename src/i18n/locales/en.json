@@ -4319,7 +4319,20 @@
       "title": "Drawer opened with no sale",
       "unknown": "Someone"
     },
-    "closePreviewFailed": "Couldn't load the till's totals"
+    "closePreviewFailed": "Couldn't load the till's totals",
+    "payoutType": {
+      "expense": "Expense",
+      "stock_purchase": "Stock purchase",
+      "owner_withdrawal": "Owner withdrawal",
+      "staff_payment": "Staff payment",
+      "bank_deposit": "Bank deposit",
+      "unspecified": "Unspecified"
+    },
+    "payoutFor": "What was it for?",
+    "payoutTypeRequired": "Pick what the pay-out was for.",
+    "payoutItem": "What was bought",
+    "payoutItemHint": "Optional: an item from your inventory. Nothing is added to stock.",
+    "payoutItemNone": "Not named"
   },
   "aiChat": {
     "title": "Ask your data",

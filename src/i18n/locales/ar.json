@@ -4374,7 +4374,20 @@
       "title": "فتح الدرج بدون بيع",
       "unknown": "شخص ما"
     },
-    "closePreviewFailed": "تعذّر تحميل إجماليات الوردية"
+    "closePreviewFailed": "تعذّر تحميل إجماليات الوردية",
+    "payoutType": {
+      "expense": "نفقات",
+      "stock_purchase": "شراء بضاعة",
+      "owner_withdrawal": "سحب المالك",
+      "staff_payment": "مدفوعات للموظفين",
+      "bank_deposit": "إيداع في البنك",
+      "unspecified": "غير محدد"
+    },
+    "payoutFor": "نوع السحب",
+    "payoutTypeRequired": "اختر نوع السحب أولًا.",
+    "payoutItem": "الصنف المشترى",
+    "payoutItemHint": "اختياري: صنف من المخزون. لا يُضاف شيء إلى المخزون.",
+    "payoutItemNone": "بدون صنف"
   },
   "aiChat": {
     "title": "اسأل بياناتك",
