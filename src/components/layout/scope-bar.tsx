@@ -19,6 +19,7 @@ import { useListBranches } from "@/data/api/generated/api";
 import { useAppStore } from "@/data/stores/app.store";
 import { useAuthStore } from "@/data/stores/auth.store";
 import { useAuthz } from "@/data/authz/use-authz";
+import { Cap } from "@/generated/capabilities";
 import { useScope } from "@/data/scope/use-scope";
 import { OrgPicker } from "./org-picker";
 import { SCOPE_PRESETS, type ScopePreset } from "@/data/scope/presets";
@@ -40,16 +41,19 @@ function ScopeControls({ className }: { className?: string }) {
   const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const selectedOrgId = useAppStore((s) => s.selectedOrgId);
-  // Someone who works every branch picks one; everyone else is scoped by the server.
+  // Someone who works every branch picks one (one branch or twenty: the organisation is a scope of its
+  // own). Anyone else picks among the branches they work at, when there are several: the server answers
+  // `GET /branches` with only those, and their "All branches" is all of them (W2WEB-F7).
   const authz = useAuthz();
-  const canPickBranch = authz.platform || authz.owner;
+  const everyBranch = authz.platform || authz.owner;
+  const canReadBranches = everyBranch || authz.can(Cap.branchesRead);
   const orgId = user?.role === "super_admin" ? selectedOrgId : (user?.org_id ?? null);
 
   const { branchId, preset, from, to, setBranch, setPreset, setCustomRange } = useScope();
 
   const { data: branches, isLoading: branchesLoading } = useListBranches(
     { org_id: orgId ?? "" },
-    { query: { enabled: Boolean(canPickBranch && orgId) } },
+    { query: { enabled: Boolean(canReadBranches && orgId) } },
   );
   // A warehouse only holds stock, so it is a scope on Inventory pages alone;
   // everywhere else (sales, menu, tills) the picker lists selling branches.
@@ -61,6 +65,7 @@ function ScopeControls({ className }: { className?: string }) {
   );
   const shops = activeBranches.filter((b) => b.kind !== "warehouse");
   const warehouses = activeBranches.filter((b) => b.kind === "warehouse");
+  const canPickBranch = everyBranch || activeBranches.length > 1;
 
   // Self-heal a stale/invalid scoped branch: a branchId persisted from a prior
   // session/org (login doesn't reset it) or one since deactivated isn't in this
