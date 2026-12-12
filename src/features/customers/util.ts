@@ -91,6 +91,17 @@ export interface PersonRow {
 }
 
 /** `mode`: the program in force, or null when the viewer may not read it. */
+/**
+ * The list's own order, `GET /customers`'s default (`recent`): latest activity
+ * first (the last order, else when they were added), then id. An export walks
+ * `sort=created` instead, an order no new activity changes, and puts the file
+ * back in this one (sweep WEB-U14).
+ */
+export const byLatestActivity = (a: Customer, b: Customer): number => {
+  const at = (c: Customer) => Date.parse(c.last_order_at ?? c.created_at);
+  return at(b) - at(a) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+};
+
 export const rowOfCustomer = (c: Customer, mode: string | null): PersonRow => ({
   id: c.id,
   name: c.name,

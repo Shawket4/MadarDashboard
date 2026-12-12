@@ -208,13 +208,21 @@ describe("CustomersList", () => {
   it("the export is every row matching the filters, never the page on screen (page 2 at 10 rows a page)", async () => {
     held = ["customers.view"];
     setPageSize(10);
-    const all = Array.from({ length: 37 }, (_, i) => ({ ...customers[1], id: `c-${i}`, name: `Person ${i}` }));
+    // The list's order is latest activity first; they were added in another order.
+    const all = Array.from({ length: 37 }, (_, i) => ({
+      ...customers[1], id: `c-${i}`, name: `Person ${i}`,
+      last_order_at: new Date(Date.UTC(2026, 8, 30, 12) - i * 60_000).toISOString(),
+      created_at: new Date(Date.UTC(2026, 0, 1) + ((i * 7) % 37) * 86_400_000).toISOString(),
+    }));
+    const byCreated = [...all].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
     // The screen's page: 10 rows (and one more, to know a next page exists).
     useListCustomers.mockImplementation((p: { limit: number; offset: number }) => ({
       data: all.slice(p.offset, p.offset + p.limit), isLoading: false, isFetching: false, error: null, refetch: vi.fn(),
     }));
-    // The export's own reads, as the server answers them.
-    listCustomers.mockImplementation(async (p: { limit: number; offset: number }) => all.slice(p.offset, p.offset + p.limit));
+    // The export's own reads, as the server answers them: oldest first under `sort=created`.
+    listCustomers.mockImplementation(async (p: { limit: number; offset: number; sort?: string }) =>
+      (p.sort === "created" ? byCreated : all).slice(p.offset, p.offset + p.limit),
+    );
     mount();
     fireEvent.click(within(pager()).getByRole("button", { name: "Next" }));
     expect(pagerText()).toContain("11–20");
@@ -226,9 +234,39 @@ describe("CustomersList", () => {
     // All 37, from the top, in the list's order: not the 10 on screen.
     expect(config.sheets[0].rows.map((r) => r.name)).toEqual(all.map((c) => c.name));
     // Read 500 at a time from offset 0 under the same filters, marked as an export; never the reader's page size.
-    expect(listCustomers.mock.calls[0][0]).toMatchObject({ limit: 500, offset: 0, member: undefined, source: undefined });
+    expect(listCustomers.mock.calls[0][0]).toMatchObject({ limit: 500, offset: 0, member: undefined, source: undefined, sort: "created" });
     expect(listCustomers.mock.calls[0][1]).toMatchObject({ headers: { "X-Madar-Export": "1" } });
     // No dialog: this endpoint gives no count up front.
     expect(screen.queryByText("Export anyway")).not.toBeInTheDocument();
+  });
+
+  it("a customer who orders while the export walks appears in the file once (sweep WEB-U14)", async () => {
+    held = ["customers.view"];
+    // 600 customers: two pages of 500. Added in this order, and last active in it too.
+    let people: Customer[] = Array.from({ length: 600 }, (_, i) => ({
+      ...customers[1], id: `p-${String(i).padStart(3, "0")}`, name: `Person ${i}`,
+      created_at: new Date(Date.UTC(2025, 0, 1) + i * 86_400_000).toISOString(),
+      last_order_at: new Date(Date.UTC(2026, 8, 30, 12) - i * 60_000).toISOString(),
+    }));
+    const { byLatestActivity } = await import("./util");
+    // The server: `recent` (the default) is latest activity first, `created` oldest first.
+    listCustomers.mockImplementation(async (p: { limit: number; offset: number; sort?: string }) => {
+      const order = p.sort === "created"
+        ? [...people].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))
+        : [...people].sort(byLatestActivity);
+      const page = order.slice(p.offset, p.offset + p.limit);
+      // While the first page is on its way, Person 550 orders: now the latest active.
+      if (p.offset === 0) people = people.map((c) => (c.id === "p-550" ? { ...c, last_order_at: "2026-12-12T09:00:00Z" } : c));
+      return page;
+    });
+    mount();
+    await exportVia();
+    await waitFor(() => expect(exportFile).toHaveBeenCalledTimes(1));
+    const names = (exportFile.mock.calls[0][0] as { sheets: { rows: { name: string }[] }[] }).sheets[0].rows.map((r) => r.name);
+    expect(names).toHaveLength(600);
+    expect(new Set(names).size).toBe(600);
+    // The file reads in the list's order: the customer who just ordered first.
+    expect(names[0]).toBe("Person 550");
+    expect(names.slice(1, 4)).toEqual(["Person 0", "Person 1", "Person 2"]);
   });
 });

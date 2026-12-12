@@ -51,7 +51,7 @@ import { peopleAccess, peopleSource } from "./access";
 import { CustomerDetailSheet } from "./customer-detail-sheet";
 import { customersListParams, prefetchCustomer } from "./queries";
 import { PAGED_BY_OFFSET, keepWhilePaging } from "@/data/api/keep-while-paging";
-import { SOURCES, isSource, rowOfCustomer, rowOfMember, type CustomerSource, type PersonRow } from "./util";
+import { SOURCES, byLatestActivity, isSource, rowOfCustomer, rowOfMember, type CustomerSource, type PersonRow } from "./util";
 
 const ALL = "all";
 
@@ -242,15 +242,23 @@ export function CustomersList({
 
   // The file must not inherit the window on screen: it walks the same endpoint
   // under the same search and filters, from the top.
+  //
+  // Customers are walked oldest first (`sort=created`), an order no activity
+  // changes, then put back in the list's order (latest activity first). Walked
+  // in the list's own order, a customer who ordered mid-export moved up a page:
+  // they repeated in the file and pushed another out of it (sweep WEB-U14).
+  // Members come newest-joined first, an order activity never moves either.
   const handleExport = async () => {
     setExporting(true);
     try {
       const people = fromCustomers
         ? (
             await fetchAllPages(async (offset, limit) => ({
-              rows: await listCustomers({ ...customerFilters, limit, offset }, EXPORT_REQUEST),
+              rows: await listCustomers({ ...customerFilters, sort: "created", limit, offset }, EXPORT_REQUEST),
             }))
-          ).map((c) => rowOfCustomer(c, mode))
+          )
+            .sort(byLatestActivity)
+            .map((c) => rowOfCustomer(c, mode))
         : (
             await fetchAllPages(async (offset, limit) => {
               const res = await listLoyaltyMembers({ ...memberFilters, limit, offset }, EXPORT_REQUEST);
