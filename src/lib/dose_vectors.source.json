@@ -1,0 +1,7 @@
+{
+  "about": "src/lib/dose_vectors.json is a byte-for-byte copy of madar-shared's file at this ref (madar_catalog::dose; features/public-ordering/dose.test.ts runs the storefront's TypeScript mirror of line_name, sold, clamp_for and default_for against it). Pinned to the madar-shared commit of the named-stops work (fix/sweep-p3) until its release tag exists: at the release, set \"tag\" to that tag (the bytes do not change). scripts/check-shared-vectors.sh (CI) and shared_vectors.test.ts check it.",
+  "repo": "Shawket4/madar-shared",
+  "tag": "d6472229b1db00f060a60e5e10e29679da0a902a",
+  "path": "crates/madar-catalog/vectors/dose_vectors.json",
+  "sha256": "562e522d2430fe170b823cb785606ce6ff13d944dae0002ddaa0644cee2ea19c"
+}
