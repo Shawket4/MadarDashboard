@@ -67,7 +67,7 @@ export function DecisionsTab({ orgId, branchId }: { orgId: string; branchId: str
       meta: { label: t("insights.columns.signal", "Signal") },
       cell: ({ row: { original: d } }) => (
         <StatusPill tone={SIGNAL_TONE[d.signal_kind] ?? "neutral"} size="sm">
-          {signalLabel(t, d.signal_kind)}
+          {signalLabel(t, d.signal_kind, d.detail)}
         </StatusPill>
       ),
     },
