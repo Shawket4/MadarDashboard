@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "@/components/ui/toast";
 import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
@@ -14,11 +14,22 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Combobox } from "@/components/app/combobox";
 import { useAddCashMovement } from "./api";
 import { getErrorMessage } from "@/data/api/errors";
+import { useListCatalog } from "@/data/api/generated/api";
+import { ArchiveFilter, PayoutType, type CashMovementRequest } from "@/data/api/generated/models";
+import { useAuthz } from "@/data/authz/use-authz";
+import { Cap } from "@/generated/capabilities";
+import { useOrgId } from "@/hooks/use-org-id";
+import { useHasFeature } from "@/hooks/use-plan";
 import { useAttemptKeys } from "@/lib/attempt-key";
 import { egpToPiastres } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { PAYOUT_TYPES, payoutTypeLabel } from "./payout-types";
+
+/** The item picker's "no item": a stock purchase may name none. */
+const NO_ITEM = "__none__";
 
 interface Props {
   tillId: string | null;
@@ -31,6 +42,10 @@ export function CashMovementDialog({ tillId, open, onOpenChange }: Props) {
   const [direction, setDirection] = useState<"in" | "out">("in");
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
+  // What a pay-out was for: asked, never pre-selected (a default would turn
+  // every hurried Save into "Expense" and the Pay-outs report would lie).
+  const [payoutType, setPayoutType] = useState<PayoutType | null>(null);
+  const [itemId, setItemId] = useState<string | null>(null);
   // One client_ref per movement across retries: the server answers a client_ref
   // it has seen with that movement, so Save after an answer that never came is
   // the same pay-out, never a second one (sweep FDASH-W2-11).
@@ -41,14 +56,39 @@ export function CashMovementDialog({ tillId, open, onOpenChange }: Props) {
       setDirection("in");
       setAmount("");
       setNote("");
+      setPayoutType(null);
+      setItemId(null);
       keys.reset();
     }
   }, [open, keys]);
 
   const { mutate, isPending } = useAddCashMovement();
 
+  // A stock purchase may name the inventory item it bought (a label: nothing
+  // is added to stock). Offered to people who can read the inventory, on a
+  // plan that has it; everyone else records the type alone.
+  const authz = useAuthz();
+  const orgId = useOrgId();
+  const hasInventory = useHasFeature("inventory");
+  const out = direction === "out";
+  const asksItem = out && payoutType === PayoutType.stock_purchase && hasInventory && authz.can(Cap.inventoryRead) && !!orgId;
+  const catalog = useListCatalog(orgId ?? "", { status: ArchiveFilter.active }, { query: { enabled: open && asksItem } });
+  const itemOptions = useMemo(
+    () => [
+      { value: NO_ITEM, label: t("tills.payoutItemNone", "Not named") },
+      ...(catalog.data ?? []).map((c) => ({ value: c.id, label: c.name, keywords: c.category_name })),
+    ],
+    [catalog.data, t],
+  );
+
   const num = Number(amount);
-  const valid = amount !== "" && Number.isFinite(num) && num > 0 && note.trim() !== "";
+  const typeMissing = out && payoutType === null;
+  const valid = amount !== "" && Number.isFinite(num) && num > 0 && note.trim() !== "" && !typeMissing;
+  // Pay-in sends neither field; a pay-out its type, and the item only on a stock purchase.
+  const label: Pick<CashMovementRequest, "payout_type" | "payout_item_id"> =
+    out && payoutType
+      ? { payout_type: payoutType, ...(asksItem && itemId ? { payout_item_id: itemId } : {}) }
+      : {};
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -80,6 +120,46 @@ export function CashMovementDialog({ tillId, open, onOpenChange }: Props) {
               {t("tills.cashOut", "Cash out")}
             </Button>
           </div>
+          {out ? (
+            <div className="space-y-2">
+              <p id="cm-type-label" className="text-sm font-medium">
+                {t("tills.payoutFor", "What was it for?")}
+              </p>
+              <div role="group" aria-labelledby="cm-type-label" aria-describedby={typeMissing ? "cm-type-hint" : undefined} className="flex flex-wrap gap-2">
+                {PAYOUT_TYPES.map((type) => (
+                  <Button
+                    key={type}
+                    type="button"
+                    size="sm"
+                    variant={payoutType === type ? "default" : "outline"}
+                    aria-pressed={payoutType === type}
+                    onClick={() => setPayoutType(type)}
+                  >
+                    {payoutTypeLabel(t, type)}
+                  </Button>
+                ))}
+              </div>
+              {typeMissing ? (
+                <p id="cm-type-hint" className="text-xs text-muted-foreground">
+                  {t("tills.payoutTypeRequired", "Pick what the pay-out was for.")}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+          {asksItem ? (
+            <div className="space-y-2">
+              <Label htmlFor="cm-item">{t("tills.payoutItem", "What was bought")}</Label>
+              <Combobox
+                id="cm-item"
+                options={itemOptions}
+                value={itemId ?? NO_ITEM}
+                onChange={(v) => setItemId(v === NO_ITEM ? null : v)}
+              />
+              <p className="text-xs text-muted-foreground">
+                {t("tills.payoutItemHint", "Optional: an item from your inventory. Nothing is added to stock.")}
+              </p>
+            </div>
+          ) : null}
           <div className="space-y-2">
             <Label htmlFor="cm-amount">{t("common.amount", "Amount")}</Label>
             <Input id="cm-amount" type="number" inputMode="decimal" step="0.01" min="0" value={amount} onChange={(e) => setAmount(e.target.value)} />
@@ -98,9 +178,11 @@ export function CashMovementDialog({ tillId, open, onOpenChange }: Props) {
             disabled={!valid || !tillId}
             onClick={() => {
               if (!tillId) return;
-              const act = { till: tillId, amount: egpToPiastres(num) * (direction === "out" ? -1 : 1), note: note.trim() };
+              // The type and item are part of the act: another type after a
+              // failed Save is another movement, with a new key.
+              const act = { till: tillId, amount: egpToPiastres(num) * (out ? -1 : 1), note: note.trim(), ...label };
               mutate(
-                { tillId, data: { amount: act.amount, note: act.note, client_ref: keys.keyFor(act) } },
+                { tillId, data: { amount: act.amount, note: act.note, ...label, client_ref: keys.keyFor(act) } },
                 {
                   onSuccess: () => {
                     keys.settle(act);
