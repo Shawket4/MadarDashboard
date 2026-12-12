@@ -180,6 +180,41 @@ export async function exportBreath(): Promise<void> {
   if (run?.cancelled) throw new ExportCancelled();
 }
 
+/** One page, waiting out the server's export rate limit as it asks (`rateWaitMs`). */
+async function askPage<A>(run: ExportRun | null, ask: () => Promise<A>): Promise<A> {
+  for (let waits = 0; ; waits++) {
+    try {
+      return await ask();
+    } catch (e) {
+      const wait = rateWaitMs(e);
+      if (wait === null || waits >= RATE_WAIT.tries) throw e;
+      await pause(wait, run);
+      if (run?.cancelled) throw new ExportCancelled();
+    }
+  }
+}
+
+/**
+ * Add `rows` to `out`, dropping a row whose `id` the walk already holds: one
+ * that moves up while the walk runs (a customer who orders mid-export) used to
+ * be written twice (sweep WEB-U14). Rows without an id are kept as they come.
+ * Answers how many were added.
+ */
+function keepNew<T>(out: T[], seen: Set<unknown>, rows: T[]): number {
+  let added = 0;
+  // A loop, not `push(...rows)`: a page of any size, with no argument limit.
+  for (const row of rows) {
+    const id = row && typeof row === "object" ? (row as { id?: unknown }).id : undefined;
+    if (id !== undefined && id !== null) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+    }
+    out.push(row);
+    added++;
+  }
+  return added;
+}
+
 /**
  * Walk a paged endpoint to the end, honouring whatever filters the caller bakes
  * into `page`.
@@ -187,43 +222,24 @@ export async function exportBreath(): Promise<void> {
  * `page` receives an offset and a limit and returns that slice, plus the total
  * where the endpoint reports one (the walk's progress reads "of N" with it).
  * There is no row cap: the walk ends when the endpoint has no more rows.
+ *
+ * An offset walk can still lose a row: one that LEAVES the list behind the
+ * walk shifts every later row up, and the row at the page boundary is never
+ * read. Where the endpoint offers a keyset (`after`), use `fetchAllByCursor`.
  */
 export async function fetchAllPages<T>(
   page: (offset: number, limit: number) => Promise<{ rows: T[]; total?: number }>,
 ): Promise<T[]> {
   const run = current;
   const out: T[] = [];
-  // A row whose `id` the walk already holds is dropped: one that moves up
-  // while the walk runs (a customer who orders mid-export) used to be written
-  // twice (sweep WEB-U14). Rows without an id are kept as they come.
   const seen = new Set<unknown>();
   let offset = 0;
 
   for (;;) {
     if (run?.cancelled) throw new ExportCancelled();
-    let answer: { rows: T[]; total?: number };
-    for (let waits = 0; ; waits++) {
-      try {
-        answer = await page(offset, PAGE);
-        break;
-      } catch (e) {
-        const wait = rateWaitMs(e);
-        if (wait === null || waits >= RATE_WAIT.tries) throw e;
-        await pause(wait, run);
-        if (run?.cancelled) throw new ExportCancelled();
-      }
-    }
-    const { rows, total } = answer;
+    const { rows, total } = await askPage(run, () => page(offset, PAGE));
     if (run?.cancelled) throw new ExportCancelled();
-    // A loop, not `push(...rows)`: a page of any size, with no argument limit.
-    for (const row of rows) {
-      const id = row && typeof row === "object" ? (row as { id?: unknown }).id : undefined;
-      if (id === undefined || id === null) out.push(row);
-      else if (!seen.has(id)) {
-        seen.add(id);
-        out.push(row);
-      }
-    }
+    keepNew(out, seen, rows);
     run?.report(out.length, total);
 
     // Stop on an EMPTY page, never on a short one, and advance by what
@@ -236,6 +252,43 @@ export async function fetchAllPages<T>(
     // clamp should cost an extra request, not the data.
     if (rows.length === 0) break;
     if (total !== undefined && out.length >= total) break;
+    offset += rows.length;
+  }
+  return out;
+}
+
+/**
+ * Walk an endpoint that pages by a keyset cursor (`after`: the position of the
+ * last row received, `cursorOf(row)`), to the end (review F6).
+ *
+ * Each page continues after the last row read, so a row that leaves the list
+ * mid-walk (merged, erased, a member joining during a non-members export) can
+ * no longer push another out of the file, as it could with offsets. `page` is
+ * given the offset too (what has arrived so far): a server that predates the
+ * cursor ignores `after` and walks by it, as before. Rows are kept once by
+ * `id`; it stops on an empty page, at the total, or on a page that brings
+ * nothing new.
+ */
+export async function fetchAllByCursor<T>(
+  page: (after: string | null, limit: number, offset: number) => Promise<{ rows: T[]; total?: number }>,
+  cursorOf: (row: T) => string,
+): Promise<T[]> {
+  const run = current;
+  const out: T[] = [];
+  const seen = new Set<unknown>();
+  let after: string | null = null;
+  let offset = 0;
+
+  for (;;) {
+    if (run?.cancelled) throw new ExportCancelled();
+    const { rows, total } = await askPage(run, () => page(after, PAGE, offset));
+    if (run?.cancelled) throw new ExportCancelled();
+    const added = keepNew(out, seen, rows);
+    run?.report(out.length, total);
+
+    if (rows.length === 0 || added === 0) break;
+    if (total !== undefined && out.length >= total) break;
+    after = cursorOf(rows[rows.length - 1]);
     offset += rows.length;
   }
   return out;
