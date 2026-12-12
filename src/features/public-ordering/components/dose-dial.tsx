@@ -19,7 +19,8 @@ interface DoseDialProps {
   charge?: number;
   /** The highest the dial reaches for this line, in ticks (the size's own ceiling); the group's most when absent. */
   max?: number;
-  /** An optional dose nobody has touched yet: the dial reads "Not set" (it still moves from where it opens). */
+  /** An optional dose nobody has touched yet: the dial reads "Not set" (it still moves from where it opens, and
+   * both buttons work: a first press against an end sets the dose there, so "none" is one tap at a start of 0). */
   unset?: boolean;
   /** The named stop the dial sits on, read under the amount ("Mazboot"). */
   caption?: string;
@@ -74,7 +75,7 @@ export function DoseDial({ label, rule, ticks, onStep, charge, max, unset = fals
       <button
         type="button"
         className={button}
-        disabled={ticks <= least}
+        disabled={!unset && ticks <= least}
         aria-label={t("order.dose.less", { name: label, defaultValue: "Less {{name}}" })}
         {...hold(-1)}
       >
@@ -109,7 +110,7 @@ export function DoseDial({ label, rule, ticks, onStep, charge, max, unset = fals
       <button
         type="button"
         className={button}
-        disabled={ticks >= most}
+        disabled={!unset && ticks >= most}
         aria-label={t("order.dose.more", { name: label, defaultValue: "More {{name}}" })}
         {...hold(1)}
       >

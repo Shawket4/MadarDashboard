@@ -10,9 +10,10 @@
  * or the dial sets it, and "Clear" goes back; an asked-for zero (Sada) IS
  * sent; the basket reads as the sale records it ("Sugar: Mazboot (1 tsp)").
  * Every dose the customer dialled (a chip, the dial, + or −) is sent with
- * `amount_asked: true`, zero included; an untouched one never is. A dose
- * that is not optional behaves exactly as before. With the unit's Arabic
- * word (`unit_ar`), the Arabic sheet and basket read it ("1 معلقة").
+ * `amount_asked: true`, zero included; an untouched one never is. While an
+ * optional dose is unset, − (and +) work: a first press against an end sets
+ * it there. A dose that is not optional behaves exactly as before. With the
+ * unit's Arabic word (`unit_ar`), the Arabic sheet and basket read it ("1 معلقة").
  */
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -329,3 +330,39 @@ describe("a plain dose (no stops, not optional)", () => {
   });
 });
 
+describe("an optional dose with no stops: − while it is unset (N1)", () => {
+  const bare = { min: 0, max: 40, step: 5, default: 0, unit: "tsp", decimals: 1, optional: true };
+  const less = () => screen.getByRole("button", { name: "Less Sugar" });
+  const more = () => screen.getByRole("button", { name: "More Sugar" });
+
+  it("one press of − at the least amount sets it there: \"none\", said in one tap", () => {
+    open(turkish(bare));
+    expect(screen.queryByRole("group", { name: "Sugar levels" })).toBeNull();
+    expect(dial()).toHaveAttribute("aria-valuetext", "Not set");
+    expect(less()).toBeEnabled();
+    fireEvent.click(less());
+    expect(dial()).toHaveAttribute("aria-valuetext", "0.0 tsp");
+    // Set at the least: now − has nowhere to go.
+    expect(less()).toBeDisabled();
+    add();
+    expect(sent()).toEqual([{ addon_item_id: "sugar", quantity: 1, amount: 0, amount_asked: true }]);
+    expect(summarizeLine(confirmed(), "en")).toBe("Single · Sugar: 0 tsp");
+  });
+
+  it("the same at the top: + sets a dose that opens at its most", () => {
+    open(turkish({ ...bare, default: 40 }));
+    expect(more()).toBeEnabled();
+    fireEvent.click(more());
+    expect(dial()).toHaveAttribute("aria-valuetext", "4.0 tsp");
+    expect(more()).toBeDisabled();
+    add();
+    expect(sent()).toEqual([{ addon_item_id: "sugar", quantity: 1, amount: 4, amount_asked: true }]);
+  });
+
+  it("a dose that is not optional keeps − off at its least, as before", () => {
+    const { optional: _optional, ...required } = bare;
+    open(turkish(required));
+    expect(dial()).toHaveAttribute("aria-valuetext", "0.0 tsp");
+    expect(less()).toBeDisabled();
+  });
+});
