@@ -17,7 +17,8 @@
  *   the generated models, plus the delivery order's header) sends one, so a new
  *   page that calls such an endpoint without a key fails here.
  * Each page has its own behavioural test of a retry (checkout-retry.test.tsx,
- * table-ordering-page.test.tsx, counter-screen.test.tsx, reserve-page.test.tsx).
+ * table-ordering-page.test.tsx, counter-screen.test.tsx, reserve-page.test.tsx,
+ * notifications-page.test.tsx).
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -120,7 +121,7 @@ describe("idempotency keys: one per act, kept across retries", () => {
   const files = walk(SRC).map((f) => ({ file: relative(ROOT, f), ...scan(f, readFileSync(f, "utf8")) }));
 
   it("knows the keyed endpoints (the models still carry the field)", () => {
-    for (const fn of ["usePublicTableOrder", "useLoyaltyCounterStamp", "useLoyaltyCounterRedeem", "useLoyaltyCounterBirthdayGift", "useCreateDeliveryOrder", "useCreatePublicBooking", "useAddCashMovement"]) {
+    for (const fn of ["usePublicTableOrder", "useLoyaltyCounterStamp", "useLoyaltyCounterRedeem", "useLoyaltyCounterBirthdayGift", "useCreateDeliveryOrder", "useCreatePublicBooking", "useAddCashMovement", "useCreateLoyaltyBroadcast"]) {
       expect(keyed).toContain(fn);
     }
   });
@@ -147,6 +148,7 @@ describe("idempotency keys: one per act, kept across retries", () => {
         "src/features/public-ordering/table-ordering-page.tsx",
         "src/features/reservations/reserve-page.tsx",
         "src/features/rewards-teller/counter-screen.tsx",
+        "src/features/rewards/notifications/composer.tsx",
         "src/features/tills/cash-movement-dialog.tsx",
       ]),
     );

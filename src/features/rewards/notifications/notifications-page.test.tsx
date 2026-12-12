@@ -6,6 +6,7 @@
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { AxiosError } from "axios";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Broadcast, BroadcastsPage } from "@/data/api/generated/models";
@@ -121,7 +122,57 @@ describe("NotificationsPage", () => {
     await waitFor(() => expect(create).toHaveBeenCalledOnce());
     expect(confirm.mock.calls[0][0].title).toBe("Send this message to 8 members?");
     expect(create.mock.calls[0][0]).toEqual({
-      data: { message: { en: "Double stamps on Friday", ar: "" }, audience: { rules: [] }, whatsapp_fallback: false },
+      data: {
+        message: { en: "Double stamps on Friday", ar: "" }, audience: { rules: [] }, whatsapp_fallback: false,
+        idempotency_key: expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/),
+      },
+    });
+  });
+
+  describe("sending again after a lost answer (sweep WEB-U13)", () => {
+    const lost = () => new AxiosError("Network Error", "ERR_NETWORK");
+    const keys = () => create.mock.calls.map((c) => (c[0] as { data: { idempotency_key: string } }).data.idempotency_key);
+
+    it("the same message pressed again carries the same key, so the server sends it once", async () => {
+      create.mockRejectedValueOnce(lost());
+      mount();
+      fireEvent.change(enInput(), { target: { value: "Double stamps on Friday" } });
+      fireEvent.click(sendButton());
+      await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+      // The form is kept after the error toast; the owner presses Send again.
+      await waitFor(() => expect(sendButton()).toBeEnabled());
+      fireEvent.click(sendButton());
+      await waitFor(() => expect(create).toHaveBeenCalledTimes(2));
+      const [first, second] = keys();
+      expect(first).toEqual(expect.any(String));
+      expect(second).toBe(first);
+    });
+
+    it("an edited message is another message, with a key of its own", async () => {
+      create.mockRejectedValueOnce(lost());
+      mount();
+      fireEvent.change(enInput(), { target: { value: "Double stamps on Friday" } });
+      fireEvent.click(sendButton());
+      await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+      fireEvent.change(enInput(), { target: { value: "Double stamps on Saturday" } });
+      await waitFor(() => expect(sendButton()).toBeEnabled());
+      fireEvent.click(sendButton());
+      await waitFor(() => expect(create).toHaveBeenCalledTimes(2));
+      const [first, second] = keys();
+      expect(second).not.toBe(first);
+    });
+
+    it("the next message after a sent one gets a new key, even with the same words", async () => {
+      mount();
+      fireEvent.change(enInput(), { target: { value: "Double stamps on Friday" } });
+      fireEvent.click(sendButton());
+      await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+      fireEvent.change(enInput(), { target: { value: "Double stamps on Friday" } });
+      await waitFor(() => expect(sendButton()).toBeEnabled());
+      fireEvent.click(sendButton());
+      await waitFor(() => expect(create).toHaveBeenCalledTimes(2));
+      const [first, second] = keys();
+      expect(second).not.toBe(first);
     });
   });
 
