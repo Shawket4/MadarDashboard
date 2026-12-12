@@ -248,12 +248,21 @@ export function AdjustmentDialog({
       message: t("dawam.amountRequired", "Type an amount"),
     });
   type Values = z.infer<typeof schema>;
+  // A bonus and a deduction are separate rights (AD-5): only the kinds this
+  // person may add are offered, as the server gates each (WEB-U7). Holding
+  // neither, the dialog isn't shown; both stay so nothing reads empty.
+  const authz = useAuthz();
+  const mayBonus = authz.can(Cap.hrAdjustmentsCreate);
+  const mayDeduct = authz.can(Cap.hrDeductionsCreate);
+  const kinds = mayBonus === mayDeduct ? (["bonus", "deduction"] as const) : mayBonus ? (["bonus"] as const) : (["deduction"] as const);
+  const wanted = initialBonus ? "bonus" : "deduction";
+  const startKind = (kinds as readonly string[]).includes(wanted) ? wanted : kinds[0];
   // Lands in the first open month, not a closed one (owner decision 27).
   const openMonth = useFirstOpenMonth(open);
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: {
-      employee_id: fixedUser ?? "", kind: initialBonus ? "bonus" : "deduction", by: "amount", amount: "", reason: "", recurring: false, month: openMonth,
+      employee_id: fixedUser ?? "", kind: startKind, by: "amount", amount: "", reason: "", recurring: false, month: openMonth,
     },
   });
   // The run may arrive after the form: follow it until the month is touched.
@@ -290,20 +299,22 @@ export function AdjustmentDialog({
       }}
     >
       {fixedUser ? null : <PersonField form={form} name="employee_id" enabled={open} notSelf />}
-      <FormField
-        control={form.control}
-        name="kind"
-        render={({ field }) => (
-          <SegmentedControl
-            value={field.value}
-            onChange={field.onChange}
-            options={[
-              { value: "bonus", label: t("dawam.bonus", "Bonus") },
-              { value: "deduction", label: t("dawam.deduction", "Deduction") },
-            ]}
-          />
-        )}
-      />
+      {kinds.length > 1 ? (
+        <FormField
+          control={form.control}
+          name="kind"
+          render={({ field }) => (
+            <SegmentedControl
+              value={field.value}
+              onChange={field.onChange}
+              options={[
+                { value: "bonus", label: t("dawam.bonus", "Bonus") },
+                { value: "deduction", label: t("dawam.deduction", "Deduction") },
+              ]}
+            />
+          )}
+        />
+      ) : null}
       {kind === "bonus" ? (
         <FormField
           control={form.control}
