@@ -327,13 +327,16 @@ export function MenuItemsPage() {
   const handleExport = async (pick?: ExportPick) => {
     setExporting(true);
     try {
-      const allItems = await fetchAllPages<MenuItemWithCosts>(async (offset, limit) => {
-        const res = await listMenuCatalog(
-          { ...itemsParams, page: Math.floor(offset / limit) + 1, per_page: limit },
-          EXPORT_REQUEST,
-        );
-        return { rows: res.data, total: res.total };
-      });
+      const allItems = await fetchAllPages<MenuItemWithCosts>(
+        async (offset, limit) => {
+          const res = await listMenuCatalog(
+            { ...itemsParams, page: Math.floor(offset / limit) + 1, per_page: limit },
+            EXPORT_REQUEST,
+          );
+          return { rows: res.data, total: res.total };
+        },
+        (m) => m.id,
+      );
       const itemCols: ExcelColumn<MenuItemWithCosts>[] = [
         { header: t("common.name", "Name"), accessor: (m) => tname(m), type: "text", width: 26 },
         { header: t("common.category", "Category"), accessor: (m) => catName(m.category_id), type: "text", width: 20 },

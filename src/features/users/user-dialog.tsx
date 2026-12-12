@@ -19,6 +19,7 @@ import type { UserPublic, UserRole } from "@/data/api/generated/models";
 import { getErrorMessage } from "@/data/api/errors";
 import { useAuthStore } from "@/data/stores/auth.store";
 import { invalidateUsers } from "./util";
+import { latinDigits } from "@/components/inputs/time";
 
 const ALL_ROLES: UserRole[] = ["super_admin", "org_admin", "branch_manager", "teller", "waiter", "kitchen"];
 
@@ -272,7 +273,7 @@ export function UserDialog({ orgId, user, open, onOpenChange }: Props) {
                   {pos ? t("users.pin6", "PIN (6 digits)") : t("users.pinOptional", "Till PIN (optional)")}
                 </FormLabel>
                 <div className="flex items-center gap-2">
-                  <FormControl><Input type="text" inputMode="numeric" maxLength={6} {...field} value={field.value ?? ""} onChange={(e) => field.onChange(e.target.value.replace(/\D/g, ""))} placeholder={editing ? "••••••" : ""} /></FormControl>
+                  <FormControl><Input type="text" inputMode="numeric" maxLength={6} {...field} value={field.value ?? ""} onChange={(e) => field.onChange(latinDigits(e.target.value).replace(/\D/g, ""))} placeholder={editing ? "••••••" : ""} /></FormControl>
                   <Button type="button" variant="outline" loading={suggesting} onClick={generatePin}>
                     {t("users.generatePin", "Generate")}
                   </Button>

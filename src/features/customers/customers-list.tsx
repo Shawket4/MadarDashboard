@@ -247,15 +247,21 @@ export function CustomersList({
     try {
       const people = fromCustomers
         ? (
-            await fetchAllPages(async (offset, limit) => ({
-              rows: await listCustomers({ ...customerFilters, limit, offset }, EXPORT_REQUEST),
-            }))
+            await fetchAllPages(
+              async (offset, limit) => ({
+                rows: await listCustomers({ ...customerFilters, limit, offset }, EXPORT_REQUEST),
+              }),
+              (c) => c.id,
+            )
           ).map((c) => rowOfCustomer(c, mode))
         : (
-            await fetchAllPages(async (offset, limit) => {
-              const res = await listLoyaltyMembers({ ...memberFilters, limit, offset }, EXPORT_REQUEST);
-              return { rows: res.members, total: res.total };
-            })
+            await fetchAllPages(
+              async (offset, limit) => {
+                const res = await listLoyaltyMembers({ ...memberFilters, limit, offset }, EXPORT_REQUEST);
+                return { rows: res.members, total: res.total };
+              },
+              (m) => m.id,
+            )
           ).map(rowOfMember);
 
       const yesNo = (v: boolean) => (v ? t("common.yes", "Yes") : t("common.no", "No"));

@@ -31,6 +31,7 @@
     "build:order:shop": "MADAR_MOUNT=/order/ vite build --config vite.order.config.ts",
     "build:reservations:shop": "MADAR_MOUNT=/book/ vite build --config vite.reservations.config.ts",
     "sync:rules": "node scripts/sync-rules.mjs",
+    "sync:error-codes": "node scripts/sync-error-codes.mjs",
     "fallow": "npx -y fallow@3.33.1 dead-code -c .fallowrc.json",
     "postinstall": "patch-package --error-on-fail"
   },

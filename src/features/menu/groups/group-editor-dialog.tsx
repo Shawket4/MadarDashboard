@@ -39,6 +39,7 @@ import {
 } from "@/data/api/generated/api";
 import type { GroupOut, OrgIngredient } from "@/data/api/generated/models";
 import { getErrorMessage } from "@/data/api/errors";
+import { findLostCreate } from "@/data/api/lost-create";
 import { egpToPiastres, fmtMoney, fmtUnit, piastresToEgp } from "@/lib/format";
 import { PaidFeatureLock } from "@/components/app/paid-feature-lock";
 import { useHasFeature } from "@/hooks/use-plan";
@@ -315,6 +316,9 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
       });
       if (!ok) return;
     }
+    // A new group's create with no answer is looked for among the groups not known before this attempt.
+    const knownBefore = new Set((groupsQ.data ?? []).map((g) => g.id));
+    const creating = !(group ?? progress.group());
     try {
       let saved: GroupOut;
       const existing = group ?? progress.group();
@@ -476,6 +480,18 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
       onOpenChange(false);
     } catch (e) {
       toast.error(getErrorMessage(e));
+      // The create itself got no answer: once the page is read again, the group this save made (same
+      // name and effect, not known before) is the one a retry finishes (FDASH-F2). Save stays held meanwhile.
+      if (creating && !progress.group()) {
+        const found = await findLostCreate(e, async () =>
+          (await listGroups({ org_id: orgId })).find((g) => g.name === v.name && g.effect === v.effect && !knownBefore.has(g.id)),
+        );
+        if (found) {
+          progress.setGroup(found);
+          toast.success(t("errors.saveFoundSaved", "It was saved."));
+          return submit(v);
+        }
+      }
     }
   };
 

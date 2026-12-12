@@ -130,14 +130,14 @@ export function OrderExportDialog({ open, onOpenChange, filters, totalApprox = 0
       // row cap, progress as it goes, and Cancel stops it at the next page. A
       // backend from before the paged export answers everything on the first
       // request, which ends the walk the same way.
-      const seen = new Set<string>();
-      const orders = (
-        await fetchAllPages(async (offset, limit) => {
+      // An order rung up mid-walk shifts the pages by one: the walk keeps each id once.
+      const orders = await fetchAllPages(
+        async (offset, limit) => {
           const res = await exportOrders({ ...mergedFilters, limit, offset }, EXPORT_REQUEST);
           return { rows: res.data ?? [], total: res.total };
-        })
-        // An order rung up mid-walk shifts the pages by one: never twice in the file.
-      ).filter((o) => (seen.has(o.id) ? false : (seen.add(o.id), true)));
+        },
+        (o) => o.id,
+      );
       const res = { data: orders };
       if (res.data.length === 0) {
         toast.error(t("ordersExport.noOrders", "No orders to export"));

@@ -190,9 +190,16 @@ export async function exportBreath(): Promise<void> {
  */
 export async function fetchAllPages<T>(
   page: (offset: number, limit: number) => Promise<{ rows: T[]; total?: number }>,
+  /**
+   * A row's identity. Lists are walked by offset, newest first: a row added at the top while the walk
+   * runs pushes every page down by one, and the last row of one page comes again at the top of the next.
+   * Each row is kept once (FDASH-U3); required, so no walk forgets it.
+   */
+  idOf: (row: T) => unknown,
 ): Promise<T[]> {
   const run = current;
   const out: T[] = [];
+  const seen = new Set<unknown>();
   let offset = 0;
 
   for (;;) {
@@ -212,7 +219,12 @@ export async function fetchAllPages<T>(
     const { rows, total } = answer;
     if (run?.cancelled) throw new ExportCancelled();
     // A loop, not `push(...rows)`: a page of any size, with no argument limit.
-    for (const row of rows) out.push(row);
+    for (const row of rows) {
+      const id = idOf(row);
+      if (seen.has(id)) continue;
+      seen.add(id);
+      out.push(row);
+    }
     run?.report(out.length, total);
 
     // Stop on an EMPTY page, never on a short one, and advance by what
