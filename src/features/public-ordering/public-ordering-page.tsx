@@ -2,6 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { AxiosError } from "axios";
 
 import {
   usePublicBranches,
@@ -11,6 +13,7 @@ import {
   useGuestOrderHistory,
   useGuestPastLocations,
   createDeliveryOrder,
+  getDeliveryQuoteQueryKey,
 } from "@/data/api/generated/api";
 import type { PublicBranch } from "@/data/api/generated/models/publicBranch";
 import type { QuoteResponse } from "@/data/api/generated/models/quoteResponse";
@@ -28,6 +31,7 @@ import { asChannel, branchZone, calcDiscount, clearCart, loadCart, orderActOf, s
 import { useAttemptKeys } from "@/lib/attempt-key";
 import { clearDeviceToken, getDeviceToken, setDeviceToken } from "@/features/public-shell/guest";
 import { canonicalPhone, formatPhoneInput, isValidPhone, samePhone } from "@/lib/phone";
+import { fmtMoney } from "@/lib/format";
 import { FIELD_LIMITS } from "./limits";
 import { usePublicTheme } from "@/features/public-shell/use-public-theme";
 import { usePublicBrand } from "@/features/public-shell/use-brand";
@@ -492,7 +496,16 @@ export function PublicOrderingPage({
   // The fee comes from the location-step quote for map channels (outside: zone
   // fee; in-mall: flat fee + haversine distance) or the flat quote above.
   const activeQuote = feeWithoutLocation ? flatQuote : mapQuote;
-  const deliveryFee: number | null = activeQuote?.status === "ok" ? (activeQuote.fee ?? 0) : null;
+  const quotedFee: number | null = activeQuote?.status === "ok" ? (activeQuote.fee ?? 0) : null;
+  // The fee shown is the most the order is charged: it goes with the order as
+  // `quoted_fee` (sweep CUST-U7). When the server prices it higher at intake
+  // (routing picked another ring since the quote), it refuses with the new fee
+  // and stores nothing; that fee is then the one shown, and sent, for this
+  // branch, channel and pin, and the customer places again.
+  const feeAt = JSON.stringify([branchId, selectedChannel, point?.lat ?? null, point?.lng ?? null]);
+  const [feeChange, setFeeChange] = useState<{ at: string; fee: number } | null>(null);
+  const deliveryFee: number | null = feeChange?.at === feeAt ? feeChange.fee : quotedFee;
+  const queryClient = useQueryClient();
   // The tax intake will book the order with: the quote's (fresh), else the
   // branch list's. The same policy either way; the branch's, not the address's.
   const taxPolicy = activeQuote?.tax_policy ?? branchObj?.tax_policy ?? null;
@@ -727,6 +740,9 @@ export function PublicOrderingPage({
     payment_method_hint: form.payment,
     device_token: deviceToken,
     items: lines.map(toCartLineInput),
+    // Not part of the order's act (`orderActOf`): a re-quoted fee is the same
+    // order, so it keeps its Idempotency-Key.
+    ...(deliveryFee != null ? { quoted_fee: deliveryFee } : {}),
   });
 
   // Send the order and say how it went. It never throws and never writes the
@@ -752,6 +768,25 @@ export function PublicOrderingPage({
       // The key stays: the order may have gone through with only the answer
       // lost, and a retry has to say it is the same order.
       const { status, code } = identityRefusal(e);
+      if (code === "DELIVERY_FEE_CHANGED") {
+        // Nothing was stored: show the new fee, quote again, and the next
+        // "Place order" sends it under the same key.
+        const fee = (e instanceof AxiosError ? (e.response?.data as { vars?: { fee?: unknown } } | undefined)?.vars?.fee : undefined);
+        if (typeof fee === "number") setFeeChange({ at: feeAt, fee });
+        if (branchId) void queryClient.invalidateQueries({ queryKey: getDeliveryQuoteQueryKey(branchId) });
+        return {
+          ok: false,
+          status,
+          code,
+          message:
+            typeof fee === "number"
+              ? t("order.checkout.errFeeChanged", {
+                  defaultValue: "The delivery fee is now {{fee}}. Check your total, then place your order again.",
+                  fee: fee === 0 ? t("order.cart.free") : fmtMoney(fee),
+                })
+              : getErrorMessage(e),
+        };
+      }
       // A coded refusal reads in the customer's language (a combo missing
       // its picks, an item that just sold out) rather than "try again".
       return { ok: false, status, code, message: code ? getErrorMessage(e) : undefined };

@@ -3646,6 +3646,7 @@
       "errUnit": "Please enter the unit or office number.",
       "errLocation": "Please pin your delivery location.",
       "errSubmit": "Something went wrong placing your order. Please try again.",
+      "errFeeChanged": "The delivery fee is now {{fee}}. Check your total, then place your order again.",
       "errUmbrella": "Please enter your umbrella or sunbed number.",
       "pickupTitle": "Pickup",
       "umbrellaTitle": "Your spot",
