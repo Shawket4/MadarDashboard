@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { PreviewResponse } from "@/data/api/generated/models";
@@ -132,7 +132,9 @@ describe("PreviewPanel", () => {
     render(<QueryClientProvider client={qc}><PreviewPanel studio={sweet} /></QueryClientProvider>);
     expect(await screen.findByText("اختيارية: لا شيء حتى تُحدَّد كمية. تبدأ من 1.0 tsp وتصل إلى 4.0 tsp لهذا الحجم.", {}, { timeout: 3000 })).toBeInTheDocument();
     expect(screen.getByPlaceholderText("غير محدد")).toBeInTheDocument();
-    await i18n.changeLanguage("en");
+    await act(async () => {
+      await i18n.changeLanguage("en");
+    });
     customInstance.mockResolvedValue(response);
   });
 });

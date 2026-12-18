@@ -5,7 +5,7 @@
  * says it is not this account's to see and asks the server for nothing.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -115,7 +115,10 @@ describe("the combos list", () => {
     rows = [];
     mount();
     fireEvent.change(screen.getByRole("textbox", { name: "Search combos" }), { target: { value: "   " } });
-    await new Promise((r) => setTimeout(r, 350));
+    // The search debounces: let its timer fire inside act.
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 350));
+    });
     expect(useCombos).toHaveBeenLastCalledWith(expect.objectContaining({ q: undefined }), expect.objectContaining({ enabled: true }));
     expect(screen.getByText("No combos yet")).toBeInTheDocument();
     expect(screen.queryByText("No combo matches these filters")).not.toBeInTheDocument();
