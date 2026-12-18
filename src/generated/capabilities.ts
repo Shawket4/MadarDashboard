@@ -2,7 +2,7 @@
 /* eslint-disable */
 
 export const SPEC_VERSION = 2;
-export const SPEC_HASH = "93caa08047f38279";
+export const SPEC_HASH = "43524700faad24f4";
 
 export type RoleKind = 'org_admin' | 'branch_manager' | 'teller' | 'waiter' | 'kitchen';
 export type CapabilityTier = 'core' | 'configurable' | 'advanced' | 'legacy';
@@ -579,7 +579,7 @@ export const CAPABILITIES: readonly CapabilityMeta[] = [
   { id: 132, key: "legacy.delivery_orders.delete", legacy: "delivery_orders:delete", group: "delivery", tier: "legacy", risk: "normal", defaults: ["org_admin"], core: [], approval: false, limits: [], pos: false, protected: false, en: "Delivery orders: delete (legacy)", ar: "طلبات التوصيل: حذف (قديم)", hintEn: null, hintAr: null },
   { id: 133, key: "delivery.settings.create", legacy: "delivery_settings:create", group: "delivery", tier: "advanced", risk: "normal", defaults: ["org_admin", "branch_manager"], core: [], approval: false, limits: [], pos: false, protected: false, en: "Add delivery zones", ar: "إضافة مناطق التوصيل", hintEn: null, hintAr: null },
   { id: 134, key: "delivery.settings.read", legacy: "delivery_settings:read", group: "delivery", tier: "configurable", risk: "normal", defaults: ["org_admin", "branch_manager"], core: [], approval: false, limits: [], pos: false, protected: false, en: "See delivery settings", ar: "عرض إعدادات التوصيل", hintEn: null, hintAr: null },
-  { id: 135, key: "delivery.settings.edit", legacy: "delivery_settings:update", group: "delivery", tier: "configurable", risk: "money", defaults: ["org_admin", "branch_manager"], core: [], approval: false, limits: [], pos: false, protected: false, en: "Edit delivery zones, fees and hours", ar: "تعديل مناطق التوصيل والرسوم والمواعيد", hintEn: null, hintAr: null },
+  { id: 135, key: "delivery.settings.edit", legacy: "delivery_settings:update", group: "delivery", tier: "configurable", risk: "money", defaults: ["org_admin", "branch_manager"], core: [], approval: false, limits: [], pos: false, protected: false, en: "Edit delivery zones, fees and hours, and booking settings", ar: "تعديل مناطق التوصيل والرسوم والمواعيد وإعدادات الحجز", hintEn: null, hintAr: null },
   { id: 136, key: "delivery.settings.delete", legacy: "delivery_settings:delete", group: "delivery", tier: "advanced", risk: "normal", defaults: ["org_admin", "branch_manager"], core: [], approval: false, limits: [], pos: false, protected: false, en: "Remove delivery zones", ar: "حذف مناطق التوصيل", hintEn: null, hintAr: null },
   { id: 137, key: "hr.staff.create", legacy: "staff:create", group: "hr", tier: "advanced", risk: "pii", defaults: ["org_admin", "branch_manager"], core: [], approval: false, limits: [], pos: false, protected: false, en: "Add HR records", ar: "إضافة ملفات الموظفين", hintEn: null, hintAr: null },
   { id: 138, key: "hr.staff.read", legacy: "staff:read", group: "hr", tier: "configurable", risk: "pii", defaults: ["org_admin", "branch_manager"], core: [], approval: false, limits: [], pos: false, protected: false, en: "See HR records", ar: "عرض ملفات الموظفين", hintEn: null, hintAr: null },
