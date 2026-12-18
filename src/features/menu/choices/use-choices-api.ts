@@ -22,6 +22,7 @@ import {
   usePutChoice,
 } from "@/data/api/generated/api";
 import { queryClient } from "@/data/api/query";
+import { useAttemptKeys } from "@/lib/attempt-key";
 import { invalidateCatalog } from "../util";
 import type { ChoiceDoc, ChoicePreview, ChoiceSummary, Problem, TemplateOffer } from "./choice-doc";
 
@@ -81,15 +82,23 @@ export const invalidateChoices = () => {
 export function useSaveChoice() {
   const create = useCreateChoice();
   const put = usePutChoice();
+  // One key per create, kept across its retries while the editor is open (its body mounts once per opening):
+  // a create whose answer was lost and is pressed again is answered with the first, never a second choice
+  // (sweep T4). An edited document is another act, with a key of its own.
+  const keys = useAttemptKeys();
   const save = useCallback(
     async (doc: ChoiceDoc): Promise<ChoiceDoc> => {
-      const saved = doc.id
-        ? await put.mutateAsync({ id: doc.id, data: doc as never })
-        : await create.mutateAsync({ data: doc as never });
+      let saved: unknown;
+      if (doc.id) {
+        saved = await put.mutateAsync({ id: doc.id, data: doc as never });
+      } else {
+        saved = await create.mutateAsync({ data: { ...doc, client_ref: keys.keyFor(doc) } as never });
+        keys.settle(doc);
+      }
       invalidateChoices();
       return saved as unknown as ChoiceDoc;
     },
-    [create, put],
+    [create, put, keys],
   );
   return { save, saving: create.isPending || put.isPending };
 }

@@ -16,11 +16,15 @@ Element.prototype.scrollIntoView ??= () => {};
 const probe = { isSuccess: false };
 let search: Record<string, string> = {};
 let held: string[] = [];
+const createMock = vi.fn();
+const putMock = vi.fn();
 
 vi.mock("@/data/api/generated/api", async () => ({
   ...(await vi.importActual<object>("@/data/api/generated/api")),
   useListChoiceTemplates: () => ({ isSuccess: probe.isSuccess, data: [] }),
   useListGroups: () => ({ data: [], isLoading: false, refetch: vi.fn() }),
+  useCreateChoice: () => ({ mutateAsync: createMock, isPending: false }),
+  usePutChoice: () => ({ mutateAsync: putMock, isPending: false }),
 }));
 vi.mock("@/data/api/custom-instance", () => ({ customInstance: async () => [] }));
 vi.mock("@/data/authz/use-authz", async () => {
@@ -40,7 +44,7 @@ vi.mock("./choice-editor-dialog", () => ({ ChoiceEditorDialog: () => createEleme
 
 const i18n = (await import("@/i18n")).default;
 await i18n.changeLanguage("en");
-const { useChoicesApiAvailable } = await import("./use-choices-api");
+const { useChoicesApiAvailable, useSaveChoice } = await import("./use-choices-api");
 const { GroupsPage } = await import("../groups/groups-page");
 const { SectionModifiers } = await import("../studio/section-modifiers");
 
@@ -101,5 +105,31 @@ describe("Studio's Choices section", () => {
     await open(false);
     expect(screen.getByText("OLD EDITOR")).toBeInTheDocument();
     expect(screen.queryByText("NEW EDITOR")).toBeNull();
+  });
+});
+
+describe("useSaveChoice (sweep T4)", () => {
+  const doc = { name: "Sugar", kind: "amount", is_active: true, sort: 0, stock: { effect: "none" }, options: [], used_on: [], branches: [], prices: [] } as never;
+
+  it("sends a client_ref with a create, and the SAME one when the create is pressed again after a lost answer", async () => {
+    createMock.mockReset().mockRejectedValueOnce(new Error("timeout")).mockResolvedValueOnce({ id: "c1" });
+    const { result } = renderHook(() => useSaveChoice(), { wrapper: wrap });
+    await expect(result.current.save(doc)).rejects.toThrow("timeout");
+    await result.current.save(doc);
+    const [first, again] = createMock.mock.calls.map((c) => (c[0] as { data: { client_ref?: string } }).data.client_ref);
+    expect(first).toMatch(/^[0-9a-f-]{36}$/);
+    expect(again).toBe(first);
+  });
+
+  it("a saved create spends its key; an edit (PUT) carries none", async () => {
+    createMock.mockReset().mockResolvedValue({ id: "c1" });
+    putMock.mockReset().mockResolvedValue({ id: "c1" });
+    const { result } = renderHook(() => useSaveChoice(), { wrapper: wrap });
+    await result.current.save(doc);
+    await result.current.save(doc);
+    const [one, two] = createMock.mock.calls.map((c) => (c[0] as { data: { client_ref?: string } }).data.client_ref);
+    expect(two).not.toBe(one);
+    await result.current.save({ ...(doc as object), id: "c1" } as never);
+    expect((putMock.mock.calls[0][0] as { data: { client_ref?: string } }).data.client_ref).toBeUndefined();
   });
 });
