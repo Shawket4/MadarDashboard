@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const i18n = (await import("@/i18n")).default;
@@ -6,9 +6,12 @@ await i18n.changeLanguage("en");
 const { useAuthStore } = await import("@/data/stores/auth.store");
 const { PaidFeatureLock } = await import("./paid-feature-lock");
 
+// The last test's lock is still mounted here, and it follows both.
 afterEach(async () => {
-  useAuthStore.setState({ plan: null });
-  await i18n.changeLanguage("en");
+  await act(async () => {
+    useAuthStore.setState({ plan: null });
+    await i18n.changeLanguage("en");
+  });
 });
 
 describe("PaidFeatureLock", () => {

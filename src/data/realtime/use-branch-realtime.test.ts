@@ -19,7 +19,8 @@ describe("realtime gating by plan", () => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
     invalidate.mockRestore();
-    useAuthStore.setState({ plan: null });
+    // The hook is still mounted here, and it follows the plan.
+    act(() => useAuthStore.setState({ plan: null }));
   });
 
   it("only Free lacks the stream; an unknown plan reads as Paid", () => {

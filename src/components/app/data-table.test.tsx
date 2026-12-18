@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi, beforeAll } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 
@@ -176,7 +176,8 @@ const shownNames = () => screen.getAllByText(/^Row \d+$/).map((el) => el.textCon
 
 describe("DataTable paging", () => {
   beforeAll(stubSelectDom);
-  afterEach(() => setPageSize(25));
+  // The table is still mounted when this runs, and it follows the stored size.
+  afterEach(() => act(() => setPageSize(25)));
 
   it("pages the rows it holds 25 at a time, with the shared pager", () => {
     render(<DataTable columns={columns} data={many(60)} getRowId={(r) => r.id} />);

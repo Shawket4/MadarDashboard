@@ -6,7 +6,8 @@ import { getPageSize, setPageSize } from "@/lib/paging";
 
 import { usePaging, useRowWindow } from "./use-paging";
 
-afterEach(() => setPageSize(25));
+// The hook is still mounted here, and it follows the stored size.
+afterEach(() => act(() => setPageSize(25)));
 
 describe("usePaging", () => {
   it("opens on page 1 at the default 25 rows", () => {
