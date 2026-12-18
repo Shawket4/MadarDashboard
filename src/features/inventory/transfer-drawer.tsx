@@ -49,7 +49,9 @@ export function transferStatusLabel(t: TFunction, status: string) {
 
 /** One transfer: its lines, who did what, and the next step for this person. */
 export function TransferDrawer({ transfer: tr, onOpenChange, onChanged, branches, myBranchIds }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  // The same rule as the order and till sheets: the drawer opens from the reading end.
+  const side = i18n.dir() === "rtl" ? "left" : "right";
   const archivedIds = useArchivedIngredientIds(useOrgId());
   const confirm = useConfirm();
   // Each step is checked at its side's location, so read what's held at each.
@@ -101,7 +103,7 @@ export function TransferDrawer({ transfer: tr, onOpenChange, onChanged, branches
   return (
     <>
       <Sheet open={!!tr} onOpenChange={onOpenChange}>
-        <SheetContent className="flex w-full flex-col gap-0 sm:max-w-lg">
+        <SheetContent side={side} className="flex w-full flex-col gap-0 sm:max-w-lg">
           <SheetHeader>
             <SheetTitle className="flex items-center gap-2">
               <span className="font-mono">{tr.reference}</span>
