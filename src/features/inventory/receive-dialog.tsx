@@ -210,7 +210,7 @@ export function ReceiveDialog({ poId, open, onOpenChange }: Props) {
                             <TableCell className="text-end font-mono tabular"><bdi>{l.line_cost != null ? fmtMoney(l.line_cost) : "—"}</bdi></TableCell>
                             <TableCell className="text-end font-mono tabular text-muted-foreground">
                               <bdi>
-                                {l.unit_cost_exact != null ? formatUnitCost(l.unit_cost_exact) : "—"}
+                                {(l.unit_cost_exact ?? l.unit_cost) != null ? formatUnitCost((l.unit_cost_exact ?? l.unit_cost) as number) : "—"}
                               </bdi>
                             </TableCell>
                           </TableRow>

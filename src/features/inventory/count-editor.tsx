@@ -31,7 +31,7 @@ import { AnimatedFigure } from "@/components/app/animated-figure";
 import { rules } from "@/lib/rules";
 import { cn } from "@/lib/utils";
 import {
-  VARIANCE_REASONS, buildCountPayload, invalidateInventory, isVarianceFlagged, missingReasons, parseCount,
+  VARIANCE_REASONS, buildCountPayload, invalidateInventory, isVarianceFlagged, missingReasons, parseCount, rowUnitCost,
 } from "./lib";
 import { isPickable } from "./archive";
 import { ArchivedBadge, useArchivedIngredientIds } from "./archive";
@@ -53,7 +53,7 @@ type Filter = "all" | "uncounted" | "counted" | "flagged";
 /** A row the manager can count: a snapshot item, or a found item added locally. */
 type Row = Pick<
   StocktakeItem,
-  "org_ingredient_id" | "ingredient_name" | "unit" | "category_id" | "category_name" | "opening_qty" | "book_qty" | "unit_cost" | "is_new"
+  "org_ingredient_id" | "ingredient_name" | "unit" | "category_id" | "category_name" | "opening_qty" | "book_qty" | "unit_cost" | "unit_cost_exact" | "is_new"
 >;
 
 /**
@@ -216,7 +216,8 @@ export function CountEditor({ stocktakeId, onFinalized, onCancelled }: Props) {
       if (counted == null) continue;
       countedCount++;
       // The server values each row as round((counted − book) × unit cost) and sums those (madar-money `line_cost`).
-      if (it.unit_cost != null) net += rules.line_cost(counted - it.book_qty, it.unit_cost);
+      const cost = rowUnitCost(it);
+      if (cost != null) net += rules.line_cost(counted - it.book_qty, cost);
     }
     return { net, countedCount, total: rows.length };
   }, [rows, counts]);
@@ -244,6 +245,7 @@ export function CountEditor({ stocktakeId, onFinalized, onCancelled }: Props) {
         opening_qty: 0,
         book_qty: 0,
         unit_cost: ing.cost_per_unit ?? null,
+        unit_cost_exact: ing.cost_per_unit ?? null,
         is_new: true,
       },
     ]);
@@ -392,7 +394,8 @@ export function CountEditor({ stocktakeId, onFinalized, onCancelled }: Props) {
                   const raw = counts[id] ?? "";
                   const counted = parseCount(raw);
                   const diff = counted != null ? counted - it.book_qty : null;
-                  const value = diff != null && it.unit_cost != null ? rules.line_cost(diff, it.unit_cost) : null;
+                  const cost = rowUnitCost(it);
+                  const value = diff != null && cost != null ? rules.line_cost(diff, cost) : null;
                   const flagged = counted != null && isVarianceFlagged(it.book_qty, counted, threshold);
                   const needsReason = flagged && !reasons[id];
                   const moved = Math.abs(it.book_qty - it.opening_qty) > 1e-9;

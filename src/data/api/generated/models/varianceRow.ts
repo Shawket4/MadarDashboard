@@ -20,6 +20,12 @@ export interface VarianceRow {
   /** @nullable */
   unit_cost?: number | null;
   /**
+     * The unit cost at full precision, when the count kept it (see
+     * `StocktakeItem::unit_cost_exact`); `variance_value` uses it.
+     * @nullable
+     */
+  unit_cost_exact?: number | null;
+  /**
      * counted − book.
      * @nullable
      */

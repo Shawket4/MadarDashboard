@@ -14,8 +14,19 @@ export const SIGNAL_TONE: Record<string, StatusTone> = {
   recipe_incomplete: "neutral",
 };
 
-/** Short chip label for a signal kind. */
-export const signalLabel = (t: TFunction, kind: string): string => {
+/** A recipe whose ingredients are priced only in part (`recipe_incomplete`
+ *  with `params.partial`, server since the 2026-12 sweep): its cost is unknown,
+ *  not missing a recipe. Older servers never send the key. */
+const isPartlyCosted = (kind: string, params: unknown): boolean =>
+  kind === "recipe_incomplete" &&
+  !!params &&
+  typeof params === "object" &&
+  (params as Record<string, unknown>).partial === true;
+
+/** Short chip label for a signal kind; `params` (the signal's, or a decision's
+ *  `detail`) picks the "partly costed" wording of an incomplete recipe. */
+export const signalLabel = (t: TFunction, kind: string, params?: unknown): string => {
+  if (isPartlyCosted(kind, params)) return t("insights.signals.label.recipe_partial", "Partly costed");
   switch (kind) {
     case "below_cost":
       return t("insights.signals.label.below_cost", "Below cost");
@@ -97,6 +108,8 @@ export const signalReason = (t: TFunction, signal: Signal): string => {
     case "removal_candidate":
       return t("insights.signals.reason.removal_candidate", "No sales this period");
     case "recipe_incomplete":
+      if (isPartlyCosted(signal.kind, p))
+        return t("insights.signals.reason.recipe_partial", "Some ingredients have no cost yet, so the margin is unknown");
       return t("insights.signals.reason.recipe_incomplete", "Recipe incomplete — cost unknown");
     default:
       return signal.kind;

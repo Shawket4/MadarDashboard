@@ -22943,7 +22943,7 @@ export const BranchAddonSalesResponseItem = zod.object({
 
 }),
   "addon_type": zod.string(),
-  "quantity_sold": zod.int(),
+  "quantity_sold": zod.int().describe('How many were sold, per unit: a line of 3 lattes with the add-on once\ncounts 3 (each add-on row × its line\'s quantity), like `revenue`.'),
   "revenue": zod.int()
 })
 export const BranchAddonSalesResponse = zod.array(BranchAddonSalesResponseItem)
@@ -23360,7 +23360,7 @@ export const BranchSalesPeakDaysQueryParams = zod.object({
 })
 
 export const BranchSalesPeakDaysResponseItem = zod.object({
-  "addons": zod.int().describe('SUM(order_item_addons.quantity) across non-voided orders on this weekday.'),
+  "addons": zod.int().describe('Add-ons sold, per unit (each add-on row × its line\'s quantity), across non-voided orders on this weekday.'),
   "avg_orders_per_day": zod.number().describe('Orders averaged over how many times this weekday occurred (may be fractional).'),
   "avg_revenue_per_day": zod.int().describe('Revenue in piastres averaged over how many times this weekday occurred in the queried range.'),
   "day_of_week": zod.int().describe('Day of week per `EXTRACT(dow ...)`: 0 = Sunday .. 6 = Saturday.'),
@@ -23387,7 +23387,7 @@ export const BranchSalesPeakHoursQueryParams = zod.object({
 })
 
 export const BranchSalesPeakHoursResponseItem = zod.object({
-  "addons": zod.int().describe('SUM(order_item_addons.quantity) across non-voided orders in this hour bucket.'),
+  "addons": zod.int().describe('Add-ons sold, per unit (each add-on row × its line\'s quantity), across non-voided orders in this hour bucket.'),
   "avg_orders_per_day": zod.number().describe('Orders averaged over the number of calendar days (may be fractional).'),
   "avg_revenue_per_day": zod.int().describe('Revenue in piastres averaged over the number of calendar days in the queried range.'),
   "discount": zod.int(),
@@ -23414,7 +23414,7 @@ export const BranchSalesTimeseriesQueryParams = zod.object({
 })
 
 export const BranchSalesTimeseriesResponseItem = zod.object({
-  "addons": zod.int().describe('SUM(order_item_addons.quantity) across non-voided orders in this period.'),
+  "addons": zod.int().describe('Add-ons sold, per unit (each add-on row × its line\'s quantity), across non-voided orders in this period.'),
   "discount": zod.int(),
   "line_items": zod.int().describe('SUM(order_items.quantity) across non-voided orders in this period.'),
   "orders": zod.int(),
@@ -29801,7 +29801,8 @@ export const CreateStocktakeResponse = zod.object({
   "org_ingredient_id": zod.uuid(),
   "stocktake_id": zod.uuid(),
   "unit": zod.string(),
-  "unit_cost": zod.int().nullish().describe('Piastres per unit snapshot; `null` ⟺ unknown.'),
+  "unit_cost": zod.int().nullish().describe('Piastres per unit snapshot, whole; `null` ⟺ unknown.'),
+  "unit_cost_exact": zod.number().nullish().describe('Piastres per unit snapshot at full precision; prefer it over\n`unit_cost` when present (a gram of flour costs 0.4, which the whole\nfigure reads as 0). `null` on counts opened before it was kept.'),
   "variance": zod.number().nullish().describe('counted − book; `null` until counted.'),
   "variance_reason": zod.string().nullish().describe('theft | spoilage | breakage | miscount | supplier_short | transfer_error | other.')
 })),
@@ -29847,7 +29848,8 @@ export const GetStocktakeResponse = zod.object({
   "org_ingredient_id": zod.uuid(),
   "stocktake_id": zod.uuid(),
   "unit": zod.string(),
-  "unit_cost": zod.int().nullish().describe('Piastres per unit snapshot; `null` ⟺ unknown.'),
+  "unit_cost": zod.int().nullish().describe('Piastres per unit snapshot, whole; `null` ⟺ unknown.'),
+  "unit_cost_exact": zod.number().nullish().describe('Piastres per unit snapshot at full precision; prefer it over\n`unit_cost` when present (a gram of flour costs 0.4, which the whole\nfigure reads as 0). `null` on counts opened before it was kept.'),
   "variance": zod.number().nullish().describe('counted − book; `null` until counted.'),
   "variance_reason": zod.string().nullish().describe('theft | spoilage | breakage | miscount | supplier_short | transfer_error | other.')
 })),
@@ -29918,7 +29920,8 @@ export const FinalizeStocktakeResponse = zod.object({
   "org_ingredient_id": zod.uuid(),
   "stocktake_id": zod.uuid(),
   "unit": zod.string(),
-  "unit_cost": zod.int().nullish().describe('Piastres per unit snapshot; `null` ⟺ unknown.'),
+  "unit_cost": zod.int().nullish().describe('Piastres per unit snapshot, whole; `null` ⟺ unknown.'),
+  "unit_cost_exact": zod.number().nullish().describe('Piastres per unit snapshot at full precision; prefer it over\n`unit_cost` when present (a gram of flour costs 0.4, which the whole\nfigure reads as 0). `null` on counts opened before it was kept.'),
   "variance": zod.number().nullish().describe('counted − book; `null` until counted.'),
   "variance_reason": zod.string().nullish().describe('theft | spoilage | breakage | miscount | supplier_short | transfer_error | other.')
 })),
@@ -29973,7 +29976,8 @@ export const UpsertItemsResponse = zod.object({
   "org_ingredient_id": zod.uuid(),
   "stocktake_id": zod.uuid(),
   "unit": zod.string(),
-  "unit_cost": zod.int().nullish().describe('Piastres per unit snapshot; `null` ⟺ unknown.'),
+  "unit_cost": zod.int().nullish().describe('Piastres per unit snapshot, whole; `null` ⟺ unknown.'),
+  "unit_cost_exact": zod.number().nullish().describe('Piastres per unit snapshot at full precision; prefer it over\n`unit_cost` when present (a gram of flour costs 0.4, which the whole\nfigure reads as 0). `null` on counts opened before it was kept.'),
   "variance": zod.number().nullish().describe('counted − book; `null` until counted.'),
   "variance_reason": zod.string().nullish().describe('theft | spoilage | breakage | miscount | supplier_short | transfer_error | other.')
 })),
@@ -29997,6 +30001,7 @@ export const VarianceReportResponse = zod.object({
   "org_ingredient_id": zod.uuid(),
   "unit": zod.string(),
   "unit_cost": zod.int().nullish(),
+  "unit_cost_exact": zod.number().nullish().describe('The unit cost at full precision, when the count kept it (see\n`StocktakeItem::unit_cost_exact`); `variance_value` uses it.'),
   "variance": zod.number().nullish().describe('counted − book.'),
   "variance_reason": zod.string().nullish(),
   "variance_value": zod.int().nullish().describe('variance × unit_cost in piastres; `null` when cost unknown.')

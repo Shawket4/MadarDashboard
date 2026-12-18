@@ -130,6 +130,15 @@ export const lastPriceLineTotal = (unitPrice: number, qty: number): number | nul
 export const isVarianceFlagged = (book: number, counted: number | null | undefined, thresholdPct: number): boolean =>
   counted != null && rules.is_variance_flagged(book, counted, thresholdPct);
 
+/**
+ * A count row's cost per unit: the exact figure when the count kept it (a gram
+ * of flour is 0.4 piastres, which the whole figure reads as 0), else the whole
+ * one; null when unknown.
+ */
+export function rowUnitCost(row: { unit_cost?: number | null; unit_cost_exact?: number | null }): number | null {
+  return row.unit_cost_exact ?? row.unit_cost ?? null;
+}
+
 /** Parse a count input; empty or non-numeric means "not counted". */
 export function parseCount(raw: string | undefined): number | null {
   if (raw == null || raw.trim() === "") return null;
