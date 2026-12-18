@@ -465,3 +465,11 @@ export const dialValues = (a: Pick<AmountRule, "min" | "max" | "step">, cap = 20
   }
   return out;
 };
+
+/** A document without one option: its prices and its place in every drink's allow-list go too. */
+export const withoutOption = (doc: ChoiceDoc, optionId: string): ChoiceDoc => ({
+  ...doc,
+  options: doc.options.filter((o) => o.id !== optionId),
+  prices: doc.prices.filter((p) => p.option_id !== optionId),
+  used_on: doc.used_on.map((u) => (u.offered_option_ids.includes(optionId) ? { ...u, offered_option_ids: u.offered_option_ids.filter((x) => x !== optionId) } : u)),
+});

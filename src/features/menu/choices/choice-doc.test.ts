@@ -222,3 +222,23 @@ describe("normalizeDoc", () => {
     expect(free.options[0].staff_default).toBe(false);
   });
 });
+
+import { withoutOption } from "./choice-doc";
+
+describe("deleting an option", () => {
+  it("drops its prices and its id from every drink's allow-list, leaving an empty list empty", () => {
+    const a = newOption("A");
+    const b = newOption("B");
+    const d: ChoiceDoc = {
+      ...emptyDoc("list"),
+      options: [a, b],
+      prices: [{ option_id: a.id, channel: "outside", price: 5 }],
+      used_on: [{ item_id: "i", sort: 0, offers_all: false, offered_option_ids: [a.id], sizes: [] }],
+    };
+    const out = withoutOption(d, a.id);
+    expect(out.options.map((o) => o.id)).toEqual([b.id]);
+    expect(out.prices).toEqual([]);
+    expect(out.used_on[0].offered_option_ids).toEqual([]);
+    expect(out.used_on[0].offers_all).toBe(false);
+  });
+});

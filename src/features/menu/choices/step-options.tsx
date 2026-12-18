@@ -7,7 +7,7 @@ import { GripVertical, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { numberOf, newOption, pickOf, presetOf, problemsOfField, replaceAllows, staffDefaultApplies, withStaffDefault, type ChoiceOption, type PickPreset } from "./choice-doc";
+import { numberOf, newOption, pickOf, presetOf, problemsOfField, replaceAllows, staffDefaultApplies, withStaffDefault, withoutOption, type ChoiceOption, type PickPreset } from "./choice-doc";
 import { Note, ProblemList, RadioRow, StepHeading } from "./parts";
 import type { StepProps } from "./step-types";
 
@@ -59,7 +59,7 @@ function Row({ option, index, props }: { option: ChoiceOption; index: number; pr
           <Switch checked={option.is_active} disabled={readOnly} onCheckedChange={(on) => set({ is_active: on })} aria-label={option.is_active ? t("choices.options.on") : t("choices.options.off")} />
           <span>{option.is_active ? t("choices.options.on") : t("choices.options.off")}</span>
         </label>
-        <Button type="button" variant="ghost" size="icon" disabled={readOnly} aria-label={t("choices.options.delete")} onClick={() => update((d) => ({ ...d, options: d.options.filter((o) => o.id !== option.id), prices: d.prices.filter((p) => p.option_id !== option.id) }))}>
+        <Button type="button" variant="ghost" size="icon" disabled={readOnly} aria-label={t("choices.options.delete")} onClick={() => update((d) => withoutOption(d, option.id))}>
           <Trash2 className="size-4" />
         </Button>
       </div>
