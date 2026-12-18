@@ -130,6 +130,17 @@ describe("getErrorMessage", () => {
     await i18n.changeLanguage("en");
   });
 
+  it("words AMOUNT_OUT_OF_RANGE in English and Arabic", async () => {
+    const err = apiError({ code: "AMOUNT_OUT_OF_RANGE", error: "x", vars: { field: "unit_price", value: 200_000_000, max: 100_000_000 } });
+    await i18n.changeLanguage("en");
+    expect(getErrorMessage(err)).toBe(
+      "That amount is over the limit. A price can be at most 1,000,000 EGP, a line at most 10,000 units, and an add-on at most 99 per item.",
+    );
+    await i18n.changeLanguage("ar");
+    expect(getErrorMessage(err)).toBe("هذا المبلغ أكبر من الحد المسموح. السعر حتى 1,000,000 جنيه، والسطر حتى 10,000 وحدة، والإضافة حتى 99 لكل صنف.");
+    await i18n.changeLanguage("en");
+  });
+
   it("names who is already on the block when a move would drop it (ALREADY_ROSTERED with vars, B-ROTA-1)", async () => {
     const named = apiError({ code: "ALREADY_ROSTERED", error: "x", vars: { name: "Karim Mostafa", shift: "Morning", date: "2026-10-03" } });
     await i18n.changeLanguage("en");
