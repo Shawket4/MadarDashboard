@@ -15,6 +15,7 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import { listPoReceipts, receivePurchaseOrder, useGetPurchaseOrder } from "@/data/api/generated/api";
+import { useDialogAttemptKeys } from "@/lib/attempt-key";
 import { getErrorMessage } from "@/data/api/errors";
 import { useAuthz } from "@/data/authz/use-authz";
 import { Cap } from "@/generated/capabilities";
@@ -33,6 +34,9 @@ interface Props {
 
 /** Receive a PO — supports partial multi-shipment (the PO stays open for the rest). */
 export function ReceiveDialog({ poId, open, onOpenChange }: Props) {
+  // One client_ref per delivery across retries: Save again after an answer that
+  // never came is the same delivery, never received twice (sweep T4).
+  const keys = useDialogAttemptKeys(open);
   const { t } = useTranslation();
   const authz = useAuthz();
   const archivedIds = useArchivedIngredientIds(useOrgId());
@@ -87,7 +91,8 @@ export function ReceiveDialog({ poId, open, onOpenChange }: Props) {
     if (lines.length === 0) return;
     setBusy(true);
     try {
-      await receivePurchaseOrder(poId, { lines });
+      await receivePurchaseOrder(poId, { lines, client_ref: keys.keyFor({ poId, lines }) });
+      keys.settle({ poId, lines });
       await invalidateInventory();
       toast.success(t("inventory.purchasing.receive", "Receive"));
       onOpenChange(false);

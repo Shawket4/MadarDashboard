@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Combobox } from "@/components/app/combobox";
 import { createWaste, useListBranchStock } from "@/data/api/generated/api";
+import { useDialogAttemptKeys } from "@/lib/attempt-key";
 import { getErrorMessage } from "@/data/api/errors";
 import { fmtNumber, fmtUnit } from "@/lib/format";
 import { WASTE_REASONS, invalidateInventory } from "./lib";
@@ -28,6 +29,8 @@ interface Props {
 
 /** Record spoilage/loss against branch stock. Reused by Today and item detail. */
 export function WasteDialog({ branchId, open, onOpenChange, presetIngredientId }: Props) {
+  // One client_ref per waste across retries: never written off twice (sweep T4, CAT-U7).
+  const keys = useDialogAttemptKeys(open);
   const { t } = useTranslation();
   const stock = useListBranchStock(branchId, undefined, { query: { enabled: open && !!branchId } });
   const [ingredientId, setIngredientId] = useState<string | null>(null);
@@ -74,7 +77,9 @@ export function WasteDialog({ branchId, open, onOpenChange, presetIngredientId }
     if (!valid || !ingredientId) return;
     setBusy(true);
     try {
-      await createWaste(branchId, { org_ingredient_id: ingredientId, quantity, reason, note: note.trim() || null });
+      const act = { org_ingredient_id: ingredientId, quantity, reason, note: note.trim() || null };
+      await createWaste(branchId, { ...act, client_ref: keys.keyFor({ branchId, ...act }) });
+      keys.settle({ branchId, ...act });
       await invalidateInventory();
       toast.success(t("inventory.waste.recorded", "Waste recorded"));
       onOpenChange(false);

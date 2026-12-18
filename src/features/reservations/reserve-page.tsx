@@ -19,6 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   useBookingBranches, useBookingInfo, useBookingSlots, useCreatePublicBooking,
 } from "@/data/api/generated/api";
+import { useAttemptKeys } from "@/lib/attempt-key";
 import type { PublicBookingView } from "@/data/api/generated/models/publicBookingView";
 import { getErrorMessage } from "@/data/api/errors";
 import { StorefrontShell } from "@/features/public-shell/storefront-shell";
@@ -89,6 +90,10 @@ export function ReservePage({ orgId, branchId: initialBranch }: Props) {
     { query: { enabled: !!branchId && !!date && !!info?.enabled, retry: false } },
   );
   const create = useCreatePublicBooking();
+  // One client_ref per booking across retries (sweep WEB-U1): a booking whose
+  // answer never came is that booking, not 409 "you already have a table". The
+  // phone's code proof is not part of the act: a renewed one is the same booking.
+  const keys = useAttemptKeys();
 
   const dates = useMemo(() => (info ? pickableDates(info.today, Math.min(info.horizon_days, 60)) : []), [info]);
   const blackouts = useMemo(() => new Set(info?.blackout_dates ?? []), [info]);
@@ -97,18 +102,19 @@ export function ReservePage({ orgId, branchId: initialBranch }: Props) {
     if (!branchId || !slot) return;
     setError(null);
     try {
+      const act = {
+        branch_id: branchId,
+        starts_at: slot,
+        party_size: party,
+        guest_name: name.trim(),
+        phone,
+        notes: notes.trim() || null,
+        locale: lang.startsWith("ar") ? "ar" : "en",
+      };
       const res = await create.mutateAsync({
-        data: {
-          branch_id: branchId,
-          starts_at: slot,
-          party_size: party,
-          guest_name: name.trim(),
-          phone,
-          device_token: deviceToken,
-          notes: notes.trim() || null,
-          locale: lang.startsWith("ar") ? "ar" : "en",
-        },
+        data: { ...act, device_token: deviceToken, client_ref: keys.keyFor(act) },
       });
+      keys.settle(act);
       setGuestPhone(orgId, phone);
       setDone(res);
       setStep("done");

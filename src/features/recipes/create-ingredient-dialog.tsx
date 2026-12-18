@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { OrgIngredient } from "@/data/api/generated/models";
 import { createCatalogItem, useListIngredientCategories } from "@/data/api/generated/api";
+import { useDialogAttemptKeys } from "@/lib/attempt-key";
 import { getErrorMessage } from "@/data/api/errors";
 import { egpTextToCostPiastres } from "@/lib/format";
 import { invalidateRecipes } from "./util";
@@ -31,6 +32,9 @@ interface Props {
  */
 export function CreateIngredientDialog({ orgId, open, onOpenChange, onCreated }: Props) {
   const { t } = useTranslation();
+  // One client_ref per new ingredient across retries: a save whose answer never came
+  // is that ingredient, never a second one (sweep T4).
+  const keys = useDialogAttemptKeys(open);
   const [name, setName] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [unit, setUnit] = useState("g");
@@ -56,7 +60,9 @@ export function CreateIngredientDialog({ orgId, open, onOpenChange, onCreated }:
     }
     setBusy(true);
     try {
-      const created = await createCatalogItem(orgId, { name: name.trim(), category_id: categoryId || null, unit, cost_per_unit });
+      const act = { name: name.trim(), category_id: categoryId || null, unit, cost_per_unit };
+      const created = await createCatalogItem(orgId, { ...act, client_ref: keys.keyFor({ orgId, ...act }) });
+      keys.settle({ orgId, ...act });
       void invalidateRecipes();
       onCreated(created);
       toast.success(t("common.savedChanges", "Changes saved"));

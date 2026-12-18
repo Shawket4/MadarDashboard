@@ -18,6 +18,7 @@ import {
   createCatalogItem, createIngredientCategory, setParLevels, updateCatalogItem,
   useListIngredientCategories, useListSuppliers,
 } from "@/data/api/generated/api";
+import { useDialogAttemptKeys } from "@/lib/attempt-key";
 import { getErrorMessage } from "@/data/api/errors";
 import { costPiastresToEgpText, egpTextToCostPiastres, fmtUnit } from "@/lib/format";
 import { UNITS, invalidateInventory, unitsForFamily } from "./lib";
@@ -47,6 +48,9 @@ const NEW_CATEGORY = "__new__";
 export function ItemDialog({ orgId, open, onOpenChange, item, branches }: Props) {
   const { t } = useTranslation();
   const editing = !!item;
+  // One client_ref per new ingredient across retries: a save whose answer never came
+  // is that ingredient, never a second one (sweep T4).
+  const keys = useDialogAttemptKeys(open);
   const suppliers = useListSuppliers(orgId, { query: { enabled: open && !!orgId } });
   const categories = useListIngredientCategories(orgId, { query: { enabled: open && !!orgId } });
 
@@ -151,12 +155,13 @@ export function ItemDialog({ orgId, open, onOpenChange, item, branches }: Props)
           });
         }
       } else {
-        const created = await createCatalogItem(orgId, {
+        const act = {
           name: name.trim(), category_id, unit, cost_per_unit,
           description: description.trim() || null,
           supplier_id: supplierId || undefined,
           pack_unit, pack_size, yield_pct, density_g_per_ml,
-        });
+        };
+        const created = await createCatalogItem(orgId, { ...act, client_ref: keys.keyFor({ orgId, ...act }) });
         for (const b of branches) {
           const row = pars[b.id];
           if (!row) continue;

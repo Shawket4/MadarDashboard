@@ -22,6 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useCreateCustomer, useUpdateCustomer } from "@/data/api/generated/api";
+import { useDialogAttemptKeys } from "@/lib/attempt-key";
 import type { Customer, CustomerDetail } from "@/data/api/generated/models";
 import { getErrorMessage } from "@/data/api/errors";
 
@@ -54,6 +55,10 @@ export function CustomerDialog({
   const create = useCreateCustomer();
   const update = useUpdateCustomer();
   const editing = !!customer;
+  // A new customer's id is minted here, once per act, and is the request's
+  // idempotency key: a save whose answer never came is that customer, never a
+  // second one (the server answers a repeated id with the stored customer; sweep T4).
+  const keys = useDialogAttemptKeys(open);
 
   const form = useForm<CustomerValues>({
     resolver: zodResolver(customerSchema),
@@ -77,7 +82,7 @@ export function CustomerDialog({
     try {
       const detail = customer
         ? await update.mutateAsync({ id: customer.id, data: updateToWire(v) })
-        : await create.mutateAsync({ data: createToWire(v) });
+        : await create.mutateAsync({ data: { ...createToWire(v), id: keys.keyFor(createToWire(v)) } });
       toast.success(editing ? t("customers.saved", "Customer saved") : t("customers.created", "Customer added"));
       await qc.invalidateQueries({ predicate: isPersonQuery });
       onSaved?.(detail);

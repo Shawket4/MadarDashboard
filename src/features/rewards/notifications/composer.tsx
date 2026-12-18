@@ -27,6 +27,7 @@ import {
   useCountLoyaltyBroadcastAudience,
   useCreateLoyaltyBroadcast,
 } from "@/data/api/generated/api";
+import { useAttemptKeys } from "@/lib/attempt-key";
 import type { Limits, Rule } from "@/data/api/generated/models";
 import { getErrorMessage } from "@/data/api/errors";
 import { APP_TZ } from "@/data/config/constants";
@@ -78,6 +79,9 @@ export function Composer({ limits, atLimit }: { limits: Limits; atLimit: boolean
   const audienceValid = useAudienceValid(rules, tracks.length);
   const count = useCountLoyaltyBroadcastAudience();
   const create = useCreateLoyaltyBroadcast();
+  // One client_ref per message across retries (sweep WEB-U13): a send whose
+  // answer never came is that message, never sent to everyone twice.
+  const keys = useAttemptKeys();
   const ids = { en: useId(), ar: useId(), at: useId(), atZone: useId(), wa: useId() };
   // The schedule is on the shop's clock (branch → org, `useSyncTimezone`), not
   // the laptop's: an owner abroad types the shop's time.
@@ -131,14 +135,14 @@ export function Composer({ limits, atLimit }: { limits: Limits; atLimit: boolean
     });
     if (!ok) return;
     try {
-      await create.mutateAsync({
-        data: {
-          message: { en: values.en.trim(), ar: values.ar.trim() },
-          audience: { rules },
-          whatsapp_fallback: values.whatsapp,
-          ...(at ? { scheduled_for: at } : {}),
-        },
-      });
+      const act = {
+        message: { en: values.en.trim(), ar: values.ar.trim() },
+        audience: { rules },
+        whatsapp_fallback: values.whatsapp,
+        ...(at ? { scheduled_for: at } : {}),
+      };
+      await create.mutateAsync({ data: { ...act, client_ref: keys.keyFor(act) } });
+      keys.settle(act);
       toast.success(later ? t("rewards.notifications.scheduled", "Message scheduled") : t("rewards.notifications.sent", "Message on its way"));
       form.reset();
       await qc.invalidateQueries({ queryKey: getListLoyaltyBroadcastsQueryKey() });
