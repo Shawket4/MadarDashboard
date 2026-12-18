@@ -5,6 +5,12 @@ import type { ServePick } from './servePick';
 import type { UpdateOrgRequestSocialLinks } from './updateOrgRequestSocialLinks';
 
 export interface UpdateOrgRequest {
+  /**
+     * Charge channel prices online (see [`Org`]); absent keeps it. Same path
+     * and permission as `serve_pick`.
+     * @nullable
+     */
+  charge_channel_prices?: boolean | null;
   /** @nullable */
   currency_code?: string | null;
   /**

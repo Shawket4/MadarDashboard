@@ -18993,6 +18993,7 @@ export const ListOrgsResponseItem = zod.object({
   "brand_card_image": zod.string().nullish().describe('A wide photograph for the loyalty card. Own-org editable, like the logo.'),
   "brand_foreground": zod.string().nullish(),
   "brand_logo_is_mark": zod.boolean().nullish().describe('True when the logo is a shape on transparency, so a card may repaint it\nfor contrast (`branding::is_mark`). NULL until it has been looked at.'),
+  "charge_channel_prices": zod.boolean().optional().describe('Charge the prices set per channel online (D7): branch_channel > branch\n> channel > catalogue. Off by default. Tills never read it. Additive.'),
   "currency_code": zod.string(),
   "custom_branding": zod.boolean().describe('The branding tier. Super admin only — see `UpdateOrgRequest`.'),
   "id": zod.uuid(),
@@ -19041,6 +19042,7 @@ export const CreateOrgResponse = zod.object({
   "brand_card_image": zod.string().nullish().describe('A wide photograph for the loyalty card. Own-org editable, like the logo.'),
   "brand_foreground": zod.string().nullish(),
   "brand_logo_is_mark": zod.boolean().nullish().describe('True when the logo is a shape on transparency, so a card may repaint it\nfor contrast (`branding::is_mark`). NULL until it has been looked at.'),
+  "charge_channel_prices": zod.boolean().optional().describe('Charge the prices set per channel online (D7): branch_channel > branch\n> channel > catalogue. Off by default. Tills never read it. Additive.'),
   "currency_code": zod.string(),
   "custom_branding": zod.boolean().describe('The branding tier. Super admin only — see `UpdateOrgRequest`.'),
   "id": zod.uuid(),
@@ -19096,6 +19098,7 @@ export const ProvisionOrgResponse = zod.object({
   "brand_card_image": zod.string().nullish().describe('A wide photograph for the loyalty card. Own-org editable, like the logo.'),
   "brand_foreground": zod.string().nullish(),
   "brand_logo_is_mark": zod.boolean().nullish().describe('True when the logo is a shape on transparency, so a card may repaint it\nfor contrast (`branding::is_mark`). NULL until it has been looked at.'),
+  "charge_channel_prices": zod.boolean().optional().describe('Charge the prices set per channel online (D7): branch_channel > branch\n> channel > catalogue. Off by default. Tills never read it. Additive.'),
   "currency_code": zod.string(),
   "custom_branding": zod.boolean().describe('The branding tier. Super admin only — see `UpdateOrgRequest`.'),
   "id": zod.uuid(),
@@ -19149,6 +19152,7 @@ export const GetOrgResponse = zod.object({
   "brand_card_image": zod.string().nullish().describe('A wide photograph for the loyalty card. Own-org editable, like the logo.'),
   "brand_foreground": zod.string().nullish(),
   "brand_logo_is_mark": zod.boolean().nullish().describe('True when the logo is a shape on transparency, so a card may repaint it\nfor contrast (`branding::is_mark`). NULL until it has been looked at.'),
+  "charge_channel_prices": zod.boolean().optional().describe('Charge the prices set per channel online (D7): branch_channel > branch\n> channel > catalogue. Off by default. Tills never read it. Additive.'),
   "currency_code": zod.string(),
   "custom_branding": zod.boolean().describe('The branding tier. Super admin only — see `UpdateOrgRequest`.'),
   "id": zod.uuid(),
@@ -19192,6 +19196,7 @@ export const UpdateOrgParams = zod.object({
 })
 
 export const UpdateOrgBody = zod.object({
+  "charge_channel_prices": zod.boolean().nullish().describe('Charge channel prices online (see [`Org`]); absent keeps it. Same path\nand permission as `serve_pick`.'),
   "currency_code": zod.string().nullish(),
   "custom_branding": zod.boolean().nullish().describe('May this organisation wear its own mark and colours on the customer\'s\ncard and signup page? A paid tier, and this endpoint is already\nsuper-admin only — which is the whole reason it lives here rather than\nwith the other branding controls an org manager can reach.'),
   "is_active": zod.boolean().nullish(),
@@ -19221,6 +19226,7 @@ export const UpdateOrgResponse = zod.object({
   "brand_card_image": zod.string().nullish().describe('A wide photograph for the loyalty card. Own-org editable, like the logo.'),
   "brand_foreground": zod.string().nullish(),
   "brand_logo_is_mark": zod.boolean().nullish().describe('True when the logo is a shape on transparency, so a card may repaint it\nfor contrast (`branding::is_mark`). NULL until it has been looked at.'),
+  "charge_channel_prices": zod.boolean().optional().describe('Charge the prices set per channel online (D7): branch_channel > branch\n> channel > catalogue. Off by default. Tills never read it. Additive.'),
   "currency_code": zod.string(),
   "custom_branding": zod.boolean().describe('The branding tier. Super admin only — see `UpdateOrgRequest`.'),
   "id": zod.uuid(),
@@ -19392,6 +19398,7 @@ export const UploadOrgCardImageResponse = zod.object({
   "brand_card_image": zod.string().nullish().describe('A wide photograph for the loyalty card. Own-org editable, like the logo.'),
   "brand_foreground": zod.string().nullish(),
   "brand_logo_is_mark": zod.boolean().nullish().describe('True when the logo is a shape on transparency, so a card may repaint it\nfor contrast (`branding::is_mark`). NULL until it has been looked at.'),
+  "charge_channel_prices": zod.boolean().optional().describe('Charge the prices set per channel online (D7): branch_channel > branch\n> channel > catalogue. Off by default. Tills never read it. Additive.'),
   "currency_code": zod.string(),
   "custom_branding": zod.boolean().describe('The branding tier. Super admin only — see `UpdateOrgRequest`.'),
   "id": zod.uuid(),
@@ -19637,6 +19644,7 @@ export const UploadOrgLogoResponse = zod.object({
   "brand_card_image": zod.string().nullish().describe('A wide photograph for the loyalty card. Own-org editable, like the logo.'),
   "brand_foreground": zod.string().nullish(),
   "brand_logo_is_mark": zod.boolean().nullish().describe('True when the logo is a shape on transparency, so a card may repaint it\nfor contrast (`branding::is_mark`). NULL until it has been looked at.'),
+  "charge_channel_prices": zod.boolean().optional().describe('Charge the prices set per channel online (D7): branch_channel > branch\n> channel > catalogue. Off by default. Tills never read it. Additive.'),
   "currency_code": zod.string(),
   "custom_branding": zod.boolean().describe('The branding tier. Super admin only — see `UpdateOrgRequest`.'),
   "id": zod.uuid(),
@@ -23855,6 +23863,15 @@ export const BranchAddonSalesResponseItem = zod.object({
 
 }),
   "addon_type": zod.string(),
+  "dose_decimals": zod.int().nullish().describe('DOSE rows only: the group\'s decimals (a tick is 10^-decimals of the unit).'),
+  "dose_ticks": zod.int().nullish().describe('DOSE rows only: the total amount dialled over every unit sold, in the\ngroup\'s ticks (amount x 10^`dose_decimals`). Every amount of one dose\noption merges into one row.'),
+  "dose_unit": zod.string().nullish().describe('DOSE rows only: the group\'s unit word ("g", "ml").'),
+  "dose_unit_ar": zod.string().nullish().describe('DOSE rows only: the unit\'s Arabic word, when the group sets one.'),
+  "group_id": zod.uuid().nullish().describe('The choice (modifier group) the row was sold under: the group recorded\non the sale, else the option\'s current group. Null for an option\ndeleted before choices were recorded: the row stays name-only.'),
+  "group_name": zod.string().nullish().describe('That group\'s current name.'),
+  "group_name_translations": zod.looseObject({
+
+}).nullish().describe('That group\'s current name in each language.'),
   "quantity_sold": zod.int().describe('How many were sold, per unit: a line of 3 lattes with the add-on once\ncounts 3 (each add-on row × its line\'s quantity), like `revenue`.'),
   "revenue": zod.int()
 })

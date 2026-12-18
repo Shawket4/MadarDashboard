@@ -18,6 +18,7 @@ export * from './addonItemPricing';
 export * from './addonRequest';
 export * from './addonSalesRow';
 export * from './addonSalesRowAddonNameTranslations';
+export * from './addonSalesRowGroupNameTranslations';
 export * from './addonSlot';
 export * from './addonSlotLabelTranslations';
 export * from './addRoundRequest';

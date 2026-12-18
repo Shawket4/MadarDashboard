@@ -28,6 +28,11 @@ export interface Org {
      * @nullable
      */
   brand_logo_is_mark?: boolean | null;
+  /**
+     * Charge the prices set per channel online (D7): branch_channel > branch
+     * > channel > catalogue. Off by default. Tills never read it. Additive.
+     */
+  charge_channel_prices?: boolean;
   currency_code: string;
   /** The branding tier. Super admin only — see `UpdateOrgRequest`. */
   custom_branding: boolean;
