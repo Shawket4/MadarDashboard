@@ -44,9 +44,9 @@ describe("pick presets", () => {
     expect(b.min).toBeLessThanOrEqual(b.max as number);
   });
 
-  it("a replace rule turns Any number into Exactly one and leaves One at most alone", () => {
+  it("a replace rule turns Any number into One at most (as the server's swap trigger) and leaves One at most alone", () => {
     const any = { ...emptyDoc("list"), pick: { min: 0, max: null } };
-    expect(withReplaceRule(any).pick).toEqual({ min: 1, max: 1 });
+    expect(withReplaceRule(any).pick).toEqual({ min: 0, max: 1 });
     const atMost = { ...emptyDoc("list"), pick: { min: 0, max: 1 } };
     expect(withReplaceRule(atMost)).toBe(atMost);
   });
