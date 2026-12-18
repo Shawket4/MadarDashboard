@@ -33,9 +33,12 @@ const record = {
   tracking_off: false, status_overridden: false, created_at: "2026-09-22T00:00:00Z", updated_at: "2026-09-22T00:00:00Z",
 };
 
+// Imported once, outside the test: the dialogs' module graph is large, and transforming it inside
+// the test ran past the 5 s test timeout on a busy machine (nothing was waiting on the dialog).
+const { CorrectRecordDialog } = await import("./attendance-dialogs");
+
 describe("attendance dialogs wait for the branch's clock (WEB-U6)", () => {
   it("Save waits until the branch list (and its zone) has loaded", async () => {
-    const { CorrectRecordDialog } = await import("./attendance-dialogs");
     const ui = () => (
       <QueryClientProvider client={new QueryClient()}>
         <CorrectRecordDialog record={record as never} onOpenChange={() => {}} />
