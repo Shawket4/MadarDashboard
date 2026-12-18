@@ -234,6 +234,7 @@
     "staffPool": "Staff drinks",
     "reportsStaffPool": "Staff drinks",
     "reportsTills": "Tills",
+    "reportsPayouts": "Pay-outs",
     "approvals": "Approvals",
     "schedule": "Schedule",
     "staffReports": "Reports",
@@ -1074,6 +1075,9 @@
       "default": "Starts at",
       "unit": "Unit",
       "unitPh": "g",
+      "unitAr": "Unit in Arabic",
+      "unitArPh": "معلقة",
+      "unitArHelp": "Arabic receipts and the Arabic menu read this word. Leave it empty to use the unit above.",
       "noOption": "Add the one option this dose sells, and give it a recipe for one unit.",
       "manyOptions": "Only the first active option, {{name}}, is sold as the dose.",
       "offTitle": "Stop selling {{name}} as an amount?",
@@ -1111,7 +1115,46 @@
         "most": "Up to",
         "sizeMost": "{{size}} goes up to",
         "startAboveMost": "Starts above the most this size may be."
-      }
+      },
+      "optional": "Optional",
+      "optionalHelp": "Untouched means none: no line on the order.",
+      "optionalStartZero": "Start an optional dose at 0: older tills ring the starting amount when the dial is untouched.",
+      "preset": {
+        "sugar": "Use the standard sugar levels",
+        "sugarHelp": "Fills the dial with 0 to 4 tsp in halves, optional, with Sada, Ala el-riha, Mazboot and Ziyada. Nothing changes until you save."
+      },
+      "stops": {
+        "title": "Named stops",
+        "help": "Names for amounts on the dial. The till shows them as buttons that jump the dial; any amount in range can still be dialled.",
+        "name": "Name",
+        "amount": "Amount",
+        "add": "Add a stop",
+        "remove": "Remove this stop",
+        "none": "No named stops",
+        "fromOrg": "From the organisation",
+        "fromBranch": "This branch",
+        "fromDrink": "This drink",
+        "ownDrink": "Give this drink its own stops",
+        "ownBranch": "Give this branch its own stops",
+        "reset": "Reset to the organisation's",
+        "resetDrink": "Remove this drink's own stops",
+        "resetDrinkHelp": "The drink then shows the branch's stops where a branch has its own, else the organisation's.",
+        "save": "Save stops",
+        "drinkHelp": "This drink's own stops win at every branch.",
+        "branchHelp": "What this branch's dials show for drinks without their own stops.",
+        "drinksWithOwn_one": "{{count}} drink keeps its own stops, at this branch too.",
+        "drinksWithOwn_other": "{{count}} drinks keep their own stops, at this branch too.",
+        "errors": {
+          "name": "Each stop needs a name.",
+          "tooLong": "40 characters at most.",
+          "range": "Must be between {{min}} and {{max}}.",
+          "step": "Must be on the dial's step of {{step}}.",
+          "duplicate": "Another stop is on this amount.",
+          "tooMany": "A dial has at most 12 named stops."
+        }
+      },
+      "stopsBadge_one": "{{count}} named stop",
+      "stopsBadge_other": "{{count}} named stops"
     },
     "groups": {
       "title": "Choice groups",
@@ -1271,7 +1314,11 @@
       "previewTitle": "What the till opens",
       "previewPick": "Add a category to see what the till will open.",
       "previewNothing": "The till will not show this yet: none of its categories has an item on sale."
-    }
+    },
+    "foodCostTitle": "Food cost",
+    "costNotSet": "Not set",
+    "setIngredientCosts": "Set ingredient costs",
+    "sizePricesTitle": "Sizes"
   },
   "recipes": {
     "title": "Recipes",
@@ -2840,7 +2887,13 @@
       "LOYALTY_TRACK_BALANCE_SHORT": "Their balance on that track doesn't cover those rewards.",
       "LOYALTY_TRACK_NOT_ON_OFFER": "That item isn't one of this track's rewards.",
       "GEOCODE_UNAVAILABLE": "Address search isn't available right now. Place the pin on the map.",
-      "APPROVAL_NOT_VERIFIED": "A manager's approval has to be checked online. Ask for it again while connected."
+      "APPROVAL_NOT_VERIFIED": "A manager's approval has to be checked online. Ask for it again while connected.",
+      "ACCOUNT_REMOVED": "Your account was removed by a manager. Ask the owner or a manager if this is a mistake.",
+      "ACCOUNT_INACTIVE": "Your account was turned off by a manager. Ask them to turn it back on.",
+      "NAME_TAKEN": "Someone who signs in at the till already goes by this name. Choose a different name.",
+      "NAME_REQUIRED": "Enter a name.",
+      "DOSE_STOP_INVALID": "A named stop must have a name of at most 40 characters, sit inside the dial's range and on its step, and have an amount of its own (12 stops at most).",
+      "CUSTOMER_NOT_YET": "This customer has not reached the server yet. The change is kept and sent once they have."
     },
     "tooManyRequests": "Too many requests just now. Try again in a moment.",
     "contact": "Contact Madar",
@@ -3633,7 +3686,10 @@
     },
     "dose": {
       "less": "Less {{name}}",
-      "more": "More {{name}}"
+      "more": "More {{name}}",
+      "notSet": "Not set",
+      "clear": "Clear",
+      "stops": "{{name}} levels"
     },
     "cart": {
       "title": "Your cart",
@@ -4373,7 +4429,20 @@
       "title": "Drawer opened with no sale",
       "unknown": "Someone"
     },
-    "closePreviewFailed": "Couldn't load the till's totals"
+    "closePreviewFailed": "Couldn't load the till's totals",
+    "payoutType": {
+      "expense": "Expense",
+      "stock_purchase": "Stock purchase",
+      "owner_withdrawal": "Owner withdrawal",
+      "staff_payment": "Staff payment",
+      "bank_deposit": "Bank deposit",
+      "unspecified": "Unspecified"
+    },
+    "payoutFor": "What was it for?",
+    "payoutTypeRequired": "Pick what the pay-out was for.",
+    "payoutItem": "What was bought",
+    "payoutItemHint": "Optional: an item from your inventory. Nothing is added to stock.",
+    "payoutItemNone": "Not named"
   },
   "aiChat": {
     "title": "Ask your data",
@@ -5835,6 +5904,13 @@
     "lastSeen": "Last seen",
     "codeConflict": "Another device uses this code",
     "keyedBy": "Keyed on the till by {{name}}, {{when}}",
+    "keyCheck": {
+      "resetBy": "Key check last reset by {{name}}, {{when}}",
+      "title": "Key check",
+      "hint": "Since {{when}} this till sends its own key with what it rings. If it was put back on an older app, or lost its key, reset this so what it rang in a colleague's name is accepted again.",
+      "reset": "Reset key check",
+      "done": "Key check reset"
+    },
     "retired": "Retired",
     "edit": "Edit device",
     "codeInvalid": "1–6 letters or digits",
@@ -6317,6 +6393,74 @@
       "showTop": "Show the top {{count}}",
       "byHourSummary": "Till opens and closes counted by hour of the day. Typical open {{open}}, typical close {{close}}."
     },
+    "payouts": {
+      "subtitle_one": "{{amount}} paid out in {{count}} pay-out",
+      "subtitle_other": "{{amount}} paid out in {{count}} pay-outs",
+      "subtitleIdle": "What the drawers' cash was paid out for",
+      "allPayouts": "All pay-outs",
+      "countShort_one": "{{count}} pay-out",
+      "countShort_other": "{{count}} pay-outs",
+      "changeUp": "{{pct}} more than the previous period",
+      "changeDown": "{{pct}} less than the previous period",
+      "changeSame": "Same as the previous period",
+      "changeNew": "None in the previous period",
+      "previousWas": "Previous period: {{amount}}",
+      "previousPeriod": "Previous period",
+      "period": "{{from}} to {{to}}",
+      "rangeRefused": "Too many pay-outs to list for this period. Choose a shorter date range.",
+      "empty": "No pay-outs from tills opened in this period",
+      "trend": "Pay-outs over time",
+      "groupBy": "Group by",
+      "byDay": "Daily",
+      "byWeek": "Weekly",
+      "byMonth": "Monthly",
+      "weekHint": "Weeks start on Saturday.",
+      "trendSummary": "Pay-outs per period, stacked by what they were for. {{total}} in all.",
+      "legend": "Types",
+      "cashFlow": "Where the drawers' cash went",
+      "cashFlowHint": "From the cash taken at the counter to what was left in the drawers.",
+      "cashTaken": "Cash taken at the counter",
+      "payIns": "Pay-ins",
+      "costs": "Costs",
+      "ownerWithdrawals": "Owner withdrawals",
+      "bankDeposits": "Bank deposits",
+      "safeDrops": "Safe drops",
+      "adjustments": "Adjustments",
+      "leftInDrawers": "Left in the drawers",
+      "cashFlowNote_one": "Across {{count}} till. Opening floats are left out: a float carried from one drawer to the next would count once per till.",
+      "cashFlowNote_other": "Across {{count}} tills. Opening floats are left out: a float carried from one drawer to the next would count once per till.",
+      "noTills": "No tills opened in this period",
+      "stockItems": "Stock purchases by item",
+      "stockItemsHint": "A label only: nothing here was added to stock.",
+      "itemLine_one": "{{count}} pay-out · {{share}}",
+      "itemLine_other": "{{count}} pay-outs · {{share}}",
+      "noStockPurchases": "No stock purchases in this period",
+      "byBranch": "By branch",
+      "byTeller": "By who recorded them",
+      "byType": "By type",
+      "total": "Total",
+      "countCol": "Pay-outs",
+      "list": "Every pay-out",
+      "listHint": "Newest first. Struck-through pay-outs were reversed by a correction and are left out of every total.",
+      "col": {
+        "businessDate": "Business day",
+        "when": "When",
+        "branch": "Branch",
+        "recordedBy": "Recorded by",
+        "type": "Type",
+        "item": "Item",
+        "note": "Note",
+        "amount": "Amount",
+        "change": "Change"
+      },
+      "corrected": "Corrected",
+      "expenseAdvance": "Expense advance",
+      "searchNote": "Search notes",
+      "allTypes": "All types",
+      "allTellers": "Everyone",
+      "allItems": "All items",
+      "noMatch": "No pay-outs match these filters"
+    },
     "bundles": {
       "title": "Bundles",
       "subtitle": "Each combo and deal as one line. Item sales count the same sales under each item, at its share of the price.",
@@ -6480,7 +6624,9 @@
         "packaging": "packaging"
       },
       "doseAmount": "{{name}}: amount",
-      "doseRange": "Starts at {{start}} {{unit}}, up to {{max}} {{unit}} for this size."
+      "doseRange": "Starts at {{start}} {{unit}}, up to {{max}} {{unit}} for this size.",
+      "doseNotSet": "Not set",
+      "doseOptionalRange": "Optional: none until an amount is set. Opens at {{start}} {{unit}}, up to {{max}} {{unit}} for this size."
     }
   },
   "staffPool": {

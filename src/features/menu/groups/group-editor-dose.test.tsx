@@ -49,6 +49,10 @@ const group = (over: Partial<GroupOut> = {}): GroupOut => ({
   ...over,
 });
 const RULE = { min: 0, max: 20, step: 1, default: 14, decimals: 0, unit: "g" };
+/** What this editor always says beside the numbers to a server that knows them: no Arabic unit word, not optional, no named stops. */
+const PLAIN = { unit_ar: "", optional: false, stops: [] };
+/** A stored rule as this server answers it (`optional` and `stops` always; `unit_ar` only when set). */
+const STORED = { ...RULE, optional: false, stops: [] };
 
 /** The items the group is on, and the per-size starting amounts each holds for it. */
 let usage: { item_id: string }[] = [];
@@ -94,6 +98,11 @@ const type = (label: string, text: string) => {
   fireEvent.blur(field);
 };
 const save = () => fireEvent.click(screen.getByRole("button", { name: "Save" }));
+/** Switch the dose on, and wait for the server's answer to whether it knows named stops (`GET /dose-presets`). */
+const doseOn = async () => {
+  fireEvent.click(await theSwitch());
+  await screen.findByRole("switch", { name: "Optional" });
+};
 
 beforeEach(async () => {
   refuse = null;
@@ -137,13 +146,13 @@ describe("the group editor: sold as an amount", () => {
 
   it("saves the rule as one PUT with exactly what was typed", async () => {
     mount(group());
-    fireEvent.click(await theSwitch());
+    await doseOn();
     type("Most", "20");
     type("Starts at", "14");
     fireEvent.change(screen.getByLabelText("Unit"), { target: { value: "g" } });
     save();
     await waitFor(() => expect(sent("PUT", "/modifier-groups/g-1/amount")).toHaveLength(1));
-    expect(sent("PUT", "/modifier-groups/g-1/amount")[0].data).toEqual(RULE);
+    expect(sent("PUT", "/modifier-groups/g-1/amount")[0].data).toEqual({ ...RULE, ...PLAIN });
     // A dose deducts: the group is saved as one that adds ingredients.
     expect((sent("PATCH", "/modifier-groups/g-1")[0].data as { effect: string }).effect).toBe("adds");
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
@@ -152,14 +161,14 @@ describe("the group editor: sold as an amount", () => {
 
   it("one decimal: a step of 0.5 and a start of 17.5, typed in Arabic digits too", async () => {
     mount(group());
-    fireEvent.click(await theSwitch());
+    await doseOn();
     fireEvent.click(screen.getByRole("radio", { name: "One decimal" }));
     type("Most", "٢٢");
     type("Step", "0.5");
     type("Starts at", "١٧٫٥");
     save();
     await waitFor(() => expect(sent("PUT", "/modifier-groups/g-1/amount")).toHaveLength(1));
-    expect(sent("PUT", "/modifier-groups/g-1/amount")[0].data).toEqual({ min: 0, max: 22, step: 0.5, default: 17.5, decimals: 1 });
+    expect(sent("PUT", "/modifier-groups/g-1/amount")[0].data).toEqual({ min: 0, max: 22, step: 0.5, default: 17.5, decimals: 1, ...PLAIN });
   });
 
   it("refuses a range that does not hold together, before asking the server", async () => {
@@ -185,7 +194,7 @@ describe("the group editor: sold as an amount", () => {
   });
 
   it("opens a dose group with its rule, and does not write an unchanged rule again", async () => {
-    mount(group({ amount: { ...RULE, decimals: 1, step: 0.5, default: 17.5 } }));
+    mount(group({ amount: { ...STORED, decimals: 1, step: 0.5, default: 17.5 } }));
     expect(await theSwitch()).toBeChecked();
     expect(screen.getByRole("spinbutton", { name: "Starts at" })).toHaveValue("17.5");
     // One decimal reads as one decimal: 20.0, never 20.
@@ -200,7 +209,7 @@ describe("the group editor: sold as an amount", () => {
 
   it("switching a dose off asks first, saying the per-size starting amounts go", async () => {
     confirm.mockResolvedValue(false);
-    mount(group({ amount: RULE }));
+    mount(group({ amount: STORED }));
     fireEvent.click(await theSwitch());
     await waitFor(() => expect(confirm).toHaveBeenCalledOnce());
     expect(confirm.mock.calls[0][0].destructive).toBe(true);
@@ -212,7 +221,7 @@ describe("the group editor: sold as an amount", () => {
   });
 
   it("then sends one DELETE at Save, and no rule", async () => {
-    mount(group({ amount: RULE }));
+    mount(group({ amount: STORED }));
     fireEvent.click(await theSwitch());
     await waitFor(async () => expect(await theSwitch()).not.toBeChecked());
     expect(screen.queryByRole("spinbutton", { name: "Most" })).not.toBeInTheDocument();
@@ -227,7 +236,7 @@ describe("the group editor: sold as an amount", () => {
     usage = [{ item_id: "m-1" }];
     bySize = { Small: 17.5 };
     confirm.mockResolvedValue(false);
-    mount(group({ amount: { ...RULE, decimals: 1, step: 0.5 } }));
+    mount(group({ amount: { ...STORED, decimals: 1, step: 0.5 } }));
     await theSwitch();
     fireEvent.click(screen.getByRole("radio", { name: "Whole numbers" }));
     type("Step", "1");
@@ -243,24 +252,24 @@ describe("the group editor: sold as an amount", () => {
     confirm.mockResolvedValue(true);
     save();
     await waitFor(() => expect(sent("PUT", "/modifier-groups/g-1/amount")).toHaveLength(1));
-    expect(sent("PUT", "/modifier-groups/g-1/amount")[0].data).toEqual({ ...RULE, decimals: 0, step: 1 });
+    expect(sent("PUT", "/modifier-groups/g-1/amount")[0].data).toEqual({ ...RULE, decimals: 0, step: 1, ...PLAIN });
   });
 
   it("changing the decimals asks nothing when no item holds a per-size amount", async () => {
     usage = [{ item_id: "m-1" }];
-    mount(group({ amount: RULE }));
+    mount(group({ amount: STORED }));
     await theSwitch();
     fireEvent.click(screen.getByRole("radio", { name: "One decimal" }));
     save();
     await waitFor(() => expect(sent("PUT", "/modifier-groups/g-1/amount")).toHaveLength(1));
-    expect(sent("PUT", "/modifier-groups/g-1/amount")[0].data).toEqual({ ...RULE, decimals: 1 });
+    expect(sent("PUT", "/modifier-groups/g-1/amount")[0].data).toEqual({ ...RULE, decimals: 1, ...PLAIN });
     expect(confirm).not.toHaveBeenCalled();
   });
 
   it("a rule changed without touching the decimals asks nothing and reads no item", async () => {
     usage = [{ item_id: "m-1" }];
     bySize = { Small: 14 };
-    mount(group({ amount: RULE }));
+    mount(group({ amount: STORED }));
     await theSwitch();
     type("Most", "22");
     save();
@@ -287,7 +296,7 @@ describe("the group editor: sold as an amount", () => {
   });
 
   it("while it is a dose, the group cannot be made a swap", async () => {
-    mount(group({ amount: RULE }));
+    mount(group({ amount: STORED }));
     await theSwitch();
     const effects = screen.getByRole("radiogroup", { name: "What does choosing do?" });
     const [none, adds, swaps] = within(effects).getAllByRole("radio");
@@ -335,7 +344,7 @@ describe("the group editor: sold as an amount", () => {
 
   it("reads in Arabic", async () => {
     await i18n.changeLanguage("ar");
-    mount(group({ amount: RULE }));
+    mount(group({ amount: STORED }));
     expect(await screen.findByRole("switch", { name: "يُباع بالكمية" })).toBeChecked();
     expect(screen.getByRole("spinbutton", { name: "أقل كمية" })).toHaveValue("0");
   });

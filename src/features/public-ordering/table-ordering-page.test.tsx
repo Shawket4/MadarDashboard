@@ -474,12 +474,76 @@ describe("TableOrderingPage — a drink with a dose", () => {
     // In the basket it reads as the kitchen's line will.
     expect(screen.getAllByText(/Coffee 14\.5 g/).length).toBeGreaterThan(0);
 
-    const dose = { addon_item_id: "coffee", quantity: 1, amount: 14.5 };
+    // Dialled (+), so the round and the quote say it was asked for.
+    const dose = { addon_item_id: "coffee", quantity: 1, amount: 14.5, amount_asked: true };
     await waitFor(() => expect(tableCartQuote).toHaveBeenCalled(), { timeout: 2000 });
     expect(tableCartQuote.mock.calls[0][1]).toEqual({ items: [expect.objectContaining({ menu_item_id: "latte", size_label: "Small", addons: [dose] })] });
 
     fireEvent.click(screen.getAllByRole("button", { name: "Send to kitchen" })[0]);
     expect(mutate.mock.calls[0][0].data.items).toEqual([expect.objectContaining({ menu_item_id: "latte", quantity: 1, addons: [dose] })]);
+  });
+
+  it("a dose left as it opens is sent at its start, not marked asked", async () => {
+    const mutate = vi.fn();
+    tableOrder.mockReturnValue({ mutate, isPending: false, isError: false });
+    wrap(<TableOrderingPage tableId="t-7" />);
+    fireEvent.click(screen.getByRole("button", { name: /Latte/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Add · / }));
+    await waitFor(() => expect(tableCartQuote).toHaveBeenCalled(), { timeout: 2000 });
+    const dose = { addon_item_id: "coffee", quantity: 1, amount: 14 };
+    expect(tableCartQuote.mock.calls[0][1]).toEqual({ items: [expect.objectContaining({ addons: [dose] })] });
+    fireEvent.click(screen.getAllByRole("button", { name: "Send to kitchen" })[0]);
+    expect(mutate.mock.calls[0][0].data.items).toEqual([expect.objectContaining({ addons: [dose] })]);
+  });
+
+  it("an optional sugar: Sada goes with the round as asked for; a second, untouched cup sends no sugar at all", async () => {
+    const SUGAR = {
+      min: 0,
+      max: 40,
+      step: 5,
+      default: 0,
+      unit: "tsp",
+      decimals: 1,
+      optional: true,
+      stops: [
+        { label: "Sada", label_ar: "سادة", amount: 0 },
+        { label: "Mazboot", label_ar: "مظبوط", amount: 10 },
+      ],
+    };
+    const TURKISH = {
+      ...LATTE,
+      id: "turkish",
+      name: "Turkish coffee",
+      modifier_groups: [{ ...LATTE.modifier_groups[0], group_id: "g-sugar", name: "Sugar", options: [{ option_id: "sugar", name: "Sugar", name_translations: {}, price: 0 }] }],
+      pricing: { ...LATTE.pricing, id: "turkish", groups: [{ id: "g-sugar", effect: "adds", amount: SUGAR, options: [{ id: "sugar", price: 0, is_active: true }] }] },
+    };
+    publicTableMenu.mockReturnValue({
+      data: { ...DOSE_MENU, items: [TURKISH], addons: [{ addon_item_id: "sugar", name: "Sugar", name_translations: {}, price: 0, type: "extra", is_available: true }], option_pricing: [] },
+      isLoading: false,
+      isError: false,
+    });
+    const mutate = vi.fn();
+    tableOrder.mockReturnValue({ mutate, isPending: false, isError: false });
+    wrap(<TableOrderingPage tableId="t-7" />);
+
+    fireEvent.click(screen.getByRole("button", { name: /Turkish coffee/ }));
+    fireEvent.click(within(screen.getByRole("group", { name: "Sugar levels" })).getByRole("button", { name: /Sada/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Add · / }));
+    fireEvent.click(screen.getByRole("button", { name: /Turkish coffee/ }));
+    expect(screen.getByRole("spinbutton", { name: "Sugar" })).toHaveAttribute("aria-valuetext", "Not set");
+    fireEvent.click(screen.getByRole("button", { name: /^Add · / }));
+
+    const sada = { addon_item_id: "sugar", quantity: 1, amount: 0, amount_asked: true };
+    await waitFor(() => expect(tableCartQuote).toHaveBeenCalled(), { timeout: 2000 });
+    await waitFor(() => expect(tableCartQuote.mock.lastCall?.[1].items).toHaveLength(2), { timeout: 2000 });
+    expect(tableCartQuote.mock.lastCall?.[1]).toEqual({
+      items: [expect.objectContaining({ menu_item_id: "turkish", addons: [sada] }), expect.objectContaining({ menu_item_id: "turkish", addons: [] })],
+    });
+    fireEvent.click(screen.getAllByRole("button", { name: "Send to kitchen" })[0]);
+    expect(mutate.mock.calls[0][0].data.items).toEqual([
+      expect.objectContaining({ menu_item_id: "turkish", addons: [sada] }),
+      expect.objectContaining({ menu_item_id: "turkish", addons: [] }),
+    ]);
   });
 });
 
