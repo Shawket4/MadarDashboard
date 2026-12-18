@@ -1,11 +1,10 @@
 /**
- * The feature probe: `GET /choice-templates` answered 200 means the backend has
- * the choices API and the six-step editor opens; a 404 / 405 / network error
- * keeps the old group editor, on the groups page and in Studio. The generated
- * hook (regenerated in phase 2) is replaced by `probe`.
+ * No feature probe: the choice editor always opens (the backend deploys first),
+ * on the groups page ("New", edit) and in Studio ("New group"), and nothing asks
+ * `GET /choice-templates` merely by rendering the page.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, renderHook, screen } from "@testing-library/react";
+import { fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -13,7 +12,8 @@ import { Cap } from "@/generated/capabilities";
 
 Element.prototype.scrollIntoView ??= () => {};
 
-const probe = { isSuccess: false };
+const templatesMock = vi.fn(() => ({ isSuccess: true, data: [] }));
+const GROUPS = [{ id: "g-1", org_id: "org-1", name: "Milk", sort: 0, options: [] }];
 let search: Record<string, string> = {};
 let held: string[] = [];
 const createMock = vi.fn();
@@ -21,8 +21,8 @@ const putMock = vi.fn();
 
 vi.mock("@/data/api/generated/api", async () => ({
   ...(await vi.importActual<object>("@/data/api/generated/api")),
-  useListChoiceTemplates: () => ({ isSuccess: probe.isSuccess, data: [] }),
-  useListGroups: () => ({ data: [], isLoading: false, refetch: vi.fn() }),
+  useListChoiceTemplates: () => templatesMock(),
+  useListGroups: () => ({ data: GROUPS, isLoading: false, refetch: vi.fn() }),
   useCreateChoice: () => ({ mutateAsync: createMock, isPending: false }),
   usePutChoice: () => ({ mutateAsync: putMock, isPending: false }),
 }));
@@ -38,13 +38,12 @@ vi.mock("@/hooks/use-org-id", () => ({ useOrgId: () => "org-1" }));
 vi.mock("@/components/app/confirm-dialog", () => ({ useConfirm: () => vi.fn() }));
 vi.mock("@/components/app/link", () => ({ Link: (p: { children: ReactNode }) => createElement("a", null, p.children) }));
 vi.mock("../groups/use-group-usage", () => ({ useGroupUsage: () => ({ byGroup: new Map(), countOf: () => 0, isLoading: false }) }));
-vi.mock("../groups/group-editor-dialog", () => ({ GroupEditorDialog: () => createElement("div", null, "OLD EDITOR") }));
 vi.mock("../groups/group-usage-dialog", () => ({ GroupUsageDialog: () => null }));
 vi.mock("./choice-editor-dialog", () => ({ ChoiceEditorDialog: () => createElement("div", null, "NEW EDITOR") }));
 
 const i18n = (await import("@/i18n")).default;
 await i18n.changeLanguage("en");
-const { useChoicesApiAvailable, useSaveChoice } = await import("./use-choices-api");
+const { useSaveChoice } = await import("./use-choices-api");
 const { GroupsPage } = await import("../groups/groups-page");
 const { SectionModifiers } = await import("../studio/section-modifiers");
 
@@ -52,59 +51,39 @@ const client = () => new QueryClient({ defaultOptions: { queries: { retry: false
 const wrap = ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client: client() }, children);
 
 beforeEach(() => {
-  probe.isSuccess = false;
+  templatesMock.mockClear();
   search = {};
   held = [Cap.menuItemsRead, Cap.menuItemsEdit];
 });
 
-describe("useChoicesApiAvailable", () => {
-  it("is true when GET /choice-templates answered 200", () => {
-    probe.isSuccess = true;
-    expect(renderHook(() => useChoicesApiAvailable(), { wrapper: wrap }).result.current).toBe(true);
-  });
-
-  it("is false when it answered 404, 405 or failed (an older backend)", () => {
-    probe.isSuccess = false;
-    expect(renderHook(() => useChoicesApiAvailable(), { wrapper: wrap }).result.current).toBe(false);
-  });
-});
-
 describe("the groups page", () => {
-  it("opens the new editor for New choice when the probe answers 200", () => {
-    probe.isSuccess = true;
+  it("opens the choice editor for New", () => {
     search = { edit: "new" };
     render(createElement(GroupsPage), { wrapper: wrap });
     expect(screen.getByText("NEW EDITOR")).toBeInTheDocument();
-    expect(screen.queryByText("OLD EDITOR")).toBeNull();
   });
 
-  it("keeps the old editor when the probe answers 404", () => {
-    probe.isSuccess = false;
-    search = { edit: "new" };
+  it("opens the choice editor to edit a group", () => {
+    search = { edit: "g-1" };
     render(createElement(GroupsPage), { wrapper: wrap });
-    expect(screen.getByText("OLD EDITOR")).toBeInTheDocument();
+    expect(screen.getByText("NEW EDITOR")).toBeInTheDocument();
+  });
+
+  it("opens no editor, and asks nothing of /choice-templates, when merely rendered", () => {
+    render(createElement(GroupsPage), { wrapper: wrap });
     expect(screen.queryByText("NEW EDITOR")).toBeNull();
+    expect(templatesMock).not.toHaveBeenCalled();
   });
 });
 
 describe("Studio's Choices section", () => {
-  const open = async (ok: boolean) => {
-    probe.isSuccess = ok;
-    const { fireEvent } = await import("@testing-library/react");
-    render(createElement(SectionModifiers, { orgId: "org-1", itemId: "m-1", attached: [], setAttached: vi.fn(), sizes: [] }), { wrapper: wrap });
+  it("opens the choice editor for New group, and asks nothing of /choice-templates before that", () => {
+    render(createElement(SectionModifiers, { orgId: "org-1", itemId: "m-1", attached: [], setAttached: vi.fn(), sizes: [] }), {
+      wrapper: wrap,
+    });
+    expect(templatesMock).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: /New group/ }));
-  };
-
-  it("opens the new editor, on that drink, when the probe answers 200", async () => {
-    await open(true);
     expect(screen.getByText("NEW EDITOR")).toBeInTheDocument();
-    expect(screen.queryByText("OLD EDITOR")).toBeNull();
-  });
-
-  it("keeps the old editor when the probe answers 404", async () => {
-    await open(false);
-    expect(screen.getByText("OLD EDITOR")).toBeInTheDocument();
-    expect(screen.queryByText("NEW EDITOR")).toBeNull();
   });
 });
 

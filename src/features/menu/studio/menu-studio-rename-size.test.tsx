@@ -16,7 +16,6 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { SizeBlockDraft } from "./util";
 
-vi.mock("../choices/use-choices-api", () => ({ useChoicesApiAvailable: () => false }));
 vi.mock("@/data/authz/use-authz", async () => {
   const real = await vi.importActual<typeof import("@/data/authz/use-authz")>("@/data/authz/use-authz");
   const caps = ["recipes.read", "recipes.edit", "menu.items.read", "menu.items.edit"];

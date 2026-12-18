@@ -7,7 +7,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../choices/use-choices-api", () => ({ useChoicesApiAvailable: () => false }));
 vi.mock("@/data/authz/use-authz", async () => {
   const real = await vi.importActual<typeof import("@/data/authz/use-authz")>("@/data/authz/use-authz");
   return {
@@ -45,7 +44,7 @@ vi.mock("./section-steps", () => ({ SectionSteps: () => null }));
 vi.mock("./section-options", () => ({ SectionOptions: () => null }));
 vi.mock("./preview/preview-panel", () => ({ PreviewPanel: () => null }));
 vi.mock("./section-meal", () => ({ SectionMeal: () => null }));
-vi.mock("@/features/menu/groups/group-editor-dialog", () => ({ GroupEditorDialog: () => null }));
+vi.mock("@/features/menu/choices/choice-editor-dialog", () => ({ ChoiceEditorDialog: () => null }));
 
 const api = vi.hoisted(() => ({
   putModifierGroups: vi.fn(),
