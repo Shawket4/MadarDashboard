@@ -962,9 +962,9 @@
         "saveRecipe": "Save recipe"
       },
       "modifiers": {
-        "desc": "Attach reusable modifier groups. Pick which options are offered and set the rules per item.",
+        "desc": "Attach reusable choices. Pick which options are offered and set the rules per item.",
         "attach": "Attach a group…",
-        "empty": "No modifier groups attached",
+        "empty": "No choices attached",
         "detach": "Detach",
         "single": "Single choice",
         "multi": "Multi choice",
@@ -1156,10 +1156,10 @@
       "stopsBadge_other": "{{count}} named stops"
     },
     "groups": {
-      "title": "Choice groups",
+      "title": "Choices",
       "subtitle": "Milk, beans, flavours, extras: the choices the cashier offers on items.",
       "new": "New group",
-      "empty": "No choice groups yet",
+      "empty": "No choices yet",
       "manage": "Manage…",
       "editGroup": "Edit group",
       "addonGroup": "Group",
@@ -1190,8 +1190,8 @@
         "swapsOther": "Swaps an ingredient"
       },
       "editor": {
-        "newTitle": "New choice group",
-        "editTitle": "Edit choice group",
+        "newTitle": "New choice",
+        "editTitle": "Edit choice",
         "desc": "A set of choices the cashier offers on an item, like Milk or Red Bull Type.",
         "effectLabel": "What does choosing do?",
         "pickLabel": "Customer must pick",
@@ -1533,7 +1533,7 @@
       "options_empty": "Add at least one choice.",
       "option_name_required": "Every choice needs a name.",
       "option_name_duplicate": "Two choices have the same name.",
-      "option_id_taken": "This choice belongs to another choice group.",
+      "option_id_taken": "This option belongs to another choice.",
       "option_price_negative": "A price cannot be below 0.",
       "option_price_too_high": "This price is too high.",
       "pick_min_negative": "The least number cannot be below 0.",
