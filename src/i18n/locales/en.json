@@ -3342,7 +3342,13 @@
     "whoServing": "Who's serving",
     "whoServingDesc": "When the till asks who served a sale.",
     "printing": "Printing",
-    "printingDesc": "When the till prints kitchen chits."
+    "printingDesc": "When the till prints kitchen chits.",
+    "channelPrices": {
+      "title": "Charge channel prices online",
+      "description": "When on, online orders and your public menu charge the price you set for each channel on the Pricing page. A branch's own channel price still comes first. When off, those channel prices are not charged online. The till is never affected.",
+      "saved": "Saved",
+      "pricingHint": "Channel prices are charged online only when \"Charge channel prices online\" is on."
+    }
   },
   "meta": {
     "publication": "Capability Portfolio",

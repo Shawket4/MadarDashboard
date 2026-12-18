@@ -133,6 +133,15 @@ describe("Settings › Who's serving", () => {
     expect(toast.success).not.toHaveBeenCalled();
   });
 
+  it("shows the channel prices switch under the rule, off, and a flip sends only that field", async () => {
+    const user = userEvent.setup();
+    renderPane();
+    const sw = screen.getByRole("switch", { name: "Charge channel prices online" });
+    expect(sw).not.toBeChecked();
+    await user.click(sw);
+    await waitFor(() => expect(updateOrg).toHaveBeenCalledWith("org-1", { charge_channel_prices: true }));
+  });
+
   it("is read-only without org.settings.edit: it says so, the choices are disabled, and there is no Save", () => {
     held = ["org.settings.read"];
     renderPane();

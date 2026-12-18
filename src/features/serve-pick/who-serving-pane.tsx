@@ -28,6 +28,7 @@ import { getErrorMessage } from "@/data/api/errors";
 import { useAuthz } from "@/data/authz/use-authz";
 import { keepScope } from "@/data/scope/list-search";
 import { invalidateBranches } from "@/features/branches/util";
+import { ChannelPricesCard } from "@/features/settings/channel-prices-card";
 import { PaneHeader } from "@/features/settings/pane-header";
 import { Cap } from "@/generated/capabilities";
 import { useOrgId } from "@/hooks/use-org-id";
@@ -160,6 +161,7 @@ export function WhoServingPane() {
           </p>
         </section>
       ) : null}
+      <ChannelPricesCard orgId={orgId} org={orgQ.data} canEdit={canEdit} />
     </form>
   );
 }

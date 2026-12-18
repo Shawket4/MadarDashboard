@@ -77,6 +77,8 @@ export const MOCK_ORG: Org = {
   require_table_for_orders: false,
   // "Who's serving?": the business asks nobody; Zamalek has its own rule.
   serve_pick: "off",
+  // D7: channel-wide prices are not charged online until the owner turns this on.
+  charge_channel_prices: false,
   timezone: "Africa/Cairo",
   logo_url: null,
   receipt_footer: "Thank you — see you again soon.",
