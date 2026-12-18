@@ -144,11 +144,12 @@ describe("WorkShiftsPage", () => {
     setTime(within(dialog).getByLabelText("Start"), "16:00");
     setTime(within(dialog).getByLabelText("End"), "00:00");
     expect(within(dialog).getAllByText("Ends the next day").length).toBeGreaterThan(0);
-    // Opening the select blurs the field that had focus (the form updates): keep it inside an awaited act.
-    // Radix Select also moves focus in timers after it closes; let those run inside an act too.
+    // Radix Select moves focus in timers after it opens and after it closes (the form updates): let those run inside an act.
     const flushTimers = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    // Opened by keyboard inside an awaited act: user-event's own awaiting runs outside act.
     await act(async () => {
-      await user.click(within(dialog).getByRole("combobox", { name: "Branch" }));
+      fireEvent.keyDown(within(dialog).getByRole("combobox", { name: "Branch" }), { key: "Enter" });
+      await new Promise((r) => setTimeout(r, 0));
     });
     await user.click(await screen.findByRole("option", { name: "Zamalek" }));
     await flushTimers();

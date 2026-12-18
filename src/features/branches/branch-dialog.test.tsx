@@ -8,7 +8,7 @@
  * what the chosen rule does, warns when At handover meets an order flow that
  * is off, and mentions Dawam only to an org that has Dawam on.
  */
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -80,10 +80,15 @@ describe("BranchDialog: who's serving", () => {
   const select = () => screen.getByRole("combobox", { name: LABEL });
   // Radix Select moves focus in timers after it opens and after it closes; let those run inside an act.
   const flushTimers = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
-  const pick = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
-    await act(async () => {
-      await user.click(select());
+  // Opened by keyboard inside an awaited act (user-event's own awaiting runs outside act, so Radix's focus timers
+  // and the form's blur updates would land outside it).
+  const openSelect = (trigger: HTMLElement) =>
+    act(async () => {
+      fireEvent.keyDown(trigger, { key: "Enter" });
+      await new Promise((r) => setTimeout(r, 0));
     });
+  const pick = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
+    await openSelect(select());
     await user.click(await screen.findByRole("option", { name }));
     await flushTimers();
   };
