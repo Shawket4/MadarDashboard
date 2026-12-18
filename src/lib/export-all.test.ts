@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AxiosError, AxiosHeaders } from "axios";
 
-import { EXPORT_REQUEST, ExportCancelled, ExportRun, RATE_WAIT, exportBreath, fetchAllPages, rateWaitMs, runExport } from "./export-all";
+import { EXPORT_REQUEST, ExportCancelled, ExportRun, RATE_WAIT, exportBreath, fetchAllByCursor, fetchAllPages, rateWaitMs, runExport } from "./export-all";
 
 /** An endpoint over `total` rows that clamps `limit` to `cap`, as the server's do. */
 const endpoint = (total: number, cap: number, withTotal: boolean) =>
@@ -95,6 +95,26 @@ describe("an export in flight", () => {
 
   it("a walk outside any run still works (no panel, no progress)", async () => {
     expect(await fetchAllPages(endpoint(3, 500, true))).toEqual([0, 1, 2]);
+  });
+
+  it("keeps a row it already holds once, when the list shifts under the walk (sweep WEB-U14)", async () => {
+    // Ordered by latest activity: "c3" ordered mid-walk and moved up a place,
+    // so the second page starts with a row the first page already had.
+    const pages = [
+      [{ id: "c1" }, { id: "c2" }, { id: "c3" }],
+      [{ id: "c3" }, { id: "c4" }],
+      [],
+    ];
+    const page = vi.fn(async (offset: number) => ({ rows: pages[offset === 0 ? 0 : offset === 3 ? 1 : 2] }));
+    const rows = await fetchAllPages(page);
+    expect(rows.map((r) => r.id)).toEqual(["c1", "c2", "c3", "c4"]);
+    // It still advances by what arrived, so nothing after the repeat is skipped.
+    expect(page.mock.calls.map((c) => c[0])).toEqual([0, 3, 5]);
+  });
+
+  it("keeps rows that carry no id as they come", async () => {
+    const page = vi.fn(async (offset: number) => ({ rows: offset === 0 ? [{ n: 1 }, { n: 1 }, 7, 7] : [] }));
+    expect(await fetchAllPages(page)).toEqual([{ n: 1 }, { n: 1 }, 7, 7]);
   });
 });
 
@@ -194,5 +214,79 @@ describe("building a long file", () => {
     ).rejects.toBeInstanceOf(ExportCancelled);
     // Outside any run it is only a pause.
     await expect(exportBreath()).resolves.toBeUndefined();
+  });
+});
+
+describe("fetchAllByCursor: a keyset walk, so a row leaving the list cannot push another out (review F6)", () => {
+  type Row = { id: string; at: string };
+  const rows = (n: number): Row[] =>
+    Array.from({ length: n }, (_, i) => ({ id: `r-${String(i).padStart(4, "0")}`, at: new Date(Date.UTC(2026, 0, 1) + i * 60_000).toISOString() }));
+  const cursorOf = (r: Row) => `${r.at},${r.id}`;
+  /** A server that pages by `after` (keyset), clamping the limit at `cap`. */
+  const keyset = (all: () => Row[], cap = 500) =>
+    vi.fn(async (after: string | null, limit: number) => {
+      const list = all();
+      const from = after === null ? 0 : list.findIndex((r) => cursorOf(r) === after) + 1;
+      return { rows: list.slice(from, from + Math.min(limit, cap)) };
+    });
+
+  it("asks from the start, then after the last row it received, to the end", async () => {
+    const all = rows(1_234);
+    const page = keyset(() => all);
+    const out = await fetchAllByCursor(page, cursorOf);
+    expect(out).toEqual(all);
+    expect(page.mock.calls.map((c) => c[0])).toEqual([null, cursorOf(all[499]), cursorOf(all[999]), cursorOf(all[1_233])]);
+  });
+
+  it("a row that leaves the list mid-walk pushes nothing out (an offset walk skipped the boundary row)", async () => {
+    let all = rows(1_000);
+    const page = keyset(() => all);
+    const leave = page.getMockImplementation()!;
+    page.mockImplementation(async (after, limit) => {
+      const answer = await leave(after, limit);
+      // After the first page, a row already written leaves (merged, or joined loyalty during a non-members export).
+      if (after === null) all = all.filter((r) => r.id !== "r-0100");
+      return answer;
+    });
+    const out = await fetchAllByCursor(page, cursorOf);
+    expect(out.map((r) => r.id)).toContain("r-0500");
+    expect(out).toHaveLength(1_000);
+  });
+
+  it("follows a clamped page by what arrived, and still keeps a row once", async () => {
+    const all = rows(450);
+    const page = keyset(() => all, 200);
+    expect(await fetchAllByCursor(page, cursorOf)).toHaveLength(450);
+    expect(page).toHaveBeenCalledTimes(4); // 200, 200, 50, then the empty page
+  });
+
+  it("an older server that ignores `after` is walked by the offset it is also given", async () => {
+    const all = rows(700);
+    const page = vi.fn(async (_after: string | null, limit: number, offset: number) => ({ rows: all.slice(offset, offset + limit) }));
+    expect(await fetchAllByCursor(page, cursorOf)).toEqual(all);
+    expect(page.mock.calls.map((c) => c[2])).toEqual([0, 500, 700]);
+  });
+
+  it("a member merged away mid-walk does not cut the export short at the live total (review r2 S1)", async () => {
+    // 401 members, newest first; the server clamps a page at 200 and counts `total` live on every page.
+    let all = rows(401).reverse();
+    const page = vi.fn(async (after: string | null, limit: number) => {
+      // Descending keyset: the rows strictly below the cursor (the fixture's cursors sort as strings).
+      const below = after === null ? all : all.filter((r) => cursorOf(r) < after);
+      const answer = { rows: below.slice(0, Math.min(limit, 200)), total: all.length };
+      // After the first page, one member it already read is merged into another card (its membership retires).
+      if (after === null) all = all.filter((r) => r.id !== "r-0300");
+      return answer;
+    });
+    const out = await fetchAllByCursor(page, cursorOf);
+    expect(out).toHaveLength(401); // the 400 still there, plus the one read before it left
+    expect(out.map((r) => r.id)).toContain("r-0000"); // the oldest member is in the file
+  });
+
+  it("stops rather than loop when a page brings nothing new", async () => {
+    const all = rows(3);
+    const page = vi.fn(async () => ({ rows: all }));
+    expect(await fetchAllByCursor(page, cursorOf)).toEqual(all);
+    expect(page).toHaveBeenCalledTimes(2);
   });
 });

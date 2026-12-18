@@ -43,7 +43,7 @@ import type { customersSearch } from "./search";
 import { usePaging } from "@/hooks/use-paging";
 import { cutPage } from "@/lib/paging";
 import { exportFile, type ExcelColumn, toastExportError } from "@/lib/excel";
-import { EXPORT_REQUEST, fetchAllPages } from "@/lib/export-all";
+import { EXPORT_REQUEST, fetchAllByCursor } from "@/lib/export-all";
 import { fmtDate, fmtMoney, fmtNumber } from "@/lib/format";
 import { formatPhoneDisplay } from "@/lib/phone";
 
@@ -51,7 +51,7 @@ import { peopleAccess, peopleSource } from "./access";
 import { CustomerDetailSheet } from "./customer-detail-sheet";
 import { customersListParams, prefetchCustomer } from "./queries";
 import { PAGED_BY_OFFSET, keepWhilePaging } from "@/data/api/keep-while-paging";
-import { SOURCES, isSource, rowOfCustomer, rowOfMember, type CustomerSource, type PersonRow } from "./util";
+import { SOURCES, byLatestActivity, isSource, rowOfCustomer, rowOfMember, type CustomerSource, type PersonRow } from "./util";
 
 const ALL = "all";
 
@@ -242,20 +242,40 @@ export function CustomersList({
 
   // The file must not inherit the window on screen: it walks the same endpoint
   // under the same search and filters, from the top.
+  //
+  // Customers are walked oldest first (`sort=created`), an order no activity
+  // changes, then put back in the list's order (latest activity first). Walked
+  // in the list's own order, a customer who ordered mid-export moved up a page:
+  // they repeated in the file and pushed another out of it (sweep WEB-U14).
+  // Members come newest-joined first. Both walk by a keyset cursor (`after`,
+  // the last row's place in that order), so a row that leaves the list
+  // mid-walk (merged, erased, out of the programme) pushes nobody out of the
+  // file, as it could with offsets (review F6).
   const handleExport = async () => {
     setExporting(true);
     try {
       const people = fromCustomers
         ? (
-            await fetchAllPages(async (offset, limit) => ({
-              rows: await listCustomers({ ...customerFilters, limit, offset }, EXPORT_REQUEST),
-            }))
-          ).map((c) => rowOfCustomer(c, mode))
+            await fetchAllByCursor(
+              async (after, limit, offset) => ({
+                rows: await listCustomers(
+                  { ...customerFilters, sort: "created", limit, offset, ...(after ? { after } : {}) },
+                  EXPORT_REQUEST,
+                ),
+              }),
+              (c) => `${c.created_at},${c.id}`,
+            )
+          )
+            .sort(byLatestActivity)
+            .map((c) => rowOfCustomer(c, mode))
         : (
-            await fetchAllPages(async (offset, limit) => {
-              const res = await listLoyaltyMembers({ ...memberFilters, limit, offset }, EXPORT_REQUEST);
-              return { rows: res.members, total: res.total };
-            })
+            await fetchAllByCursor(
+              async (after, limit, offset) => {
+                const res = await listLoyaltyMembers({ ...memberFilters, limit, offset, ...(after ? { after } : {}) }, EXPORT_REQUEST);
+                return { rows: res.members, total: res.total };
+              },
+              (m) => `${m.enrolled_at},${m.id}`,
+            )
           ).map(rowOfMember);
 
       const yesNo = (v: boolean) => (v ? t("common.yes", "Yes") : t("common.no", "No"));

@@ -1708,6 +1708,10 @@ export const GetBookingSettingsResponse = zod.object({
 })
 
 
+/**
+ * @summary Save a branch's booking rules. Needs `bookings.edit` and, at that branch,
+`delivery.settings.edit` (owner and manager by default).
+ */
 export const putBookingSettingsBodyHoursItemDowMin = 0;
 
 
@@ -4357,7 +4361,9 @@ export const ListCustomersQueryParams = zod.object({
   "member": zod.boolean().optional().describe('`true` = loyalty members only, `false` = non-members only.'),
   "source": zod.string().optional().describe('Only customers that first came from this source (`pos`, `online`,\n`loyalty`, `booking`, `table_qr`, `aggregator`, `dashboard`).'),
   "limit": zod.int().optional().describe('Default 100, at most 500.'),
-  "offset": zod.int().optional()
+  "offset": zod.int().optional(),
+  "sort": zod.string().optional().describe('`recent` (default): latest activity first, the list on screen.\n`created`: oldest first, an order no new activity changes, for a file\nwalked page by page: a customer who ordered mid-walk used to repeat in\nthe file and push another out of it (sweep 2026-12-12, WEB-U14).'),
+  "after": zod.string().optional().describe('With `sort=created`: continue after this row, `<created_at>,<id>` of\nthe last one received (a keyset walk; `offset` is then ignored). A row\nthat leaves the list mid-walk (merged, erased, a member joining during a\nnon-members export) can no longer push another out of the file, as it\ncould with offsets (review F6).')
 })
 
 export const ListCustomersResponseItem = zod.object({
@@ -5495,7 +5501,7 @@ export const GetBranchSettingsResponse = zod.object({
 
 
 export const PutBranchSettingsBody = zod.object({
-  "auto_reject_minutes": zod.int().nullish().describe('Minutes before an unaccepted order is rejected automatically. `null`\n(and omitted, for older clients) = never.'),
+  "auto_reject_minutes": zod.int().nullish().describe('Minutes before an unaccepted order is rejected automatically. `null` =\nnever. Omitted = keep what the branch has (a new branch: never): the\nweb dashboard and its desktop builds never sent the field, so every save\nthere switched the sweep off for the branch (sweep 2026-12-12, CUST-D6).'),
   "branch_id": zod.uuid(),
   "in_mall_close_time": zod.string().nullish(),
   "in_mall_discount_id": zod.uuid().nullish().describe('Optional per-channel discount ids (must be active discounts in the\ncaller\'s org). `null` clears the channel\'s discount.'),
@@ -8778,6 +8784,7 @@ export const CreateLoyaltyBroadcastBody = zod.object({
   "wallet": zod.enum(['apple', 'google', 'none']).describe('A wallet a member may hold the card in.')
 }).describe('Holds the card in this wallet.')]).describe('One rule.')).optional()
 }).optional().describe('Every member (no rules), or those matching all of `rules`.'),
+  "idempotency_key": zod.string().nullish().describe('One per message the composer sends (8 to 64 letters, digits or dashes),\nkept across its retries: a key already used in this shop answers the\nbroadcast it created and sends nothing again.'),
   "message": zod.object({
   "ar": zod.string().optional(),
   "en": zod.string().optional()
@@ -12773,7 +12780,8 @@ export const ListLoyaltyMembersQueryParams = zod.object({
   "branch_id": zod.uuid().optional().describe('Scopes the thresholds shown. Omit to use the org default.'),
   "q": zod.string().optional().describe('Name or phone fragment.'),
   "limit": zod.int().optional(),
-  "offset": zod.int().optional()
+  "offset": zod.int().optional(),
+  "after": zod.string().optional().describe('Continue after this row, `<enrolled_at>,<id>` of the last one received\n(a keyset walk in the list\'s order, newest joined first; `offset` is\nthen ignored), so a member leaving mid-export cannot push another out\nof the file (review F6).')
 })
 
 export const listLoyaltyMembersResponseMembersItemTracksItemPositionMin = 0;
@@ -19460,6 +19468,10 @@ export const BookingBranchesResponse = zod.array(BookingBranchesResponseItem)
  * Answers 201 with the booking. The time must be a free slot after the branch's lead time. Where the branch's `require_otp` is on, send the `device_token` from `/public/otp/verify`.
  * @summary Book a table at a branch.
  */
+export const CreatePublicBookingHeader = zod.object({
+  "Idempotency-Key": zod.string().nullish().describe('A uuid per booking attempt, kept across its retries: a repeat answers 200 with the booking it made')
+})
+
 export const CreatePublicBookingBody = zod.object({
   "branch_id": zod.uuid(),
   "device_token": zod.string().nullish().describe('From `/public/otp/verify`; required when the branch requires OTP.'),
@@ -19623,6 +19635,7 @@ export const BookingInfoResponse = zod.object({
   "lead_time_minutes": zod.int(),
   "max_party": zod.int(),
   "min_party": zod.int(),
+  "org_id": zod.uuid().describe('The shop the branch belongs to: the booking page shows "not found"\nwhen it differs from the shop in its address, rather than one shop\'s\nbranding over another\'s branch (sweep 2026-12-12, CUST-U20). Additive.'),
   "org_name": zod.string(),
   "require_otp": zod.boolean(),
   "slot_minutes": zod.int(),
@@ -19641,7 +19654,8 @@ export const BookingSlotsParams = zod.object({
 
 export const BookingSlotsQueryParams = zod.object({
   "date": zod.string(),
-  "party_size": zod.int()
+  "party_size": zod.int(),
+  "manage_token": zod.string().optional().describe('The guest\'s own manage token when moving a booking: its own tables and\nguests are left out of the count, so a move inside its current window\nis offered. An unknown token is ignored. Additive (CUST-B9).')
 })
 
 export const BookingSlotsResponse = zod.object({
@@ -20026,6 +20040,7 @@ export const CreateDeliveryOrderBody = zod.object({
   "member_token": zod.string().nullish().describe('Ordering from a loyalty card ("order now"): the order belongs to the\ncard\'s customer whatever name and phone are typed. The server compares\nthe typed contact with the customer\'s and classifies the difference —\nsee `identity_change`.'),
   "payment_method_hint": zod.string().describe('"cash" | "card" — a hint the teller can change at finalize.'),
   "place_name": zod.string().nullish(),
+  "quoted_fee": zod.int().nullish().describe('The delivery fee the page showed, in piastres. The server prices the\nfee again; it never charges MORE than this: a higher fee answers 409\n`DELIVERY_FEE_CHANGED` with the new `fee`, nothing stored, and a lower\none is simply charged. Omitted: no check (an older page, a partner).'),
   "save_address": zod.boolean().nullish().describe('Keep the address on the customer\'s profile. Defaults to yes for an\nordinary order and to NO for a one-time order for someone else.'),
   "unit_number": zod.string().nullish()
 })
@@ -20455,6 +20470,7 @@ export const LoyaltyCardResponse = zod.object({
   "rewards_ready": zod.int().describe('Rewards the balance has already earned — a card does not stop at full.'),
   "stamp_unit": zod.string().nullish().describe('What one stamp stands for: `order`, `item` or `stamp` (a counter\nshop); absent for points. The join info\'s rule (`earn::StampUnit`).'),
   "tap_linked": zod.boolean().nullish().describe('Tap to identify: whether THIS browser is the one the shop\'s tap stands\nrecognise as this member. Absent while the shop has taps switched off\neverywhere; `false` is the page\'s cue to offer "Use this phone at the\ntap stand" (`POST …/card/{token}/tap-link`).'),
+  "timezone": zod.string().describe('The shop\'s IANA zone: the card page reads times and dates in it, never\nthe phone\'s or a fixed one (sweep 2026-12-12, WEB-U3). Additive.'),
   "tracks": zod.array(zod.object({
   "balance": zod.int(),
   "can_redeem": zod.boolean(),
@@ -20494,6 +20510,7 @@ export const LoyaltyCardOrdersResponse = zod.object({
   "id": zod.uuid(),
   "items": zod.array(zod.string()).describe('What they had. The customer asked for this to be here; see the note on\nthe handler about who else can see it.'),
   "placed_at": zod.iso.datetime({"offset":true}),
+  "timezone": zod.string().describe('The branch\'s IANA zone, where `placed_at` happened (WEB-U3). Additive.'),
   "total": zod.int().describe('In piastres, like every other figure on the wire.')
 }).describe('One past visit, as the customer\'s own page shows it.'))
 })

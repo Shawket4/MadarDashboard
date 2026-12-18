@@ -73,8 +73,10 @@ function PastVisit({ order }: { order: PastOrder }) {
         <span className="shrink-0 font-mono text-[15px] tabular-nums">{fmtMoney(order.total)}</span>
       </div>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[13px] leading-snug text-muted-foreground">
+        {/* On the clock of the branch that rang it up (its own zone); an older
+            server sends none, and the card's zone (the active one) stands in. */}
         <time dateTime={order.placed_at} className="shrink-0 tabular-nums">
-          {fmtDateTime(order.placed_at)}
+          {fmtDateTime(order.placed_at, order.timezone)}
         </time>
         {/* Gap rather than margins or punctuation glued to a word: these strings
             are the shop's own item names, so a line can be Arabic, Latin, or

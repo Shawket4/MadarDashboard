@@ -31,6 +31,7 @@ const owner = authzFrom({
   role_kinds: ["org_admin"],
   capabilities: [
     "delivery.settings.read",
+    "delivery.settings.edit",
     "bookings.edit",
     "loyalty.use",
     "payment_methods.edit",
@@ -64,6 +65,17 @@ describe("visibleSettings", () => {
     expect(visibleSettings(reader, ["pos"]).flatMap((g) => g.items.map((i) => i.to))).toContain("/settings/who-serving");
     const nobody = authzFrom({ ...BASE, capabilities: [] as never });
     expect(visibleSettings(nobody, ["pos"]).flatMap((g) => g.items.map((i) => i.to))).not.toContain("/settings/who-serving");
+  });
+
+  it("Bookings shows only with bookings.edit AND delivery.settings.edit, the branch settings' cap (sweep CUST-B8)", () => {
+    const shown = (caps: string[]) =>
+      visibleSettings(authzFrom({ ...BASE, capabilities: caps as never }), ["pos"]).flatMap((g) => g.items.map((i) => i.to));
+    expect(shown(["bookings.edit", "delivery.settings.edit"])).toContain("/settings/bookings");
+    // A teller or waiter by default: books tables, never sets the branch's rules.
+    expect(shown(["bookings.edit", "bookings.read"])).not.toContain("/settings/bookings");
+    // A custom role with the delivery settings only: the save would still be refused.
+    expect(shown(["delivery.settings.edit"])).not.toContain("/settings/bookings");
+    expect(paths(["pos"])).toContain("/settings/bookings");
   });
 
   it("nothing module-tagged shows until the modules are known", () => {

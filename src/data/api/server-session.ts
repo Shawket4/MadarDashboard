@@ -87,3 +87,24 @@ export function endServerSession(token: string | null): void {
     /* a sign-out never fails */
   }
 }
+
+/**
+ * End ONE bearer token's session on the server, and nothing else: no cookie
+ * goes with it and none comes back (`credentials: "omit"`), so an owner signed
+ * in on the same browser stays signed in. The Rewards counter signs a PIN
+ * teller out with it; it used to drop the token on the device only, leaving it
+ * valid on the server for up to 12 hours (sweep WEB-U4). Fire-and-forget.
+ */
+export function endBearerSession(token: string | null): void {
+  if (!token) return;
+  try {
+    void fetch(`${env.VITE_API_URL}/auth/session`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` },
+      credentials: "omit",
+      keepalive: true,
+    }).catch(() => undefined);
+  } catch {
+    /* a sign-out never fails */
+  }
+}

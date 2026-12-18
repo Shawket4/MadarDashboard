@@ -42,6 +42,8 @@ import type { BookingView } from "@/data/api/generated/models/bookingView";
 import { getErrorMessage } from "@/data/api/errors";
 import { queryClient } from "@/data/api/query";
 import { useScope } from "@/data/scope/use-scope";
+import { useAuthz } from "@/data/authz/use-authz";
+import { Cap } from "@/generated/capabilities";
 import { useExportLogo } from "@/hooks/use-export-logo";
 import { EXPORT_REQUEST } from "@/lib/export-all";
 import { exportFile, type ExcelColumn, toastExportError } from "@/lib/excel";
@@ -91,6 +93,9 @@ export function BookingsPage() {
   const [editing, setEditing] = useState<BookingView | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // The booking rules are guarded like the branch's delivery settings (sweep CUST-B8).
+  const authz = useAuthz();
+  const canEditRules = authz.can(Cap.bookingsEdit) && authz.can(Cap.deliverySettingsEdit);
   const [exporting, setExporting] = useState(false);
   const logoUrl = useExportLogo();
 
@@ -315,10 +320,12 @@ export function BookingsPage() {
         actions={
           <>
             <ExportButton onExport={handleExport} loading={exporting} disabled={!all.length} />
-            <Button variant="outline" onClick={() => setSettingsOpen(true)}>
-              <Settings2 className="size-4" />
-              {t("bookings.settings", "Settings")}
-            </Button>
+            {canEditRules ? (
+              <Button variant="outline" onClick={() => setSettingsOpen(true)}>
+                <Settings2 className="size-4" />
+                {t("bookings.settings", "Settings")}
+              </Button>
+            ) : null}
             <Button onClick={openNew}>
               <Plus className="size-4" />
               {t("bookings.new", "New booking")}

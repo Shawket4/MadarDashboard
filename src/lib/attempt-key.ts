@@ -64,6 +64,12 @@ export interface AttemptKeys {
   settle(act: unknown): void;
   /** Forget every pending act (a new checkout starts). */
   reset(): void;
+  /**
+   * Whether this act already has a key from an earlier try whose outcome is
+   * unknown: `keyFor` will hand that key back, so an "already" answer to it is
+   * the earlier try landing (review r2 N2).
+   */
+  holds(act: unknown): boolean;
 }
 
 export function attemptKeys(mint: () => string = newAttemptKey): AttemptKeys {
@@ -84,11 +90,54 @@ export function attemptKeys(mint: () => string = newAttemptKey): AttemptKeys {
     reset() {
       keys.clear();
     },
+    holds(act) {
+      return keys.has(actName(act));
+    },
   };
 }
 
 /** `attemptKeys()` for the life of a component. */
 export function useAttemptKeys(): AttemptKeys {
   const [keys] = useState(attemptKeys);
+  return keys;
+}
+
+/**
+ * A key for the IMMEDIATE retry of the last act, and for nothing later.
+ *
+ * Where the server answers a key it has seen with what that key did for as
+ * long as it keeps it (the Rewards counter answers a stamp, redeem or gift key
+ * for that member forever), a key kept past its retry is a hazard: sent again
+ * on the member's next visit, a new stamp is answered "already" and lost, and a
+ * new reward is answered "already" while the teller hands one over for free
+ * (sweep review F1). So only one key is held: the last act's, while it has no
+ * known outcome and is younger than `ttlMs`. `keyFor` of any other act, or of
+ * the same act after the window, starts a new one; `settle` (the act's outcome
+ * is known) and `reset` (another member) drop it.
+ */
+export function retryKey(ttlMs: number, mint: () => string = newAttemptKey, now: () => number = Date.now): AttemptKeys {
+  let held: { name: string; key: string; at: number } | null = null;
+  return {
+    keyFor(act) {
+      const name = actName(act);
+      const at = now();
+      if (!held || held.name !== name || at - held.at > ttlMs) held = { name, key: mint(), at };
+      return held.key;
+    },
+    settle(act) {
+      if (held?.name === actName(act)) held = null;
+    },
+    reset() {
+      held = null;
+    },
+    holds(act) {
+      return held !== null && held.name === actName(act) && now() - held.at <= ttlMs;
+    },
+  };
+}
+
+/** `retryKey(ttlMs)` for the life of a component. */
+export function useRetryKey(ttlMs: number): AttemptKeys {
+  const [keys] = useState(() => retryKey(ttlMs));
   return keys;
 }

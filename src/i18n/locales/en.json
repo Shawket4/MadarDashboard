@@ -2848,7 +2848,15 @@
       "NAME_TAKEN": "Someone who signs in at the till already goes by this name. Choose a different name.",
       "NAME_REQUIRED": "Enter a name.",
       "DOSE_STOP_INVALID": "A named stop must have a name of at most 40 characters, sit inside the dial's range and on its step, and have an amount of its own (12 stops at most).",
-      "CUSTOMER_NOT_YET": "This customer has not reached the server yet. The change is kept and sent once they have."
+      "CUSTOMER_NOT_YET": "This customer has not reached the server yet. The change is kept and sent once they have.",
+      "DELIVERY_FEE_CHANGED": "The delivery fee changed. Check the new fee and place the order again.",
+      "TABLE_HAS_SEATED_PARTY": "A party is seated at this table. Move or finish them first.",
+      "TABLE_HAS_OPEN_TICKET": "This table has an open bill. Settle or move it first.",
+      "DELIVERY_PAST_PREPARING": "This order is past preparing, so its time can't change now.",
+      "BOOKING_SEATED_TABLE_TAKEN": "Their table is booked by another party then. Move them on the floor first.",
+      "BOOKING_SEATED_TOO_SMALL": "Their table is too small for this party. Move them on the floor, or allow it.",
+      "BOOKING_NOT_CHANGEABLE": "This booking can no longer be changed online. Please call the venue.",
+      "PUSH_TOKEN_MOVED": "This device was just registered somewhere else. Try again."
     },
     "tooManyRequests": "Too many requests just now. Try again in a moment.",
     "contact": "Contact Madar",
@@ -3710,6 +3718,9 @@
       "errUnit": "Please enter the unit or office number.",
       "errLocation": "Please pin your delivery location.",
       "errSubmit": "Something went wrong placing your order. Please try again.",
+      "errNoFee": "We couldn't get the delivery fee just now. Check your connection, then try again.",
+      "feeReady": "The delivery fee is {{fee}}. Check your total, then place your order.",
+      "errFeeChanged": "The delivery fee is now {{fee}}. Check your total, then place your order again.",
       "errUmbrella": "Please enter your umbrella or sunbed number.",
       "pickupTitle": "Pickup",
       "umbrellaTitle": "Your spot",
@@ -8559,6 +8570,8 @@
   },
   "rewardsTeller": {
     "alreadyStamped": "Already stamped",
+    "earlierStampLanded": "The earlier stamp went through",
+    "earlierStampLandedBody": "Nothing more was added. If this is a new purchase, press Stamp again.",
     "askOwner": "Ask the shop owner.",
     "cameraBlocked": "The camera is blocked",
     "cameraBlockedHint": "Allow the camera in the browser's settings, or scan with a card reader or type the phone number.",
@@ -8635,6 +8648,8 @@
     "recentTitle": "This session",
     "redeem": "Complete card",
     "redeemTrack": "Complete {{track}}",
+    "redeemAlready": "Already completed",
+    "redeemAlreadyBody": "It was completed a moment ago, so no more stamps came off. Hand over the reward if they haven't had it.",
     "redeemedBody": "Hand over the reward. Enjoy!",
     "redeemedTitle": "Card completed",
     "resetBody": "The shop owner will need to sign in with their email and password before staff can use it.",
@@ -8664,7 +8679,9 @@
     "toGo_one": "1 more stamp to a reward",
     "toGo_other": "{{count}} more stamps to a reward",
     "trackStampsOf": "{{track}}: {{have}} of {{size}} stamps",
-    "tryAgain": "Try again"
+    "tryAgain": "Try again",
+    "unconfirmedTitle": "Couldn't confirm",
+    "unconfirmedBody": "No answer came back, so it may already be on the card. Check the card before trying again."
   },
   "toast": {
     "title": {

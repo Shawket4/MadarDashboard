@@ -63,6 +63,11 @@ export interface CardView {
      */
   tap_linked?: boolean | null;
   /**
+     * The shop's IANA zone: the card page reads times and dates in it, never
+     * the phone's or a fixed one (sweep 2026-12-12, WEB-U3). Additive.
+     */
+  timezone: string;
+  /**
      * Every stamp track of this member's card, when there is more than one.
      * @nullable
      */

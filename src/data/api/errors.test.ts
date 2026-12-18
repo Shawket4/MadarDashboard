@@ -48,6 +48,25 @@ describe("getErrorMessage", () => {
     await i18n.changeLanguage("en");
   });
 
+  it("words the customer sweep's new refusals by their code in both languages (fee, tables, bookings, push)", async () => {
+    // The server's English `error` must never be what an Arabic reader sees.
+    const codes = [
+      "DELIVERY_FEE_CHANGED", "TABLE_HAS_SEATED_PARTY", "TABLE_HAS_OPEN_TICKET", "DELIVERY_PAST_PREPARING",
+      "BOOKING_SEATED_TABLE_TAKEN", "BOOKING_SEATED_TOO_SMALL", "BOOKING_NOT_CHANGEABLE", "PUSH_TOKEN_MOVED",
+    ];
+    for (const code of codes) {
+      const err = apiError({ code, error: "Conflict: server words", vars: code === "DELIVERY_FEE_CHANGED" ? { fee: 2500, quoted_fee: 2000 } : undefined });
+      err.response!.status = 409;
+      await i18n.changeLanguage("en");
+      expect(getErrorMessage(err), code).toBe(i18n.t(`errors.codes.${code}`));
+      expect(getErrorMessage(err), code).not.toBe("server words");
+      await i18n.changeLanguage("ar");
+      expect(getErrorMessage(err), code).toMatch(/[\u0600-\u06FF]/);
+      expect(getErrorMessage(err), code).not.toMatch(/[A-Za-z]{3,}/);
+    }
+    await i18n.changeLanguage("en");
+  });
+
   it("words a short password and an email already in use in the reader's language (account changes)", async () => {
     // Staff edit leaked the database's own words for a taken email; both now come coded.
     const short = apiError({ code: "PASSWORD_TOO_SHORT", error: "Bad request: A password must be at least 8 characters" });

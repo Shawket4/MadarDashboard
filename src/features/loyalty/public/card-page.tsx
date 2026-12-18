@@ -30,6 +30,7 @@ import { LoyaltyCard, type LoyaltyCardMember } from "@/components/loyalty-card/l
 import { stampUnit } from "@/components/loyalty-card/wording";
 import { useLoyaltyCard } from "@/data/api/generated/api";
 import type { BirthdayGiftView, CardView } from "@/data/api/generated/models";
+import { usePublicZone } from "@/features/public-shell/use-public-zone";
 import { fmtDate } from "@/lib/format";
 
 import { PressedCard, PressRest, PressStage } from "./card-press";
@@ -48,6 +49,9 @@ export function CardPage({ token }: { token: string }) {
   const card = useLoyaltyCard(token);
   // A published design: its card's code loads with the page (see the join page).
   const designed = useDesignedCard(!!card.data?.card);
+  // The shop's clock for every date on the page (the gift's last day), once
+  // the card says which it is (sweep WEB-U3).
+  usePublicZone(card.data?.timezone);
 
   if (card.isLoading || designed.pending) return <PageSkeleton />;
 

@@ -17,10 +17,13 @@ const stored = {
   otp_required: true, in_mall_require_location: true, auto_reject_minutes: 15,
 };
 
+let current: Record<string, unknown> = stored;
+let discounts: unknown[] = [];
+
 vi.mock("@/data/api/generated/api", () => ({
   putBranchSettings: (...a: unknown[]) => putBranchSettings(...a),
-  useGetBranchSettings: () => ({ data: stored, isLoading: false, isError: false }),
-  useListDiscounts: () => ({ data: [] }),
+  useGetBranchSettings: () => ({ data: current, isLoading: false, isError: false }),
+  useListDiscounts: () => ({ data: discounts }),
 }));
 vi.mock("@/hooks/use-org-id", () => ({ useOrgId: () => "org-1" }));
 vi.mock("@/data/scope/use-scope", () => ({ useScope: () => ({ branchId: "b-1" }) }));
@@ -42,5 +45,20 @@ describe("DeliverySettingsPage save", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Save" }));
     await waitFor(() => expect(putBranchSettings).toHaveBeenCalled());
     expect(putBranchSettings.mock.calls[0][0]).toMatchObject({ branch_id: "b-1", auto_reject_minutes: 15 });
+  });
+});
+
+describe("DeliverySettingsPage discount picker", () => {
+  it("names a 12.5% discount as 12.5%, from the stored rate (sweep WEB-U12)", async () => {
+    // `value` is the legacy integer spelling (13); `value_rate` is what is stored.
+    discounts = [{ id: "d-1", org_id: "org-1", name: "Lunch", dtype: "percentage", value: 13, value_rate: 0.125, is_active: true }];
+    current = { ...stored, in_mall_discount_id: "d-1" };
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <DeliverySettingsPage />
+      </QueryClientProvider>,
+    );
+    expect((await screen.findAllByText("Lunch · 12.5%")).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/13%/)).toBeNull();
   });
 });
