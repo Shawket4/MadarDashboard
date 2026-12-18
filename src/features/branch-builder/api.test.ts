@@ -25,7 +25,10 @@ const { EMPTY_PLAN, samePlan } = await import("./plan");
 
 const lastBody = () => savePlan.mock.calls[savePlan.mock.calls.length - 1][0] as Record<string, unknown>;
 
-beforeEach(() => savePlan.mockClear());
+// A block body: a hook that returns a function has it called as its teardown.
+beforeEach(() => {
+  savePlan.mockClear();
+});
 
 describe("the branch's chit rule on save", () => {
   it("follow the business sends null at the top level, not inside the plan", async () => {

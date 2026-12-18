@@ -558,7 +558,7 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
                 render={({ field }) => (
                   <label className="flex items-center gap-2 text-sm font-medium">
                     <Switch checked={field.value} onCheckedChange={field.onChange} />
-                    {t("menu.groups.editor.activeLabel", "Active")}
+                    {t("menu.groups.editor.activeLabel", "Active")}{" "}
                     <span className="text-xs font-normal text-muted-foreground">
                       {t("menu.groups.editor.activeHelp", "Off: the group stops being offered. It stays in this list so you can turn it back on.")}
                     </span>
