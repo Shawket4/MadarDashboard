@@ -50,6 +50,8 @@ import { arOf, invalidateCatalog } from "../util";
 import { useFlip, useStagger } from "@/lib/motion";
 import { DoseBadge } from "./dose-badge";
 import { GroupEditorDialog } from "./group-editor-dialog";
+import { ChoiceEditorDialog } from "../choices/choice-editor-dialog";
+import { useChoicesApiAvailable } from "../choices/use-choices-api";
 import { GroupUsageDialog } from "./group-usage-dialog";
 import { isSwapType, selectionToPickRule, SWAP_SLUGS, SWAP_TYPES } from "./group-model";
 import { useGroupUsage } from "./use-group-usage";
@@ -117,6 +119,8 @@ export function GroupsPage() {
     void navigate({ to: ".", replace: true, search: (prev: Record<string, unknown>) => ({ ...prev, edit }) });
   const editing = search.edit && search.edit !== "new" ? (groups.find((g) => g.id === search.edit) ?? null) : null;
   const editorOpen = (search.edit === "new" && canEdit) || !!editing;
+  // The six-step editor when the backend has the choices API (the probe), else the old one.
+  const choicesApi = useChoicesApiAvailable();
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -231,7 +235,19 @@ export function GroupsPage() {
         </DndContext>
       )}
 
-      {editorOpen ? (
+      {editorOpen && choicesApi ? (
+        <ChoiceEditorDialog
+          orgId={orgId}
+          choiceId={editing?.id ?? null}
+          open={editorOpen}
+          onOpenChange={(o) => {
+            if (!o) setEdit(undefined);
+          }}
+          onSaved={() => void groupsQ.refetch()}
+          readOnly={!canEdit}
+        />
+      ) : null}
+      {editorOpen && !choicesApi ? (
         <GroupEditorDialog
           orgId={orgId}
           group={editing}
