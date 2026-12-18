@@ -8,11 +8,11 @@ import tailwindcss from "@tailwindcss/vite";
 import path from "node:path";
 import compression from "vite-plugin-compression";
 import { constants as zlibConstants } from "node:zlib";
-import { noDocsInTheBundle } from "./vite/no-docs-in-the-bundle";
-import { preloadMotion } from "./vite/preload-motion";
-import { preloadRules } from "./vite/preload-rules";
-import { zodJitless } from "./vite/zod-jitless";
-import { shopEntry } from "./vite/page-head";
+import { noDocsInTheBundle } from "./vite/no-docs-in-the-bundle.ts";
+import { preloadMotion } from "./vite/preload-motion.ts";
+import { preloadRules } from "./vite/preload-rules.ts";
+import { zodJitless } from "./vite/zod-jitless.ts";
+import { shopEntry } from "./vite/page-head.ts";
 
 // Where this build will be mounted.
 //
@@ -72,14 +72,14 @@ export default defineConfig({
     compression({ algorithm: "gzip", ext: ".gz", threshold: 1024, deleteOriginFile: false, filter: /\.(js|mjs|json|css|html|wasm)$/i, compressionOptions: { level: 9 } }),
   ],
   resolve: {
-    alias: { "@": path.resolve(__dirname, "./src"), "@shared": path.resolve(__dirname, "./shared") },
+    alias: { "@": path.resolve(import.meta.dirname, "./src"), "@shared": path.resolve(import.meta.dirname, "./shared") },
   },
   build: {
     outDir: mount === "/" ? "dist-order" : "dist-order-shop",
     emptyOutDir: true,
     sourcemap: false,
     rollupOptions: {
-      input: path.resolve(__dirname, "order.html"),
+      input: path.resolve(import.meta.dirname, "order.html"),
     },
   },
 });
