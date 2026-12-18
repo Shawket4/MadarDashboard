@@ -1,4 +1,4 @@
-import { fireEvent, render, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const shakes: unknown[] = [];
@@ -269,7 +269,9 @@ describe("ExportButton, a large export", () => {
       fireEvent.click(within(dialog).getByRole("button", { name: "تصدير على أي حال" }));
       await waitFor(() => expect(onExport).toHaveBeenCalledTimes(1));
     } finally {
-      await i18n.changeLanguage("en");
+      await act(async () => {
+        await i18n.changeLanguage("en");
+      });
     }
   });
 

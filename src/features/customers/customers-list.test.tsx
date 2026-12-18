@@ -4,7 +4,7 @@
  * Members tab reads the loyalty endpoint and shows what it always showed.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -68,7 +68,7 @@ const i18n = (await import("@/i18n")).default;
 await i18n.changeLanguage("en");
 const { CustomersList } = await import("./customers-list");
 const { setPageSize } = await import("@/lib/paging");
-const { openExportPanel } = await import("@/test/export-panel");
+const { exportVia } = await import("@/test/export-panel");
 const { pager, pagerText, stubSelectDom } = await import("@/test/pager");
 stubSelectDom();
 
@@ -110,14 +110,6 @@ function keysetPage<R extends { id: string }>(
 }
 
 // The export button spins (and is disabled) until the walk and the file are done: wait for that, so its last state update lands inside the test.
-// Press Download inside an awaited act: the table queues a page reset as a microtask when the button re-renders it,
-// and that update has to land inside the act scope.
-const exportVia = async () => {
-  const panel = await openExportPanel();
-  await act(async () => {
-    fireEvent.click(within(panel).getByRole("button", { name: /^Download/ }));
-  });
-};
 const exportSettled = () => waitFor(() => expect(screen.getByRole("button", { name: /Export/ })).toBeEnabled());
 
 beforeEach(() => {
