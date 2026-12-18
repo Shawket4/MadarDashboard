@@ -4,6 +4,12 @@
 export interface CreateBookingRequest {
   branch_id: string;
   /**
+     * Client-minted idempotency key (sweep T4): the same save sent again
+     * with it is answered with the first answer, never recorded twice.
+     * @nullable
+     */
+  client_ref?: string | null;
+  /**
      * Defaults to the branch's `default_duration_minutes`.
      * @nullable
      */

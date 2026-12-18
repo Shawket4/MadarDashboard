@@ -10,6 +10,12 @@ export interface CreateUserRequest {
      */
   branch_ids?: string[] | null;
   /**
+     * Client-minted idempotency key (sweep T4): the same save sent again
+     * with it is answered with the first answer, never recorded twice.
+     * @nullable
+     */
+  client_ref?: string | null;
+  /**
      * Required for admins and managers; ignored for tellers.
      * @nullable
      */

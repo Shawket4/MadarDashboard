@@ -1611,6 +1611,7 @@ export const ListBookingsResponse = zod.array(ListBookingsResponseItem)
 
 export const CreateBookingBody = zod.object({
   "branch_id": zod.uuid(),
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "duration_minutes": zod.int().nullish().describe('Defaults to the branch\'s `default_duration_minutes`.'),
   "force": zod.boolean().nullish().describe('Create even when no table fits (the booking shows as "needs a table").'),
   "guest_name": zod.string(),
@@ -4385,7 +4386,7 @@ export const ListCustomersResponse = zod.array(ListCustomersResponseItem)
 
 export const CreateCustomerBody = zod.object({
   "branch_id": zod.uuid().nullish().describe('The branch where the customer was added (a till sends its own).'),
-  "id": zod.uuid().nullish().describe('Client-minted id; a repeat with the same id returns the stored customer.'),
+  "id": zod.uuid().nullish().describe('Client-minted id, the request\'s idempotency key: a repeat with the\nsame id returns the stored customer (200), never a second one.'),
   "loyalty_customer_id": zod.uuid().nullish().describe('DEPRECATED and ignored: a membership shares the customer\'s id, so there\nis nothing to link. Accepted so deployed tills keep working.'),
   "name": zod.string(),
   "notes": zod.string().nullish(),
@@ -4693,6 +4694,7 @@ export const ListDealsResponse = zod.array(ListDealsResponseItem)
 
 
 export const CreateDealBody = zod.object({
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key for `POST /deals` (sweep T4): the same\nsave sent again with it is answered with the first answer, never\nrecorded twice. A `PUT` ignores it.'),
   "get_percent": zod.int().nullish().describe('buy_get only (1–100; 100 = free).'),
   "get_qty": zod.int().nullish().describe('buy_get only (1–20).'),
   "is_active": zod.boolean().optional(),
@@ -4779,6 +4781,7 @@ export const UpdateDealParams = zod.object({
 })
 
 export const UpdateDealBody = zod.object({
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key for `POST /deals` (sweep T4): the same\nsave sent again with it is answered with the first answer, never\nrecorded twice. A `PUT` ignores it.'),
   "get_percent": zod.int().nullish().describe('buy_get only (1–100; 100 = free).'),
   "get_qty": zod.int().nullish().describe('buy_get only (1–20).'),
   "is_active": zod.boolean().optional(),
@@ -5984,6 +5987,7 @@ export const ListDiscountsResponse = zod.array(ListDiscountsResponseItem)
 
 
 export const CreateDiscountBody = zod.object({
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "dtype": zod.string(),
   "is_active": zod.boolean().nullish(),
   "name": zod.string(),
@@ -7230,6 +7234,7 @@ export const CreateWasteParams = zod.object({
 })
 
 export const CreateWasteBody = zod.object({
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "note": zod.string().nullish(),
   "org_ingredient_id": zod.uuid(),
   "quantity": zod.number(),
@@ -7315,6 +7320,7 @@ export const CreateCatalogItemParams = zod.object({
 
 export const CreateCatalogItemBody = zod.object({
   "category_id": zod.uuid().nullish().describe('Omitted ⟹ the org\'s `general` category.'),
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "cost_per_unit": zod.number().nullish(),
   "density_g_per_ml": zod.number().nullish(),
   "description": zod.string().nullish(),
@@ -7645,6 +7651,7 @@ export const TransferLocationsResponse = zod.array(TransferLocationsResponseItem
 
 
 export const CreateTransferBody = zod.object({
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "destination_branch_id": zod.uuid(),
   "lines": zod.array(zod.object({
   "note": zod.string().nullish(),
@@ -7654,7 +7661,7 @@ export const CreateTransferBody = zod.object({
   "note": zod.string().nullish(),
   "request": zod.boolean().optional(),
   "source_branch_id": zod.uuid()
-}).describe('`POST /inventory/transfers`. With `request: true` the DESTINATION asks\n(status `requested`); otherwise the SOURCE starts a `draft`.')
+}).describe('`POST /inventory/transfers`. With `request: true` the DESTINATION asks\n(status `requested`); otherwise the SOURCE starts a `draft`.\n\nmadar-inventory\'s `CreateTransferRequest` (same name, same fields on the\nwire) plus the server-only client key (sweep T4), kept here so the shared\ncrate does not change.')
 
 export const CreateTransferResponse = zod.object({
   "cancelled": zod.union([zod.object({
@@ -8417,6 +8424,7 @@ export const loyaltyAdjustBodyTrackMin = 0;
 
 export const LoyaltyAdjustBody = zod.object({
   "branch_id": zod.uuid(),
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "customer_id": zod.uuid(),
   "note": zod.string().nullish(),
   "points": zod.int().describe('Signed. Negative takes points away.'),
@@ -8778,6 +8786,7 @@ export const CreateLoyaltyBroadcastBody = zod.object({
   "wallet": zod.enum(['apple', 'google', 'none']).describe('A wallet a member may hold the card in.')
 }).describe('Holds the card in this wallet.')]).describe('One rule.')).optional()
 }).optional().describe('Every member (no rules), or those matching all of `rules`.'),
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never sent twice.'),
   "message": zod.object({
   "ar": zod.string().optional(),
   "en": zod.string().optional()
@@ -13739,6 +13748,7 @@ export const ListMenuItemsResponse = zod.array(ListMenuItemsResponseItem)
 export const CreateMenuItemBody = zod.object({
   "base_price": zod.int(),
   "category_id": zod.uuid(),
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "description": zod.string().nullish(),
   "description_translations": zod.looseObject({
 
@@ -15861,6 +15871,7 @@ export const ListGroupsResponse = zod.array(ListGroupsResponseItem)
 
 
 export const CreateGroupBody = zod.object({
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "effect": zod.string().nullish().describe('`none` | `adds` | `swaps` (default: derived — `swaps` for `milk_type` /\n`coffee_type`, else `adds`).'),
   "is_required": zod.boolean().optional(),
   "legacy_addon_type": zod.string().nullish().describe('The legacy addon type this group is presented as to OLD clients through\nthe compat shim (the managed addon-type dropdown, e.g. `milk_type` /\n`coffee_type` / `extra`). Swap-family behavior keys on it. `null` = a\ncustom group with no legacy lineage — INVISIBLE to old clients (the shim\nprojects `type` from this value, and the old wire requires it), so set\nit whenever the pre-teardown fleet must see the group\'s options.'),
@@ -16079,6 +16090,7 @@ export const CreateOptionParams = zod.object({
 })
 
 export const CreateOptionBody = zod.object({
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "is_active": zod.boolean().optional(),
   "is_default": zod.boolean().optional(),
   "name": zod.string(),
@@ -19462,6 +19474,7 @@ export const BookingBranchesResponse = zod.array(BookingBranchesResponseItem)
  */
 export const CreatePublicBookingBody = zod.object({
   "branch_id": zod.uuid(),
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "device_token": zod.string().nullish().describe('From `/public/otp/verify`; required when the branch requires OTP.'),
   "guest_name": zod.string(),
   "locale": zod.string().nullish(),
@@ -21902,6 +21915,7 @@ export const CreatePurchaseOrderParams = zod.object({
 })
 
 export const CreatePurchaseOrderBody = zod.object({
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "expected_at": zod.iso.datetime({"offset":true}).nullish(),
   "lines": zod.array(zod.object({
   "line_cost": zod.int().nullish().describe('Piastres for the whole line, as invoiced. Preferred: the unit cost is\nderived from it exactly (12 000 g for 548.16 EGP is 4.568 piastres/g,\nwhere a whole-piastre unit cost made it 5 and the order 600.00).'),
@@ -21983,6 +21997,7 @@ export const CreateReturnParams = zod.object({
 })
 
 export const CreateReturnBody = zod.object({
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "lines": zod.array(zod.object({
   "org_ingredient_id": zod.uuid(),
   "quantity": zod.number().describe('Base stock units to return (must be ≤ on hand).'),
@@ -22119,6 +22134,7 @@ export const ReceivePurchaseOrderParams = zod.object({
 })
 
 export const ReceivePurchaseOrderBody = zod.object({
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "lines": zod.array(zod.object({
   "line_cost": zod.int().nullish().describe('Optional ACTUAL invoice total (piastres) for what this delivery brought,\nwhen it differs from the ordered price. Preferred over `unit_cost`.\nDrives weighted-average cost + the ledger; omitted (with `unit_cost`)\n⟹ the ordered line total, pro rata to the quantity received.'),
   "line_id": zod.uuid(),
@@ -22279,6 +22295,7 @@ export const CreateSupplierParams = zod.object({
 })
 
 export const CreateSupplierBody = zod.object({
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "contact_name": zod.string().nullish(),
   "email": zod.string().nullish(),
   "name": zod.string(),
@@ -25486,6 +25503,7 @@ and waits for the owner (AD-5). Bonuses and deductions have separate limits.
  */
 export const CreateAdjustmentBody = zod.object({
   "amount_piastres": zod.int().nullish(),
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "effective_date": zod.iso.date().nullish().describe('The month it lands in (AD-1): any day of that month; the first month\nof a recurring line (AD-3). Defaults to today, or, when today\'s month\nis already approved, the first day of the next open month (M27).\nGiven explicitly, it must be in an open month (409 PERIOD_CLOSED).'),
   "employee_id": zod.uuid(),
   "kind": zod.string().describe('`bonus` · `deduction`'),
@@ -25621,6 +25639,7 @@ leaves a stray pending advance behind (audit B10).
  */
 export const RecordAdvanceBody = zod.object({
   "amount_piastres": zod.int(),
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "employee_id": zod.uuid(),
   "installments": zod.int().nullish().describe('1 = in full from the next payslip (AV-3).'),
   "reason": zod.string().nullish()
@@ -25746,6 +25765,7 @@ export const CreateManualRecordBody = zod.object({
   "business_date": zod.iso.date(),
   "check_in_at": zod.iso.datetime({"offset":true}).nullish(),
   "check_out_at": zod.iso.datetime({"offset":true}).nullish(),
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "employee_id": zod.uuid(),
   "notes": zod.string().nullish(),
   "reason": zod.string().describe('Required: a hand-written attendance row always says why it exists.'),
@@ -26433,6 +26453,7 @@ export const CreateEmployeeBody = zod.object({
   "base_salary_piastres": zod.int().nullish().describe('Piastres. Ignored without `hr.payroll.edit` for every branch.'),
   "branch_id": zod.uuid().nullish(),
   "branch_ids": zod.array(zod.uuid()).optional().describe('Where they work (at least one). `branch_id` is the older one-branch form.'),
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "department_id": zod.uuid().nullish(),
   "employee_code": zod.string().nullish(),
   "gender": zod.string().nullish().describe('`m` · `f`'),
@@ -26730,6 +26751,7 @@ export const ListExpenseAdvancesResponse = zod.array(ListExpenseAdvancesResponse
 export const LogExpenseAdvanceBody = zod.object({
   "amount_piastres": zod.int(),
   "branch_id": zod.uuid().nullish().describe('Where it was handed over; defaults to the person\'s first branch. Must\nbe a branch the caller may log at.'),
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "employee_id": zod.uuid(),
   "given_on": zod.iso.date().nullish().describe('When the cash changed hands; defaults to today (AV-7).'),
   "purpose": zod.string(),
@@ -26927,6 +26949,7 @@ export const MyAdvancesResponse = zod.array(MyAdvancesResponseItem)
 
 export const CreateMyAdvanceBody = zod.object({
   "amount_piastres": zod.int(),
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "employee_id": zod.uuid().nullish().describe('Admin-only; omitted on `/staff/me/*`.'),
   "installments": zod.int().nullish().describe('Defaults to 1 — repaid in full from the next payslip.'),
   "reason": zod.string().nullish()
@@ -27066,6 +27089,7 @@ export const CheckInResponse = zod.object({
 
 export const CheckOutBody = zod.object({
   "accuracy_meters": zod.number().nullish().describe('The fix\'s reported accuracy, metres (CL-9).'),
+  "client_ref": zod.uuid().nullish().describe('The staff app\'s queued op id, its idempotency key (sweep T4): a\ncheck-out sent again after its first try landed is answered with that\nfirst answer.'),
   "is_mock": zod.boolean().nullish().describe('The OS\'s mock-location marker for this fix (CL-9).'),
   "latitude": zod.number().nullish(),
   "longitude": zod.number().nullish(),
@@ -28060,6 +28084,7 @@ export const ListAdvancesResponse = zod.array(ListAdvancesResponseItem)
  */
 export const CreateAdvanceAdminBody = zod.object({
   "amount_piastres": zod.int(),
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "employee_id": zod.uuid().nullish().describe('Admin-only; omitted on `/staff/me/*`.'),
   "installments": zod.int().nullish().describe('Defaults to 1 — repaid in full from the next payslip.'),
   "reason": zod.string().nullish()
@@ -31033,6 +31058,7 @@ export const createUserBodyPinRegExp = new RegExp('^[0-9]{6}$');
 
 export const CreateUserBody = zod.object({
   "branch_ids": zod.array(zod.uuid()).nullish().describe('Branches to assign the new user to immediately. Branch managers\ncan only assign to branches they themselves are assigned to.'),
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "email": zod.email().nullish().describe('Required for admins and managers; ignored for tellers.'),
   "name": zod.string(),
   "org_id": zod.uuid(),

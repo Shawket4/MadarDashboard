@@ -3,6 +3,12 @@
 import type { ReturnLineInput } from './returnLineInput';
 
 export interface CreateReturnRequest {
+  /**
+     * Client-minted idempotency key (sweep T4): the same save sent again
+     * with it is answered with the first answer, never recorded twice.
+     * @nullable
+     */
+  client_ref?: string | null;
   lines: ReturnLineInput[];
   /** @nullable */
   note?: string | null;

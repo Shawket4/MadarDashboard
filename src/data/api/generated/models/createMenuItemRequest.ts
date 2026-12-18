@@ -6,6 +6,12 @@ import type { CreateMenuItemRequestNameTranslations } from './createMenuItemRequ
 export interface CreateMenuItemRequest {
   base_price: number;
   category_id: string;
+  /**
+     * Client-minted idempotency key (sweep T4): the same save sent again
+     * with it is answered with the first answer, never recorded twice.
+     * @nullable
+     */
+  client_ref?: string | null;
   /** @nullable */
   description?: string | null;
   /** @nullable */
