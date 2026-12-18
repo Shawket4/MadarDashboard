@@ -159,6 +159,11 @@ export const routes: RoutePrefetchMap = {
     void qc.prefetchQuery(getGetOrgQueryOptions(orgId));
     void qc.prefetchQuery(getListBranchesQueryOptions({ org_id: orgId }));
   },
+  // The organisation's rule for when kitchen chits print (the org row only).
+  "/settings/printing": (qc, { orgId }) => {
+    if (!orgId || !can(qc, Cap.orgSettingsRead, Cap.orgSettingsEdit)) return;
+    void qc.prefetchQuery(getGetOrgQueryOptions(orgId));
+  },
   // Polled every 2.5 s while open, for the platform only.
   "/settings/whatsapp": (qc) => {
     if (superAdmin()) void qc.prefetchQuery(getWhatsappStatusQueryOptions());
