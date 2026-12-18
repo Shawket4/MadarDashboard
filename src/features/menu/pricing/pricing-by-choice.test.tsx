@@ -3,7 +3,7 @@
  * the "Other" group, the same override write as the flat list, and the view switch in the URL.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@tanstack/react-router", async (importOriginal) => ({
@@ -88,14 +88,17 @@ describe("Pricing add-ons, By choice", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(putPriceOverride).toHaveBeenCalledTimes(1));
     expect(putPriceOverride).toHaveBeenCalledWith(body);
+    // Let the save settle (its state updates) before switching views.
+    await act(async () => {});
 
     putPriceOverride.mockClear();
-    urlSearch.reset({ tab: "addons", view: "all" });
+    act(() => urlSearch.reset({ tab: "addons", view: "all" }));
     await waitFor(() => expect(screen.queryAllByRole("heading", { level: 2 })).toHaveLength(0));
     fireEvent.change(priceBox(cardOf("Oat")), { target: { value: "4.5" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(putPriceOverride).toHaveBeenCalledTimes(1));
     expect(putPriceOverride).toHaveBeenCalledWith(body);
+    await act(async () => {});
   });
 
   it("the switch lives in the URL, and the default is not written", async () => {
