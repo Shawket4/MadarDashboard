@@ -57,22 +57,23 @@ const PREVIEW_DELAY_MS = 400;
 export function ChoiceEditorDialog(props: ChoiceEditorProps) {
   const { t } = useTranslation();
   const confirm = useConfirm();
-  // The body unmounts with the dialog, so every open starts clean.
-  const dirtyRef = useRef(false);
+  // The body unmounts with the dialog, so every open starts clean; it reports whether it has unsaved changes.
+  const [dirty, setDirty] = useState(false);
   const requestClose = async () => {
-    if (dirtyRef.current && !(await confirm({ title: t("choices.actions.discardTitle"), confirmLabel: t("choices.actions.discard"), cancelLabel: t("choices.actions.keepEditing"), destructive: true }))) return;
+    if (dirty && !(await confirm({ title: t("choices.actions.discardTitle"), confirmLabel: t("choices.actions.discard"), cancelLabel: t("choices.actions.keepEditing"), destructive: true }))) return;
+    setDirty(false);
     props.onOpenChange(false);
   };
   return (
     <Dialog open={props.open} onOpenChange={(o) => (o ? props.onOpenChange(true) : void requestClose())}>
       <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-6xl" data-testid="choice-editor">
-        {props.open ? <EditorBody {...props} dirtyRef={dirtyRef} requestClose={() => void requestClose()} /> : null}
+        {props.open ? <EditorBody {...props} onDirtyChange={setDirty} requestClose={() => void requestClose()} /> : null}
       </DialogContent>
     </Dialog>
   );
 }
 
-function EditorBody({ orgId, choiceId, itemId, onOpenChange, onSaved, readOnly = false, dirtyRef, requestClose }: ChoiceEditorProps & { dirtyRef: { current: boolean }; requestClose: () => void }) {
+function EditorBody({ orgId, choiceId, itemId, onOpenChange, onSaved, readOnly = false, onDirtyChange, requestClose }: ChoiceEditorProps & { onDirtyChange: (dirty: boolean) => void; requestClose: () => void }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language.startsWith("ar") ? "ar" : "en";
   const existing = !!choiceId;
@@ -83,8 +84,11 @@ function EditorBody({ orgId, choiceId, itemId, onOpenChange, onSaved, readOnly =
   const summariesQ = useChoiceSummaries(orgId, itemId, !existing);
   const { save, saving } = useSaveChoice();
   const preview = usePreview();
+  // The latest preview call, for the debounced timer below (kept in an effect, never written in render).
   const previewRef = useRef(preview);
-  previewRef.current = preview;
+  useEffect(() => {
+    previewRef.current = preview;
+  }, [preview]);
 
   // A new choice's baseline is its blank start: leaving it untouched asks nothing.
   const [initial] = useState<ChoiceDoc | null>(() => (existing ? null : emptyDoc("list", null)));
@@ -127,7 +131,9 @@ function EditorBody({ orgId, choiceId, itemId, onOpenChange, onSaved, readOnly =
   }, []);
 
   const dirty = !!doc && isDirty(baseline, doc);
-  dirtyRef.current = dirty;
+  useEffect(() => {
+    onDirtyChange(dirty);
+  }, [dirty, onDirtyChange]);
 
   // The live preview: debounced on every change (C8), the server's `check` is the one rule.
   const docKey = useMemo(() => (doc ? JSON.stringify(doc) : ""), [doc]);
@@ -197,7 +203,7 @@ function EditorBody({ orgId, choiceId, itemId, onOpenChange, onSaved, readOnly =
     if (!doc) return;
     try {
       const saved = await save(doc);
-      dirtyRef.current = false;
+      onDirtyChange(false);
       onSaved?.(saved);
       onOpenChange(false);
     } catch (e) {

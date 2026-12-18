@@ -59,8 +59,11 @@ export function SectionModifiers({ orgId, itemId, attached, setAttached, sizes =
   const allGroups = useMemo(() => groupsQ.data ?? [], [groupsQ.data]);
   const [newGroup, setNewGroup] = useState(false);
   const choicesApi = useChoicesApiAvailable();
+  // What is attached now, for the save handler after a refetch (kept in an effect, never written in render).
   const attachedNow = useRef(attached);
-  attachedNow.current = attached;
+  useEffect(() => {
+    attachedNow.current = attached;
+  }, [attached]);
   const canEditGroups = useCan(Cap.menuItemsEdit);
   // The item's SAVED dose groups, each with its rule and where it starts per size.
   // A dose group attached in this session has none until the Studio is saved.

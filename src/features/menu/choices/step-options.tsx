@@ -14,13 +14,13 @@ import type { StepProps } from "./step-types";
 function Row({ option, index, props }: { option: ChoiceOption; index: number; props: StepProps }) {
   const { t } = useTranslation();
   const { doc, update, readOnly, problems } = props;
-  const sortable = useSortable({ id: option.id, disabled: readOnly });
+  const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: option.id, disabled: readOnly });
   const mine = problemsOfField(problems, `options[${index}]`);
   const set = (patch: Partial<ChoiceOption>) => update((d) => ({ ...d, options: d.options.map((o) => (o.id === option.id ? { ...o, ...patch } : o)) }));
   return (
     <li
-      ref={sortable.setNodeRef}
-      style={{ transform: CSS.Transform.toString(sortable.transform), transition: sortable.transition }}
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
       className="rounded-md border bg-card p-2"
       data-option-row={index}
     >
@@ -30,8 +30,8 @@ function Row({ option, index, props }: { option: ChoiceOption; index: number; pr
           className="cursor-grab touch-none text-muted-foreground"
           aria-label={t("choices.options.drag")}
           disabled={readOnly}
-          {...sortable.attributes}
-          {...sortable.listeners}
+          {...attributes}
+          {...listeners}
         >
           <GripVertical className="size-4" />
         </button>
