@@ -6814,6 +6814,11 @@
       "mixCount": "Times",
       "mixShare": "Share",
       "mixExtra": "Extras"
+    },
+    "choices": {
+      "choice": "Choice",
+      "allChoices": "All choices",
+      "amount": "Amount used"
     }
   },
   "modeling": {
