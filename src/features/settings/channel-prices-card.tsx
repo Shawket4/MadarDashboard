@@ -59,7 +59,7 @@ export function ChannelPricesCard({ orgId, org, canEdit }: { orgId: string; org:
           <p className="text-xs text-muted-foreground">
             {t(
               "settings.channelPrices.description",
-              "When on, online orders and your public menu charge the price you set for each channel on the Pricing page. A branch's own channel price still comes first. When off, those channel prices are not charged online. The till is never affected.",
+              "When on, online orders and your public menu charge the price you set for each channel on the Pricing page. A branch's own prices still come first (its price for that channel, then its in-store price). When off, those channel prices are not charged online. The till is never affected.",
             )}
           </p>
         </div>
