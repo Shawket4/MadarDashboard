@@ -3,7 +3,7 @@
  * When it cannot answer (offline, 503 GEOCODE_UNAVAILABLE), the customer is told to set the pin by hand
  * instead of watching an empty list (sweep WEB-6).
  */
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -57,7 +57,7 @@ describe("MapSearch", () => {
     publicGeocode.mockResolvedValue([]);
     render(<MapSearch onPick={vi.fn()} />);
     await userEvent.type(screen.getByPlaceholderText("Search for your area or address…"), "Tahrir");
-    await vi.waitFor(() => expect(publicGeocode).toHaveBeenCalled(), { timeout: 2000 });
+    await waitFor(() => expect(publicGeocode).toHaveBeenCalled(), { timeout: 2000 });
     // The search has settled (the spinner is gone, the clear button is back) before the test ends.
     await screen.findByRole("button", { name: "Clear" });
     expect(fetchSpy).not.toHaveBeenCalled();

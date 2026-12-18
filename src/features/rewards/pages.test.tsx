@@ -4,7 +4,7 @@
  * without it), and Settings › Loyalty's old links land where they went.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { isRedirect } from "@tanstack/react-router";
 import { cloneElement, type ReactElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -210,7 +210,10 @@ describe("Rewards › Automations", () => {
     held = ["loyalty.read", "loyalty.use"];
     mount(<AutomationsPage />);
     expect(screen.getByTestId("program-pane")).toHaveAttribute("data-cards", "signup,passes");
-    await i18n.changeLanguage("ar");
+    // The page is mounted: the switch re-renders it, so it happens inside act.
+    await act(async () => {
+      await i18n.changeLanguage("ar");
+    });
     expect(await screen.findByRole("heading", { name: "الرسائل التلقائية" })).toBeInTheDocument();
   });
 

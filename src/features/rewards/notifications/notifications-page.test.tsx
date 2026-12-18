@@ -5,7 +5,7 @@
  * the capabilities decide what shows; a scheduled message can be cancelled.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { AxiosError } from "axios";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -71,6 +71,8 @@ beforeEach(async () => {
   for (const f of [confirm, create, cancel, count]) f.mockClear();
 });
 afterEach(() => {
+  // Unmount first: resetting the shop's zone in the store re-renders a mounted composer outside act.
+  cleanup();
   vi.useRealTimers();
   vi.unstubAllEnvs();
   useAppStore.getState().setActiveTimezone(APP_TZ);
