@@ -434,3 +434,34 @@ export const tickState = (doc: ChoiceDoc, itemIds: string[]): boolean | "indeter
 
 /** Which of the choice's own levels a drink shows: "choice" (same), or its own list. */
 export const levelSource = (u: UsedOn): "choice" | "own" => (u.stops == null ? "choice" : "own");
+
+// ── Keeping the draft consistent ─────────────────────────────────────────────
+
+/**
+ * Rules the editor keeps while you type: a replace choice is one or none, the
+ * staff default exists only on a required list, and a replace choice's category
+ * is dropped when the effect is not replace.
+ */
+export const normalizeDoc = (doc: ChoiceDoc): ChoiceDoc => {
+  let d = doc;
+  if (d.stock.effect === "replace") d = withReplaceRule(d);
+  else if (d.stock.category_id) d = { ...d, stock: { ...d.stock, category_id: null } };
+  if (d.kind === "list" && (d.pick?.min ?? 0) < 1 && d.options.some((o) => o.staff_default)) d = withStaffDefault(d, null);
+  return d;
+};
+
+/** Decimals the dial shows: one if any number has a tenth, else none (the server derives the same). */
+export const decimalsOf = (a: Pick<AmountRule, "min" | "max" | "step" | "start">): 0 | 1 =>
+  [a.min, a.max, a.step, a.start].some((n) => Math.abs(n - Math.round(n)) > 1e-9) ? 1 : 0;
+
+/** The numbers a dial stops on, from `min` to `max` (at most `cap`). */
+export const dialValues = (a: Pick<AmountRule, "min" | "max" | "step">, cap = 200): number[] => {
+  if (!(a.step > 0) || !(a.max >= a.min)) return [];
+  const out: number[] = [];
+  for (let i = 0; i < cap; i++) {
+    const n = Math.round((a.min + i * a.step) * 1000) / 1000;
+    if (n > a.max + 1e-9) break;
+    out.push(n);
+  }
+  return out;
+};

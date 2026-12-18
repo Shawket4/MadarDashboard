@@ -196,3 +196,29 @@ describe("tick state of drinks", () => {
     expect(toggleDrinks(d, [{ id: "a", name: "A" }], false).used_on).toEqual([]);
   });
 });
+
+import { decimalsOf, dialValues, normalizeDoc } from "./choice-doc";
+
+describe("amount helpers", () => {
+  it("decimals follow the numbers", () => {
+    expect(decimalsOf({ min: 0, max: 30, step: 0.5, start: 18 })).toBe(1);
+    expect(decimalsOf({ min: 0, max: 4, step: 1, start: 0 })).toBe(0);
+  });
+
+  it("the dial steps from min to max", () => {
+    expect(dialValues({ min: 0, max: 2, step: 0.5 })).toEqual([0, 0.5, 1, 1.5, 2]);
+    expect(dialValues({ min: 0, max: 1, step: 0 })).toEqual([]);
+  });
+});
+
+describe("normalizeDoc", () => {
+  it("a replace choice becomes Exactly one when it was Any number, and the staff default goes when nothing is required", () => {
+    const d = { ...emptyDoc("list"), pick: { min: 0, max: null }, stock: { effect: "replace" as const, category_id: "c" }, options: [{ ...newOption("A"), staff_default: true }] };
+    const n = normalizeDoc(d);
+    expect(n.pick).toEqual({ min: 1, max: 1 });
+    expect(n.options[0].staff_default).toBe(true);
+    const free = normalizeDoc({ ...d, stock: { effect: "recipe" as const, category_id: "c" } });
+    expect(free.stock.category_id).toBeNull();
+    expect(free.options[0].staff_default).toBe(false);
+  });
+});
