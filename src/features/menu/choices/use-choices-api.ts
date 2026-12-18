@@ -28,12 +28,21 @@ import type { ChoiceDoc, ChoicePreview, ChoiceSummary, Problem, TemplateOffer } 
 
 /**
  * Does the backend have the choices API? `GET /choice-templates` answered 200
- * (the feature probe). Asked once per session: 404 / 405 / a network error
- * mean an older backend, and the old group editor stays.
+ * (the feature probe). A success is asked once per session. A failure (404 /
+ * 405 / a network error: an older backend, or a deploy in flight) is NOT kept:
+ * it is stale at once, so the next mount of a component that calls this asks
+ * again. Until then the old group editor stays. An older backend that answers
+ * 404 simply falls back on every mount, which is cheap.
  */
 export function useChoicesApiAvailable(): boolean {
   const q = useListChoiceTemplates(undefined, {
-    query: { retry: false, staleTime: Infinity, gcTime: Infinity, refetchOnWindowFocus: false, refetchOnReconnect: false },
+    query: {
+      retry: false,
+      staleTime: (query) => (query.state.status === "success" ? Infinity : 0),
+      gcTime: Infinity,
+      refetchOnWindowFocus: false,
+      refetchOnReconnect: false,
+    },
   });
   return q.isSuccess;
 }
