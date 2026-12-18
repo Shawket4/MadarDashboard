@@ -10,10 +10,12 @@ interface Props<T extends FieldValues> {
   arName: Path<T>;
   label: string;
   textarea?: boolean;
+  /** The Arabic input's label, when "{label} (ع)" is not the wording wanted. */
+  arLabel?: string;
 }
 
 /** Paired English + Arabic inputs for a translatable field. */
-export function BilingualField<T extends FieldValues>({ control, enName, arName, label, textarea }: Props<T>) {
+export function BilingualField<T extends FieldValues>({ control, enName, arName, label, textarea, arLabel }: Props<T>) {
   const { t } = useTranslation();
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -39,7 +41,7 @@ export function BilingualField<T extends FieldValues>({ control, enName, arName,
         name={arName}
         render={({ field }) => (
           <FormItem>
-            <FormLabel>{t("bilingualField.arabicLabel", { label, defaultValue: "{{label}} (ع)" })}</FormLabel>
+            <FormLabel>{arLabel ?? t("bilingualField.arabicLabel", { label, defaultValue: "{{label}} (ع)" })}</FormLabel>
             <FormControl>
               {textarea ? (
                 <Textarea dir="rtl" {...field} value={field.value ?? ""} />

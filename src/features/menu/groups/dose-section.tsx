@@ -50,6 +50,10 @@ export function useDoseServer(stored: DoseRule | null | undefined, on: boolean):
   return { named, sugar: named ? presetsQ.data?.find((p) => p.key === "sugar")?.rule : undefined };
 }
 
+const TSP_UNITS = new Set(["tsp", "teaspoon", "معلقة", "ملعقة"]);
+/** A teaspoon unit word, in either language. */
+export const isTeaspoonUnit = (unit: string | null | undefined): boolean => TSP_UNITS.has((unit ?? "").trim().toLowerCase());
+
 interface Props {
   /** The group's name, for the question asked before a stored dose is switched off. */
   groupName: string;
@@ -138,7 +142,8 @@ export function DoseSection({ groupName, stored, named, sugar }: Props) {
       {amount.on ? (
         <>
           {/* The built-in starting points (the Egyptian sugar levels): one copy, the server's. */}
-          {sugar ? (
+          {/* Only on a new dose, or one already in teaspoons: sugar levels mean nothing for grams. */}
+          {sugar && (!stored || isTeaspoonUnit(amount.unit)) ? (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <Button type="button" variant="outline" size="sm" onClick={usePreset}>
                 <Sparkles className="size-3.5" aria-hidden />
