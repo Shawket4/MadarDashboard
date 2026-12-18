@@ -16,10 +16,12 @@ interface Props extends StepProps {
   summaries: ChoiceSummary[];
   onTemplate: (offer: TemplateOffer) => void;
   onCopy: (id: string) => void;
+  /** The drink the editor was opened from (Studio), by name: a new choice may be private to it. */
+  ownerItemName?: string;
 }
 
 /** Step 1: name, Arabic name, the kind, and where a new choice starts from. */
-export function StepKind({ doc, update, problems, readOnly, existing, templates, summaries, onTemplate, onCopy }: Props) {
+export function StepKind({ doc, update, problems, readOnly, existing, templates, summaries, onTemplate, onCopy, itemId, ownerItemName }: Props) {
   const { t, i18n } = useTranslation();
   const confirm = useConfirm();
   const locked = !!doc.facts?.sold;
@@ -82,6 +84,18 @@ export function StepKind({ doc, update, problems, readOnly, existing, templates,
         </div>
       </div>
 
+      {!existing && itemId ? (
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="size-4 accent-[var(--color-primary)]"
+            checked={!!doc.owner_item_id}
+            disabled={readOnly}
+            onChange={(e) => update((d) => ({ ...d, owner_item_id: e.target.checked ? itemId : null }))}
+          />
+          {t("choices.kind.privateTo", { item: ownerItemName ?? "" })}
+        </label>
+      ) : null}
       {!existing ? <p className="text-sm text-muted-foreground">{t("choices.kind.templates")}</p> : null}
       <div role="radiogroup" aria-label={t("choices.kind.title")} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
