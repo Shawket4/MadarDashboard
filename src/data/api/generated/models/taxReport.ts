@@ -26,6 +26,16 @@ export interface TaxReport {
      * refunded in full included).
      */
   tax_collected: number;
+  /**
+     * The base `tax_collected` was charged on, WITHOUT the VAT, in both tax
+     * modes: an inclusive sale's figure excludes the tax inside its price.
+     * `total_amount - tax_amount - delivery_fee`, less a service charge that
+     * was not taxed, over the same sales as `tax_collected` (every non-voided
+     * sale, before refunds), so `tax_collected / taxable_sales_net` reads the
+     * rate. `subtotal - discount_amount` still contains an inclusive sale's
+     * tax (sweep WEB-U17). Added in the 2026-12 release: older servers omit it.
+     */
+  taxable_sales_net: number;
   /** @nullable */
   to?: string | null;
   voided_orders: number;

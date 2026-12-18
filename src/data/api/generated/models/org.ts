@@ -1,5 +1,6 @@
 /* eslint-disable */
 // @ts-nocheck
+import type { KitchenChitPrint } from './kitchenChitPrint';
 import type { OrgSocialLinks } from './orgSocialLinks';
 import type { ServePick } from './servePick';
 
@@ -32,6 +33,11 @@ export interface Org {
   custom_branding: boolean;
   id: string;
   is_active: boolean;
+  /**
+     * When the till prints kitchen chits: the business rule, which every
+     * branch without its own follows. The owner sets it. Additive.
+     */
+  kitchen_chit_print?: KitchenChitPrint;
   /** @nullable */
   logo_url?: string | null;
   /**

@@ -25,4 +25,11 @@ export interface CheckOutRequest {
   /** @nullable */
   longitude?: number | null;
   offline?: OfflineStamp | null;
+  /**
+     * The phone's own clock when the person tapped (review r3 S4). Never
+     * dates the punch: only proposed to a manager when a queued check-out
+     * after a reboot can't be placed by the server.
+     * @nullable
+     */
+  tapped_at?: string | null;
 }

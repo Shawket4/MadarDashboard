@@ -6,6 +6,12 @@ import type { Message } from './message';
 export interface BroadcastInput {
   audience?: Audience;
   /**
+     * Client-minted idempotency key (sweep T4): the same save sent again
+     * with it is answered with the first answer, never sent twice.
+     * @nullable
+     */
+  client_ref?: string | null;
+  /**
      * One per message the composer sends (8 to 64 letters, digits or dashes),
      * kept across its retries: a key already used in this shop answers the
      * broadcast it created and sends nothing again.

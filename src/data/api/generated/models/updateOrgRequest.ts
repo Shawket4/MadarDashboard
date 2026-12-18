@@ -1,5 +1,6 @@
 /* eslint-disable */
 // @ts-nocheck
+import type { KitchenChitPrint } from './kitchenChitPrint';
 import type { ServePick } from './servePick';
 import type { UpdateOrgRequestSocialLinks } from './updateOrgRequestSocialLinks';
 
@@ -16,6 +17,7 @@ export interface UpdateOrgRequest {
   custom_branding?: boolean | null;
   /** @nullable */
   is_active?: boolean | null;
+  kitchen_chit_print?: KitchenChitPrint | null;
   /**
      * `null` clears the logo; absent leaves it unchanged. To set a new
      * logo, use `PUT /orgs/{id}/logo` (multipart) instead — JSON updates

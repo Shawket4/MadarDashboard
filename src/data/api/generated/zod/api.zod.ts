@@ -445,6 +445,7 @@ export const chatBodyHistoryItemSpecOneTransformTopPerOneNMin = 0;
 
 
 export const ChatBody = zod.object({
+  "branch_id": zod.uuid().nullish().describe('The scope, as the dashboard\'s scope bar says it: a branch id, or the\nnil id for every branch the caller may see. A branch the caller cannot\nsee is refused (403). Omit it and the `X-Branch-Id` header decides, as\nbefore.'),
   "conversation_id": zod.uuid().nullish().describe('Continue a stored conversation. When set, history is loaded from the\nserver and `history` below is ignored — this is the path that gives\nresumable chats and unlimited, compacted context.\n\nOmit it to start a new conversation; the response says which one was\ncreated.'),
   "history": zod.array(zod.object({
   "answer": zod.string().nullish().describe('What the assistant replied. Optional so a client can send a partial log.'),
@@ -621,6 +622,7 @@ export const chatStreamBodyHistoryItemSpecOneTransformTopPerOneNMin = 0;
 
 
 export const ChatStreamBody = zod.object({
+  "branch_id": zod.uuid().nullish().describe('The scope, as the dashboard\'s scope bar says it: a branch id, or the\nnil id for every branch the caller may see. A branch the caller cannot\nsee is refused (403). Omit it and the `X-Branch-Id` header decides, as\nbefore.'),
   "conversation_id": zod.uuid().nullish().describe('Continue a stored conversation. When set, history is loaded from the\nserver and `history` below is ignored — this is the path that gives\nresumable chats and unlimited, compacted context.\n\nOmit it to start a new conversation; the response says which one was\ncreated.'),
   "history": zod.array(zod.object({
   "answer": zod.string().nullish().describe('What the assistant replied. Optional so a client can send a partial log.'),
@@ -1611,6 +1613,7 @@ export const ListBookingsResponse = zod.array(ListBookingsResponseItem)
 
 export const CreateBookingBody = zod.object({
   "branch_id": zod.uuid(),
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "duration_minutes": zod.int().nullish().describe('Defaults to the branch\'s `default_duration_minutes`.'),
   "force": zod.boolean().nullish().describe('Create even when no table fits (the booking shows as "needs a table").'),
   "guest_name": zod.string(),
@@ -2263,10 +2266,13 @@ export const GetPlanResponse = zod.object({
   "count": zod.int(),
   "section_id": zod.uuid()
 }).describe('A count per section: open kitchen items, or items routed there one by one.')).describe('Items routed to a section one by one, bypassing their category.'),
+  "kitchen_chit_print": zod.union([zod.enum(['auto_after_receipt', 'on_tap']).describe('This branch\'s own rule for when kitchen chits print\n(`auto_after_receipt` | `on_tap`); null follows the business.'),zod.null()]).optional(),
+  "kitchen_chit_print_effective": zod.enum(['auto_after_receipt', 'on_tap']).describe('What this branch\'s tills use: the override, else the business rule.'),
   "open_items": zod.array(zod.object({
   "count": zod.int(),
   "section_id": zod.uuid()
 }).describe('A count per section: open kitchen items, or items routed there one by one.')).describe('Kitchen items not yet bumped, per section. A section with any can\'t be\nremoved (spec KS-9, CH-4).'),
+  "org_kitchen_chit_print": zod.enum(['auto_after_receipt', 'on_tap']).describe('The business rule, to label "Follow the business: ...".'),
   "plan": zod.object({
   "devices": zod.array(zod.object({
   "device_id": zod.uuid().nullish().describe('The registered install filling this slot, if any.'),
@@ -2311,6 +2317,7 @@ export const GetPlanResponse = zod.object({
 export const SavePlanBody = zod.object({
   "branch_id": zod.uuid(),
   "expected_version": zod.int().describe('The `version` the plan was loaded at. A save over a newer version is\nrefused (`PLAN_CHANGED`), so two people editing one branch never\nsilently overwrite each other.'),
+  "kitchen_chit_print": zod.union([zod.enum(['auto_after_receipt', 'on_tap']).describe('When kitchen chits print here. Absent keeps the branch\'s rule; an\nexplicit `null` returns it to the business rule; a value overrides it.\nTop level on purpose: a plan re-saved by an older dashboard never\ncarries it, so it never clears the override.'),zod.null()]).optional(),
   "plan": zod.object({
   "devices": zod.array(zod.object({
   "device_id": zod.uuid().nullish().describe('The registered install filling this slot, if any.'),
@@ -2368,10 +2375,13 @@ export const SavePlanResponse = zod.object({
   "count": zod.int(),
   "section_id": zod.uuid()
 }).describe('A count per section: open kitchen items, or items routed there one by one.')).describe('Items routed to a section one by one, bypassing their category.'),
+  "kitchen_chit_print": zod.union([zod.enum(['auto_after_receipt', 'on_tap']).describe('This branch\'s own rule for when kitchen chits print\n(`auto_after_receipt` | `on_tap`); null follows the business.'),zod.null()]).optional(),
+  "kitchen_chit_print_effective": zod.enum(['auto_after_receipt', 'on_tap']).describe('What this branch\'s tills use: the override, else the business rule.'),
   "open_items": zod.array(zod.object({
   "count": zod.int(),
   "section_id": zod.uuid()
 }).describe('A count per section: open kitchen items, or items routed there one by one.')).describe('Kitchen items not yet bumped, per section. A section with any can\'t be\nremoved (spec KS-9, CH-4).'),
+  "org_kitchen_chit_print": zod.enum(['auto_after_receipt', 'on_tap']).describe('The business rule, to label "Follow the business: ...".'),
   "plan": zod.object({
   "devices": zod.array(zod.object({
   "device_id": zod.uuid().nullish().describe('The registered install filling this slot, if any.'),
@@ -2508,6 +2518,7 @@ export const ListBranchesResponseItem = zod.object({
   "tax_inclusive": zod.boolean().nullish(),
   "tax_rate": zod.number().nullish().describe('Tax policy OVERRIDES. `null` means inherit the organisation\'s setting —\nwhich is not the same as `0`. An org that changes its rate still moves\nevery branch that never asked to differ; a branch that genuinely charges\nno tax says so with an explicit `0`.'),
   "timezone": zod.string().describe('Effective IANA timezone name for this branch, resolved as\n`branch.timezone → org.timezone → Africa/Cairo`. Always present;\nclients should format all of this branch\'s timestamps in this zone.'),
+  "timezone_own": zod.string().nullish().describe('The branch\'s OWN zone: `null` when it follows the organisation\'s (then\n`timezone` is the org\'s). `timezone` alone cannot say which, so an editor\nthat sent it back pinned the org\'s zone on an inheriting branch (sweep\nFDASH-U7). Added in the 2026-12 release: older servers omit it.'),
   "updated_at": zod.iso.datetime({"offset":true})
 })
 export const ListBranchesResponse = zod.array(ListBranchesResponseItem)
@@ -2570,6 +2581,7 @@ export const CreateBranchResponse = zod.object({
   "tax_inclusive": zod.boolean().nullish(),
   "tax_rate": zod.number().nullish().describe('Tax policy OVERRIDES. `null` means inherit the organisation\'s setting —\nwhich is not the same as `0`. An org that changes its rate still moves\nevery branch that never asked to differ; a branch that genuinely charges\nno tax says so with an explicit `0`.'),
   "timezone": zod.string().describe('Effective IANA timezone name for this branch, resolved as\n`branch.timezone → org.timezone → Africa/Cairo`. Always present;\nclients should format all of this branch\'s timestamps in this zone.'),
+  "timezone_own": zod.string().nullish().describe('The branch\'s OWN zone: `null` when it follows the organisation\'s (then\n`timezone` is the org\'s). `timezone` alone cannot say which, so an editor\nthat sent it back pinned the org\'s zone on an inheriting branch (sweep\nFDASH-U7). Added in the 2026-12 release: older servers omit it.'),
   "updated_at": zod.iso.datetime({"offset":true})
 })
 
@@ -2620,6 +2632,7 @@ export const GetBranchResponse = zod.object({
   "tax_inclusive": zod.boolean().nullish(),
   "tax_rate": zod.number().nullish().describe('Tax policy OVERRIDES. `null` means inherit the organisation\'s setting —\nwhich is not the same as `0`. An org that changes its rate still moves\nevery branch that never asked to differ; a branch that genuinely charges\nno tax says so with an explicit `0`.'),
   "timezone": zod.string().describe('Effective IANA timezone name for this branch, resolved as\n`branch.timezone → org.timezone → Africa/Cairo`. Always present;\nclients should format all of this branch\'s timestamps in this zone.'),
+  "timezone_own": zod.string().nullish().describe('The branch\'s OWN zone: `null` when it follows the organisation\'s (then\n`timezone` is the org\'s). `timezone` alone cannot say which, so an editor\nthat sent it back pinned the org\'s zone on an inheriting branch (sweep\nFDASH-U7). Added in the 2026-12 release: older servers omit it.'),
   "updated_at": zod.iso.datetime({"offset":true})
 })
 
@@ -2662,7 +2675,7 @@ export const UpdateBranchBody = zod.object({
   "standard_float": zod.int().min(updateBranchBodyStandardFloatMin).nullish().describe('Standard opening float in minor units (>= 0); explicit `null` clears it.'),
   "tax_inclusive": zod.boolean().nullish(),
   "tax_rate": zod.number().nullish(),
-  "timezone": zod.string().nullish()
+  "timezone": zod.string().nullish().describe('Absent (or `""`) = leave the zone as it is; an IANA name = the branch\'s\nown zone; explicit `null` = follow the organisation\'s zone again (sweep\nFDASH-U7: `null` used to be ignored like absent, so no client sent it).')
 }).describe('PATCH-style update. Fields fall into three categories:\n\n- **Absent** from JSON → keep existing value.\n- **Present as `null`** (only the `printer_*` fields) → clear the column.\n- **Present as a value** → set to that value.\n\nOpenAPI cannot express the absent-vs-null distinction cleanly, so all\nfields are documented as optional and nullable. Clients targeting this\nendpoint should send only the fields they want to change.')
 
 export const updateBranchResponseOldBillHoursMin = 1;
@@ -2707,6 +2720,7 @@ export const UpdateBranchResponse = zod.object({
   "tax_inclusive": zod.boolean().nullish(),
   "tax_rate": zod.number().nullish().describe('Tax policy OVERRIDES. `null` means inherit the organisation\'s setting —\nwhich is not the same as `0`. An org that changes its rate still moves\nevery branch that never asked to differ; a branch that genuinely charges\nno tax says so with an explicit `0`.'),
   "timezone": zod.string().describe('Effective IANA timezone name for this branch, resolved as\n`branch.timezone → org.timezone → Africa/Cairo`. Always present;\nclients should format all of this branch\'s timestamps in this zone.'),
+  "timezone_own": zod.string().nullish().describe('The branch\'s OWN zone: `null` when it follows the organisation\'s (then\n`timezone` is the org\'s). `timezone` alone cannot say which, so an editor\nthat sent it back pinned the org\'s zone on an inheriting branch (sweep\nFDASH-U7). Added in the 2026-12 release: older servers omit it.'),
   "updated_at": zod.iso.datetime({"offset":true})
 })
 
@@ -2760,7 +2774,7 @@ export const PatchBranchBody = zod.object({
   "standard_float": zod.int().min(patchBranchBodyStandardFloatMin).nullish().describe('Standard opening float in minor units (>= 0); explicit `null` clears it.'),
   "tax_inclusive": zod.boolean().nullish(),
   "tax_rate": zod.number().nullish(),
-  "timezone": zod.string().nullish()
+  "timezone": zod.string().nullish().describe('Absent (or `""`) = leave the zone as it is; an IANA name = the branch\'s\nown zone; explicit `null` = follow the organisation\'s zone again (sweep\nFDASH-U7: `null` used to be ignored like absent, so no client sent it).')
 }).describe('PATCH-style update. Fields fall into three categories:\n\n- **Absent** from JSON → keep existing value.\n- **Present as `null`** (only the `printer_*` fields) → clear the column.\n- **Present as a value** → set to that value.\n\nOpenAPI cannot express the absent-vs-null distinction cleanly, so all\nfields are documented as optional and nullable. Clients targeting this\nendpoint should send only the fields they want to change.')
 
 export const patchBranchResponseOldBillHoursMin = 1;
@@ -2805,6 +2819,7 @@ export const PatchBranchResponse = zod.object({
   "tax_inclusive": zod.boolean().nullish(),
   "tax_rate": zod.number().nullish().describe('Tax policy OVERRIDES. `null` means inherit the organisation\'s setting —\nwhich is not the same as `0`. An org that changes its rate still moves\nevery branch that never asked to differ; a branch that genuinely charges\nno tax says so with an explicit `0`.'),
   "timezone": zod.string().describe('Effective IANA timezone name for this branch, resolved as\n`branch.timezone → org.timezone → Africa/Cairo`. Always present;\nclients should format all of this branch\'s timestamps in this zone.'),
+  "timezone_own": zod.string().nullish().describe('The branch\'s OWN zone: `null` when it follows the organisation\'s (then\n`timezone` is the org\'s). `timezone` alone cannot say which, so an editor\nthat sent it back pinned the org\'s zone on an inheriting branch (sweep\nFDASH-U7). Added in the 2026-12 release: older servers omit it.'),
   "updated_at": zod.iso.datetime({"offset":true})
 })
 
@@ -4391,7 +4406,7 @@ export const ListCustomersResponse = zod.array(ListCustomersResponseItem)
 
 export const CreateCustomerBody = zod.object({
   "branch_id": zod.uuid().nullish().describe('The branch where the customer was added (a till sends its own).'),
-  "id": zod.uuid().nullish().describe('Client-minted id; a repeat with the same id returns the stored customer.'),
+  "id": zod.uuid().nullish().describe('Client-minted id, the request\'s idempotency key: a repeat with the\nsame id returns the stored customer (200), never a second one.'),
   "loyalty_customer_id": zod.uuid().nullish().describe('DEPRECATED and ignored: a membership shares the customer\'s id, so there\nis nothing to link. Accepted so deployed tills keep working.'),
   "name": zod.string(),
   "notes": zod.string().nullish(),
@@ -4699,6 +4714,7 @@ export const ListDealsResponse = zod.array(ListDealsResponseItem)
 
 
 export const CreateDealBody = zod.object({
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key for `POST /deals` (sweep T4): the same\nsave sent again with it is answered with the first answer, never\nrecorded twice. A `PUT` ignores it.'),
   "get_percent": zod.int().nullish().describe('buy_get only (1–100; 100 = free).'),
   "get_qty": zod.int().nullish().describe('buy_get only (1–20).'),
   "is_active": zod.boolean().optional(),
@@ -4785,6 +4801,7 @@ export const UpdateDealParams = zod.object({
 })
 
 export const UpdateDealBody = zod.object({
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key for `POST /deals` (sweep T4): the same\nsave sent again with it is answered with the first answer, never\nrecorded twice. A `PUT` ignores it.'),
   "get_percent": zod.int().nullish().describe('buy_get only (1–100; 100 = free).'),
   "get_qty": zod.int().nullish().describe('buy_get only (1–20).'),
   "is_active": zod.boolean().optional(),
@@ -5990,6 +6007,7 @@ export const ListDiscountsResponse = zod.array(ListDiscountsResponseItem)
 
 
 export const CreateDiscountBody = zod.object({
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "dtype": zod.string(),
   "is_active": zod.boolean().nullish(),
   "name": zod.string(),
@@ -7236,6 +7254,7 @@ export const CreateWasteParams = zod.object({
 })
 
 export const CreateWasteBody = zod.object({
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "note": zod.string().nullish(),
   "org_ingredient_id": zod.uuid(),
   "quantity": zod.number(),
@@ -7321,6 +7340,7 @@ export const CreateCatalogItemParams = zod.object({
 
 export const CreateCatalogItemBody = zod.object({
   "category_id": zod.uuid().nullish().describe('Omitted ⟹ the org\'s `general` category.'),
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "cost_per_unit": zod.number().nullish(),
   "density_g_per_ml": zod.number().nullish(),
   "description": zod.string().nullish(),
@@ -7651,6 +7671,7 @@ export const TransferLocationsResponse = zod.array(TransferLocationsResponseItem
 
 
 export const CreateTransferBody = zod.object({
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "destination_branch_id": zod.uuid(),
   "lines": zod.array(zod.object({
   "note": zod.string().nullish(),
@@ -7660,7 +7681,7 @@ export const CreateTransferBody = zod.object({
   "note": zod.string().nullish(),
   "request": zod.boolean().optional(),
   "source_branch_id": zod.uuid()
-}).describe('`POST /inventory/transfers`. With `request: true` the DESTINATION asks\n(status `requested`); otherwise the SOURCE starts a `draft`.')
+}).describe('`POST /inventory/transfers`. With `request: true` the DESTINATION asks\n(status `requested`); otherwise the SOURCE starts a `draft`.\n\nmadar-inventory\'s `CreateTransferRequest` (same name, same fields on the\nwire) plus the server-only client key (sweep T4), kept here so the shared\ncrate does not change.')
 
 export const CreateTransferResponse = zod.object({
   "cancelled": zod.union([zod.object({
@@ -8423,6 +8444,7 @@ export const loyaltyAdjustBodyTrackMin = 0;
 
 export const LoyaltyAdjustBody = zod.object({
   "branch_id": zod.uuid(),
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "customer_id": zod.uuid(),
   "note": zod.string().nullish(),
   "points": zod.int().describe('Signed. Negative takes points away.'),
@@ -8784,6 +8806,7 @@ export const CreateLoyaltyBroadcastBody = zod.object({
   "wallet": zod.enum(['apple', 'google', 'none']).describe('A wallet a member may hold the card in.')
 }).describe('Holds the card in this wallet.')]).describe('One rule.')).optional()
 }).optional().describe('Every member (no rules), or those matching all of `rules`.'),
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never sent twice.'),
   "idempotency_key": zod.string().nullish().describe('One per message the composer sends (8 to 64 letters, digits or dashes),\nkept across its retries: a key already used in this shop answers the\nbroadcast it created and sends nothing again.'),
   "message": zod.object({
   "ar": zod.string().optional(),
@@ -13747,6 +13770,7 @@ export const ListMenuItemsResponse = zod.array(ListMenuItemsResponseItem)
 export const CreateMenuItemBody = zod.object({
   "base_price": zod.int(),
   "category_id": zod.uuid(),
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "description": zod.string().nullish(),
   "description_translations": zod.looseObject({
 
@@ -15673,6 +15697,7 @@ export const runMetricsQueryBodyWidgetsItemSpecOneTransformTopPerOneNMin = 0;
 
 
 export const RunMetricsQueryBody = zod.object({
+  "branch_id": zod.uuid().nullish().describe('The scope, as the dashboard\'s scope bar says it: a branch id, or the\nnil id for every branch the caller may see. A branch the caller cannot\nsee is refused (403). Omit it and the `X-Branch-Id` header decides, as\nbefore.'),
   "locale": zod.string().nullish().describe('Answer language for translated labels ("en" or "ar").'),
   "period": zod.union([zod.object({
   "from": zod.string().nullish().describe('Explicit inclusive lower bound.'),
@@ -15869,6 +15894,7 @@ export const ListGroupsResponse = zod.array(ListGroupsResponseItem)
 
 
 export const CreateGroupBody = zod.object({
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "effect": zod.string().nullish().describe('`none` | `adds` | `swaps` (default: derived — `swaps` for `milk_type` /\n`coffee_type`, else `adds`).'),
   "is_required": zod.boolean().optional(),
   "legacy_addon_type": zod.string().nullish().describe('The legacy addon type this group is presented as to OLD clients through\nthe compat shim (the managed addon-type dropdown, e.g. `milk_type` /\n`coffee_type` / `extra`). Swap-family behavior keys on it. `null` = a\ncustom group with no legacy lineage — INVISIBLE to old clients (the shim\nprojects `type` from this value, and the old wire requires it), so set\nit whenever the pre-teardown fleet must see the group\'s options.'),
@@ -16087,6 +16113,7 @@ export const CreateOptionParams = zod.object({
 })
 
 export const CreateOptionBody = zod.object({
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "is_active": zod.boolean().optional(),
   "is_default": zod.boolean().optional(),
   "name": zod.string(),
@@ -16454,7 +16481,7 @@ export const SetTicketCustomerBody = zod.object({
 })
 
 export const SetTicketCustomerResponse = zod.object({
-  "applied": zod.boolean().describe('False when nothing was written: unknown customer, unknown or voided bill.'),
+  "applied": zod.boolean().describe('False when nothing was written: unknown customer, unknown or voided\nbill, or a settled sale that earned for a member and the pick names\nsomeone else (the sale keeps its member; `customer_id` names them).'),
   "customer_id": zod.uuid().nullish().describe('What the bill now says, after the merge chain: the survivor of a merged\nid, `null` when the customer was taken off, and the PREVIOUS value when\nthe id was unknown (the pick is dropped, the bill is untouched).'),
   "order_id": zod.uuid().nullish().describe('The sale the change landed on instead, when the bill was already\nsettled by the time this arrived.'),
   "ticket_id": zod.uuid()
@@ -16695,7 +16722,7 @@ export const SettleOpenTicketBody = zod.object({
   "person": zod.uuid()
 }).describe('One person\'s part of the tip, in minor units.')).optional().describe('The tip, by person. Used when it names only people of the split and\nadds up to `tip_amount`; otherwise the tip is shared in proportion to\neach person\'s items.')
 }).describe('Who served what, when the bill is split across people: the same object\nas `serve_split` on an order, with each line named by `ticket_line_id`\n(`open_ticket_items.id`). A line that has gone since is left out and\nits units fall to `sold_by`. Attribution only, never a reason to refuse\nthe settle. Additive.'),zod.null()]).optional(),
-  "settled_at": zod.iso.datetime({"offset":true}).nullish().describe('When the bill was paid, as the till says. An offline settle replayed\nlater keeps its real time — it becomes the order\'s `created_at` and the\nticket\'s `settled_at`, one instant on both rows. Absent means now; a\nfuture clock is refused.'),
+  "settled_at": zod.iso.datetime({"offset":true}).nullish().describe('When the bill was paid, as the till says. An offline settle replayed\nlater keeps its real time — it becomes the order\'s `created_at` and the\nticket\'s `settled_at`, one instant on both rows. Absent means now, and\nso does a stamp past the clock-skew tolerance into the future (a fast\ntill clock): a paid bill is never refused over its clock.'),
   "sold_by": zod.uuid().nullish().describe('Who was picked as serving at checkout, on a branch that asks\n(`branches.serve_pick`: at Charge). Same rule as `sold_by` on an\norder: attribution only, never a reason to refuse the settle. Additive.'),
   "till_id": zod.uuid(),
   "tip_amount": zod.int().nullish(),
@@ -18132,6 +18159,7 @@ export const ListOrgsResponseItem = zod.object({
   "custom_branding": zod.boolean().describe('The branding tier. Super admin only — see `UpdateOrgRequest`.'),
   "id": zod.uuid(),
   "is_active": zod.boolean(),
+  "kitchen_chit_print": zod.enum(['auto_after_receipt', 'on_tap']).optional().describe('When the till prints kitchen chits: the business rule, which every\nbranch without its own follows. The owner sets it. Additive.'),
   "logo_url": zod.string().nullish(),
   "max_warehouses": zod.int().nullish().describe('How many warehouses this org may have; `null` = unlimited. Set by a\nsuper admin (WAREHOUSE_DESIGN.md).'),
   "modules": zod.array(zod.string()).describe('Switched-on modules: `pos`, `dawam` (PS-2). Switching one off hides it\nand keeps every record.'),
@@ -18179,6 +18207,7 @@ export const CreateOrgResponse = zod.object({
   "custom_branding": zod.boolean().describe('The branding tier. Super admin only — see `UpdateOrgRequest`.'),
   "id": zod.uuid(),
   "is_active": zod.boolean(),
+  "kitchen_chit_print": zod.enum(['auto_after_receipt', 'on_tap']).optional().describe('When the till prints kitchen chits: the business rule, which every\nbranch without its own follows. The owner sets it. Additive.'),
   "logo_url": zod.string().nullish(),
   "max_warehouses": zod.int().nullish().describe('How many warehouses this org may have; `null` = unlimited. Set by a\nsuper admin (WAREHOUSE_DESIGN.md).'),
   "modules": zod.array(zod.string()).describe('Switched-on modules: `pos`, `dawam` (PS-2). Switching one off hides it\nand keeps every record.'),
@@ -18233,6 +18262,7 @@ export const ProvisionOrgResponse = zod.object({
   "custom_branding": zod.boolean().describe('The branding tier. Super admin only — see `UpdateOrgRequest`.'),
   "id": zod.uuid(),
   "is_active": zod.boolean(),
+  "kitchen_chit_print": zod.enum(['auto_after_receipt', 'on_tap']).optional().describe('When the till prints kitchen chits: the business rule, which every\nbranch without its own follows. The owner sets it. Additive.'),
   "logo_url": zod.string().nullish(),
   "max_warehouses": zod.int().nullish().describe('How many warehouses this org may have; `null` = unlimited. Set by a\nsuper admin (WAREHOUSE_DESIGN.md).'),
   "modules": zod.array(zod.string()).describe('Switched-on modules: `pos`, `dawam` (PS-2). Switching one off hides it\nand keeps every record.'),
@@ -18285,6 +18315,7 @@ export const GetOrgResponse = zod.object({
   "custom_branding": zod.boolean().describe('The branding tier. Super admin only — see `UpdateOrgRequest`.'),
   "id": zod.uuid(),
   "is_active": zod.boolean(),
+  "kitchen_chit_print": zod.enum(['auto_after_receipt', 'on_tap']).optional().describe('When the till prints kitchen chits: the business rule, which every\nbranch without its own follows. The owner sets it. Additive.'),
   "logo_url": zod.string().nullish(),
   "max_warehouses": zod.int().nullish().describe('How many warehouses this org may have; `null` = unlimited. Set by a\nsuper admin (WAREHOUSE_DESIGN.md).'),
   "modules": zod.array(zod.string()).describe('Switched-on modules: `pos`, `dawam` (PS-2). Switching one off hides it\nand keeps every record.'),
@@ -18326,6 +18357,7 @@ export const UpdateOrgBody = zod.object({
   "currency_code": zod.string().nullish(),
   "custom_branding": zod.boolean().nullish().describe('May this organisation wear its own mark and colours on the customer\'s\ncard and signup page? A paid tier, and this endpoint is already\nsuper-admin only — which is the whole reason it lives here rather than\nwith the other branding controls an org manager can reach.'),
   "is_active": zod.boolean().nullish(),
+  "kitchen_chit_print": zod.union([zod.enum(['auto_after_receipt', 'on_tap']).describe('When kitchen chits print (see [`Org`]); absent keeps it. Same path and\npermission as `serve_pick`.'),zod.null()]).optional(),
   "logo_url": zod.string().nullish().describe('`null` clears the logo; absent leaves it unchanged. To set a new\nlogo, use `PUT /orgs/{id}/logo` (multipart) instead — JSON updates\nonly accept the clear-to-null case here.'),
   "max_warehouses": zod.int().nullish().describe('Warehouses this org may have. `null` = unlimited; absent = unchanged.'),
   "modules": zod.array(zod.string()).nullish().describe('`pos`, `dawam`: at least one (PS-2, SA-5). Super admin only, like the\nrest of this endpoint.'),
@@ -18355,6 +18387,7 @@ export const UpdateOrgResponse = zod.object({
   "custom_branding": zod.boolean().describe('The branding tier. Super admin only — see `UpdateOrgRequest`.'),
   "id": zod.uuid(),
   "is_active": zod.boolean(),
+  "kitchen_chit_print": zod.enum(['auto_after_receipt', 'on_tap']).optional().describe('When the till prints kitchen chits: the business rule, which every\nbranch without its own follows. The owner sets it. Additive.'),
   "logo_url": zod.string().nullish(),
   "max_warehouses": zod.int().nullish().describe('How many warehouses this org may have; `null` = unlimited. Set by a\nsuper admin (WAREHOUSE_DESIGN.md).'),
   "modules": zod.array(zod.string()).describe('Switched-on modules: `pos`, `dawam` (PS-2). Switching one off hides it\nand keeps every record.'),
@@ -18525,6 +18558,7 @@ export const UploadOrgCardImageResponse = zod.object({
   "custom_branding": zod.boolean().describe('The branding tier. Super admin only — see `UpdateOrgRequest`.'),
   "id": zod.uuid(),
   "is_active": zod.boolean(),
+  "kitchen_chit_print": zod.enum(['auto_after_receipt', 'on_tap']).optional().describe('When the till prints kitchen chits: the business rule, which every\nbranch without its own follows. The owner sets it. Additive.'),
   "logo_url": zod.string().nullish(),
   "max_warehouses": zod.int().nullish().describe('How many warehouses this org may have; `null` = unlimited. Set by a\nsuper admin (WAREHOUSE_DESIGN.md).'),
   "modules": zod.array(zod.string()).describe('Switched-on modules: `pos`, `dawam` (PS-2). Switching one off hides it\nand keeps every record.'),
@@ -18769,6 +18803,7 @@ export const UploadOrgLogoResponse = zod.object({
   "custom_branding": zod.boolean().describe('The branding tier. Super admin only — see `UpdateOrgRequest`.'),
   "id": zod.uuid(),
   "is_active": zod.boolean(),
+  "kitchen_chit_print": zod.enum(['auto_after_receipt', 'on_tap']).optional().describe('When the till prints kitchen chits: the business rule, which every\nbranch without its own follows. The owner sets it. Additive.'),
   "logo_url": zod.string().nullish(),
   "max_warehouses": zod.int().nullish().describe('How many warehouses this org may have; `null` = unlimited. Set by a\nsuper admin (WAREHOUSE_DESIGN.md).'),
   "modules": zod.array(zod.string()).describe('Switched-on modules: `pos`, `dawam` (PS-2). Switching one off hides it\nand keeps every record.'),
@@ -19474,6 +19509,7 @@ export const CreatePublicBookingHeader = zod.object({
 
 export const CreatePublicBookingBody = zod.object({
   "branch_id": zod.uuid(),
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "device_token": zod.string().nullish().describe('From `/public/otp/verify`; required when the branch requires OTP.'),
   "guest_name": zod.string(),
   "locale": zod.string().nullish(),
@@ -20106,7 +20142,7 @@ export const CreateDeliveryOrderResponse = zod.object({
 
 
 /**
- * Needs `phone` and the `device_token` from `/public/otp/verify`; a phone number alone unlocks nothing.
+ * Needs `phone` and the `device_token` from `/public/otp/verify`; a phone number alone unlocks nothing. Send the token in the `X-Phone-Token` header (a URL is logged); the `device_token` query parameter is still read.
  * @summary A customer's past orders at a shop, by their verified phone.
  */
 export const GuestOrderHistoryQueryParams = zod.object({
@@ -20140,7 +20176,7 @@ export const GuestOrderHistoryResponse = zod.array(GuestOrderHistoryResponseItem
 
 
 /**
- * Needs `phone` and the `device_token` from `/public/otp/verify`.
+ * Needs `phone` and the `device_token` from `/public/otp/verify`, best in the `X-Phone-Token` header (the query parameter is still read).
  * @summary A customer's saved delivery addresses at a shop, by their verified phone.
  */
 export const GuestPastLocationsQueryParams = zod.object({
@@ -20205,6 +20241,23 @@ export const TrackDeliveryOrderResponse = zod.object({
   "total": zod.int(),
   "unit_number": zod.string().nullish()
 }).describe('Customer-safe tracking view of a delivery order, keyed by its opaque UUID\n(same capability-URL trust model as the device-token flow). No phone number\nis exposed; the destination fields are the customer\'s own inputs. Powers the\npublic `/track/{id}` page (polled, since the public surface has no SSE).')
+
+
+/**
+ * @summary Address search for the delivery map: up to six places in Egypt. Public and
+rate-limited per IP; the geocoder is reached only from the server.
+ */
+export const PublicGeocodeQueryParams = zod.object({
+  "q": zod.string().describe('What the customer typed: 3 to 200 characters.'),
+  "lang": zod.string().optional().describe('`en` (default) or `ar`: the language the places are named in.')
+})
+
+export const PublicGeocodeResponseItem = zod.object({
+  "label": zod.string().describe('The geocoder\'s full name for the place, in the asked language.'),
+  "lat": zod.number().describe('WGS-84 latitude.'),
+  "lng": zod.number().describe('WGS-84 longitude.')
+}).describe('One match: what the customer reads and where the pin goes.')
+export const PublicGeocodeResponse = zod.array(PublicGeocodeResponseItem)
 
 
 /**
@@ -21122,7 +21175,7 @@ export const OrderFlowTrackResponse = zod.object({
 
 
 /**
- * The card's token alone shows only a first name and a masked phone. With a `device_token` for the member's current phone it gives the full prefill and saved addresses.
+ * The card's token alone shows only a first name and a masked phone. With a `device_token` for the member's current phone it gives the full prefill and saved addresses. Send the token in the `X-Phone-Token` header (a URL is logged); the query parameter is still read.
  * @summary "Order now" from a wallet card: the member's last branch and channel, to prefill an order.
  */
 export const OrderNowContextParams = zod.object({
@@ -21919,6 +21972,7 @@ export const CreatePurchaseOrderParams = zod.object({
 })
 
 export const CreatePurchaseOrderBody = zod.object({
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "expected_at": zod.iso.datetime({"offset":true}).nullish(),
   "lines": zod.array(zod.object({
   "line_cost": zod.int().nullish().describe('Piastres for the whole line, as invoiced. Preferred: the unit cost is\nderived from it exactly (12 000 g for 548.16 EGP is 4.568 piastres/g,\nwhere a whole-piastre unit cost made it 5 and the order 600.00).'),
@@ -22000,6 +22054,7 @@ export const CreateReturnParams = zod.object({
 })
 
 export const CreateReturnBody = zod.object({
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "lines": zod.array(zod.object({
   "org_ingredient_id": zod.uuid(),
   "quantity": zod.number().describe('Base stock units to return (must be ≤ on hand).'),
@@ -22136,6 +22191,7 @@ export const ReceivePurchaseOrderParams = zod.object({
 })
 
 export const ReceivePurchaseOrderBody = zod.object({
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "lines": zod.array(zod.object({
   "line_cost": zod.int().nullish().describe('Optional ACTUAL invoice total (piastres) for what this delivery brought,\nwhen it differs from the ordered price. Preferred over `unit_cost`.\nDrives weighted-average cost + the ledger; omitted (with `unit_cost`)\n⟹ the ordered line total, pro rata to the quantity received.'),
   "line_id": zod.uuid(),
@@ -22296,6 +22352,7 @@ export const CreateSupplierParams = zod.object({
 })
 
 export const CreateSupplierBody = zod.object({
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "contact_name": zod.string().nullish(),
   "email": zod.string().nullish(),
   "name": zod.string(),
@@ -24461,6 +24518,7 @@ export const OrgTaxReportResponse = zod.object({
   "service_charge_amount": zod.int().describe('Net of refunded service charge.'),
   "subtotal": zod.int().describe('Sum of `orders.subtotal` across every branch, before discount or tax.'),
   "tax_collected": zod.int().describe('Tax on every non-voided sale in the range, before refunds (a sale later\nrefunded in full included).'),
+  "taxable_sales_net": zod.int().describe('The base `tax_collected` was charged on, WITHOUT the VAT, in both tax\nmodes: an inclusive sale\'s figure excludes the tax inside its price.\n`total_amount - tax_amount - delivery_fee`, less a service charge that\nwas not taxed, over the same sales as `tax_collected` (every non-voided\nsale, before refunds), so `tax_collected / taxable_sales_net` reads the\nrate. `subtotal - discount_amount` still contains an inclusive sale\'s\ntax (sweep WEB-U17). Added in the 2026-12 release: older servers omit it.'),
   "to": zod.iso.datetime({"offset":true}).nullish(),
   "voided_orders": zod.int()
 })
@@ -25503,6 +25561,7 @@ and waits for the owner (AD-5). Bonuses and deductions have separate limits.
  */
 export const CreateAdjustmentBody = zod.object({
   "amount_piastres": zod.int().nullish(),
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "effective_date": zod.iso.date().nullish().describe('The month it lands in (AD-1): any day of that month; the first month\nof a recurring line (AD-3). Defaults to today, or, when today\'s month\nis already approved, the first day of the next open month (M27).\nGiven explicitly, it must be in an open month (409 PERIOD_CLOSED).'),
   "employee_id": zod.uuid(),
   "kind": zod.string().describe('`bonus` · `deduction`'),
@@ -25638,6 +25697,7 @@ leaves a stray pending advance behind (audit B10).
  */
 export const RecordAdvanceBody = zod.object({
   "amount_piastres": zod.int(),
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "employee_id": zod.uuid(),
   "installments": zod.int().nullish().describe('1 = in full from the next payslip (AV-3).'),
   "reason": zod.string().nullish()
@@ -25763,6 +25823,7 @@ export const CreateManualRecordBody = zod.object({
   "business_date": zod.iso.date(),
   "check_in_at": zod.iso.datetime({"offset":true}).nullish(),
   "check_out_at": zod.iso.datetime({"offset":true}).nullish(),
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "employee_id": zod.uuid(),
   "notes": zod.string().nullish(),
   "reason": zod.string().describe('Required: a hand-written attendance row always says why it exists.'),
@@ -26450,6 +26511,7 @@ export const CreateEmployeeBody = zod.object({
   "base_salary_piastres": zod.int().nullish().describe('Piastres. Ignored without `hr.payroll.edit` for every branch.'),
   "branch_id": zod.uuid().nullish(),
   "branch_ids": zod.array(zod.uuid()).optional().describe('Where they work (at least one). `branch_id` is the older one-branch form.'),
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "department_id": zod.uuid().nullish(),
   "employee_code": zod.string().nullish(),
   "gender": zod.string().nullish().describe('`m` · `f`'),
@@ -26747,6 +26809,7 @@ export const ListExpenseAdvancesResponse = zod.array(ListExpenseAdvancesResponse
 export const LogExpenseAdvanceBody = zod.object({
   "amount_piastres": zod.int(),
   "branch_id": zod.uuid().nullish().describe('Where it was handed over; defaults to the person\'s first branch. Must\nbe a branch the caller may log at.'),
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "employee_id": zod.uuid(),
   "given_on": zod.iso.date().nullish().describe('When the cash changed hands; defaults to today (AV-7).'),
   "purpose": zod.string(),
@@ -26944,6 +27007,7 @@ export const MyAdvancesResponse = zod.array(MyAdvancesResponseItem)
 
 export const CreateMyAdvanceBody = zod.object({
   "amount_piastres": zod.int(),
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "employee_id": zod.uuid().nullish().describe('Admin-only; omitted on `/staff/me/*`.'),
   "installments": zod.int().nullish().describe('Defaults to 1 — repaid in full from the next payslip.'),
   "reason": zod.string().nullish()
@@ -27083,6 +27147,7 @@ export const CheckInResponse = zod.object({
 
 export const CheckOutBody = zod.object({
   "accuracy_meters": zod.number().nullish().describe('The fix\'s reported accuracy, metres (CL-9).'),
+  "client_ref": zod.uuid().nullish().describe('The staff app\'s queued op id, its idempotency key (sweep T4): a\ncheck-out sent again after its first try landed is answered with that\nfirst answer.'),
   "is_mock": zod.boolean().nullish().describe('The OS\'s mock-location marker for this fix (CL-9).'),
   "latitude": zod.number().nullish(),
   "longitude": zod.number().nullish(),
@@ -27092,7 +27157,8 @@ export const CheckOutBody = zod.object({
   "gps_time": zod.iso.datetime({"offset":true}).nullish().describe('The GPS fix\'s own satellite time, when the platform gives one (Android\'s\nGNSS provider; iOS gives none).'),
   "rebooted": zod.boolean().optional().describe('The phone restarted after `server_time`, so `elapsed_ms` means nothing.'),
   "server_time": zod.iso.datetime({"offset":true}).describe('The last server time the phone saw. Only a guide: a valid `anchor`\nreplaces it, and without one the punch is marked unverified.')
-}).describe('Set when the punch was queued offline; the server rebuilds its time (CL-11).'),zod.null()]).optional()
+}).describe('Set when the punch was queued offline; the server rebuilds its time (CL-11).'),zod.null()]).optional(),
+  "tapped_at": zod.iso.datetime({"offset":true}).nullish().describe('The phone\'s own clock when the person tapped (review r3 S4). Never\ndates the punch: only proposed to a manager when a queued check-out\nafter a reboot can\'t be placed by the server.')
 })
 
 export const CheckOutResponse = zod.object({
@@ -28077,6 +28143,7 @@ export const ListAdvancesResponse = zod.array(ListAdvancesResponseItem)
  */
 export const CreateAdvanceAdminBody = zod.object({
   "amount_piastres": zod.int(),
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "employee_id": zod.uuid().nullish().describe('Admin-only; omitted on `/staff/me/*`.'),
   "installments": zod.int().nullish().describe('Defaults to 1 — repaid in full from the next payslip.'),
   "reason": zod.string().nullish()
@@ -31055,6 +31122,7 @@ export const createUserBodyPinRegExp = new RegExp('^[0-9]{6}$');
 
 export const CreateUserBody = zod.object({
   "branch_ids": zod.array(zod.uuid()).nullish().describe('Branches to assign the new user to immediately. Branch managers\ncan only assign to branches they themselves are assigned to.'),
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "email": zod.email().nullish().describe('Required for admins and managers; ignored for tellers.'),
   "name": zod.string(),
   "org_id": zod.uuid(),

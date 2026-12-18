@@ -4,6 +4,14 @@ import type { HistoryTurn } from './historyTurn';
 
 export interface AiChatRequest {
   /**
+     * The scope, as the dashboard's scope bar says it: a branch id, or the
+     * nil id for every branch the caller may see. A branch the caller cannot
+     * see is refused (403). Omit it and the `X-Branch-Id` header decides, as
+     * before.
+     * @nullable
+     */
+  branch_id?: string | null;
+  /**
      * Continue a stored conversation. When set, history is loaded from the
      * server and `history` below is ignored — this is the path that gives
      * resumable chats and unlimited, compacted context.

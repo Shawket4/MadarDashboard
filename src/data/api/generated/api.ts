@@ -558,6 +558,7 @@ import type {
   PinSuggestion,
   PingRequest,
   PingResult,
+  Place,
   PlanState,
   PlanVersionView,
   PoLeadTimeReport,
@@ -587,6 +588,7 @@ import type {
   PublicBranchesParams,
   PublicBrand,
   PublicCartQuoteRequest,
+  PublicGeocodeParams,
   PublicLinksPage,
   PublicMenuDisplay,
   PublicMenuDisplayParams,
@@ -33106,7 +33108,7 @@ export const useCreateDeliveryOrder = <TError = ErrorBody,
     }
 
 /**
- * Needs `phone` and the `device_token` from `/public/otp/verify`; a phone number alone unlocks nothing.
+ * Needs `phone` and the `device_token` from `/public/otp/verify`; a phone number alone unlocks nothing. Send the token in the `X-Phone-Token` header (a URL is logged); the `device_token` query parameter is still read.
  * @summary A customer's past orders at a shop, by their verified phone.
  */
 export const guestOrderHistory = (
@@ -33155,7 +33157,7 @@ export type GuestOrderHistoryQueryError = ErrorBody
 
 
 /**
- * Needs `phone` and the `device_token` from `/public/otp/verify`; a phone number alone unlocks nothing.
+ * Needs `phone` and the `device_token` from `/public/otp/verify`; a phone number alone unlocks nothing. Send the token in the `X-Phone-Token` header (a URL is logged); the `device_token` query parameter is still read.
  * @summary A customer's past orders at a shop, by their verified phone.
  */
 export function useGuestOrderHistory<TData = Awaited<ReturnType<typeof guestOrderHistory>>, TError = ErrorBody>(
@@ -33169,7 +33171,7 @@ export function useGuestOrderHistory<TData = Awaited<ReturnType<typeof guestOrde
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Needs `phone` and the `device_token` from `/public/otp/verify`; a phone number alone unlocks nothing.
+ * Needs `phone` and the `device_token` from `/public/otp/verify`; a phone number alone unlocks nothing. Send the token in the `X-Phone-Token` header (a URL is logged); the `device_token` query parameter is still read.
  * @summary A customer's past orders at a shop, by their verified phone.
  */
 export function useGuestOrderHistory<TData = Awaited<ReturnType<typeof guestOrderHistory>>, TError = ErrorBody>(
@@ -33183,7 +33185,7 @@ export function useGuestOrderHistory<TData = Awaited<ReturnType<typeof guestOrde
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Needs `phone` and the `device_token` from `/public/otp/verify`; a phone number alone unlocks nothing.
+ * Needs `phone` and the `device_token` from `/public/otp/verify`; a phone number alone unlocks nothing. Send the token in the `X-Phone-Token` header (a URL is logged); the `device_token` query parameter is still read.
  * @summary A customer's past orders at a shop, by their verified phone.
  */
 export function useGuestOrderHistory<TData = Awaited<ReturnType<typeof guestOrderHistory>>, TError = ErrorBody>(
@@ -33191,7 +33193,7 @@ export function useGuestOrderHistory<TData = Awaited<ReturnType<typeof guestOrde
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Needs `phone` and the `device_token` from `/public/otp/verify`; a phone number alone unlocks nothing.
+ * Needs `phone` and the `device_token` from `/public/otp/verify`; a phone number alone unlocks nothing. Send the token in the `X-Phone-Token` header (a URL is logged); the `device_token` query parameter is still read.
  * @summary A customer's past orders at a shop, by their verified phone.
  */
 export function useGuestOrderHistory<TData = Awaited<ReturnType<typeof guestOrderHistory>>, TError = ErrorBody>(
@@ -33213,7 +33215,7 @@ export function useGuestOrderHistory<TData = Awaited<ReturnType<typeof guestOrde
 
 
 /**
- * Needs `phone` and the `device_token` from `/public/otp/verify`.
+ * Needs `phone` and the `device_token` from `/public/otp/verify`, best in the `X-Phone-Token` header (the query parameter is still read).
  * @summary A customer's saved delivery addresses at a shop, by their verified phone.
  */
 export const guestPastLocations = (
@@ -33262,7 +33264,7 @@ export type GuestPastLocationsQueryError = ErrorBody
 
 
 /**
- * Needs `phone` and the `device_token` from `/public/otp/verify`.
+ * Needs `phone` and the `device_token` from `/public/otp/verify`, best in the `X-Phone-Token` header (the query parameter is still read).
  * @summary A customer's saved delivery addresses at a shop, by their verified phone.
  */
 export function useGuestPastLocations<TData = Awaited<ReturnType<typeof guestPastLocations>>, TError = ErrorBody>(
@@ -33276,7 +33278,7 @@ export function useGuestPastLocations<TData = Awaited<ReturnType<typeof guestPas
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Needs `phone` and the `device_token` from `/public/otp/verify`.
+ * Needs `phone` and the `device_token` from `/public/otp/verify`, best in the `X-Phone-Token` header (the query parameter is still read).
  * @summary A customer's saved delivery addresses at a shop, by their verified phone.
  */
 export function useGuestPastLocations<TData = Awaited<ReturnType<typeof guestPastLocations>>, TError = ErrorBody>(
@@ -33290,7 +33292,7 @@ export function useGuestPastLocations<TData = Awaited<ReturnType<typeof guestPas
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Needs `phone` and the `device_token` from `/public/otp/verify`.
+ * Needs `phone` and the `device_token` from `/public/otp/verify`, best in the `X-Phone-Token` header (the query parameter is still read).
  * @summary A customer's saved delivery addresses at a shop, by their verified phone.
  */
 export function useGuestPastLocations<TData = Awaited<ReturnType<typeof guestPastLocations>>, TError = ErrorBody>(
@@ -33298,7 +33300,7 @@ export function useGuestPastLocations<TData = Awaited<ReturnType<typeof guestPas
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Needs `phone` and the `device_token` from `/public/otp/verify`.
+ * Needs `phone` and the `device_token` from `/public/otp/verify`, best in the `X-Phone-Token` header (the query parameter is still read).
  * @summary A customer's saved delivery addresses at a shop, by their verified phone.
  */
 export function useGuestPastLocations<TData = Awaited<ReturnType<typeof guestPastLocations>>, TError = ErrorBody>(
@@ -33413,6 +33415,113 @@ export function useTrackDeliveryOrder<TData = Awaited<ReturnType<typeof trackDel
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getTrackDeliveryOrderQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+/**
+ * @summary Address search for the delivery map: up to six places in Egypt. Public and
+rate-limited per IP; the geocoder is reached only from the server.
+ */
+export const publicGeocode = (
+    params: PublicGeocodeParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<Place[]>(
+      {url: `/public/geocode`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getPublicGeocodeQueryKey = (params?: PublicGeocodeParams,) => {
+    return [
+    `/public/geocode`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getPublicGeocodeQueryOptions = <TData = Awaited<ReturnType<typeof publicGeocode>>, TError = ErrorBody | void>(params: PublicGeocodeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicGeocode>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPublicGeocodeQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof publicGeocode>>> = ({ signal }) => publicGeocode(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof publicGeocode>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PublicGeocodeQueryResult = NonNullable<Awaited<ReturnType<typeof publicGeocode>>>
+export type PublicGeocodeQueryError = ErrorBody | void
+
+
+/**
+ * @summary Address search for the delivery map: up to six places in Egypt. Public and
+rate-limited per IP; the geocoder is reached only from the server.
+ */
+export function usePublicGeocode<TData = Awaited<ReturnType<typeof publicGeocode>>, TError = ErrorBody | void>(
+ params: PublicGeocodeParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicGeocode>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof publicGeocode>>,
+          TError,
+          Awaited<ReturnType<typeof publicGeocode>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Address search for the delivery map: up to six places in Egypt. Public and
+rate-limited per IP; the geocoder is reached only from the server.
+ */
+export function usePublicGeocode<TData = Awaited<ReturnType<typeof publicGeocode>>, TError = ErrorBody | void>(
+ params: PublicGeocodeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicGeocode>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof publicGeocode>>,
+          TError,
+          Awaited<ReturnType<typeof publicGeocode>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Address search for the delivery map: up to six places in Egypt. Public and
+rate-limited per IP; the geocoder is reached only from the server.
+ */
+export function usePublicGeocode<TData = Awaited<ReturnType<typeof publicGeocode>>, TError = ErrorBody | void>(
+ params: PublicGeocodeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicGeocode>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Address search for the delivery map: up to six places in Egypt. Public and
+rate-limited per IP; the geocoder is reached only from the server.
+ */
+export function usePublicGeocode<TData = Awaited<ReturnType<typeof publicGeocode>>, TError = ErrorBody | void>(
+ params: PublicGeocodeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicGeocode>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPublicGeocodeQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -34959,7 +35068,7 @@ export function useOrderFlowTrack<TData = Awaited<ReturnType<typeof orderFlowTra
 
 
 /**
- * The card's token alone shows only a first name and a masked phone. With a `device_token` for the member's current phone it gives the full prefill and saved addresses.
+ * The card's token alone shows only a first name and a masked phone. With a `device_token` for the member's current phone it gives the full prefill and saved addresses. Send the token in the `X-Phone-Token` header (a URL is logged); the query parameter is still read.
  * @summary "Order now" from a wallet card: the member's last branch and channel, to prefill an order.
  */
 export const orderNowContext = (
@@ -35011,7 +35120,7 @@ export type OrderNowContextQueryError = ErrorBody
 
 
 /**
- * The card's token alone shows only a first name and a masked phone. With a `device_token` for the member's current phone it gives the full prefill and saved addresses.
+ * The card's token alone shows only a first name and a masked phone. With a `device_token` for the member's current phone it gives the full prefill and saved addresses. Send the token in the `X-Phone-Token` header (a URL is logged); the query parameter is still read.
  * @summary "Order now" from a wallet card: the member's last branch and channel, to prefill an order.
  */
 export function useOrderNowContext<TData = Awaited<ReturnType<typeof orderNowContext>>, TError = ErrorBody>(
@@ -35026,7 +35135,7 @@ export function useOrderNowContext<TData = Awaited<ReturnType<typeof orderNowCon
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * The card's token alone shows only a first name and a masked phone. With a `device_token` for the member's current phone it gives the full prefill and saved addresses.
+ * The card's token alone shows only a first name and a masked phone. With a `device_token` for the member's current phone it gives the full prefill and saved addresses. Send the token in the `X-Phone-Token` header (a URL is logged); the query parameter is still read.
  * @summary "Order now" from a wallet card: the member's last branch and channel, to prefill an order.
  */
 export function useOrderNowContext<TData = Awaited<ReturnType<typeof orderNowContext>>, TError = ErrorBody>(
@@ -35041,7 +35150,7 @@ export function useOrderNowContext<TData = Awaited<ReturnType<typeof orderNowCon
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * The card's token alone shows only a first name and a masked phone. With a `device_token` for the member's current phone it gives the full prefill and saved addresses.
+ * The card's token alone shows only a first name and a masked phone. With a `device_token` for the member's current phone it gives the full prefill and saved addresses. Send the token in the `X-Phone-Token` header (a URL is logged); the query parameter is still read.
  * @summary "Order now" from a wallet card: the member's last branch and channel, to prefill an order.
  */
 export function useOrderNowContext<TData = Awaited<ReturnType<typeof orderNowContext>>, TError = ErrorBody>(
@@ -35050,7 +35159,7 @@ export function useOrderNowContext<TData = Awaited<ReturnType<typeof orderNowCon
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * The card's token alone shows only a first name and a masked phone. With a `device_token` for the member's current phone it gives the full prefill and saved addresses.
+ * The card's token alone shows only a first name and a masked phone. With a `device_token` for the member's current phone it gives the full prefill and saved addresses. Send the token in the `X-Phone-Token` header (a URL is logged); the query parameter is still read.
  * @summary "Order now" from a wallet card: the member's last branch and channel, to prefill an order.
  */
 export function useOrderNowContext<TData = Awaited<ReturnType<typeof orderNowContext>>, TError = ErrorBody>(
