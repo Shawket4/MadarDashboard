@@ -11,6 +11,7 @@ import type { UserPublic } from "@/data/api/generated/models";
 import { useAppStore } from "@/data/stores/app.store";
 import { useAuthStore } from "@/data/stores/auth.store";
 
+import { scopeHeaders } from "./client";
 import { authHeaders } from "./stream-auth";
 
 const user = (over: Partial<UserPublic>): UserPublic =>
@@ -110,5 +111,54 @@ describe("a branch manager's branch header", () => {
       useAppStore.getState().setSelectedBranch(picked);
       expect(authHeaders()["X-Branch-Id"]).toBe(picked ?? undefined);
     }
+  });
+});
+
+/**
+ * Patch B.1 (owner 2026-12-18: "the super admin account, even with the shop
+ * selected, doesn't work"). A super admin's token carries no org: the shop they
+ * picked is the org, and it rides EVERY request as `X-Org-Id`, the axios ones
+ * (`scopeHeaders`, which the interceptor sets) and the streamed ones
+ * (`authHeaders`) alike. The server runs such a request as that shop, under its
+ * row-level security, exactly like the owner's; with no shop picked it answers
+ * "Pick an organisation first" instead of guessing.
+ */
+describe("a super admin's requests carry the shop they picked", () => {
+  const admin = () => user({ role: "super_admin", org_id: null });
+
+  it("the picked shop, never the token's empty org, on every kind of request", () => {
+    useAuthStore.getState().signIn("tok-sa", admin());
+    useAppStore.getState().setSelectedOrg("org-picked");
+    expect(scopeHeaders()["X-Org-Id"]).toBe("org-picked");
+    expect(authHeaders()["X-Org-Id"]).toBe("org-picked");
+  });
+
+  it("picking another shop moves the header with it", () => {
+    useAuthStore.getState().signIn("tok-sa", admin());
+    useAppStore.getState().setSelectedOrg("org-one");
+    useAppStore.getState().setSelectedOrg("org-two");
+    expect(scopeHeaders()["X-Org-Id"]).toBe("org-two");
+    expect(authHeaders()["X-Org-Id"]).toBe("org-two");
+  });
+
+  it("no shop picked: no header at all (the server then asks for one)", () => {
+    useAuthStore.getState().signIn("tok-sa", admin());
+    expect(scopeHeaders()["X-Org-Id"]).toBeUndefined();
+    expect(authHeaders()["X-Org-Id"]).toBeUndefined();
+  });
+
+  it("signing out drops the picked shop", () => {
+    useAuthStore.getState().signIn("tok-sa", admin());
+    useAppStore.getState().setSelectedOrg("org-picked");
+    useAuthStore.getState().signOut();
+    expect(scopeHeaders()["X-Org-Id"]).toBeUndefined();
+  });
+
+  it("an owner's header is their own org, whatever shop a previous super admin had picked", () => {
+    useAuthStore.getState().signIn("tok-sa", admin());
+    useAppStore.getState().setSelectedOrg("org-picked");
+    useAuthStore.getState().signOut();
+    useAuthStore.getState().signIn("tok-1", user({}));
+    expect(scopeHeaders()["X-Org-Id"]).toBe("org-1");
   });
 });
