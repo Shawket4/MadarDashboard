@@ -23,6 +23,7 @@ export const invalidateCatalog = () =>
           k.startsWith("/addon-items") ||
           k.startsWith("/branch-menu-overrides") ||
           k.startsWith("/branch-addon-overrides") ||
+          k.startsWith("/branch-dose-stops") ||
           k.startsWith("/catalog") ||
           k.startsWith("/costing"))
       );

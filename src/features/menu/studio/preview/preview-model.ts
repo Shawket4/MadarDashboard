@@ -49,6 +49,8 @@ export interface PreviewDial {
   start: number;
   places: number;
   unit: string;
+  /** Untouched means none: the drink is previewed without it until an amount is typed (`GroupAmount.optional`). */
+  optional: boolean;
 }
 
 /** The item's doses for `size`, by group id. A dose with no option to sell has no dial. */
@@ -67,6 +69,7 @@ export const toPreviewDials = (doses: ItemDose[], size: string | null | undefine
         start,
         places: d.rule.decimals ?? 0,
         unit: d.rule.unit?.trim() || "",
+        optional: d.rule.optional ?? false,
       };
       return [[d.group_id, dial] as const];
     }),

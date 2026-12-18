@@ -120,3 +120,28 @@ describe("TillReportSheet — drawer opened with no sale", () => {
     }
   });
 });
+
+describe("TillReportSheet — what each pay-out was for", () => {
+  it("names a pay-out's type and item, Unspecified when it has none; pay-ins, drops and corrections as before", () => {
+    const at = "2026-12-12T10:00:00Z";
+    report = {
+      ...figures,
+      cash_movements: [
+        { id: "m1", kind: "pay_in", amount: 50_000, created_at: at, moved_by_name: "Mona Adel", note: "Float top-up" },
+        { id: "m2", kind: "pay_out", amount: -8_000, created_at: at, moved_by_name: "Karim Saleh", note: "Milk run", payout_type: "stock_purchase", payout_item_id: "ing_milk", payout_item_name: "Full-cream milk" },
+        { id: "m3", kind: "pay_out", amount: -2_000, created_at: at, moved_by_name: "Karim Saleh", note: "Ice", payout_type: null },
+        { id: "m4", kind: "pay_out", amount: -1_500, created_at: at, moved_by_name: "Karim Saleh", note: "Rent share", payout_type: "owner_withdrawal" },
+        { id: "m5", kind: "safe_drop", amount: -100_000, created_at: at, moved_by_name: "Mona Adel", note: "To the safe" },
+        { id: "m6", kind: "correction", amount: 1_500, created_at: at, moved_by_name: "Mona Adel", note: "Undo rent share", corrects_id: "m4", corrects_kind: "pay_out" },
+      ],
+    };
+    render(<TillReportSheet tillId="t1" open onOpenChange={() => {}} />);
+    const meta = (note: string) => screen.getByText(note).nextElementSibling?.textContent ?? "";
+    expect(meta("Milk run")).toMatch(/^Stock purchase · Full-cream milk · Karim Saleh · /);
+    expect(meta("Ice")).toMatch(/^Unspecified · Karim Saleh · /);
+    expect(meta("Rent share")).toMatch(/^Owner withdrawal · Karim Saleh · /);
+    expect(meta("Float top-up")).toMatch(/^Mona Adel · /);
+    expect(meta("To the safe")).toMatch(/^Mona Adel · /);
+    expect(meta("Undo rent share")).toMatch(/^Mona Adel · /);
+  });
+});

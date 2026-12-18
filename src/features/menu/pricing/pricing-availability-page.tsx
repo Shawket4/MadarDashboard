@@ -64,6 +64,7 @@ import { useScope } from "@/data/scope/use-scope";
 import { unitPrice } from "./unit-price";
 import { invalidatePricingOverrides } from "./util";
 import { intent } from "@/lib/prefetch/intent";
+import { BranchDoseStopsPanel, useBranchDoseStops } from "./branch-dose-stops";
 
 // ── Scope columns ─────────────────────────────────────────────────────────────
 
@@ -1064,6 +1065,9 @@ export function PricingAvailabilityPage() {
   );
 
   const on = !!orgId && !!branchId;
+  // The Named stops tab: offered when the organisation has a dose group (or the URL already asks for it).
+  const doseStopsQ = useBranchDoseStops(on ? branchId : null);
+  const hasDoseGroups = (doseStopsQ.data?.length ?? 0) > 0 || tab === "stops";
   // Below md the matrix stacks into one card per target (the sticky name column
   // alone eats ~60% of a phone). Same dirty store / Save path either way.
   const isMobile = useIsMobile();
@@ -1315,15 +1319,16 @@ export function PricingAvailabilityPage() {
           !branchesQ.isLoading && !scope.isAllBranches && !!branchId ? (
             <div className="flex flex-wrap items-center gap-3">
               <SegmentedControl
-                value={tab as "items" | "addons"}
+                value={tab as "items" | "addons" | "stops"}
                 onChange={setTab}
                 prefetch="tab"
                 options={[
                   { value: "items", label: t("menu.pricing.menuItems", "Menu items") },
                   { value: "addons", label: t("menu.pricing.addonItems", "Add-ons") },
+                  ...(hasDoseGroups ? [{ value: "stops" as const, label: t("menu.dose.stops.title", "Named stops") }] : []),
                 ]}
               />
-              {tab === "items" ? searchInput(itemsSearch, setItemsSearch) : searchInput(addonsSearch, setAddonsSearch)}
+              {tab === "items" ? searchInput(itemsSearch, setItemsSearch) : tab === "addons" ? searchInput(addonsSearch, setAddonsSearch) : null}
               {branch ? (
                 <p className="text-sm text-muted-foreground">
                   <Store className="me-1.5 inline size-3.5 align-[-2px]" aria-hidden="true" />
@@ -1352,7 +1357,9 @@ export function PricingAvailabilityPage() {
         />
       ) : (
         <TooltipProvider delayDuration={200}>
-          {tab === "items" ? (
+          {tab === "stops" ? (
+            <BranchDoseStopsPanel branchId={branchId} />
+          ) : tab === "items" ? (
             <div className="space-y-4">
               {catalog.isLoading || catalog.isPlaceholderData ? (
                 <Skeleton className="h-64 w-full rounded-2xl" />

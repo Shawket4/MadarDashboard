@@ -109,10 +109,17 @@ export const toCartLineInput = (line: CartLine): CartLineInput => {
     size_label: line.size_label,
     quantity: line.quantity,
     // A dose is sent as the amount dialled, in real units (17.5), zero included:
-    // without it the server would read the option as merely ticked.
+    // without it the server would read the option as merely ticked. One the
+    // customer dialled says so (`amount_asked`): on an optional dose a 0 is
+    // then "Sada", where without it a 0 is a dial left at its start.
     addons: line.addons.map((a) =>
       a.dose
-        ? { addon_item_id: a.addon_item_id, quantity: 1, amount: ticksToAmount(a.dose.ticks, a.dose.decimals) }
+        ? {
+            addon_item_id: a.addon_item_id,
+            quantity: 1,
+            amount: ticksToAmount(a.dose.ticks, a.dose.decimals),
+            ...(a.dose.asked ? { amount_asked: true } : {}),
+          }
         : { addon_item_id: a.addon_item_id, quantity: a.quantity },
     ),
     optional_field_ids: line.optionals.map((o) => o.id),
