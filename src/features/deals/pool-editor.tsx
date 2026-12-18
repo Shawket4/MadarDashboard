@@ -71,7 +71,7 @@ export function PoolEditor({
                       disabled={disabled}
                     />
                   ) : (
-                    <Select value={e.category_id || undefined} onValueChange={(v) => patch(i, { category_id: v, size_label: "" })} disabled={disabled}>
+                    <Select value={e.category_id || ""} onValueChange={(v) => patch(i, { category_id: v, size_label: "" })} disabled={disabled}>
                       <SelectTrigger className="h-9 w-full" aria-label={t("combos.choice.pickCategory", "Choose a category")}>
                         <SelectValue placeholder={t("combos.choice.pickCategory", "Choose a category")} />
                       </SelectTrigger>

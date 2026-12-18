@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 const mutate = vi.fn();
@@ -29,7 +29,7 @@ describe("CategoryReorderList", () => {
   it("moving the first row down persists the new order via the reorder endpoint", () => {
     render(<CategoryReorderList orgId="org-1" categories={CATEGORIES as never} />);
     const downButtons = screen.getAllByLabelText("Move down");
-    downButtons[0].click();
+    fireEvent.click(downButtons[0]);
     expect(mutate).toHaveBeenCalledWith({ data: { org_id: "org-1", ordered_ids: ["c-2", "c-1"] } });
   });
 

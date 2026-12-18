@@ -4,7 +4,7 @@
  * that hid groups with no `legacy_addon_type` is gone.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { GroupOut } from "@/data/api/generated/models";
@@ -60,8 +60,10 @@ describe("the add-on dialog's group list", () => {
     );
     const trigger = await screen.findByRole("combobox");
     // Wait until the groups have landed, then open the list.
-    await vi.waitFor(() => expect(trigger).toBeEnabled());
-    await new Promise((r) => setTimeout(r, 20));
+    await waitFor(() => expect(trigger).toBeEnabled());
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 20));
+    });
     fireEvent.keyDown(trigger, { key: "ArrowDown" });
     expect(await screen.findByRole("option", { name: "Extras" })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "Shared sauces" })).toBeInTheDocument();
