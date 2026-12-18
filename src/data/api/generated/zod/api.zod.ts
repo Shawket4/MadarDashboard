@@ -3636,6 +3636,842 @@ export const GetCategoryImageArtParams = zod.object({
 export const GetCategoryImageArtResponse = zod.unknown()
 
 
+export const ListChoiceTemplatesQueryParams = zod.object({
+  "item_id": zod.uuid().nullish().describe('The drink the editor was opened from (Studio), if any.')
+})
+
+export const ListChoiceTemplatesResponseItem = zod.object({
+  "doc": zod.union([zod.object({
+  "amount": zod.union([zod.object({
+  "if_untouched": zod.enum(['sell_start', 'sell_none']).describe('What an amount choice sells when the teller does not touch the dial.'),
+  "max": zod.number(),
+  "min": zod.number(),
+  "price_per_unit": zod.int().optional().describe('The price of ONE unit, piastres (the unit option\'s price).'),
+  "start": zod.number().describe('Where the dial starts (stored `amount_default`).'),
+  "step": zod.number(),
+  "stops": zod.array(zod.object({
+  "amount": zod.number(),
+  "label": zod.string(),
+  "label_ar": zod.string().nullish()
+}).describe('A named level on the dial ("Mazboot" at 1 tsp). Real units, like every\namount of the document.')).optional().describe('The choice\'s own named levels (the organisation\'s).'),
+  "unit": zod.string().nullish(),
+  "unit_ar": zod.string().nullish(),
+  "unit_option_id": zod.string().nullish().describe('The hidden unit option\'s id (read only; the server creates and keeps\nit). Absent on a choice not saved yet.'),
+  "unit_recipe": zod.array(zod.object({
+  "ingredient_id": zod.string(),
+  "quantity": zod.number().describe('In the ingredient\'s own unit (`recipe_lines.quantity`).'),
+  "size_label": zod.string().nullish().describe('The size this line is for; absent = every size without a line of its\nown (`recipe_lines.size_label`).')
+}).describe('One ingredient line of an option\'s recipe (or of the amount\'s unit).')).optional().describe('What ONE unit deducts (the unit option\'s recipe).')
+}).describe('Amount choices only.'),zod.null()]).optional(),
+  "branches": zod.array(zod.object({
+  "branch_id": zod.string(),
+  "stops": zod.array(zod.object({
+  "amount": zod.number(),
+  "label": zod.string(),
+  "label_ar": zod.string().nullish()
+}).describe('A named level on the dial ("Mazboot" at 1 tsp). Real units, like every\namount of the document.'))
+}).describe('A branch\'s own levels on an amount choice.')).optional().describe('Amount choices: branches with levels of their own.'),
+  "facts": zod.union([zod.object({
+  "legacy_private": zod.boolean().optional().describe('A drink\'s private "Options" set from before choices (its options are\noptional fields). Opens like any choice, on one drink only.'),
+  "sold": zod.boolean().optional().describe('An option of it has been sold: the kind is fixed (D3).'),
+  "till_type": zod.string().nullish().describe('The type old tills see (`legacy_addon_type`), written by the server.')
+}).describe('Facts the server states about a saved choice. Read only: ignored on save.'),zod.null()]).optional(),
+  "id": zod.string().nullish().describe('Absent on a choice not saved yet.'),
+  "is_active": zod.boolean().optional(),
+  "kind": zod.enum(['list', 'amount']).describe('What kind of choice it is.'),
+  "name": zod.string(),
+  "name_ar": zod.string().nullish(),
+  "options": zod.array(zod.object({
+  "id": zod.string().describe('The option\'s id. The CLIENT makes the id of a new option (a v4 uuid),\nso prices and allow-lists in the same document can name it. It equals\nthe old add-on id: tills send it, history keys on it.'),
+  "is_active": zod.boolean().optional(),
+  "name": zod.string(),
+  "name_ar": zod.string().nullish(),
+  "pours_ingredient_id": zod.string().nullish().describe('What a `replace` option pours (`replaces_ingredient_id`).'),
+  "price": zod.int().optional().describe('Piastres.'),
+  "recipe": zod.array(zod.object({
+  "ingredient_id": zod.string(),
+  "quantity": zod.number().describe('In the ingredient\'s own unit (`recipe_lines.quantity`).'),
+  "size_label": zod.string().nullish().describe('The size this line is for; absent = every size without a line of its\nown (`recipe_lines.size_label`).')
+}).describe('One ingredient line of an option\'s recipe (or of the amount\'s unit).')).optional(),
+  "sale_record": zod.union([zod.enum(['addon', 'optional']).describe('Read only. Absent on a new option (it will be `addon`).'),zod.null()]).optional(),
+  "staff_default": zod.boolean().optional().describe('The staff-drink allowance of a required list (`is_default`).'),
+  "takes_out_ingredient_id": zod.string().nullish().describe('"Without cashews": the drink\'s own lines of it are not deducted\n(`removes_ingredient_id`).')
+}).describe('One option of a list choice.')).optional().describe('List choices only (an amount\'s unit option is in [`AmountRule`]).'),
+  "owner_item_id": zod.string().nullish().describe('Private to one drink (D4). Set when the choice is made; never moved.'),
+  "pick": zod.union([zod.object({
+  "max": zod.int().nullish(),
+  "min": zod.int()
+}).describe('List choices only.'),zod.null()]).optional(),
+  "prices": zod.array(zod.object({
+  "branch_id": zod.string().nullish(),
+  "channel": zod.string().nullish().describe('`in_mall` | `outside` | `umbrella` | `pickup`.'),
+  "is_available": zod.boolean().nullish().describe('Absent = available.'),
+  "option_id": zod.string(),
+  "price": zod.int().nullish().describe('Piastres; absent = the option\'s own price.')
+}).describe('An option\'s price or availability at a branch, on a channel, or both\n(`menu_price_overrides`, `target_type = \'modifier_option\'`): branch_channel\n> branch > channel > the option\'s own price.')).optional(),
+  "revision": zod.string().nullish().describe('Opaque. A save that sends the revision it read is refused (409\n`CHOICE_CHANGED`) when someone saved in between.'),
+  "sort": zod.int().optional(),
+  "stock": zod.object({
+  "category_id": zod.string().nullish().describe('The ingredient category a `replace` choice swaps (`swap_category_id`).\nRequired for `replace`, absent otherwise.'),
+  "effect": zod.enum(['none', 'recipe', 'replace']).describe('What leaves stock when the choice is chosen.')
+}).describe('Stock: the effect, and the ingredient category a `replace` swaps.'),
+  "template": zod.union([zod.enum(['milk', 'beans', 'extras', 'sugar', 'espresso']).describe('The template a choice was started from. Provenance only\n(`modifier_groups.template_key`); it never changes behaviour.'),zod.null()]).optional(),
+  "used_on": zod.array(zod.object({
+  "category_id": zod.string().nullish(),
+  "item_id": zod.string(),
+  "item_name": zod.string().nullish().describe('Read only, for the editor\'s table: the drink\'s name, its Arabic name,\nits category and its size labels.'),
+  "item_name_ar": zod.string().nullish(),
+  "offered_option_ids": zod.array(zod.string()).optional(),
+  "offers_all": zod.boolean().optional().describe('Every live option, future ones included. False: only\n[`Self::offered_option_ids`].'),
+  "pick": zod.union([zod.object({
+  "max": zod.int().nullish(),
+  "min": zod.int()
+}).describe('The drink\'s own pick rule; absent = the choice\'s.'),zod.null()]).optional(),
+  "size_labels": zod.array(zod.string()).optional(),
+  "sizes": zod.array(zod.object({
+  "label": zod.string(),
+  "max": zod.number().nullish(),
+  "start": zod.number().nullish()
+}).describe('A size\'s own start and ceiling on a drink (amount choices).')).optional().describe('Amount choices: a size\'s own start and ceiling.'),
+  "sort": zod.int().optional().describe('Where the choice sits among the drink\'s choices.'),
+  "stops": zod.array(zod.object({
+  "amount": zod.number(),
+  "label": zod.string(),
+  "label_ar": zod.string().nullish()
+}).describe('A named level on the dial ("Mazboot" at 1 tsp). Real units, like every\namount of the document.')).nullish().describe('Amount choices: the drink\'s own levels; absent = the branch\'s, else\nthe choice\'s. `Some([])` names none.')
+}).describe('One drink the choice is on, and what differs there.')).optional()
+}).describe('The new document it starts (no id, no revision, no `used_on` unless\nopened from a drink: then that drink). Absent when it does not fit.'),zod.null()]).optional(),
+  "fits": zod.boolean().describe('It can be used here.'),
+  "key": zod.enum(['milk', 'beans', 'extras', 'sugar', 'espresso']).describe('The template a choice was started from. Provenance only\n(`modifier_groups.template_key`); it never changes behaviour.'),
+  "kind": zod.enum(['list', 'amount']).describe('What kind of choice it is.'),
+  "reason": zod.string().nullish().describe('Why not, as a code the clients word (`choices.template.why.<code>`):\n`no_milk_category`, `no_bean_category`, `drink_has_no_milk`,\n`drink_has_no_beans`. Absent when it fits.')
+}).describe('One template as the editor offers it.')
+export const ListChoiceTemplatesResponse = zod.array(ListChoiceTemplatesResponseItem)
+
+
+export const ListChoicesQueryParams = zod.object({
+  "org_id": zod.uuid().nullish().describe('Required of a super admin; an org user\'s own org is read from the token.'),
+  "item_id": zod.uuid().nullish().describe('Also list this drink\'s private choices.')
+})
+
+export const ListChoicesResponseItem = zod.object({
+  "effect": zod.enum(['none', 'recipe', 'replace']).describe('What leaves stock when the choice is chosen.'),
+  "id": zod.uuid(),
+  "is_active": zod.boolean(),
+  "kind": zod.enum(['list', 'amount']).describe('What kind of choice it is.'),
+  "legacy_private": zod.boolean().describe('A drink\'s private "Options" set from before choices.'),
+  "name": zod.string(),
+  "name_ar": zod.string().nullish(),
+  "option_count": zod.int().describe('Live options (a dose has its one unit option).'),
+  "owner_item_id": zod.uuid().nullish().describe('The drink it is private to (a choice made on a drink\'s page).'),
+  "sold": zod.boolean().describe('An option of it has been sold: its kind is fixed.'),
+  "template": zod.union([zod.enum(['milk', 'beans', 'extras', 'sugar', 'espresso']).describe('The template a choice was started from. Provenance only\n(`modifier_groups.template_key`); it never changes behaviour.'),zod.null()]).optional(),
+  "till_type": zod.string().nullish().describe('The type old tills see.'),
+  "used_on_count": zod.int().describe('Drinks it is on.')
+}).describe('One row of the choices list.')
+export const ListChoicesResponse = zod.array(ListChoicesResponseItem)
+
+
+export const CreateChoiceBody = zod.object({
+  "amount": zod.union([zod.object({
+  "if_untouched": zod.enum(['sell_start', 'sell_none']).describe('What an amount choice sells when the teller does not touch the dial.'),
+  "max": zod.number(),
+  "min": zod.number(),
+  "price_per_unit": zod.int().optional().describe('The price of ONE unit, piastres (the unit option\'s price).'),
+  "start": zod.number().describe('Where the dial starts (stored `amount_default`).'),
+  "step": zod.number(),
+  "stops": zod.array(zod.object({
+  "amount": zod.number(),
+  "label": zod.string(),
+  "label_ar": zod.string().nullish()
+}).describe('A named level on the dial ("Mazboot" at 1 tsp). Real units, like every\namount of the document.')).optional().describe('The choice\'s own named levels (the organisation\'s).'),
+  "unit": zod.string().nullish(),
+  "unit_ar": zod.string().nullish(),
+  "unit_option_id": zod.string().nullish().describe('The hidden unit option\'s id (read only; the server creates and keeps\nit). Absent on a choice not saved yet.'),
+  "unit_recipe": zod.array(zod.object({
+  "ingredient_id": zod.string(),
+  "quantity": zod.number().describe('In the ingredient\'s own unit (`recipe_lines.quantity`).'),
+  "size_label": zod.string().nullish().describe('The size this line is for; absent = every size without a line of its\nown (`recipe_lines.size_label`).')
+}).describe('One ingredient line of an option\'s recipe (or of the amount\'s unit).')).optional().describe('What ONE unit deducts (the unit option\'s recipe).')
+}).describe('Amount choices only.'),zod.null()]).optional(),
+  "branches": zod.array(zod.object({
+  "branch_id": zod.string(),
+  "stops": zod.array(zod.object({
+  "amount": zod.number(),
+  "label": zod.string(),
+  "label_ar": zod.string().nullish()
+}).describe('A named level on the dial ("Mazboot" at 1 tsp). Real units, like every\namount of the document.'))
+}).describe('A branch\'s own levels on an amount choice.')).optional().describe('Amount choices: branches with levels of their own.'),
+  "facts": zod.union([zod.object({
+  "legacy_private": zod.boolean().optional().describe('A drink\'s private "Options" set from before choices (its options are\noptional fields). Opens like any choice, on one drink only.'),
+  "sold": zod.boolean().optional().describe('An option of it has been sold: the kind is fixed (D3).'),
+  "till_type": zod.string().nullish().describe('The type old tills see (`legacy_addon_type`), written by the server.')
+}).describe('Facts the server states about a saved choice. Read only: ignored on save.'),zod.null()]).optional(),
+  "id": zod.string().nullish().describe('Absent on a choice not saved yet.'),
+  "is_active": zod.boolean().optional(),
+  "kind": zod.enum(['list', 'amount']).describe('What kind of choice it is.'),
+  "name": zod.string(),
+  "name_ar": zod.string().nullish(),
+  "options": zod.array(zod.object({
+  "id": zod.string().describe('The option\'s id. The CLIENT makes the id of a new option (a v4 uuid),\nso prices and allow-lists in the same document can name it. It equals\nthe old add-on id: tills send it, history keys on it.'),
+  "is_active": zod.boolean().optional(),
+  "name": zod.string(),
+  "name_ar": zod.string().nullish(),
+  "pours_ingredient_id": zod.string().nullish().describe('What a `replace` option pours (`replaces_ingredient_id`).'),
+  "price": zod.int().optional().describe('Piastres.'),
+  "recipe": zod.array(zod.object({
+  "ingredient_id": zod.string(),
+  "quantity": zod.number().describe('In the ingredient\'s own unit (`recipe_lines.quantity`).'),
+  "size_label": zod.string().nullish().describe('The size this line is for; absent = every size without a line of its\nown (`recipe_lines.size_label`).')
+}).describe('One ingredient line of an option\'s recipe (or of the amount\'s unit).')).optional(),
+  "sale_record": zod.union([zod.enum(['addon', 'optional']).describe('Read only. Absent on a new option (it will be `addon`).'),zod.null()]).optional(),
+  "staff_default": zod.boolean().optional().describe('The staff-drink allowance of a required list (`is_default`).'),
+  "takes_out_ingredient_id": zod.string().nullish().describe('"Without cashews": the drink\'s own lines of it are not deducted\n(`removes_ingredient_id`).')
+}).describe('One option of a list choice.')).optional().describe('List choices only (an amount\'s unit option is in [`AmountRule`]).'),
+  "owner_item_id": zod.string().nullish().describe('Private to one drink (D4). Set when the choice is made; never moved.'),
+  "pick": zod.union([zod.object({
+  "max": zod.int().nullish(),
+  "min": zod.int()
+}).describe('List choices only.'),zod.null()]).optional(),
+  "prices": zod.array(zod.object({
+  "branch_id": zod.string().nullish(),
+  "channel": zod.string().nullish().describe('`in_mall` | `outside` | `umbrella` | `pickup`.'),
+  "is_available": zod.boolean().nullish().describe('Absent = available.'),
+  "option_id": zod.string(),
+  "price": zod.int().nullish().describe('Piastres; absent = the option\'s own price.')
+}).describe('An option\'s price or availability at a branch, on a channel, or both\n(`menu_price_overrides`, `target_type = \'modifier_option\'`): branch_channel\n> branch > channel > the option\'s own price.')).optional(),
+  "revision": zod.string().nullish().describe('Opaque. A save that sends the revision it read is refused (409\n`CHOICE_CHANGED`) when someone saved in between.'),
+  "sort": zod.int().optional(),
+  "stock": zod.object({
+  "category_id": zod.string().nullish().describe('The ingredient category a `replace` choice swaps (`swap_category_id`).\nRequired for `replace`, absent otherwise.'),
+  "effect": zod.enum(['none', 'recipe', 'replace']).describe('What leaves stock when the choice is chosen.')
+}).describe('Stock: the effect, and the ingredient category a `replace` swaps.'),
+  "template": zod.union([zod.enum(['milk', 'beans', 'extras', 'sugar', 'espresso']).describe('The template a choice was started from. Provenance only\n(`modifier_groups.template_key`); it never changes behaviour.'),zod.null()]).optional(),
+  "used_on": zod.array(zod.object({
+  "category_id": zod.string().nullish(),
+  "item_id": zod.string(),
+  "item_name": zod.string().nullish().describe('Read only, for the editor\'s table: the drink\'s name, its Arabic name,\nits category and its size labels.'),
+  "item_name_ar": zod.string().nullish(),
+  "offered_option_ids": zod.array(zod.string()).optional(),
+  "offers_all": zod.boolean().optional().describe('Every live option, future ones included. False: only\n[`Self::offered_option_ids`].'),
+  "pick": zod.union([zod.object({
+  "max": zod.int().nullish(),
+  "min": zod.int()
+}).describe('The drink\'s own pick rule; absent = the choice\'s.'),zod.null()]).optional(),
+  "size_labels": zod.array(zod.string()).optional(),
+  "sizes": zod.array(zod.object({
+  "label": zod.string(),
+  "max": zod.number().nullish(),
+  "start": zod.number().nullish()
+}).describe('A size\'s own start and ceiling on a drink (amount choices).')).optional().describe('Amount choices: a size\'s own start and ceiling.'),
+  "sort": zod.int().optional().describe('Where the choice sits among the drink\'s choices.'),
+  "stops": zod.array(zod.object({
+  "amount": zod.number(),
+  "label": zod.string(),
+  "label_ar": zod.string().nullish()
+}).describe('A named level on the dial ("Mazboot" at 1 tsp). Real units, like every\namount of the document.')).nullish().describe('Amount choices: the drink\'s own levels; absent = the branch\'s, else\nthe choice\'s. `Some([])` names none.')
+}).describe('One drink the choice is on, and what differs there.')).optional()
+}).describe('One choice and everything that belongs to it.')
+
+export const CreateChoiceResponse = zod.object({
+  "amount": zod.union([zod.object({
+  "if_untouched": zod.enum(['sell_start', 'sell_none']).describe('What an amount choice sells when the teller does not touch the dial.'),
+  "max": zod.number(),
+  "min": zod.number(),
+  "price_per_unit": zod.int().optional().describe('The price of ONE unit, piastres (the unit option\'s price).'),
+  "start": zod.number().describe('Where the dial starts (stored `amount_default`).'),
+  "step": zod.number(),
+  "stops": zod.array(zod.object({
+  "amount": zod.number(),
+  "label": zod.string(),
+  "label_ar": zod.string().nullish()
+}).describe('A named level on the dial ("Mazboot" at 1 tsp). Real units, like every\namount of the document.')).optional().describe('The choice\'s own named levels (the organisation\'s).'),
+  "unit": zod.string().nullish(),
+  "unit_ar": zod.string().nullish(),
+  "unit_option_id": zod.string().nullish().describe('The hidden unit option\'s id (read only; the server creates and keeps\nit). Absent on a choice not saved yet.'),
+  "unit_recipe": zod.array(zod.object({
+  "ingredient_id": zod.string(),
+  "quantity": zod.number().describe('In the ingredient\'s own unit (`recipe_lines.quantity`).'),
+  "size_label": zod.string().nullish().describe('The size this line is for; absent = every size without a line of its\nown (`recipe_lines.size_label`).')
+}).describe('One ingredient line of an option\'s recipe (or of the amount\'s unit).')).optional().describe('What ONE unit deducts (the unit option\'s recipe).')
+}).describe('Amount choices only.'),zod.null()]).optional(),
+  "branches": zod.array(zod.object({
+  "branch_id": zod.string(),
+  "stops": zod.array(zod.object({
+  "amount": zod.number(),
+  "label": zod.string(),
+  "label_ar": zod.string().nullish()
+}).describe('A named level on the dial ("Mazboot" at 1 tsp). Real units, like every\namount of the document.'))
+}).describe('A branch\'s own levels on an amount choice.')).optional().describe('Amount choices: branches with levels of their own.'),
+  "facts": zod.union([zod.object({
+  "legacy_private": zod.boolean().optional().describe('A drink\'s private "Options" set from before choices (its options are\noptional fields). Opens like any choice, on one drink only.'),
+  "sold": zod.boolean().optional().describe('An option of it has been sold: the kind is fixed (D3).'),
+  "till_type": zod.string().nullish().describe('The type old tills see (`legacy_addon_type`), written by the server.')
+}).describe('Facts the server states about a saved choice. Read only: ignored on save.'),zod.null()]).optional(),
+  "id": zod.string().nullish().describe('Absent on a choice not saved yet.'),
+  "is_active": zod.boolean().optional(),
+  "kind": zod.enum(['list', 'amount']).describe('What kind of choice it is.'),
+  "name": zod.string(),
+  "name_ar": zod.string().nullish(),
+  "options": zod.array(zod.object({
+  "id": zod.string().describe('The option\'s id. The CLIENT makes the id of a new option (a v4 uuid),\nso prices and allow-lists in the same document can name it. It equals\nthe old add-on id: tills send it, history keys on it.'),
+  "is_active": zod.boolean().optional(),
+  "name": zod.string(),
+  "name_ar": zod.string().nullish(),
+  "pours_ingredient_id": zod.string().nullish().describe('What a `replace` option pours (`replaces_ingredient_id`).'),
+  "price": zod.int().optional().describe('Piastres.'),
+  "recipe": zod.array(zod.object({
+  "ingredient_id": zod.string(),
+  "quantity": zod.number().describe('In the ingredient\'s own unit (`recipe_lines.quantity`).'),
+  "size_label": zod.string().nullish().describe('The size this line is for; absent = every size without a line of its\nown (`recipe_lines.size_label`).')
+}).describe('One ingredient line of an option\'s recipe (or of the amount\'s unit).')).optional(),
+  "sale_record": zod.union([zod.enum(['addon', 'optional']).describe('Read only. Absent on a new option (it will be `addon`).'),zod.null()]).optional(),
+  "staff_default": zod.boolean().optional().describe('The staff-drink allowance of a required list (`is_default`).'),
+  "takes_out_ingredient_id": zod.string().nullish().describe('"Without cashews": the drink\'s own lines of it are not deducted\n(`removes_ingredient_id`).')
+}).describe('One option of a list choice.')).optional().describe('List choices only (an amount\'s unit option is in [`AmountRule`]).'),
+  "owner_item_id": zod.string().nullish().describe('Private to one drink (D4). Set when the choice is made; never moved.'),
+  "pick": zod.union([zod.object({
+  "max": zod.int().nullish(),
+  "min": zod.int()
+}).describe('List choices only.'),zod.null()]).optional(),
+  "prices": zod.array(zod.object({
+  "branch_id": zod.string().nullish(),
+  "channel": zod.string().nullish().describe('`in_mall` | `outside` | `umbrella` | `pickup`.'),
+  "is_available": zod.boolean().nullish().describe('Absent = available.'),
+  "option_id": zod.string(),
+  "price": zod.int().nullish().describe('Piastres; absent = the option\'s own price.')
+}).describe('An option\'s price or availability at a branch, on a channel, or both\n(`menu_price_overrides`, `target_type = \'modifier_option\'`): branch_channel\n> branch > channel > the option\'s own price.')).optional(),
+  "revision": zod.string().nullish().describe('Opaque. A save that sends the revision it read is refused (409\n`CHOICE_CHANGED`) when someone saved in between.'),
+  "sort": zod.int().optional(),
+  "stock": zod.object({
+  "category_id": zod.string().nullish().describe('The ingredient category a `replace` choice swaps (`swap_category_id`).\nRequired for `replace`, absent otherwise.'),
+  "effect": zod.enum(['none', 'recipe', 'replace']).describe('What leaves stock when the choice is chosen.')
+}).describe('Stock: the effect, and the ingredient category a `replace` swaps.'),
+  "template": zod.union([zod.enum(['milk', 'beans', 'extras', 'sugar', 'espresso']).describe('The template a choice was started from. Provenance only\n(`modifier_groups.template_key`); it never changes behaviour.'),zod.null()]).optional(),
+  "used_on": zod.array(zod.object({
+  "category_id": zod.string().nullish(),
+  "item_id": zod.string(),
+  "item_name": zod.string().nullish().describe('Read only, for the editor\'s table: the drink\'s name, its Arabic name,\nits category and its size labels.'),
+  "item_name_ar": zod.string().nullish(),
+  "offered_option_ids": zod.array(zod.string()).optional(),
+  "offers_all": zod.boolean().optional().describe('Every live option, future ones included. False: only\n[`Self::offered_option_ids`].'),
+  "pick": zod.union([zod.object({
+  "max": zod.int().nullish(),
+  "min": zod.int()
+}).describe('The drink\'s own pick rule; absent = the choice\'s.'),zod.null()]).optional(),
+  "size_labels": zod.array(zod.string()).optional(),
+  "sizes": zod.array(zod.object({
+  "label": zod.string(),
+  "max": zod.number().nullish(),
+  "start": zod.number().nullish()
+}).describe('A size\'s own start and ceiling on a drink (amount choices).')).optional().describe('Amount choices: a size\'s own start and ceiling.'),
+  "sort": zod.int().optional().describe('Where the choice sits among the drink\'s choices.'),
+  "stops": zod.array(zod.object({
+  "amount": zod.number(),
+  "label": zod.string(),
+  "label_ar": zod.string().nullish()
+}).describe('A named level on the dial ("Mazboot" at 1 tsp). Real units, like every\namount of the document.')).nullish().describe('Amount choices: the drink\'s own levels; absent = the branch\'s, else\nthe choice\'s. `Some([])` names none.')
+}).describe('One drink the choice is on, and what differs there.')).optional()
+}).describe('One choice and everything that belongs to it.')
+
+
+export const PreviewChoiceQueryParams = zod.object({
+  "lang": zod.string().nullish().describe('`en` (default) or `ar`.')
+})
+
+export const PreviewChoiceBody = zod.object({
+  "amount": zod.union([zod.object({
+  "if_untouched": zod.enum(['sell_start', 'sell_none']).describe('What an amount choice sells when the teller does not touch the dial.'),
+  "max": zod.number(),
+  "min": zod.number(),
+  "price_per_unit": zod.int().optional().describe('The price of ONE unit, piastres (the unit option\'s price).'),
+  "start": zod.number().describe('Where the dial starts (stored `amount_default`).'),
+  "step": zod.number(),
+  "stops": zod.array(zod.object({
+  "amount": zod.number(),
+  "label": zod.string(),
+  "label_ar": zod.string().nullish()
+}).describe('A named level on the dial ("Mazboot" at 1 tsp). Real units, like every\namount of the document.')).optional().describe('The choice\'s own named levels (the organisation\'s).'),
+  "unit": zod.string().nullish(),
+  "unit_ar": zod.string().nullish(),
+  "unit_option_id": zod.string().nullish().describe('The hidden unit option\'s id (read only; the server creates and keeps\nit). Absent on a choice not saved yet.'),
+  "unit_recipe": zod.array(zod.object({
+  "ingredient_id": zod.string(),
+  "quantity": zod.number().describe('In the ingredient\'s own unit (`recipe_lines.quantity`).'),
+  "size_label": zod.string().nullish().describe('The size this line is for; absent = every size without a line of its\nown (`recipe_lines.size_label`).')
+}).describe('One ingredient line of an option\'s recipe (or of the amount\'s unit).')).optional().describe('What ONE unit deducts (the unit option\'s recipe).')
+}).describe('Amount choices only.'),zod.null()]).optional(),
+  "branches": zod.array(zod.object({
+  "branch_id": zod.string(),
+  "stops": zod.array(zod.object({
+  "amount": zod.number(),
+  "label": zod.string(),
+  "label_ar": zod.string().nullish()
+}).describe('A named level on the dial ("Mazboot" at 1 tsp). Real units, like every\namount of the document.'))
+}).describe('A branch\'s own levels on an amount choice.')).optional().describe('Amount choices: branches with levels of their own.'),
+  "facts": zod.union([zod.object({
+  "legacy_private": zod.boolean().optional().describe('A drink\'s private "Options" set from before choices (its options are\noptional fields). Opens like any choice, on one drink only.'),
+  "sold": zod.boolean().optional().describe('An option of it has been sold: the kind is fixed (D3).'),
+  "till_type": zod.string().nullish().describe('The type old tills see (`legacy_addon_type`), written by the server.')
+}).describe('Facts the server states about a saved choice. Read only: ignored on save.'),zod.null()]).optional(),
+  "id": zod.string().nullish().describe('Absent on a choice not saved yet.'),
+  "is_active": zod.boolean().optional(),
+  "kind": zod.enum(['list', 'amount']).describe('What kind of choice it is.'),
+  "name": zod.string(),
+  "name_ar": zod.string().nullish(),
+  "options": zod.array(zod.object({
+  "id": zod.string().describe('The option\'s id. The CLIENT makes the id of a new option (a v4 uuid),\nso prices and allow-lists in the same document can name it. It equals\nthe old add-on id: tills send it, history keys on it.'),
+  "is_active": zod.boolean().optional(),
+  "name": zod.string(),
+  "name_ar": zod.string().nullish(),
+  "pours_ingredient_id": zod.string().nullish().describe('What a `replace` option pours (`replaces_ingredient_id`).'),
+  "price": zod.int().optional().describe('Piastres.'),
+  "recipe": zod.array(zod.object({
+  "ingredient_id": zod.string(),
+  "quantity": zod.number().describe('In the ingredient\'s own unit (`recipe_lines.quantity`).'),
+  "size_label": zod.string().nullish().describe('The size this line is for; absent = every size without a line of its\nown (`recipe_lines.size_label`).')
+}).describe('One ingredient line of an option\'s recipe (or of the amount\'s unit).')).optional(),
+  "sale_record": zod.union([zod.enum(['addon', 'optional']).describe('Read only. Absent on a new option (it will be `addon`).'),zod.null()]).optional(),
+  "staff_default": zod.boolean().optional().describe('The staff-drink allowance of a required list (`is_default`).'),
+  "takes_out_ingredient_id": zod.string().nullish().describe('"Without cashews": the drink\'s own lines of it are not deducted\n(`removes_ingredient_id`).')
+}).describe('One option of a list choice.')).optional().describe('List choices only (an amount\'s unit option is in [`AmountRule`]).'),
+  "owner_item_id": zod.string().nullish().describe('Private to one drink (D4). Set when the choice is made; never moved.'),
+  "pick": zod.union([zod.object({
+  "max": zod.int().nullish(),
+  "min": zod.int()
+}).describe('List choices only.'),zod.null()]).optional(),
+  "prices": zod.array(zod.object({
+  "branch_id": zod.string().nullish(),
+  "channel": zod.string().nullish().describe('`in_mall` | `outside` | `umbrella` | `pickup`.'),
+  "is_available": zod.boolean().nullish().describe('Absent = available.'),
+  "option_id": zod.string(),
+  "price": zod.int().nullish().describe('Piastres; absent = the option\'s own price.')
+}).describe('An option\'s price or availability at a branch, on a channel, or both\n(`menu_price_overrides`, `target_type = \'modifier_option\'`): branch_channel\n> branch > channel > the option\'s own price.')).optional(),
+  "revision": zod.string().nullish().describe('Opaque. A save that sends the revision it read is refused (409\n`CHOICE_CHANGED`) when someone saved in between.'),
+  "sort": zod.int().optional(),
+  "stock": zod.object({
+  "category_id": zod.string().nullish().describe('The ingredient category a `replace` choice swaps (`swap_category_id`).\nRequired for `replace`, absent otherwise.'),
+  "effect": zod.enum(['none', 'recipe', 'replace']).describe('What leaves stock when the choice is chosen.')
+}).describe('Stock: the effect, and the ingredient category a `replace` swaps.'),
+  "template": zod.union([zod.enum(['milk', 'beans', 'extras', 'sugar', 'espresso']).describe('The template a choice was started from. Provenance only\n(`modifier_groups.template_key`); it never changes behaviour.'),zod.null()]).optional(),
+  "used_on": zod.array(zod.object({
+  "category_id": zod.string().nullish(),
+  "item_id": zod.string(),
+  "item_name": zod.string().nullish().describe('Read only, for the editor\'s table: the drink\'s name, its Arabic name,\nits category and its size labels.'),
+  "item_name_ar": zod.string().nullish(),
+  "offered_option_ids": zod.array(zod.string()).optional(),
+  "offers_all": zod.boolean().optional().describe('Every live option, future ones included. False: only\n[`Self::offered_option_ids`].'),
+  "pick": zod.union([zod.object({
+  "max": zod.int().nullish(),
+  "min": zod.int()
+}).describe('The drink\'s own pick rule; absent = the choice\'s.'),zod.null()]).optional(),
+  "size_labels": zod.array(zod.string()).optional(),
+  "sizes": zod.array(zod.object({
+  "label": zod.string(),
+  "max": zod.number().nullish(),
+  "start": zod.number().nullish()
+}).describe('A size\'s own start and ceiling on a drink (amount choices).')).optional().describe('Amount choices: a size\'s own start and ceiling.'),
+  "sort": zod.int().optional().describe('Where the choice sits among the drink\'s choices.'),
+  "stops": zod.array(zod.object({
+  "amount": zod.number(),
+  "label": zod.string(),
+  "label_ar": zod.string().nullish()
+}).describe('A named level on the dial ("Mazboot" at 1 tsp). Real units, like every\namount of the document.')).nullish().describe('Amount choices: the drink\'s own levels; absent = the branch\'s, else\nthe choice\'s. `Some([])` names none.')
+}).describe('One drink the choice is on, and what differs there.')).optional()
+}).describe('One choice and everything that belongs to it.')
+
+export const PreviewChoiceResponse = zod.object({
+  "problems": zod.array(zod.object({
+  "blocking": zod.boolean().describe('Blocking problems refuse a save; the others are warnings.'),
+  "code": zod.string().describe('A stable code the clients word (`choices.problem.<code>` in both\ndashboards\' strings). See the list in the M3 brief.'),
+  "field": zod.string().describe('Where, as a path into the document: `name`, `options[2].name`,\n`amount.step`, `used_on[0].sizes[1].max`, `prices[3].price`.'),
+  "step": zod.enum(['kind', 'options', 'amount', 'prices', 'stock', 'used_on']).describe('The editor step a problem belongs to (the rail shows a dot there).')
+}).describe('One problem of a document.')),
+  "sheets": zod.object({
+  "receipt_lines": zod.array(zod.string()).optional().describe('Sample receipt lines in the language asked for ("Oat +15.00",\n"Sugar: Mazboot (1 tsp)", "Espresso 18.0 g"): one per active option\n(list, at most 3) or the start amount (amount), written by the same\nrule the sale writes its line names with ([`crate::dose::line_name`]).'),
+  "storefront": zod.object({
+  "caption": zod.string().describe('`pick_exactly_one` | `pick_one_at_most` | `pick_any` | `pick_between`\n| `pick_at_least` | `amount_dial`: the clients word it\n(`choices.preview.caption.<code>`, with `{min}` / `{max}`).'),
+  "dial": zod.union([zod.object({
+  "max": zod.number(),
+  "min": zod.number(),
+  "start": zod.number(),
+  "step": zod.number(),
+  "stops": zod.array(zod.object({
+  "amount": zod.number(),
+  "label": zod.string(),
+  "label_ar": zod.string().nullish()
+}).describe('A named level on the dial ("Mazboot" at 1 tsp). Real units, like every\namount of the document.')).optional(),
+  "unit": zod.string().nullish()
+}).describe('Amount: the dial\'s numbers.'),zod.null()]).optional(),
+  "max": zod.int().nullish(),
+  "min": zod.int().nullish(),
+  "required": zod.boolean(),
+  "rows": zod.array(zod.object({
+  "amount": zod.number().nullish().describe('A level\'s amount, real units.'),
+  "label": zod.string().describe('In the language asked for (Arabic name when there is one and `ar`).'),
+  "option_id": zod.string().nullish().describe('The option id (list) or absent (a level).'),
+  "price": zod.int().nullish().describe('What it adds to the line, piastres (a list option\'s price; for a\n`replace` choice the price before the drink\'s own is taken off).\nAbsent for a level.')
+}).describe('One row of a sheet: an option (list) or a level chip (amount).')).optional().describe('List: the active options, in order. Amount: the levels as chips.'),
+  "title": zod.string()
+}).describe('One sheet (the till\'s or the storefront\'s).'),
+  "till": zod.object({
+  "caption": zod.string().describe('`pick_exactly_one` | `pick_one_at_most` | `pick_any` | `pick_between`\n| `pick_at_least` | `amount_dial`: the clients word it\n(`choices.preview.caption.<code>`, with `{min}` / `{max}`).'),
+  "dial": zod.union([zod.object({
+  "max": zod.number(),
+  "min": zod.number(),
+  "start": zod.number(),
+  "step": zod.number(),
+  "stops": zod.array(zod.object({
+  "amount": zod.number(),
+  "label": zod.string(),
+  "label_ar": zod.string().nullish()
+}).describe('A named level on the dial ("Mazboot" at 1 tsp). Real units, like every\namount of the document.')).optional(),
+  "unit": zod.string().nullish()
+}).describe('Amount: the dial\'s numbers.'),zod.null()]).optional(),
+  "max": zod.int().nullish(),
+  "min": zod.int().nullish(),
+  "required": zod.boolean(),
+  "rows": zod.array(zod.object({
+  "amount": zod.number().nullish().describe('A level\'s amount, real units.'),
+  "label": zod.string().describe('In the language asked for (Arabic name when there is one and `ar`).'),
+  "option_id": zod.string().nullish().describe('The option id (list) or absent (a level).'),
+  "price": zod.int().nullish().describe('What it adds to the line, piastres (a list option\'s price; for a\n`replace` choice the price before the drink\'s own is taken off).\nAbsent for a level.')
+}).describe('One row of a sheet: an option (list) or a level chip (amount).')).optional().describe('List: the active options, in order. Amount: the levels as chips.'),
+  "title": zod.string()
+}).describe('One sheet (the till\'s or the storefront\'s).')
+}).describe('What the document will show.'),
+  "stock_sample": zod.array(zod.object({
+  "ingredient_id": zod.uuid(),
+  "ingredient_name": zod.string(),
+  "item_id": zod.uuid(),
+  "item_name": zod.string(),
+  "quantity": zod.number(),
+  "size_label": zod.string().nullish(),
+  "unit": zod.string()
+}).describe('One ingredient line a sale of the choice would deduct, for the first drink\nit is on.'))
+}).describe('What `POST /choices/preview` answers. Nothing was written.')
+
+
+export const GetChoiceParams = zod.object({
+  "id": zod.uuid().describe('Choice (modifier group) id')
+})
+
+export const GetChoiceResponse = zod.object({
+  "amount": zod.union([zod.object({
+  "if_untouched": zod.enum(['sell_start', 'sell_none']).describe('What an amount choice sells when the teller does not touch the dial.'),
+  "max": zod.number(),
+  "min": zod.number(),
+  "price_per_unit": zod.int().optional().describe('The price of ONE unit, piastres (the unit option\'s price).'),
+  "start": zod.number().describe('Where the dial starts (stored `amount_default`).'),
+  "step": zod.number(),
+  "stops": zod.array(zod.object({
+  "amount": zod.number(),
+  "label": zod.string(),
+  "label_ar": zod.string().nullish()
+}).describe('A named level on the dial ("Mazboot" at 1 tsp). Real units, like every\namount of the document.')).optional().describe('The choice\'s own named levels (the organisation\'s).'),
+  "unit": zod.string().nullish(),
+  "unit_ar": zod.string().nullish(),
+  "unit_option_id": zod.string().nullish().describe('The hidden unit option\'s id (read only; the server creates and keeps\nit). Absent on a choice not saved yet.'),
+  "unit_recipe": zod.array(zod.object({
+  "ingredient_id": zod.string(),
+  "quantity": zod.number().describe('In the ingredient\'s own unit (`recipe_lines.quantity`).'),
+  "size_label": zod.string().nullish().describe('The size this line is for; absent = every size without a line of its\nown (`recipe_lines.size_label`).')
+}).describe('One ingredient line of an option\'s recipe (or of the amount\'s unit).')).optional().describe('What ONE unit deducts (the unit option\'s recipe).')
+}).describe('Amount choices only.'),zod.null()]).optional(),
+  "branches": zod.array(zod.object({
+  "branch_id": zod.string(),
+  "stops": zod.array(zod.object({
+  "amount": zod.number(),
+  "label": zod.string(),
+  "label_ar": zod.string().nullish()
+}).describe('A named level on the dial ("Mazboot" at 1 tsp). Real units, like every\namount of the document.'))
+}).describe('A branch\'s own levels on an amount choice.')).optional().describe('Amount choices: branches with levels of their own.'),
+  "facts": zod.union([zod.object({
+  "legacy_private": zod.boolean().optional().describe('A drink\'s private "Options" set from before choices (its options are\noptional fields). Opens like any choice, on one drink only.'),
+  "sold": zod.boolean().optional().describe('An option of it has been sold: the kind is fixed (D3).'),
+  "till_type": zod.string().nullish().describe('The type old tills see (`legacy_addon_type`), written by the server.')
+}).describe('Facts the server states about a saved choice. Read only: ignored on save.'),zod.null()]).optional(),
+  "id": zod.string().nullish().describe('Absent on a choice not saved yet.'),
+  "is_active": zod.boolean().optional(),
+  "kind": zod.enum(['list', 'amount']).describe('What kind of choice it is.'),
+  "name": zod.string(),
+  "name_ar": zod.string().nullish(),
+  "options": zod.array(zod.object({
+  "id": zod.string().describe('The option\'s id. The CLIENT makes the id of a new option (a v4 uuid),\nso prices and allow-lists in the same document can name it. It equals\nthe old add-on id: tills send it, history keys on it.'),
+  "is_active": zod.boolean().optional(),
+  "name": zod.string(),
+  "name_ar": zod.string().nullish(),
+  "pours_ingredient_id": zod.string().nullish().describe('What a `replace` option pours (`replaces_ingredient_id`).'),
+  "price": zod.int().optional().describe('Piastres.'),
+  "recipe": zod.array(zod.object({
+  "ingredient_id": zod.string(),
+  "quantity": zod.number().describe('In the ingredient\'s own unit (`recipe_lines.quantity`).'),
+  "size_label": zod.string().nullish().describe('The size this line is for; absent = every size without a line of its\nown (`recipe_lines.size_label`).')
+}).describe('One ingredient line of an option\'s recipe (or of the amount\'s unit).')).optional(),
+  "sale_record": zod.union([zod.enum(['addon', 'optional']).describe('Read only. Absent on a new option (it will be `addon`).'),zod.null()]).optional(),
+  "staff_default": zod.boolean().optional().describe('The staff-drink allowance of a required list (`is_default`).'),
+  "takes_out_ingredient_id": zod.string().nullish().describe('"Without cashews": the drink\'s own lines of it are not deducted\n(`removes_ingredient_id`).')
+}).describe('One option of a list choice.')).optional().describe('List choices only (an amount\'s unit option is in [`AmountRule`]).'),
+  "owner_item_id": zod.string().nullish().describe('Private to one drink (D4). Set when the choice is made; never moved.'),
+  "pick": zod.union([zod.object({
+  "max": zod.int().nullish(),
+  "min": zod.int()
+}).describe('List choices only.'),zod.null()]).optional(),
+  "prices": zod.array(zod.object({
+  "branch_id": zod.string().nullish(),
+  "channel": zod.string().nullish().describe('`in_mall` | `outside` | `umbrella` | `pickup`.'),
+  "is_available": zod.boolean().nullish().describe('Absent = available.'),
+  "option_id": zod.string(),
+  "price": zod.int().nullish().describe('Piastres; absent = the option\'s own price.')
+}).describe('An option\'s price or availability at a branch, on a channel, or both\n(`menu_price_overrides`, `target_type = \'modifier_option\'`): branch_channel\n> branch > channel > the option\'s own price.')).optional(),
+  "revision": zod.string().nullish().describe('Opaque. A save that sends the revision it read is refused (409\n`CHOICE_CHANGED`) when someone saved in between.'),
+  "sort": zod.int().optional(),
+  "stock": zod.object({
+  "category_id": zod.string().nullish().describe('The ingredient category a `replace` choice swaps (`swap_category_id`).\nRequired for `replace`, absent otherwise.'),
+  "effect": zod.enum(['none', 'recipe', 'replace']).describe('What leaves stock when the choice is chosen.')
+}).describe('Stock: the effect, and the ingredient category a `replace` swaps.'),
+  "template": zod.union([zod.enum(['milk', 'beans', 'extras', 'sugar', 'espresso']).describe('The template a choice was started from. Provenance only\n(`modifier_groups.template_key`); it never changes behaviour.'),zod.null()]).optional(),
+  "used_on": zod.array(zod.object({
+  "category_id": zod.string().nullish(),
+  "item_id": zod.string(),
+  "item_name": zod.string().nullish().describe('Read only, for the editor\'s table: the drink\'s name, its Arabic name,\nits category and its size labels.'),
+  "item_name_ar": zod.string().nullish(),
+  "offered_option_ids": zod.array(zod.string()).optional(),
+  "offers_all": zod.boolean().optional().describe('Every live option, future ones included. False: only\n[`Self::offered_option_ids`].'),
+  "pick": zod.union([zod.object({
+  "max": zod.int().nullish(),
+  "min": zod.int()
+}).describe('The drink\'s own pick rule; absent = the choice\'s.'),zod.null()]).optional(),
+  "size_labels": zod.array(zod.string()).optional(),
+  "sizes": zod.array(zod.object({
+  "label": zod.string(),
+  "max": zod.number().nullish(),
+  "start": zod.number().nullish()
+}).describe('A size\'s own start and ceiling on a drink (amount choices).')).optional().describe('Amount choices: a size\'s own start and ceiling.'),
+  "sort": zod.int().optional().describe('Where the choice sits among the drink\'s choices.'),
+  "stops": zod.array(zod.object({
+  "amount": zod.number(),
+  "label": zod.string(),
+  "label_ar": zod.string().nullish()
+}).describe('A named level on the dial ("Mazboot" at 1 tsp). Real units, like every\namount of the document.')).nullish().describe('Amount choices: the drink\'s own levels; absent = the branch\'s, else\nthe choice\'s. `Some([])` names none.')
+}).describe('One drink the choice is on, and what differs there.')).optional()
+}).describe('One choice and everything that belongs to it.')
+
+
+export const PutChoiceParams = zod.object({
+  "id": zod.uuid().describe('Choice (modifier group) id')
+})
+
+export const PutChoiceBody = zod.object({
+  "amount": zod.union([zod.object({
+  "if_untouched": zod.enum(['sell_start', 'sell_none']).describe('What an amount choice sells when the teller does not touch the dial.'),
+  "max": zod.number(),
+  "min": zod.number(),
+  "price_per_unit": zod.int().optional().describe('The price of ONE unit, piastres (the unit option\'s price).'),
+  "start": zod.number().describe('Where the dial starts (stored `amount_default`).'),
+  "step": zod.number(),
+  "stops": zod.array(zod.object({
+  "amount": zod.number(),
+  "label": zod.string(),
+  "label_ar": zod.string().nullish()
+}).describe('A named level on the dial ("Mazboot" at 1 tsp). Real units, like every\namount of the document.')).optional().describe('The choice\'s own named levels (the organisation\'s).'),
+  "unit": zod.string().nullish(),
+  "unit_ar": zod.string().nullish(),
+  "unit_option_id": zod.string().nullish().describe('The hidden unit option\'s id (read only; the server creates and keeps\nit). Absent on a choice not saved yet.'),
+  "unit_recipe": zod.array(zod.object({
+  "ingredient_id": zod.string(),
+  "quantity": zod.number().describe('In the ingredient\'s own unit (`recipe_lines.quantity`).'),
+  "size_label": zod.string().nullish().describe('The size this line is for; absent = every size without a line of its\nown (`recipe_lines.size_label`).')
+}).describe('One ingredient line of an option\'s recipe (or of the amount\'s unit).')).optional().describe('What ONE unit deducts (the unit option\'s recipe).')
+}).describe('Amount choices only.'),zod.null()]).optional(),
+  "branches": zod.array(zod.object({
+  "branch_id": zod.string(),
+  "stops": zod.array(zod.object({
+  "amount": zod.number(),
+  "label": zod.string(),
+  "label_ar": zod.string().nullish()
+}).describe('A named level on the dial ("Mazboot" at 1 tsp). Real units, like every\namount of the document.'))
+}).describe('A branch\'s own levels on an amount choice.')).optional().describe('Amount choices: branches with levels of their own.'),
+  "facts": zod.union([zod.object({
+  "legacy_private": zod.boolean().optional().describe('A drink\'s private "Options" set from before choices (its options are\noptional fields). Opens like any choice, on one drink only.'),
+  "sold": zod.boolean().optional().describe('An option of it has been sold: the kind is fixed (D3).'),
+  "till_type": zod.string().nullish().describe('The type old tills see (`legacy_addon_type`), written by the server.')
+}).describe('Facts the server states about a saved choice. Read only: ignored on save.'),zod.null()]).optional(),
+  "id": zod.string().nullish().describe('Absent on a choice not saved yet.'),
+  "is_active": zod.boolean().optional(),
+  "kind": zod.enum(['list', 'amount']).describe('What kind of choice it is.'),
+  "name": zod.string(),
+  "name_ar": zod.string().nullish(),
+  "options": zod.array(zod.object({
+  "id": zod.string().describe('The option\'s id. The CLIENT makes the id of a new option (a v4 uuid),\nso prices and allow-lists in the same document can name it. It equals\nthe old add-on id: tills send it, history keys on it.'),
+  "is_active": zod.boolean().optional(),
+  "name": zod.string(),
+  "name_ar": zod.string().nullish(),
+  "pours_ingredient_id": zod.string().nullish().describe('What a `replace` option pours (`replaces_ingredient_id`).'),
+  "price": zod.int().optional().describe('Piastres.'),
+  "recipe": zod.array(zod.object({
+  "ingredient_id": zod.string(),
+  "quantity": zod.number().describe('In the ingredient\'s own unit (`recipe_lines.quantity`).'),
+  "size_label": zod.string().nullish().describe('The size this line is for; absent = every size without a line of its\nown (`recipe_lines.size_label`).')
+}).describe('One ingredient line of an option\'s recipe (or of the amount\'s unit).')).optional(),
+  "sale_record": zod.union([zod.enum(['addon', 'optional']).describe('Read only. Absent on a new option (it will be `addon`).'),zod.null()]).optional(),
+  "staff_default": zod.boolean().optional().describe('The staff-drink allowance of a required list (`is_default`).'),
+  "takes_out_ingredient_id": zod.string().nullish().describe('"Without cashews": the drink\'s own lines of it are not deducted\n(`removes_ingredient_id`).')
+}).describe('One option of a list choice.')).optional().describe('List choices only (an amount\'s unit option is in [`AmountRule`]).'),
+  "owner_item_id": zod.string().nullish().describe('Private to one drink (D4). Set when the choice is made; never moved.'),
+  "pick": zod.union([zod.object({
+  "max": zod.int().nullish(),
+  "min": zod.int()
+}).describe('List choices only.'),zod.null()]).optional(),
+  "prices": zod.array(zod.object({
+  "branch_id": zod.string().nullish(),
+  "channel": zod.string().nullish().describe('`in_mall` | `outside` | `umbrella` | `pickup`.'),
+  "is_available": zod.boolean().nullish().describe('Absent = available.'),
+  "option_id": zod.string(),
+  "price": zod.int().nullish().describe('Piastres; absent = the option\'s own price.')
+}).describe('An option\'s price or availability at a branch, on a channel, or both\n(`menu_price_overrides`, `target_type = \'modifier_option\'`): branch_channel\n> branch > channel > the option\'s own price.')).optional(),
+  "revision": zod.string().nullish().describe('Opaque. A save that sends the revision it read is refused (409\n`CHOICE_CHANGED`) when someone saved in between.'),
+  "sort": zod.int().optional(),
+  "stock": zod.object({
+  "category_id": zod.string().nullish().describe('The ingredient category a `replace` choice swaps (`swap_category_id`).\nRequired for `replace`, absent otherwise.'),
+  "effect": zod.enum(['none', 'recipe', 'replace']).describe('What leaves stock when the choice is chosen.')
+}).describe('Stock: the effect, and the ingredient category a `replace` swaps.'),
+  "template": zod.union([zod.enum(['milk', 'beans', 'extras', 'sugar', 'espresso']).describe('The template a choice was started from. Provenance only\n(`modifier_groups.template_key`); it never changes behaviour.'),zod.null()]).optional(),
+  "used_on": zod.array(zod.object({
+  "category_id": zod.string().nullish(),
+  "item_id": zod.string(),
+  "item_name": zod.string().nullish().describe('Read only, for the editor\'s table: the drink\'s name, its Arabic name,\nits category and its size labels.'),
+  "item_name_ar": zod.string().nullish(),
+  "offered_option_ids": zod.array(zod.string()).optional(),
+  "offers_all": zod.boolean().optional().describe('Every live option, future ones included. False: only\n[`Self::offered_option_ids`].'),
+  "pick": zod.union([zod.object({
+  "max": zod.int().nullish(),
+  "min": zod.int()
+}).describe('The drink\'s own pick rule; absent = the choice\'s.'),zod.null()]).optional(),
+  "size_labels": zod.array(zod.string()).optional(),
+  "sizes": zod.array(zod.object({
+  "label": zod.string(),
+  "max": zod.number().nullish(),
+  "start": zod.number().nullish()
+}).describe('A size\'s own start and ceiling on a drink (amount choices).')).optional().describe('Amount choices: a size\'s own start and ceiling.'),
+  "sort": zod.int().optional().describe('Where the choice sits among the drink\'s choices.'),
+  "stops": zod.array(zod.object({
+  "amount": zod.number(),
+  "label": zod.string(),
+  "label_ar": zod.string().nullish()
+}).describe('A named level on the dial ("Mazboot" at 1 tsp). Real units, like every\namount of the document.')).nullish().describe('Amount choices: the drink\'s own levels; absent = the branch\'s, else\nthe choice\'s. `Some([])` names none.')
+}).describe('One drink the choice is on, and what differs there.')).optional()
+}).describe('One choice and everything that belongs to it.')
+
+export const PutChoiceResponse = zod.object({
+  "amount": zod.union([zod.object({
+  "if_untouched": zod.enum(['sell_start', 'sell_none']).describe('What an amount choice sells when the teller does not touch the dial.'),
+  "max": zod.number(),
+  "min": zod.number(),
+  "price_per_unit": zod.int().optional().describe('The price of ONE unit, piastres (the unit option\'s price).'),
+  "start": zod.number().describe('Where the dial starts (stored `amount_default`).'),
+  "step": zod.number(),
+  "stops": zod.array(zod.object({
+  "amount": zod.number(),
+  "label": zod.string(),
+  "label_ar": zod.string().nullish()
+}).describe('A named level on the dial ("Mazboot" at 1 tsp). Real units, like every\namount of the document.')).optional().describe('The choice\'s own named levels (the organisation\'s).'),
+  "unit": zod.string().nullish(),
+  "unit_ar": zod.string().nullish(),
+  "unit_option_id": zod.string().nullish().describe('The hidden unit option\'s id (read only; the server creates and keeps\nit). Absent on a choice not saved yet.'),
+  "unit_recipe": zod.array(zod.object({
+  "ingredient_id": zod.string(),
+  "quantity": zod.number().describe('In the ingredient\'s own unit (`recipe_lines.quantity`).'),
+  "size_label": zod.string().nullish().describe('The size this line is for; absent = every size without a line of its\nown (`recipe_lines.size_label`).')
+}).describe('One ingredient line of an option\'s recipe (or of the amount\'s unit).')).optional().describe('What ONE unit deducts (the unit option\'s recipe).')
+}).describe('Amount choices only.'),zod.null()]).optional(),
+  "branches": zod.array(zod.object({
+  "branch_id": zod.string(),
+  "stops": zod.array(zod.object({
+  "amount": zod.number(),
+  "label": zod.string(),
+  "label_ar": zod.string().nullish()
+}).describe('A named level on the dial ("Mazboot" at 1 tsp). Real units, like every\namount of the document.'))
+}).describe('A branch\'s own levels on an amount choice.')).optional().describe('Amount choices: branches with levels of their own.'),
+  "facts": zod.union([zod.object({
+  "legacy_private": zod.boolean().optional().describe('A drink\'s private "Options" set from before choices (its options are\noptional fields). Opens like any choice, on one drink only.'),
+  "sold": zod.boolean().optional().describe('An option of it has been sold: the kind is fixed (D3).'),
+  "till_type": zod.string().nullish().describe('The type old tills see (`legacy_addon_type`), written by the server.')
+}).describe('Facts the server states about a saved choice. Read only: ignored on save.'),zod.null()]).optional(),
+  "id": zod.string().nullish().describe('Absent on a choice not saved yet.'),
+  "is_active": zod.boolean().optional(),
+  "kind": zod.enum(['list', 'amount']).describe('What kind of choice it is.'),
+  "name": zod.string(),
+  "name_ar": zod.string().nullish(),
+  "options": zod.array(zod.object({
+  "id": zod.string().describe('The option\'s id. The CLIENT makes the id of a new option (a v4 uuid),\nso prices and allow-lists in the same document can name it. It equals\nthe old add-on id: tills send it, history keys on it.'),
+  "is_active": zod.boolean().optional(),
+  "name": zod.string(),
+  "name_ar": zod.string().nullish(),
+  "pours_ingredient_id": zod.string().nullish().describe('What a `replace` option pours (`replaces_ingredient_id`).'),
+  "price": zod.int().optional().describe('Piastres.'),
+  "recipe": zod.array(zod.object({
+  "ingredient_id": zod.string(),
+  "quantity": zod.number().describe('In the ingredient\'s own unit (`recipe_lines.quantity`).'),
+  "size_label": zod.string().nullish().describe('The size this line is for; absent = every size without a line of its\nown (`recipe_lines.size_label`).')
+}).describe('One ingredient line of an option\'s recipe (or of the amount\'s unit).')).optional(),
+  "sale_record": zod.union([zod.enum(['addon', 'optional']).describe('Read only. Absent on a new option (it will be `addon`).'),zod.null()]).optional(),
+  "staff_default": zod.boolean().optional().describe('The staff-drink allowance of a required list (`is_default`).'),
+  "takes_out_ingredient_id": zod.string().nullish().describe('"Without cashews": the drink\'s own lines of it are not deducted\n(`removes_ingredient_id`).')
+}).describe('One option of a list choice.')).optional().describe('List choices only (an amount\'s unit option is in [`AmountRule`]).'),
+  "owner_item_id": zod.string().nullish().describe('Private to one drink (D4). Set when the choice is made; never moved.'),
+  "pick": zod.union([zod.object({
+  "max": zod.int().nullish(),
+  "min": zod.int()
+}).describe('List choices only.'),zod.null()]).optional(),
+  "prices": zod.array(zod.object({
+  "branch_id": zod.string().nullish(),
+  "channel": zod.string().nullish().describe('`in_mall` | `outside` | `umbrella` | `pickup`.'),
+  "is_available": zod.boolean().nullish().describe('Absent = available.'),
+  "option_id": zod.string(),
+  "price": zod.int().nullish().describe('Piastres; absent = the option\'s own price.')
+}).describe('An option\'s price or availability at a branch, on a channel, or both\n(`menu_price_overrides`, `target_type = \'modifier_option\'`): branch_channel\n> branch > channel > the option\'s own price.')).optional(),
+  "revision": zod.string().nullish().describe('Opaque. A save that sends the revision it read is refused (409\n`CHOICE_CHANGED`) when someone saved in between.'),
+  "sort": zod.int().optional(),
+  "stock": zod.object({
+  "category_id": zod.string().nullish().describe('The ingredient category a `replace` choice swaps (`swap_category_id`).\nRequired for `replace`, absent otherwise.'),
+  "effect": zod.enum(['none', 'recipe', 'replace']).describe('What leaves stock when the choice is chosen.')
+}).describe('Stock: the effect, and the ingredient category a `replace` swaps.'),
+  "template": zod.union([zod.enum(['milk', 'beans', 'extras', 'sugar', 'espresso']).describe('The template a choice was started from. Provenance only\n(`modifier_groups.template_key`); it never changes behaviour.'),zod.null()]).optional(),
+  "used_on": zod.array(zod.object({
+  "category_id": zod.string().nullish(),
+  "item_id": zod.string(),
+  "item_name": zod.string().nullish().describe('Read only, for the editor\'s table: the drink\'s name, its Arabic name,\nits category and its size labels.'),
+  "item_name_ar": zod.string().nullish(),
+  "offered_option_ids": zod.array(zod.string()).optional(),
+  "offers_all": zod.boolean().optional().describe('Every live option, future ones included. False: only\n[`Self::offered_option_ids`].'),
+  "pick": zod.union([zod.object({
+  "max": zod.int().nullish(),
+  "min": zod.int()
+}).describe('The drink\'s own pick rule; absent = the choice\'s.'),zod.null()]).optional(),
+  "size_labels": zod.array(zod.string()).optional(),
+  "sizes": zod.array(zod.object({
+  "label": zod.string(),
+  "max": zod.number().nullish(),
+  "start": zod.number().nullish()
+}).describe('A size\'s own start and ceiling on a drink (amount choices).')).optional().describe('Amount choices: a size\'s own start and ceiling.'),
+  "sort": zod.int().optional().describe('Where the choice sits among the drink\'s choices.'),
+  "stops": zod.array(zod.object({
+  "amount": zod.number(),
+  "label": zod.string(),
+  "label_ar": zod.string().nullish()
+}).describe('A named level on the dial ("Mazboot" at 1 tsp). Real units, like every\namount of the document.')).nullish().describe('Amount choices: the drink\'s own levels; absent = the branch\'s, else\nthe choice\'s. `Some([])` names none.')
+}).describe('One drink the choice is on, and what differs there.')).optional()
+}).describe('One choice and everything that belongs to it.')
+
+
+export const DeleteChoiceParams = zod.object({
+  "id": zod.uuid().describe('Choice (modifier group) id')
+})
+
+export const DeleteChoiceResponse = zod.void()
+
+
 export const ListCombinedCategoriesQueryParams = zod.object({
   "org_id": zod.uuid()
 })
