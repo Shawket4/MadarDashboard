@@ -198,6 +198,30 @@ describe("ReviewPage — a dose outside its size's range", () => {
   });
 });
 
+describe("ReviewPage — a sale rung over the amount limits", () => {
+  const CELL = "orders.create:amount_over_cap";
+
+  it("says what happened in words, in the tone of something to look at", () => {
+    rows = [flag(1, { capability: CELL })];
+    const { container } = renderPage();
+    const pill = screen.getByText("A sale rung on a till has a price or quantity over the limit. It was kept as rung.");
+    expect(pill.closest("[data-tone]")).toHaveAttribute("data-tone", "warning");
+    expect(container.textContent).not.toContain("access.review.details");
+    expect(screen.queryByText("Done offline without the permission")).not.toBeInTheDocument();
+  });
+
+  it("has Arabic", async () => {
+    await i18n.changeLanguage("ar");
+    try {
+      rows = [flag(1, { capability: CELL })];
+      renderPage();
+      expect(screen.getByText("بيع سُجّل على الكاشير فيه سعر أو كمية أكبر من الحد المسموح. تم الإبقاء عليه كما سُجّل.")).toBeInTheDocument();
+    } finally {
+      await i18n.changeLanguage("en");
+    }
+  });
+});
+
 describe("ReviewPage — a sale queued by someone removed before the till sent it", () => {
   // The backend used to refuse these (403), leaving the sale dead on the till
   // and the drawer short; now it keeps the sale under their name and flags it

@@ -2744,6 +2744,7 @@
       "ADVANCE_NOT_FOUND": "That advance isn't there any more.",
       "EXPENSE_VIA_INVALID": "Pick the safe or the bank. A till pay-out is tagged on the till itself.",
       "AMOUNT_NOT_POSITIVE": "The amount must be more than zero.",
+      "AMOUNT_OUT_OF_RANGE": "That amount is over the limit. A price can be at most 1,000,000 EGP, a line at most 10,000 units, and an add-on at most 99 per item.",
       "PURPOSE_REQUIRED": "Say what it's for.",
       "DATE_IN_FUTURE": "The date can't be in the future.",
       "PAY_METHOD_INVALID": "Pick cash, bank or wallet.",
@@ -6106,6 +6107,9 @@
         },
         "orders_dose": {
           "outside_range": "A dose rung offline is outside what its size allows today. It was kept as dialled."
+        },
+        "orders_create": {
+          "amount_over_cap": "A sale rung on a till has a price or quantity over the limit. It was kept as rung."
         },
         "pos_sign_in": {
           "author_deleted": "Rung while they were on the till; their account was deleted before the till sent it",
