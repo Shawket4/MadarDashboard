@@ -2839,7 +2839,8 @@
       "NAME_TAKEN": "Someone who signs in at the till already goes by this name. Choose a different name.",
       "NAME_REQUIRED": "Enter a name.",
       "DOSE_STOP_INVALID": "A named stop must have a name of at most 40 characters, sit inside the dial's range and on its step, and have an amount of its own (12 stops at most).",
-      "CUSTOMER_NOT_YET": "This customer has not reached the server yet. The change is kept and sent once they have."
+      "CUSTOMER_NOT_YET": "This customer has not reached the server yet. The change is kept and sent once they have.",
+      "IDEMPOTENCY_KEY_REUSED": "This save was already sent with different details. Close the form and try again."
     },
     "tooManyRequests": "Too many requests just now. Try again in a moment.",
     "contact": "Contact Madar",
