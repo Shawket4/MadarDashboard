@@ -15,6 +15,7 @@ import { constants as zlibConstants } from "node:zlib";
 import { noDocsInTheBundle } from "./vite/no-docs-in-the-bundle.ts";
 import { preloadMotion } from "./vite/preload-motion.ts";
 import { preloadRules } from "./vite/preload-rules.ts";
+import { dropExpectedToastSplitLog } from "./vite/public-bundle-logs.ts";
 import { zodJitless } from "./vite/zod-jitless.ts";
 import { shopEntry } from "./vite/page-head.ts";
 
@@ -84,6 +85,7 @@ export default defineConfig({
     // Growing past it fails the strict build in CI (scripts/build-strict.mjs): raise it on purpose or split.
     chunkSizeWarningLimit: 770,
     rollupOptions: {
+      onLog: dropExpectedToastSplitLog,
       input: path.resolve(import.meta.dirname, "reservations.html"),
     },
   },
