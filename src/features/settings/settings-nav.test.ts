@@ -66,6 +66,16 @@ describe("visibleSettings", () => {
     expect(visibleSettings(nobody, ["pos"]).flatMap((g) => g.items.map((i) => i.to))).not.toContain("/settings/who-serving");
   });
 
+  it("Printing sits right after Who's serving for whoever may read the business's settings", () => {
+    const all = visibleSettings(owner, ["pos"]).flatMap((g) => g.items.map((i) => i.to));
+    expect(all).toContain("/settings/printing");
+    expect(all.indexOf("/settings/printing")).toBe(all.indexOf("/settings/who-serving") + 1);
+    const reader = authzFrom({ ...BASE, capabilities: ["org.settings.read"] as never });
+    expect(visibleSettings(reader, ["pos"]).flatMap((g) => g.items.map((i) => i.to))).toContain("/settings/printing");
+    const nobody = authzFrom({ ...BASE, capabilities: [] as never });
+    expect(visibleSettings(nobody, ["pos"]).flatMap((g) => g.items.map((i) => i.to))).not.toContain("/settings/printing");
+  });
+
   it("nothing module-tagged shows until the modules are known", () => {
     expect(paths([])).toEqual(["/settings"]);
   });

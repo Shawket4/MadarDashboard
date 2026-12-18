@@ -2971,7 +2971,9 @@
     "linksAndQr": "Links & QR codes",
     "linksAndQrDesc": "Your links page, your menu and every QR code: tables, counters, posters, receipts.",
     "whoServing": "Who's serving",
-    "whoServingDesc": "When the till asks who served a sale."
+    "whoServingDesc": "When the till asks who served a sale.",
+    "printing": "Printing",
+    "printingDesc": "When the till prints kitchen chits."
   },
   "meta": {
     "publication": "Capability Portfolio",
@@ -7486,6 +7488,9 @@
     "worthChecking": "Worth checking:",
     "makeDefault": "Make this the catch-all",
     "tillPrintsKitchenHintSections": "On: besides the kitchen's own screens and printers, the till prints a chit for each order too.",
+    "kitchenChitPrint": "When chits print",
+    "kitchenChitPrintFollow": "Follow the business: {{rule}}",
+    "kitchenChitPrintHint": "Automatically after the receipt, or only when the Kitchen button is tapped. Each till can still change it.",
     "selectAll": "Select all",
     "categoriesHere": "{{here}} of {{total}}"
   },
@@ -9238,6 +9243,16 @@
       "emptyHint": "Orders are timed at branches where order tracking is on.",
       "emptySection": "Nothing here in this period"
     }
+  },
+  "printing": {
+    "title": "Printing",
+    "kitchenChits": "Kitchen chits",
+    "kitchenChitsHelp": "After Charge the till prints the receipt, then a chit for each kitchen item on its section's printer. The Kitchen button still prints a copy.",
+    "auto": "Automatically after the receipt",
+    "onTap": "Only when the Kitchen button is tapped",
+    "levelsNote": "A branch can set its own rule in its branch builder, and each till can change it in its own settings.",
+    "readOnly": "Only the owner can change this.",
+    "saved": "Saved"
   },
   "servePick": {
     "title": "Who's serving?",

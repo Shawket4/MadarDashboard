@@ -10,6 +10,7 @@
  * Pieces carry their own canvas position, in the same unbounded plane the floor
  * editor uses, so the viewport maths in `features/floor/util.ts` applies as is.
  */
+import type { KitchenChitPrint } from "@/features/printing/rule";
 
 export type DeviceKind = "pos" | "waiter" | "kitchen";
 
@@ -63,6 +64,11 @@ export interface Plan {
   sections: PlanSection[];
   /** Case 1: the till's receipt printer also prints kitchen chits. */
   till_prints_kitchen: boolean;
+  /**
+   * This branch's own rule for when chits print; null/absent follows the
+   * business. Not part of the wire `plan`: it is sent beside it on save.
+   */
+  kitchen_chit_print?: KitchenChitPrint | null;
 }
 
 export const EMPTY_PLAN: Plan = { devices: [], printers: [], sections: [], till_prints_kitchen: false };
@@ -498,7 +504,9 @@ export const diffPlans = (prev: Plan, next: Plan): PlanChange => {
   return { added, removed, changed };
 };
 
-export const samePlan = (a: Plan, b: Plan): boolean => JSON.stringify(a) === JSON.stringify(b);
+export const samePlan = (a: Plan, b: Plan): boolean =>
+  JSON.stringify({ ...a, kitchen_chit_print: a.kitchen_chit_print ?? null }) ===
+  JSON.stringify({ ...b, kitchen_chit_print: b.kitchen_chit_print ?? null });
 
 // ── Routing mode (KS-8) ─────────────────────────────────────────────────────
 

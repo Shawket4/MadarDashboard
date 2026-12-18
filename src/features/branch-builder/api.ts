@@ -8,13 +8,39 @@ import {
   getGetPlanQueryKey, getListVersionsQueryKey, savePlan, useCreateCode, useGetPlan, useListVersions,
 } from "@/data/api/generated/api";
 import type {
-  BranchPlan, BranchPlanView, PlanRegisteredDevice, PrinterBrand,
+  BranchPlan, BranchPlanView, PlanRegisteredDevice, PrinterBrand, SavePlanRequest,
 } from "@/data/api/generated/models";
 import { queryClient } from "@/data/api/query";
+import { asKitchenChitPrint, type KitchenChitPrint } from "@/features/printing/rule";
 
 import type { DeviceKind, Plan, PrinterRole, Connection } from "./plan";
 
 export type { BranchPlanView, PlanRegisteredDevice };
+
+/**
+ * The plan view as the backend now sends it. The generated client lacks the
+ * kitchen-chit fields until its next regen, so they are typed optional here:
+ * a backend from before them sends none, which reads as "follow the business,
+ * automatic".
+ */
+type ViewWithChitRule = BranchPlanView & {
+  kitchen_chit_print?: string | null;
+  kitchen_chit_print_effective?: string;
+  org_kitchen_chit_print?: string;
+};
+
+/** The branch's own rule; null = follows the business (also what a view without the field means). */
+export const chitRuleOf = (view: BranchPlanView): KitchenChitPrint | null => {
+  const v = (view as ViewWithChitRule).kitchen_chit_print;
+  return v == null ? null : asKitchenChitPrint(v);
+};
+
+/** The business's rule, for the "Follow the business" line. */
+export const orgChitRuleOf = (view: BranchPlanView | undefined): KitchenChitPrint =>
+  asKitchenChitPrint((view as ViewWithChitRule | undefined)?.org_kitchen_chit_print);
+
+/** The saved plan the draft starts from: the wire plan plus the branch's own chit rule. */
+export const fromView = (view: BranchPlanView): Plan => ({ ...fromWire(view.plan), kitchen_chit_print: chitRuleOf(view) });
 
 export const fromWire = (p: BranchPlan): Plan => ({
   devices: (p.devices ?? []).map((d) => ({
@@ -53,7 +79,7 @@ export const fromWire = (p: BranchPlan): Plan => ({
 });
 
 /** The wire shape is the plan itself; names are trimmed on the way out. */
-const toWire = (plan: Plan): BranchPlan => ({
+const toWire = ({ kitchen_chit_print: _rule, ...plan }: Plan): BranchPlan => ({
   ...plan,
   devices: plan.devices.map((d) => ({ ...d, name: d.name.trim() })),
   printers: plan.printers.map((p) => ({
@@ -76,7 +102,14 @@ export function usePlanVersions(branchId: string | null, enabled: boolean) {
 }
 
 export async function saveBranchPlan(branchId: string, expectedVersion: number, plan: Plan): Promise<BranchPlanView> {
-  const view = await savePlan({ branch_id: branchId, expected_version: expectedVersion, plan: toWire(plan) });
+  // The branch's chit rule rides at the top level beside `plan`: null follows the business.
+  const body: SavePlanRequest & { kitchen_chit_print: KitchenChitPrint | null } = {
+    branch_id: branchId,
+    expected_version: expectedVersion,
+    plan: toWire(plan),
+    kitchen_chit_print: plan.kitchen_chit_print ?? null,
+  };
+  const view = await savePlan(body);
   queryClient.setQueryData(getGetPlanQueryKey({ branch_id: branchId }), view);
   void queryClient.invalidateQueries({ queryKey: getListVersionsQueryKey({ branch_id: branchId }) });
   // Sections are kitchen stations and categories their routes: the kitchen

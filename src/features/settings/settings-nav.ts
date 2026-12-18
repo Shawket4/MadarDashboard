@@ -21,6 +21,7 @@ import {
   MessageCircle,
   Palette,
   Plug,
+  Printer,
   QrCode,
   Truck,
   Utensils,
@@ -193,6 +194,18 @@ export const SETTINGS_NAV: SettingsGroup[] = [
         descKey: "settings.whoServingDesc",
         desc: "When the till asks who served a sale.",
         icon: HandPlatter,
+        caps: [Cap.orgSettingsRead],
+      },
+      {
+        // When the till prints kitchen chits: the business's rule (the owner
+        // saves it); a branch and each till may override it.
+        to: "/settings/printing",
+        module: "pos",
+        labelKey: "settings.printing",
+        fallback: "Printing",
+        descKey: "settings.printingDesc",
+        desc: "When the till prints kitchen chits.",
+        icon: Printer,
         caps: [Cap.orgSettingsRead],
       },
     ],
