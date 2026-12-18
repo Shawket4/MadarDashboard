@@ -275,6 +275,7 @@ export * from './createBranchRequest';
 export * from './createCatalogItemRequest';
 export * from './createCategoryRequest';
 export * from './createCategoryRequestNameTranslations';
+export * from './createChoiceRequest';
 export * from './createCombinedCategoryRequest';
 export * from './createCombinedCategoryRequestNameTranslations';
 export * from './createCredentialRequest';

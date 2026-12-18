@@ -3871,7 +3871,9 @@ export const CreateChoiceBody = zod.object({
   "label_ar": zod.string().nullish()
 }).describe('A named level on the dial ("Mazboot" at 1 tsp). Real units, like every\namount of the document.')).nullish().describe('Amount choices: the drink\'s own levels; absent = the branch\'s, else\nthe choice\'s. `Some([])` names none.')
 }).describe('One drink the choice is on, and what differs there.')).optional()
-}).describe('One choice and everything that belongs to it.')
+}).describe('One choice and everything that belongs to it.').and(zod.object({
+  "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (a v4 UUID made once per act and kept across its retries).')
+})).describe('`POST /choices`: the document, and the client\'s key for this act (sweep T4). A create sent again\nafter its answer was lost is the SAME create, answered with the first answer: never a second choice.')
 
 export const CreateChoiceResponse = zod.object({
   "amount": zod.union([zod.object({

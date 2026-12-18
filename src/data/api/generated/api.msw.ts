@@ -776,6 +776,7 @@ import type {
   CreateBranchRequest,
   CreateCatalogItemRequest,
   CreateCategoryRequest,
+  CreateChoiceRequest,
   CreateCombinedCategoryRequest,
   CreateCredentialRequest,
   CreateCustomerRequest,
@@ -2473,8 +2474,8 @@ export const getListChoicesMockHandler = (overrideResponse?: ChoiceSummary[] | (
   }, options)
 }
 
-export const getCreateChoiceMockHandler = (overrideResponse?: ChoiceDoc | ((info: Parameters<HttpResponseResolver<PathParams, ChoiceDoc>>[0]) => Promise<ChoiceDoc> | ChoiceDoc), options?: RequestHandlerOptions) => {
-  return http.post<PathParams, ChoiceDoc>('*/choices', async (info: Parameters<HttpResponseResolver<PathParams, ChoiceDoc>>[0]) => {
+export const getCreateChoiceMockHandler = (overrideResponse?: ChoiceDoc | ((info: Parameters<HttpResponseResolver<PathParams, CreateChoiceRequest>>[0]) => Promise<ChoiceDoc> | ChoiceDoc), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, CreateChoiceRequest>('*/choices', async (info: Parameters<HttpResponseResolver<PathParams, CreateChoiceRequest>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined

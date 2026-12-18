@@ -186,6 +186,7 @@ import type {
   CreateBranchRequest,
   CreateCatalogItemRequest,
   CreateCategoryRequest,
+  CreateChoiceRequest,
   CreateCombinedCategoryRequest,
   CreateCredentialRequest,
   CreateCustomerRequest,
@@ -8791,7 +8792,7 @@ export function useListChoices<TData = Awaited<ReturnType<typeof listChoices>>, 
 
 
 export const createChoice = (
-    choiceDoc: ChoiceDoc,
+    createChoiceRequest: CreateChoiceRequest,
  options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
 ) => {
 
@@ -8799,7 +8800,7 @@ export const createChoice = (
       return customInstance<ChoiceDoc>(
       {url: `/choices`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
-      data: choiceDoc, signal
+      data: createChoiceRequest, signal
     },
       options);
     }
@@ -8837,9 +8838,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type CreateChoiceMutationResult = NonNullable<Awaited<ReturnType<typeof createChoice>>>
-    export type CreateChoiceMutationBody = ChoiceDoc
+    export type CreateChoiceMutationBody = CreateChoiceRequest
     export type CreateChoiceMutationError = ErrorBody
-    export type CreateChoiceMutationVariables = {data: ChoiceDoc}
+    export type CreateChoiceMutationVariables = {data: CreateChoiceRequest}
 
     export const useCreateChoice = <TError = ErrorBody,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createChoice>>, TError,CreateChoiceMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
