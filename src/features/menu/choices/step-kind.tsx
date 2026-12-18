@@ -75,12 +75,12 @@ export function StepKind({ doc, update, problems, readOnly, existing, templates,
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="choice-name">{t("choices.kind.name")}</Label>
-          <Input id="choice-name" value={doc.name} disabled={readOnly} aria-invalid={problemsOfField(problems, "name").length > 0} onChange={(e) => update((d) => ({ ...d, name: e.target.value }))} />
+          <Input id="choice-name" maxLength={80} value={doc.name} disabled={readOnly} aria-invalid={problemsOfField(problems, "name").length > 0} onChange={(e) => update((d) => ({ ...d, name: e.target.value }))} />
           <ProblemList doc={doc} problems={problemsOfField(problems, "name")} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="choice-name-ar">{t("choices.kind.nameAr")}</Label>
-          <Input id="choice-name-ar" dir="rtl" value={doc.name_ar ?? ""} disabled={readOnly} onChange={(e) => update((d) => ({ ...d, name_ar: e.target.value }))} />
+          <Input id="choice-name-ar" maxLength={80} dir="rtl" value={doc.name_ar ?? ""} disabled={readOnly} onChange={(e) => update((d) => ({ ...d, name_ar: e.target.value }))} />
         </div>
       </div>
 

@@ -54,8 +54,8 @@ function LevelsEditor({ levels, onChange, disabled, unit }: { levels: Level[]; o
     <div className="space-y-2">
       {levels.map((l, i) => (
         <div key={i} className="flex flex-wrap items-center gap-2">
-          <Input className="w-28" value={l.label} disabled={disabled} aria-label={t("choices.amount.levelLabel")} onChange={(e) => set(i, { label: e.target.value })} />
-          <Input className="w-28" dir="rtl" value={l.label_ar ?? ""} disabled={disabled} aria-label={t("choices.amount.levelLabelAr")} onChange={(e) => set(i, { label_ar: e.target.value })} />
+          <Input className="w-28" maxLength={40} value={l.label} disabled={disabled} aria-label={t("choices.amount.levelLabel")} onChange={(e) => set(i, { label: e.target.value })} />
+          <Input className="w-28" dir="rtl" maxLength={40} value={l.label_ar ?? ""} disabled={disabled} aria-label={t("choices.amount.levelLabelAr")} onChange={(e) => set(i, { label_ar: e.target.value })} />
           <span className="text-sm">{t("choices.amount.levelAt")}</span>
           <Num value={l.amount} label={t("choices.amount.levelAt")} disabled={disabled} onValue={(n) => set(i, { amount: n ?? 0 })} />
           <span className="text-sm text-muted-foreground">{unit}</span>

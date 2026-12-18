@@ -80,11 +80,11 @@ export function StepAmount({ doc, update, readOnly, problems }: StepProps) {
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="amount-unit">{t("choices.amount.unit")}</Label>
-          <Input id="amount-unit" className="w-32" value={a.unit ?? ""} disabled={readOnly} aria-invalid={bad("amount.unit")} onChange={(e) => set({ unit: e.target.value })} />
+          <Input id="amount-unit" maxLength={12} className="w-32" value={a.unit ?? ""} disabled={readOnly} aria-invalid={bad("amount.unit")} onChange={(e) => set({ unit: e.target.value })} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="amount-unit-ar">{t("choices.amount.unitAr")}</Label>
-          <Input id="amount-unit-ar" dir="rtl" className="w-32" value={a.unit_ar ?? ""} disabled={readOnly} onChange={(e) => set({ unit_ar: e.target.value })} />
+          <Input id="amount-unit-ar" maxLength={12} dir="rtl" className="w-32" value={a.unit_ar ?? ""} disabled={readOnly} onChange={(e) => set({ unit_ar: e.target.value })} />
         </div>
       </div>
 
@@ -113,8 +113,8 @@ export function StepAmount({ doc, update, readOnly, problems }: StepProps) {
         <ul className="space-y-2">
           {a.stops.map((s, i) => (
             <li key={i} className="flex flex-wrap items-center gap-2" data-level-row={i}>
-              <Input className="w-32" value={s.label} disabled={readOnly} aria-label={t("choices.amount.levelLabel")} placeholder={t("choices.amount.levelLabel")} onChange={(e) => setLevel(i, { label: e.target.value })} />
-              <Input className="w-32" dir="rtl" value={s.label_ar ?? ""} disabled={readOnly} aria-label={t("choices.amount.levelLabelAr")} placeholder={t("choices.amount.levelLabelAr")} onChange={(e) => setLevel(i, { label_ar: e.target.value })} />
+              <Input className="w-32" maxLength={40} value={s.label} disabled={readOnly} aria-label={t("choices.amount.levelLabel")} placeholder={t("choices.amount.levelLabel")} onChange={(e) => setLevel(i, { label: e.target.value })} />
+              <Input className="w-32" dir="rtl" maxLength={40} value={s.label_ar ?? ""} disabled={readOnly} aria-label={t("choices.amount.levelLabelAr")} placeholder={t("choices.amount.levelLabelAr")} onChange={(e) => setLevel(i, { label_ar: e.target.value })} />
               <span className="text-sm">{t("choices.amount.levelAt")}</span>
               <NumberBox value={s.amount} label={t("choices.amount.levelAt")} disabled={readOnly} invalid={bad(`amount.stops[${i}]`)} onValue={(n) => setLevel(i, { amount: n })} />
               <span className="text-sm text-muted-foreground">{unitLabel}</span>

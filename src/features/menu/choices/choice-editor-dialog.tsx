@@ -211,7 +211,8 @@ function EditorBody({ orgId, choiceId, itemId, onOpenChange, onSaved, readOnly =
         const first = r.problems.find((p) => p.blocking);
         if (first && steps.includes(first.step)) setStep(first.step);
       } else {
-        toast.error(getErrorMessage(e) || t("choices.errors.saveFailed"));
+        const why = getErrorMessage(e);
+        toast.error(why ? `${t("choices.errors.saveFailed")} ${why}` : t("choices.errors.saveFailed"));
       }
     }
   };

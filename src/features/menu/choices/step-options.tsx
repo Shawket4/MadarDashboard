@@ -37,6 +37,7 @@ function Row({ option, index, props }: { option: ChoiceOption; index: number; pr
         </button>
         <Input
           className="min-w-32 flex-1"
+          maxLength={80}
           value={option.name}
           disabled={readOnly}
           placeholder={t("choices.options.name")}
@@ -47,6 +48,7 @@ function Row({ option, index, props }: { option: ChoiceOption; index: number; pr
         <Input
           className="min-w-32 flex-1"
           dir="rtl"
+          maxLength={80}
           value={option.name_ar ?? ""}
           disabled={readOnly}
           placeholder={t("choices.options.nameAr")}
