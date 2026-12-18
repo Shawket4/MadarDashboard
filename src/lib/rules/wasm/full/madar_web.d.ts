@@ -1,6 +1,14 @@
 /* tslint:disable */
 /* eslint-disable */
 /**
+ * A branch's own levels on an amount choice.
+ */
+export interface BranchSetting {
+    branch_id: string;
+    stops: Level[];
+}
+
+/**
  * A category as the API sends it (`/categories`, the public menu): the
  * fields the rule reads. Other fields are ignored.
  * (In TypeScript: `OrderCategory`.)
@@ -375,6 +383,16 @@ export interface CombinedMenuItem {
 }
 
 /**
+ * A named level on the dial ("Mazboot" at 1 tsp). Real units, like every
+ * amount of the document.
+ */
+export interface Level {
+    label: string;
+    label_ar?: string;
+    amount: number;
+}
+
+/**
  * A plan's limits. `None` is unlimited. Devices are counted per branch.
  */
 export interface PlanLimits {
@@ -539,6 +557,15 @@ export interface SizeView {
      * The branch's price for this size (`branch_menu_size_overrides`).
      */
     branch_price?: number | null;
+}
+
+/**
+ * A size's own start and ceiling on a drink (amount choices).
+ */
+export interface SizeSetting {
+    label: string;
+    start?: number;
+    max?: number;
 }
 
 /**
@@ -713,6 +740,28 @@ export interface BaseCandidate {
 }
 
 /**
+ * An option's price or availability at a branch, on a channel, or both
+ * (`menu_price_overrides`, `target_type = 'modifier_option'`): branch_channel
+ * > branch > channel > the option's own price.
+ */
+export interface OptionPrice {
+    option_id: string;
+    branch_id?: string;
+    /**
+     * `in_mall` | `outside` | `umbrella` | `pickup`.
+     */
+    channel?: string;
+    /**
+     * Piastres; absent = the option's own price.
+     */
+    price?: number;
+    /**
+     * Absent = available.
+     */
+    is_available?: boolean;
+}
+
+/**
  * An optional field of the item.
  */
 export interface OptionalView {
@@ -722,6 +771,49 @@ export interface OptionalView {
      * Offered on this size only.
      */
     size_label?: string | null;
+}
+
+/**
+ * Everything [`super::check`] reads besides the document.
+ */
+export interface CheckContext {
+    /**
+     * The org tracks stock (inventory on its plan). Off: stock problems
+     * are not raised.
+     */
+    inventory_on?: boolean;
+    /**
+     * The org's ingredient categories with their live ingredients.
+     */
+    categories?: CategoryFacts[];
+    /**
+     * The drinks the document names in `used_on` (and the owner drink).
+     */
+    drinks?: Map<string, DrinkFacts>;
+    /**
+     * The kind the choice was saved with; absent for a new choice.
+     */
+    saved_kind?: ChoiceKind;
+    /**
+     * An option of the saved choice has been sold (D3: the kind is fixed).
+     */
+    sold?: boolean;
+    /**
+     * Ids of options that exist in ANOTHER choice of the org: a document
+     * may not claim them.
+     */
+    foreign_option_ids?: string[];
+}
+
+/**
+ * Everything [`super::template`] reads.
+ */
+export interface TemplateContext {
+    categories?: CategoryFacts[];
+    /**
+     * The drink the editor was opened from (Studio), if any.
+     */
+    drink?: DrinkFacts;
 }
 
 /**
@@ -739,6 +831,40 @@ export interface PagingView {
     has_prev: boolean;
     has_next: boolean;
     window: number[];
+}
+
+/**
+ * Facts the server states about a saved choice. Read only: ignored on save.
+ */
+export interface ChoiceFacts {
+    /**
+     * An option of it has been sold: the kind is fixed (D3).
+     */
+    sold?: boolean;
+    /**
+     * The type old tills see (`legacy_addon_type`), written by the server.
+     */
+    till_type?: string;
+    /**
+     * A drink's private "Options" set from before choices (its options are
+     * optional fields). Opens like any choice, on one drink only.
+     */
+    legacy_private?: boolean;
+}
+
+/**
+ * How an option is recorded on the sale (`legacy_source`). Set when the
+ * option is made and never changed: `addon` for every new option.
+ */
+export type SaleRecord = "addon" | "optional";
+
+/**
+ * How many options the customer may pick. Required = `min >= 1`; single =
+ * `max == 1`; `max` absent = no cap.
+ */
+export interface PickRule {
+    min: number;
+    max?: number | null;
 }
 
 /**
@@ -762,6 +888,99 @@ export interface SwapTarget {
      * Family key: two choices with the same key cannot share a line.
      */
     family: string;
+}
+
+/**
+ * One choice and everything that belongs to it.
+ */
+export interface ChoiceDoc {
+    /**
+     * Absent on a choice not saved yet.
+     */
+    id?: string;
+    /**
+     * Opaque. A save that sends the revision it read is refused (409
+     * `CHOICE_CHANGED`) when someone saved in between.
+     */
+    revision?: string;
+    name: string;
+    name_ar?: string;
+    kind: ChoiceKind;
+    template?: TemplateKey;
+    /**
+     * Private to one drink (D4). Set when the choice is made; never moved.
+     */
+    owner_item_id?: string;
+    is_active?: boolean;
+    sort?: number;
+    /**
+     * List choices only.
+     */
+    pick?: PickRule;
+    /**
+     * Amount choices only.
+     */
+    amount?: AmountRule;
+    stock: StockRule;
+    /**
+     * List choices only (an amount's unit option is in [`AmountRule`]).
+     */
+    options?: ChoiceOption[];
+    used_on?: UsedOn[];
+    /**
+     * Amount choices: branches with levels of their own.
+     */
+    branches?: BranchSetting[];
+    prices?: OptionPrice[];
+    facts?: ChoiceFacts;
+}
+
+/**
+ * One drink the choice is on, and what differs there.
+ */
+export interface UsedOn {
+    item_id: string;
+    /**
+     * Where the choice sits among the drink's choices.
+     */
+    sort?: number;
+    /**
+     * Every live option, future ones included. False: only
+     * [`Self::offered_option_ids`].
+     */
+    offers_all?: boolean;
+    offered_option_ids?: string[];
+    /**
+     * The drink's own pick rule; absent = the choice's.
+     */
+    pick?: PickRule;
+    /**
+     * Amount choices: a size's own start and ceiling.
+     */
+    sizes?: SizeSetting[];
+    /**
+     * Amount choices: the drink's own levels; absent = the branch's, else
+     * the choice's. `Some([])` names none.
+     */
+    stops?: Level[];
+    /**
+     * Read only, for the editor's table: the drink's name, its Arabic name,
+     * its category and its size labels.
+     */
+    item_name?: string;
+    item_name_ar?: string;
+    category_id?: string;
+    size_labels?: string[];
+}
+
+/**
+ * One drink, as the checks of step 5 and the templates' drink test read it.
+ */
+export interface DrinkFacts {
+    item_id: string;
+    name: string;
+    size_labels?: string[];
+    recipe?: ChoiceDrinkLine[];
 }
 
 /**
@@ -805,11 +1024,53 @@ export interface HourGroup {
 }
 
 /**
+ * One ingredient category and its live ingredients.
+ */
+export interface CategoryFacts {
+    id: string;
+    /**
+     * `milk`, `coffee_bean`, … (the swap family key reads it).
+     */
+    slug: string;
+    name: string;
+    ingredients?: IngredientFacts[];
+}
+
+/**
  * One ingredient line of an option (`addon_item_ingredients`).
  */
 export interface IngredientLine {
     id?: string | null;
     name: string;
+    unit: string;
+}
+
+/**
+ * One ingredient line of an option's recipe (or of the amount's unit).
+ */
+export interface ChoiceRecipeLine {
+    ingredient_id: string;
+    /**
+     * In the ingredient's own unit (`recipe_lines.quantity`).
+     */
+    quantity: number;
+    /**
+     * The size this line is for; absent = every size without a line of its
+     * own (`recipe_lines.size_label`).
+     */
+    size_label?: string;
+}
+
+/**
+ * One ingredient, as a template or a check needs it.
+ */
+export interface IngredientFacts {
+    id: string;
+    name: string;
+    name_ar?: string;
+    /**
+     * The ingredient's stock unit (`g`, `ml`, `pcs`).
+     */
     unit: string;
 }
 
@@ -851,6 +1112,16 @@ export interface KindGroup {
  * (`{ "combo": … }`).
  */
 export type CartLineShape = { item: LineShape } | { combo: ComboShape };
+
+/**
+ * One line of a drink's own recipe (sizeless or one size's).
+ */
+export interface ChoiceDrinkLine {
+    ingredient_id: string;
+    category_id?: string;
+    quantity: number;
+    size_label?: string;
+}
 
 /**
  * One line of a grouping.
@@ -1044,6 +1315,43 @@ export interface GroupOption {
 }
 
 /**
+ * One option of a list choice.
+ */
+export interface ChoiceOption {
+    /**
+     * The option's id. The CLIENT makes the id of a new option (a v4 uuid),
+     * so prices and allow-lists in the same document can name it. It equals
+     * the old add-on id: tills send it, history keys on it.
+     */
+    id: string;
+    name: string;
+    name_ar?: string;
+    /**
+     * Piastres.
+     */
+    price?: number;
+    is_active?: boolean;
+    /**
+     * The staff-drink allowance of a required list (`is_default`).
+     */
+    staff_default?: boolean;
+    /**
+     * What a `replace` option pours (`replaces_ingredient_id`).
+     */
+    pours_ingredient_id?: string;
+    /**
+     * "Without cashews": the drink's own lines of it are not deducted
+     * (`removes_ingredient_id`).
+     */
+    takes_out_ingredient_id?: string;
+    recipe?: ChoiceRecipeLine[];
+    /**
+     * Read only. Absent on a new option (it will be `addon`).
+     */
+    sale_record?: SaleRecord;
+}
+
+/**
  * One optional field as charged.
  */
 export interface PricedOptional {
@@ -1174,6 +1482,27 @@ export interface Pick {
 }
 
 /**
+ * One problem of a document.
+ */
+export interface Problem {
+    step: ChoiceStep;
+    /**
+     * Where, as a path into the document: `name`, `options[2].name`,
+     * `amount.step`, `used_on[0].sizes[1].max`, `prices[3].price`.
+     */
+    field: string;
+    /**
+     * A stable code the clients word (`choices.problem.<code>` in both
+     * dashboards' strings). See the list in the M3 brief.
+     */
+    code: string;
+    /**
+     * Blocking problems refuse a save; the others are warnings.
+     */
+    blocking: boolean;
+}
+
+/**
  * One recipe line, as far as the swap rule reads it.
  */
 export interface RecipeLine {
@@ -1202,6 +1531,30 @@ export interface CombinedListed {
 }
 
 /**
+ * One row of a sheet: an option (list) or a level chip (amount).
+ */
+export interface PreviewRow {
+    /**
+     * The option id (list) or absent (a level).
+     */
+    option_id?: string;
+    /**
+     * In the language asked for (Arabic name when there is one and `ar`).
+     */
+    label: string;
+    /**
+     * What it adds to the line, piastres (a list option's price; for a
+     * `replace` choice the price before the drink's own is taken off).
+     * Absent for a level.
+     */
+    price?: number;
+    /**
+     * A level's amount, real units.
+     */
+    amount?: number;
+}
+
+/**
  * One rung of the late ladder as the Rules page holds it: inclusive at
  * both ends, `to_minutes` `null` for the open top rung.
  */
@@ -1210,6 +1563,30 @@ export interface LateTier {
     to_minutes: number | null;
     kind: "minutes" | "piastres" | "day_fraction";
     value: number;
+}
+
+/**
+ * One sheet (the till's or the storefront's).
+ */
+export interface PreviewSheet {
+    title: string;
+    /**
+     * `pick_exactly_one` | `pick_one_at_most` | `pick_any` | `pick_between`
+     * | `pick_at_least` | `amount_dial`: the clients word it
+     * (`choices.preview.caption.<code>`, with `{min}` / `{max}`).
+     */
+    caption: string;
+    min?: number;
+    max?: number;
+    required: boolean;
+    /**
+     * List: the active options, in order. Amount: the levels as chips.
+     */
+    rows?: PreviewRow[];
+    /**
+     * Amount: the dial's numbers.
+     */
+    dial?: PreviewDial;
 }
 
 /**
@@ -1246,6 +1623,29 @@ export interface SlotView {
     default_item_id?: string | null;
     default_size_label?: string | null;
     choices: ChoiceView[];
+}
+
+/**
+ * One template as the editor offers it.
+ */
+export interface TemplateOffer {
+    key: TemplateKey;
+    kind: ChoiceKind;
+    /**
+     * It can be used here.
+     */
+    fits: boolean;
+    /**
+     * Why not, as a code the clients word (`choices.template.why.<code>`):
+     * `no_milk_category`, `no_bean_category`, `drink_has_no_milk`,
+     * `drink_has_no_beans`. Absent when it fits.
+     */
+    reason?: string;
+    /**
+     * The new document it starts (no id, no revision, no `used_on` unless
+     * opened from a drink: then that drink). Absent when it does not fit.
+     */
+    doc?: ChoiceDoc;
 }
 
 /**
@@ -1291,6 +1691,18 @@ export interface Window {
 export type Note = { note: "collapsed_family" } | { note: "optional_not_found"; id: string } | { note: "optional_size_mismatch"; id: string; size_label: string };
 
 /**
+ * Stock: the effect, and the ingredient category a `replace` swaps.
+ */
+export interface StockRule {
+    effect: StockEffect;
+    /**
+     * The ingredient category a `replace` choice swaps (`swap_category_id`).
+     * Required for `replace`, absent otherwise.
+     */
+    category_id?: string;
+}
+
+/**
  * The amount a dose option was sold in.
  */
 export interface SoldDose {
@@ -1300,6 +1712,23 @@ export interface SoldDose {
     ticks: number;
     decimals: number;
 }
+
+/**
+ * The dial of an amount choice.
+ */
+export interface PreviewDial {
+    min: number;
+    max: number;
+    step: number;
+    start: number;
+    unit?: string;
+    stops?: Level[];
+}
+
+/**
+ * The editor step a problem belongs to (the rail shows a dot there).
+ */
+export type ChoiceStep = "kind" | "options" | "amount" | "prices" | "stock" | "used_on";
 
 /**
  * The figures of one group of units.
@@ -1366,6 +1795,40 @@ export interface BaseCandidates {
 }
 
 /**
+ * The rule of an amount choice. Decimals are not stated: they follow the
+ * numbers (any tenth → 1, else 0; a hundredth is an error).
+ */
+export interface AmountRule {
+    min: number;
+    max: number;
+    step: number;
+    /**
+     * Where the dial starts (stored `amount_default`).
+     */
+    start: number;
+    unit?: string;
+    unit_ar?: string;
+    if_untouched: Untouched;
+    /**
+     * The choice's own named levels (the organisation's).
+     */
+    stops?: Level[];
+    /**
+     * The price of ONE unit, piastres (the unit option's price).
+     */
+    price_per_unit?: number;
+    /**
+     * What ONE unit deducts (the unit option's recipe).
+     */
+    unit_recipe?: ChoiceRecipeLine[];
+    /**
+     * The hidden unit option's id (read only; the server creates and keeps
+     * it). Absent on a choice not saved yet.
+     */
+    unit_option_id?: string;
+}
+
+/**
  * The server's 400 message for a purchase cost it refuses.
  */
 export interface PurchaseRefusal {
@@ -1378,6 +1841,12 @@ export interface PurchaseRefusal {
 export interface UnitRefusal {
     error: string;
 }
+
+/**
+ * The template a choice was started from. Provenance only
+ * (`modifier_groups.template_key`); it never changes behaviour.
+ */
+export type TemplateKey = "milk" | "beans" | "extras" | "sugar" | "espresso";
 
 /**
  * The whole report.
@@ -1444,6 +1913,11 @@ export interface ChoiceView {
 export type Kind = "counter" | "round" | "online";
 
 /**
+ * What an amount choice sells when the teller does not touch the dial.
+ */
+export type Untouched = "sell_start" | "sell_none";
+
+/**
  * What an entry of the till's category row is.
  */
 export type CategoryRowKind = "combined" | "category";
@@ -1452,6 +1926,16 @@ export type CategoryRowKind = "combined" | "category";
  * What happened to a unit.
  */
 export type FlowAction = "ready" | "unready" | "hand_over" | "close_all" | "reopen" | "till_close" | "cancel";
+
+/**
+ * What kind of choice it is.
+ */
+export type ChoiceKind = "list" | "amount";
+
+/**
+ * What leaves stock when the choice is chosen.
+ */
+export type StockEffect = "none" | "recipe" | "replace";
 
 /**
  * What someone hired on a day earns in their first pay period.
@@ -1468,6 +1952,21 @@ export interface FirstPay {
     days: number;
     period_days: number;
     piastres: number;
+}
+
+/**
+ * What the document will show.
+ */
+export interface PreviewSheets {
+    till: PreviewSheet;
+    storefront: PreviewSheet;
+    /**
+     * Sample receipt lines in the language asked for ("Oat +15.00",
+     * "Sugar: Mazboot (1 tsp)", "Espresso 18.0 g"): one per active option
+     * (list, at most 3) or the start amount (amount), written by the same
+     * rule the sale writes its line names with ([`crate::dose::line_name`]).
+     */
+    receipt_lines?: string[];
 }
 
 /**
@@ -1649,6 +2148,22 @@ export function category_row(shown: CombinedShown[], category_ids: string[]): Ca
  * One received line, judged (a note of only whitespace is no note).
  */
 export function check_receive_line(qty_sent: number, qty_received: number, note?: string | null): LineCheck | ReceiveRefusal;
+
+/**
+ * Every problem of a choice document, blocking ones first.
+ */
+export function choice_check(doc: ChoiceDoc, ctx: CheckContext): Problem[];
+
+/**
+ * What a choice document shows on the till and the storefront, in `lang`
+ * (`en` | `ar`).
+ */
+export function choice_preview(doc: ChoiceDoc, lang: string): PreviewSheets;
+
+/**
+ * The five starting points of a new choice, with whether each fits.
+ */
+export function choice_templates(ctx: TemplateContext): TemplateOffer[];
 
 /**
  * The combined categories a manager lists, in order: with no `branch`
@@ -2043,6 +2558,9 @@ export interface InitOutput {
     readonly category_order: (a: number, b: number, c: number, d: number) => [number, number, number];
     readonly category_row: (a: number, b: number, c: number, d: number) => [number, number, number];
     readonly check_receive_line: (a: number, b: number, c: number, d: number) => [number, number, number];
+    readonly choice_check: (a: any, b: any) => [number, number, number];
+    readonly choice_preview: (a: any, b: number, c: number) => [number, number, number];
+    readonly choice_templates: (a: any) => [number, number, number];
     readonly combined_listed: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number];
     readonly combined_shown: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number, number];
     readonly combo_choice_extra: (a: any, b: number, c: number) => [number, number, number];

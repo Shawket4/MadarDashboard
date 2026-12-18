@@ -182,6 +182,50 @@ export function check_receive_line(qty_sent, qty_received, note) {
 }
 
 /**
+ * Every problem of a choice document, blocking ones first.
+ * @param {ChoiceDoc} doc
+ * @param {CheckContext} ctx
+ * @returns {Problem[]}
+ */
+export function choice_check(doc, ctx) {
+    const ret = wasm.choice_check(doc, ctx);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return takeFromExternrefTable0(ret[0]);
+}
+
+/**
+ * What a choice document shows on the till and the storefront, in `lang`
+ * (`en` | `ar`).
+ * @param {ChoiceDoc} doc
+ * @param {string} lang
+ * @returns {PreviewSheets}
+ */
+export function choice_preview(doc, lang) {
+    const ptr0 = passStringToWasm0(lang, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.choice_preview(doc, ptr0, len0);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return takeFromExternrefTable0(ret[0]);
+}
+
+/**
+ * The five starting points of a new choice, with whether each fits.
+ * @param {TemplateContext} ctx
+ * @returns {TemplateOffer[]}
+ */
+export function choice_templates(ctx) {
+    const ret = wasm.choice_templates(ctx);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return takeFromExternrefTable0(ret[0]);
+}
+
+/**
  * The combined categories a manager lists, in order: with no `branch`
  * the organisation's own; with one, the organisation's (each flagged
  * `hidden` when that branch hides it) and then the branch's own.
