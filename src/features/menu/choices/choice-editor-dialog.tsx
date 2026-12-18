@@ -132,6 +132,8 @@ function EditorBody({ orgId, choiceId, itemId, onOpenChange, onSaved, readOnly =
   // The live preview: debounced on every change (C8), the server's `check` is the one rule.
   const docKey = useMemo(() => (doc ? JSON.stringify(doc) : ""), [doc]);
   const reqId = useRef(0);
+  // A 422 for this very document: its problems stand (a preview of the same document would say the same).
+  const refusedKey = useRef<string | null>(null);
   const firstPreview = useRef(true);
   useEffect(() => {
     if (!doc) return;
@@ -144,9 +146,11 @@ function EditorBody({ orgId, choiceId, itemId, onOpenChange, onSaved, readOnly =
         const p = await previewRef.current(doc, lang);
         if (id !== reqId.current) return;
         setPreviewData(p);
-        setProblems(p.problems ?? []);
         setPreviewFailed(false);
-        setNotice((n) => (n === "invalid" ? null : n));
+        if (refusedKey.current !== docKey) {
+          setProblems(p.problems ?? []);
+          setNotice((n) => (n === "invalid" ? null : n));
+        }
       } catch {
         if (id === reqId.current) setPreviewFailed(true);
       } finally {
@@ -201,6 +205,7 @@ function EditorBody({ orgId, choiceId, itemId, onOpenChange, onSaved, readOnly =
       if (r.code === "CHOICE_CHANGED") {
         setNotice("changed");
       } else if (r.code === "CHOICE_INVALID") {
+        refusedKey.current = docKey;
         setProblems(r.problems);
         setNotice("invalid");
         const first = r.problems.find((p) => p.blocking);
