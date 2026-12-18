@@ -35,8 +35,9 @@ describe("OverflowText", () => {
     const el = screen.getByTestId("t");
     size(el, 300, 100);
     fireEvent.pointerMove(el, { pointerType: "mouse" });
-    expect((await screen.findAllByText(FULL)).length).toBeGreaterThan(1);
-    expect(screen.getByRole("tooltip")).toHaveTextContent(FULL);
+    // Wait for the bubble itself: the trigger already matches the text.
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(FULL);
+    expect(screen.getAllByText(FULL).length).toBeGreaterThan(1);
   });
 
   it("shows the full text on a touch tap when cut", async () => {
