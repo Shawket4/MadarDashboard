@@ -21,13 +21,12 @@ import type { AttachDraft } from "./util";
 Element.prototype.scrollIntoView ??= () => {};
 
 let held: string[] = [];
-vi.mock("../choices/use-choices-api", () => ({ useChoicesApiAvailable: () => false }));
 vi.mock("@/data/authz/use-authz", async () => {
   const real = await vi.importActual<typeof import("@/data/authz/use-authz")>("@/data/authz/use-authz");
   return { ...real, useCan: (c: string) => held.includes(c) };
 });
 vi.mock("@/components/app/link", () => ({ Link: (p: { children: React.ReactNode }) => <a>{p.children}</a> }));
-vi.mock("@/features/menu/groups/group-editor-dialog", () => ({ GroupEditorDialog: () => null }));
+vi.mock("@/features/menu/choices/choice-editor-dialog", () => ({ ChoiceEditorDialog: () => null }));
 
 const listed = (id: string, name: string, over: Partial<GroupOut> = {}): GroupOut => ({
   id,

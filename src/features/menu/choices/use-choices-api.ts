@@ -26,18 +26,6 @@ import { useAttemptKeys } from "@/lib/attempt-key";
 import { invalidateCatalog } from "../util";
 import type { ChoiceDoc, ChoicePreview, ChoiceSummary, Problem, TemplateOffer } from "./choice-doc";
 
-/**
- * Does the backend have the choices API? `GET /choice-templates` answered 200
- * (the feature probe). Asked once per session: 404 / 405 / a network error
- * mean an older backend, and the old group editor stays.
- */
-export function useChoicesApiAvailable(): boolean {
-  const q = useListChoiceTemplates(undefined, {
-    query: { retry: false, staleTime: Infinity, gcTime: Infinity, refetchOnWindowFocus: false, refetchOnReconnect: false },
-  });
-  return q.isSuccess;
-}
-
 /** Templates that fit (and why the others do not), for a new choice; `itemId` = opened from that drink. */
 export function useChoiceTemplates(itemId: string | undefined, enabled: boolean) {
   const q = useListChoiceTemplates(itemId ? { item_id: itemId } : undefined, { query: { enabled, staleTime: 60_000 } });

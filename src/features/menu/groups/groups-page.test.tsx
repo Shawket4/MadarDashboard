@@ -23,7 +23,6 @@ const GROUPS = [
   },
 ];
 
-vi.mock("../choices/use-choices-api", () => ({ useChoicesApiAvailable: () => false }));
 vi.mock("@/data/api/generated/api", () => ({
   useListGroups: () => ({ data: GROUPS, isLoading: false, refetch: vi.fn() }),
   patchGroup: vi.fn(),
@@ -39,7 +38,7 @@ vi.mock("@tanstack/react-router", () => ({ useNavigate: () => vi.fn(), useSearch
 vi.mock("@/hooks/use-org-id", () => ({ useOrgId: () => "org-1" }));
 vi.mock("@/components/app/confirm-dialog", () => ({ useConfirm: () => vi.fn() }));
 vi.mock("./use-group-usage", () => ({ useGroupUsage: () => ({ byGroup: new Map(), countOf: () => 0, isLoading: false }) }));
-vi.mock("./group-editor-dialog", () => ({ GroupEditorDialog: () => null }));
+vi.mock("../choices/choice-editor-dialog", () => ({ ChoiceEditorDialog: () => null }));
 vi.mock("./group-usage-dialog", () => ({ GroupUsageDialog: () => null }));
 
 const i18n = (await import("@/i18n")).default;
