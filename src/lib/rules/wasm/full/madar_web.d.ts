@@ -166,7 +166,7 @@ export interface MenuChoice {
  * A combo line: its price P per combo unit and its picks.
  */
 export interface ComboShape {
-    quantity: Minor;
+    quantity: number;
     /**
      * P: the combo's own price.
      */
@@ -521,7 +521,7 @@ export interface SalaryRates {
  * A sale line as both sides state it.
  */
 export interface LineShape {
-    quantity: Minor;
+    quantity: number;
     /**
      * The size-resolved unit price.
      */
@@ -539,7 +539,7 @@ export interface LineShape {
  */
 export interface Addon {
     price_modifier: Minor;
-    quantity: Minor;
+    quantity: number;
 }
 
 /**
@@ -1440,7 +1440,7 @@ export interface PickShape {
     /**
      * Units of the pick per combo unit.
      */
-    quantity: Minor;
+    quantity: number;
     /**
      * What one unit of it adds to the combo's price: its choice's surcharge
      * plus a bigger size's extra (`PartQuote::surcharge_unit`).
