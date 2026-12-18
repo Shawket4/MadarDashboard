@@ -65,6 +65,7 @@ import { unitPrice } from "./unit-price";
 import { invalidatePricingOverrides } from "./util";
 import { intent } from "@/lib/prefetch/intent";
 import { BranchDoseStopsPanel, useBranchDoseStops } from "./branch-dose-stops";
+import { ByChoiceView, viewOptions, type ByChoiceOption } from "./pricing-by-choice";
 import { OverflowText } from "@/components/ui/overflow-text";
 
 // ── Scope columns ─────────────────────────────────────────────────────────────
@@ -1053,6 +1054,8 @@ export function PricingAvailabilityPage() {
   const { values: f, set } = filters;
   const tab = f.tab;
   const setTab = (v: string) => set({ tab: v as typeof f.tab });
+  // Add-ons: grouped under each choice (default) or the flat list of every option.
+  const byChoice = f.view === "choice";
   // Each tab is paged by the server, on its own page key and the route's rows per page.
   const itemsPaging = usePaging({ url: pagingFrom(filters) });
   const addonsPaging = usePaging({ url: pagingFrom(filters, "apage") });
@@ -1114,7 +1117,7 @@ export function PricingAvailabilityPage() {
     query: { enabled: on, placeholderData: keepWhilePaging(getListMenuCatalogQueryKey(catalogParams)) },
   });
   const addons = useListAddonCatalog(addonParams, {
-    query: { enabled: on, placeholderData: keepWhilePaging(getListAddonCatalogQueryKey(addonParams)) },
+    query: { enabled: on && !byChoice, placeholderData: keepWhilePaging(getListAddonCatalogQueryKey(addonParams)) },
   });
 
   // Add-on branch-scope overrides (one query) + per-channel overrides (four
@@ -1184,9 +1187,18 @@ export function PricingAvailabilityPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inMallAddonOvr.data, outsideAddonOvr.data, umbrellaAddonOvr.data, pickupAddonOvr.data]);
 
+  // The options the grouped view lists (it reports them), so Save covers them like the flat list's rows.
+  const [choiceOptions, setChoiceOptions] = useState<ByChoiceOption[]>([]);
+  const onChoiceOptions = useCallback((o: ByChoiceOption[]) => setChoiceOptions(o), []);
+  // What the add-on targets are built over: the grouped view's options, or the flat page's.
+  const addonRows: { id: string; name: string; default_price: number }[] = useMemo(
+    () => (byChoice ? choiceOptions.map((o) => ({ id: o.id, name: o.name, default_price: o.price })) : addonList.map((a) => ({ id: a.id, name: tname(a), default_price: a.default_price }))),
+    [byChoice, choiceOptions, addonList, tname],
+  );
+
   const addonTargets: Map<string, RowTarget> = useMemo(() => {
     const m = new Map<string, RowTarget>();
-    for (const addon of addonList) {
+    for (const addon of addonRows) {
       const b = branchAddonById.get(addon.id);
       const byChannel = new Map<Channel, RawOverride>();
       for (const chn of CHANNELS) {
@@ -1203,7 +1215,7 @@ export function PricingAvailabilityPage() {
       });
     }
     return m;
-  }, [addonList, branchAddonById, channelAddonById]);
+  }, [addonRows, branchAddonById, channelAddonById]);
 
   // ── Save / discard ──────────────────────────────────────────────────────────
   const [saving, setSaving] = useState(false);
@@ -1219,13 +1231,13 @@ export function PricingAvailabilityPage() {
       }
     }
     // Add-ons.
-    for (const addon of addonList) {
+    for (const addon of addonRows) {
       const tg = addonTargets.get(addon.id);
       if (!tg) continue;
-      out.push(...collectPending(tg, () => tname(addon), dirty));
+      out.push(...collectPending(tg, () => addon.name, dirty));
     }
     return out;
-  }, [itemTargets, items, addonList, addonTargets, dirty, tname]);
+  }, [itemTargets, items, addonRows, addonTargets, dirty, tname]);
 
   const save = async () => {
     const pending = buildPending();
@@ -1329,6 +1341,14 @@ export function PricingAvailabilityPage() {
                   ...(hasDoseGroups ? [{ value: "stops" as const, label: t("menu.dose.stops.title", "Named stops") }] : []),
                 ]}
               />
+              {tab === "addons" ? (
+                <SegmentedControl
+                  value={f.view}
+                  onChange={(v) => set({ view: v as typeof f.view })}
+                  aria-label={t("menu.pricing.byChoice.viewLabel", "View")}
+                  options={viewOptions(t)}
+                />
+              ) : null}
               {tab === "items" ? searchInput(itemsSearch, setItemsSearch) : tab === "addons" ? searchInput(addonsSearch, setAddonsSearch) : null}
               {branch ? (
                 <p className="text-sm text-muted-foreground">
@@ -1409,6 +1429,45 @@ export function PricingAvailabilityPage() {
               {catalog.data && pagerShows(itemsPager) ? (
                 <Pager view={itemsPager} onPageChange={itemsPaging.setPage} onSizeChange={itemsPaging.setSize} onPrefetchPage={prefetchItemsPage} />
               ) : null}
+            </div>
+          ) : byChoice ? (
+            <div className="space-y-4">
+              {branchAddonOvr.isLoading ? (
+                <Skeleton className="h-64 w-full rounded-xl" />
+              ) : branchAddonOvr.isError ? (
+                <ErrorState
+                  title={t("menu.pricing.loadError", "Couldn't load items")}
+                  message={getErrorMessage(branchAddonOvr.error)}
+                  onRetry={() => void branchAddonOvr.refetch()}
+                />
+              ) : (
+                <ByChoiceView
+                  orgId={orgId}
+                  lang={lang}
+                  search={f.aq}
+                  catalogName={tname}
+                  onOptions={onChoiceOptions}
+                  renderGroup={(options) =>
+                    isMobile ? (
+                      <div className="space-y-3">
+                        {options.map((o) => {
+                          const target = addonTargets.get(o.id);
+                          if (!target) return null;
+                          return <AddonCard key={o.id} target={target} addonName={o.name} dirty={dirty} currencyLabel={currencyLabel} />;
+                        })}
+                      </div>
+                    ) : (
+                      <Matrix head={<MatrixHead firstLabel={t("menu.pricing.addonColumn", "Add-on")} />}>
+                        {options.map((o) => {
+                          const target = addonTargets.get(o.id);
+                          if (!target) return null;
+                          return <AddonRow key={o.id} target={target} addonName={o.name} dirty={dirty} currencyLabel={currencyLabel} />;
+                        })}
+                      </Matrix>
+                    )
+                  }
+                />
+              )}
             </div>
           ) : (
             <div className="space-y-4">

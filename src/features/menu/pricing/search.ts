@@ -6,6 +6,8 @@ export const pricingSearch = defineListSearch("/menu/pricing", {
   tab: param.enum(["items", "addons", "stops"], "items", { keepsPage: true }),
   q: param.string(),
   page: param.page(),
+  // `view`: the Add-ons tab grouped under each choice (default) or the flat list of every option.
+  view: param.enum(["choice", "all"], "choice"),
   aq: param.string(),
   apage: param.page(),
 });
