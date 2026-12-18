@@ -285,3 +285,19 @@ describe("a new password", () => {
     expect(toast.success).not.toHaveBeenCalled();
   });
 });
+
+describe("user dialog name", () => {
+  // P1 review S3: a name of only spaces is no name, caught here in the
+  // reader's language before the server's NAME_REQUIRED.
+  it("refuses a name of only spaces before sending anything", async () => {
+    const u = userEvent.setup();
+    open();
+    await u.type(screen.getByLabelText(/Full Name/i), "   ");
+    await u.type(screen.getByLabelText(/PIN/i), "123456");
+    await u.type(screen.getByLabelText(/Email/i), "t@example.com");
+    await u.type(screen.getByLabelText(/^Password/i), "hunter2hunter2");
+    await u.click(screen.getByRole("button", { name: /create/i }));
+    expect(await screen.findByText("This field is required")).toBeInTheDocument();
+    expect(createUser).not.toHaveBeenCalled();
+  });
+});

@@ -62,6 +62,34 @@ describe("getErrorMessage", () => {
     await i18n.changeLanguage("en");
   });
 
+  it("says a session ended because a manager removed or turned off the account (P1)", async () => {
+    // A coded 401: the server says WHY the session ended, not just "sign in again".
+    const removed = apiError({ code: "ACCOUNT_REMOVED", error: "This account was removed by a manager." });
+    const inactive = apiError({ code: "ACCOUNT_INACTIVE", error: "This account was turned off by a manager." });
+    removed.response!.status = 401;
+    inactive.response!.status = 401;
+    await i18n.changeLanguage("en");
+    expect(getErrorMessage(removed)).toBe("Your account was removed by a manager. Ask the owner or a manager if this is a mistake.");
+    expect(getErrorMessage(inactive)).toBe("Your account was turned off by a manager. Ask them to turn it back on.");
+    await i18n.changeLanguage("ar");
+    expect(getErrorMessage(removed)).toMatch(/حذف أحد المديرين حسابك/);
+    expect(getErrorMessage(inactive)).toMatch(/أوقف أحد المديرين حسابك/);
+    await i18n.changeLanguage("en");
+  });
+
+  it("words a till name already taken and a blank name (P1 review)", async () => {
+    const taken = apiError({ code: "NAME_TAKEN", error: "A teller, waiter or kitchen user with this name already exists" });
+    taken.response!.status = 409;
+    const blank = apiError({ code: "NAME_REQUIRED", error: "A name is required" });
+    await i18n.changeLanguage("en");
+    expect(getErrorMessage(taken)).toBe("Someone who signs in at the till already goes by this name. Choose a different name.");
+    expect(getErrorMessage(blank)).toBe("Enter a name.");
+    await i18n.changeLanguage("ar");
+    expect(getErrorMessage(taken)).toBe("هناك شخص يسجّل الدخول على نقطة البيع بهذا الاسم بالفعل. اختر اسمًا آخر.");
+    expect(getErrorMessage(blank)).toBe("أدخل اسمًا.");
+    await i18n.changeLanguage("en");
+  });
+
   it("falls back to the server message for unknown codes", () => {
     expect(getErrorMessage(apiError({ code: "SOMETHING_NEW", error: "Server says no" }))).toBe("Server says no");
   });
