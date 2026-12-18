@@ -58,6 +58,7 @@ export const READ_POSTS = [
   "/ai/chat",
   "/ai/chat/stream",
   "/auth/resolve-branch",
+  "/choices/preview",
   "/combos/economics",
   "/exports/pdf",
   "/loyalty/birthday-preview",

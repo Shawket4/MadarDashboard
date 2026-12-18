@@ -163,7 +163,8 @@ describe("a new choice", () => {
     expect(doc.options[0]).toMatchObject({ name: "Oat", price: 1500, is_active: true });
     expect(doc.options[0].id).toMatch(/^[0-9a-f-]{36}$/);
     expect(doc.id).toBeUndefined();
-  });
+    // A walk through six steps: well past the 5 s default when the whole suite runs in parallel.
+  }, 20_000);
 
   it("starts an amount choice from the Sugar template", async () => {
     const user = userEvent.setup();
