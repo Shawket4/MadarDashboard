@@ -23,6 +23,7 @@ const GROUPS = [
   },
 ];
 
+vi.mock("../choices/use-choices-api", () => ({ useChoicesApiAvailable: () => false }));
 vi.mock("@/data/api/generated/api", () => ({
   useListGroups: () => ({ data: GROUPS, isLoading: false, refetch: vi.fn() }),
   patchGroup: vi.fn(),

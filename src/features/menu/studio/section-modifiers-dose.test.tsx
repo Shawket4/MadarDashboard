@@ -21,6 +21,7 @@ import type { AttachDraft } from "./util";
 Element.prototype.scrollIntoView ??= () => {};
 
 let held: string[] = [];
+vi.mock("../choices/use-choices-api", () => ({ useChoicesApiAvailable: () => false }));
 vi.mock("@/data/authz/use-authz", async () => {
   const real = await vi.importActual<typeof import("@/data/authz/use-authz")>("@/data/authz/use-authz");
   return { ...real, useCan: (c: string) => held.includes(c) };

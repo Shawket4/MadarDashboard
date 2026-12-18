@@ -18,6 +18,8 @@ import { Cap } from "@/generated/capabilities";
 import { useCan } from "@/data/authz/use-authz";
 
 import { GroupEditorDialog } from "@/features/menu/groups/group-editor-dialog";
+import { ChoiceEditorDialog } from "@/features/menu/choices/choice-editor-dialog";
+import { useChoicesApiAvailable } from "@/features/menu/choices/use-choices-api";
 import { DoseBadge } from "@/features/menu/groups/dose-badge";
 import { DoseBySize } from "./dose-by-size";
 import { DoseStopsForDrink } from "./dose-stops-drink";
@@ -56,6 +58,9 @@ export function SectionModifiers({ orgId, itemId, attached, setAttached, sizes =
   const groupsQ = useListGroups({ org_id: orgId ?? "" }, { query: { enabled: !!orgId } });
   const allGroups = useMemo(() => groupsQ.data ?? [], [groupsQ.data]);
   const [newGroup, setNewGroup] = useState(false);
+  const choicesApi = useChoicesApiAvailable();
+  const attachedNow = useRef(attached);
+  attachedNow.current = attached;
   const canEditGroups = useCan(Cap.menuItemsEdit);
   // The item's SAVED dose groups, each with its rule and where it starts per size.
   // A dose group attached in this session has none until the Studio is saved.
@@ -291,7 +296,22 @@ export function SectionModifiers({ orgId, itemId, attached, setAttached, sizes =
         ) : null}
       </div>
 
-      {newGroup && orgId && canEditGroups ? (
+      {newGroup && orgId && canEditGroups && choicesApi ? (
+        <ChoiceEditorDialog
+          orgId={orgId}
+          choiceId={null}
+          itemId={itemId}
+          open={newGroup}
+          onOpenChange={onNewGroupOpenChange}
+          onSaved={(c) =>
+            void groupsQ.refetch().then((r) => {
+              const g = r.data?.find((x) => x.id === c.id);
+              if (g && !attachedNow.current.some((a) => a.group_id === g.id)) attachGroup(g);
+            })
+          }
+        />
+      ) : null}
+      {newGroup && orgId && canEditGroups && !choicesApi ? (
         <GroupEditorDialog
           orgId={orgId}
           group={null}
