@@ -733,7 +733,19 @@
       "discard": "Discard",
       "savedN": "Saved {{count}} changes",
       "savedPartial": "Saved {{ok}}, {{failed}} failed",
-      "invalidPriceFor": "Enter a valid price for {{name}}"
+      "invalidPriceFor": "Enter a valid price for {{name}}",
+      "byChoice": {
+        "viewLabel": "View",
+        "byChoice": "By choice",
+        "allOptions": "All options",
+        "other": "Other",
+        "otherHint": "Options that are not in any choice",
+        "optionsCount_one": "{{count}} option",
+        "optionsCount_other": "{{count}} options",
+        "noMatch": "No options match your search",
+        "truncated": "Only the first {{count}} options are listed here. Switch to All options to see them all.",
+        "loadError": "Couldn't load the choices"
+      }
     },
     "itemName": "Item Name",
     "size": "Size",
