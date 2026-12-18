@@ -1,7 +1,7 @@
 // The designed card draws the shop's design with the member's figures, in
 // both languages, and the lazy switch keeps the classic card when there is
 // no design (and loads nothing for it).
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import type { CardDesign, PublicCard } from "@/data/api/generated/models";
@@ -26,11 +26,13 @@ const card: PublicCard = {
   stamp_unit: "stamp",
   endorsement: true,
 };
+/** The strip's fonts report in a tick after it mounts; let that land inside act before the test ends. */
+const fontsSettled = () => act(async () => {});
 /** The footer the strip composites: the one `<image>` a card with no logo and no photo holds. */
 const footer = (c: HTMLElement) => c.querySelector("svg image");
 
 describe("DesignedCard", () => {
-  it("draws the strip and the fields with the member's figures", () => {
+  it("draws the strip and the fields with the member's figures", async () => {
     const { container } = render(
       <DesignedCard rules={w} card={card} name="Drops" arabic={false} balances={[{ position: 1, balance: 3 }, { position: 2, balance: 7 }]} />,
     );
@@ -40,15 +42,17 @@ describe("DesignedCard", () => {
     // Header: track 1's balance under its name; 7 of 6 on track 2 = a reward ready.
     expect(screen.getByText("3")).toBeTruthy();
     expect(screen.getByText(/Sandwich · Reward ready/)).toBeTruthy();
+    await fontsSettled();
   });
 
-  it("mirrors and speaks Arabic on the Arabic card", () => {
+  it("mirrors and speaks Arabic on the Arabic card", async () => {
     const { container } = render(<DesignedCard rules={w} card={card} name="دروبس" arabic balances={[]} />);
     expect(container.firstElementChild!.getAttribute("dir")).toBe("rtl");
     expect(container.querySelector("svg")!.textContent).toContain("قهوة");
+    await fontsSettled();
   });
 
-  it("carries “rewards by madar” unless the shop took it off its card", () => {
+  it("carries “rewards by madar” unless the shop took it off its card", async () => {
     const on = render(<DesignedCard rules={w} card={card} name="Drops" arabic={false} />);
     expect(footer(on.container)?.getAttribute("href")).toMatch(/rewards-by-madar/);
     on.unmount();
@@ -63,6 +67,7 @@ describe("DesignedCard", () => {
     const { endorsement: _, ...older } = card;
     const old = render(<DesignedCard rules={w} card={older as PublicCard} name="Drops" arabic={false} />);
     expect(footer(old.container)).not.toBeNull();
+    await fontsSettled();
   });
 
   it("keeps the classic card when the shop has no design", () => {
