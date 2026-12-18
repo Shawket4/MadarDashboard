@@ -9,7 +9,7 @@
  * the duplication is deliberate and is why it lives beside the rest rather than
  * being hidden inside a hook.
  */
-import { apiClient } from "@/data/api/client";
+import { apiClient, explicitBranchId } from "@/data/api/client";
 import { authHeaders } from "@/data/api/stream-auth";
 import { env } from "@/data/config/env";
 import { reportHandledError } from "@/lib/report-error";
@@ -74,6 +74,8 @@ export async function askStreaming({
       question,
       conversation_id: conversationId,
       locale,
+      // The scope bar's branch, said outright (the header rides too).
+      branch_id: explicitBranchId(),
     }),
     signal,
   });
