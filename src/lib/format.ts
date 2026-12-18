@@ -106,6 +106,7 @@ export function costPiastresToEgpText(piastres: number): string {
 
 const MINUS = "\u2212";
 const LRI = "\u2066";
+const RLI = "\u2067";
 const PDI = "\u2069";
 
 /** Wrap a figure so it reads left-to-right inside RTL text. */
@@ -278,7 +279,8 @@ export const fmtElapsedMs = (ms: number): string => {
       : hours > 0
         ? `${hours}${sep}${h} ${pad(rest)}${sep}${m}`
         : `${rest}${sep}${m}`;
-  return ar ? ltr(out) : out;
+  // Arabic reads right to left (hours first, on the right), so isolate it as RTL, never LTR.
+  return ar ? `${RLI}${out}${PDI}` : out;
 };
 
 export const fmtDuration = (start: string | null | undefined, end?: string | null): string => {

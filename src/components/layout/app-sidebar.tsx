@@ -74,6 +74,14 @@ interface NavRowProps {
   keepScope: (prev: Record<string, unknown>) => Record<string, unknown>;
 }
 
+/** Closed: points to the inline end (mirrored in RTL). Open: points down in both directions. */
+export const GROUP_CHEVRON_CLASS =
+  "ms-auto transition-transform duration-base rtl:group-data-[state=closed]/collapsible:rotate-180 group-data-[state=open]/collapsible:rotate-90";
+
+export function GroupChevron() {
+  return <ChevronRight data-testid="group-chevron" className={GROUP_CHEVRON_CLASS} />;
+}
+
 function NavRow({ entry, isActive, visible, pathname, close, keepScope }: NavRowProps) {
   const { t } = useTranslation();
   const nav = useNavIntent();
@@ -109,7 +117,7 @@ function NavRow({ entry, isActive, visible, pathname, close, keepScope }: NavRow
             >
               <entry.icon />
               <span>{t(entry.labelKey, entry.fallback)}</span>
-              <ChevronRight className="ms-auto transition-transform duration-base group-data-[state=open]/collapsible:rotate-90 rtl:rotate-180 rtl:group-data-[state=open]/collapsible:-rotate-90" />
+              <GroupChevron />
             </SidebarMenuButton>
           </CollapsibleTrigger>
           <CollapsibleContent>
