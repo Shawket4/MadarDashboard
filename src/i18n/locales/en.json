@@ -2855,6 +2855,8 @@
     "boundaryRetry": "Try again",
     "codes": {
       "PLAN_CHANGED": "Someone saved this branch's plan while you were editing. Reload to see their version.",
+      "CHOICE_CHANGED": "Someone else saved this choice meanwhile. Reload to see their changes.",
+      "CHOICE_INVALID": "Some settings of this choice need fixing before it can be saved.",
       "SECTION_HAS_OPEN_TICKETS": "Items are still cooking in a section this plan removes. Finish or move them before removing it.",
       "SETTING_OUT_OF_RANGE": "{{field}} must be from {{min}} to {{max}}.",
       "SETTING_OUT_OF_RANGE_above": "{{field}} must be more than {{min}} and at most {{max}}.",

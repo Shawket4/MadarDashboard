@@ -76,8 +76,9 @@ let docs: ChoiceDoc[] = seed();
 
 /** Back to the seeded state (tests). */
 export const resetMockChoices = () => {
-  docs = seed();
+  // The clock first: seeding stamps revisions, and a save must never stamp one the seed already used.
   clock = 1;
+  docs = seed();
   mockChoices.off = false;
 };
 
