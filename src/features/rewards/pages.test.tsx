@@ -4,9 +4,9 @@
  * without it), and Settings › Loyalty's old links land where they went.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { isRedirect } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { cloneElement, type ReactElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { RewardsStats } from "@/data/api/generated/models";
@@ -17,6 +17,18 @@ vi.mock("@tanstack/react-router", async (importOriginal) => ({
 }));
 vi.mock("@/components/app/link", () => ({
   Link: ({ children, to }: { children: ReactNode; to: string }) => <a href={to}>{children}</a>,
+}));
+
+// jsdom has no layout, so ResponsiveContainer would measure 0×0 (and warn). Give the chart a fixed size.
+vi.mock("recharts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("recharts")>()),
+  ResponsiveContainer: ({ children }: { children: ReactElement<{ width?: number; height?: number }> }) =>
+    cloneElement(children, { width: 400, height: 240 }),
+}));
+// Draw the bars at once: the entrance animation never ticks in jsdom.
+vi.mock("@/lib/motion", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/motion")>()),
+  useChartMotion: () => ({ isAnimationActive: false }),
 }));
 
 globalThis.IntersectionObserver ??= class {
@@ -108,6 +120,8 @@ const { urlSearch } = await import("@/test/url-search-mock");
 const mount = (ui: ReactNode) => render(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>);
 
 afterEach(async () => {
+  // Unmount first: a language switch under a mounted tree re-renders it outside act.
+  cleanup();
   await i18n.changeLanguage("en");
   urlSearch.reset();
   standalone = false;

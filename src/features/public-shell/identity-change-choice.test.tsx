@@ -2,7 +2,7 @@
  * The "just this order / this is me now" question: a name edit is answered by
  * default; a phone edit is not, and cannot go on until it is.
  */
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -74,6 +74,8 @@ describe("IdentityChangeChoice — phone", () => {
     render(<IdentityChangeChoice {...phoneProps} value={null} onChange={() => {}} onConfirm={() => {}} onCancel={() => {}} />);
     expect(screen.getByRole("radio", { name: /هذا رقمي الجديد/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "أبقِ رقمي" })).toBeInTheDocument();
+    // Unmount first: a language switch under a mounted tree re-renders it outside act.
+    cleanup();
     await i18n.changeLanguage("en");
   });
 });

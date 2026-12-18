@@ -178,6 +178,8 @@ describe("OrderDetailSheet — who sold it (TELLER_PICK)", () => {
       expect(rowValue("الصراف")).toBe("Karim Saleh");
       expect(rowValue("مسجّل الدخول")).toBe("Mona Adel");
     } finally {
+      // Unmount first: a language switch under a mounted tree re-renders it outside act.
+      cleanup();
       await i18n.changeLanguage("en");
     }
   });

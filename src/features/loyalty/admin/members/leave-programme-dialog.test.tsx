@@ -4,7 +4,7 @@
  * must not read like deleting a person — that is Erase, elsewhere.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -48,6 +48,8 @@ describe("LeaveProgrammeButton", () => {
     await userEvent.click(screen.getByRole("button", { name: "إخراج من برنامج الولاء" }));
     expect(screen.getByText(/يبقى عميلًا/)).toBeInTheDocument();
     expect(screen.getByText(/رصيده/)).toBeInTheDocument();
+    // Unmount first: a language switch under a mounted tree re-renders it outside act.
+    cleanup();
     await i18n.changeLanguage("en");
   });
 });
