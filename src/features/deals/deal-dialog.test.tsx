@@ -5,7 +5,7 @@
  * editing sends PUT /deals/{id} and then one branch call per changed toggle.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -90,8 +90,9 @@ const mount = (deal: DealRule | null, canEdit = true) =>
 
 /** Pick an option from the Radix Select whose trigger is labelled `name`. */
 async function pick(user: ReturnType<typeof userEvent.setup>, name: string, option: string) {
+  // fireEvent is act-wrapped: the list's first mount (items, late layout work) lands inside act.
   await act(async () => {
-    await user.click(screen.getByRole("combobox", { name }));
+    fireEvent.keyDown(screen.getByRole("combobox", { name }), { key: "ArrowDown" });
   });
   await user.click(await screen.findByRole("option", { name: option }));
   // The list closes and the trigger shows the pick: settle before moving on.
