@@ -33,6 +33,13 @@ export interface PullResponse {
      */
   protocol?: number | null;
   resync_required?: boolean;
+  /**
+     * The replay ops this server takes that an older one refuses, for a
+     * client that names a protocol. A till queues such an op only once it has
+     * heard its name here (review U1: an older server answers an unknown op
+     * 400, which dead-letters it).
+     */
+  server_features?: string[];
   server_time: string;
   /** @nullable */
   since?: number | null;

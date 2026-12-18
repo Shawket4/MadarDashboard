@@ -31,6 +31,7 @@ vi.mock("@/data/api/generated/api", () => ({
   useListMenuCatalog: () => ({ data: { data: [latte], total: 1, total_pages: 1 }, isLoading: false, isError: false, isFetching: false }),
   useListAddonCatalog: () => ({ data: EMPTY_LIST, isLoading: false, isError: false }),
   useListBranchAddonOverrides: () => ({ data: [], isLoading: false, isError: false }),
+  useListBranchDoseStops: () => ({ data: [], isLoading: false, isError: false }),
   useListChannelAddonOverrides: () => ({ data: [] }),
   useGetStudio: () => ({ data: studio, isLoading: false, isError: false }),
   getListMenuCatalogQueryKey: (p: unknown) => ["catalog", p],

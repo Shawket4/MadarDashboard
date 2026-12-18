@@ -20,6 +20,7 @@ import { useCan } from "@/data/authz/use-authz";
 import { GroupEditorDialog } from "@/features/menu/groups/group-editor-dialog";
 import { DoseBadge } from "@/features/menu/groups/dose-badge";
 import { DoseBySize } from "./dose-by-size";
+import { DoseStopsForDrink } from "./dose-stops-drink";
 import { invalidateStudio, type AttachDraft } from "./util";
 import { keepScopeWith } from "@/data/scope/list-search";
 
@@ -219,6 +220,7 @@ export function SectionModifiers({ orgId, itemId, attached, setAttached, sizes =
             ) : null}
 
             {dose ? <DoseBySize itemId={itemId} dose={dose} sizes={sizes} readOnly={!canEditGroups} /> : null}
+            {dose ? <DoseStopsForDrink itemId={itemId} dose={dose} readOnly={!canEditGroups} /> : null}
 
             {/* Per-attachment constraint overrides */}
             <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 border-t pt-3">

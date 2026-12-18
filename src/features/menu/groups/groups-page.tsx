@@ -347,7 +347,7 @@ function GroupRow({
         <Badge variant="secondary" className={cn("font-normal", swaps && "bg-primary text-primary-foreground")}>
           {effectLabel}
         </Badge>
-        {group.amount ? <DoseBadge rule={group.amount} /> : null}
+        {group.amount ? <DoseBadge rule={group.amount} details /> : null}
         <Badge variant="secondary" className="font-normal tabular">
           {t("menu.groups.optionCount", { count: group.options.length, defaultValue: "{{count}} options" })}
         </Badge>

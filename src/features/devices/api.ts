@@ -8,6 +8,7 @@ import {
   useListClientVersions,
   useListCodes,
   useListDevices,
+  useResetCredentialSeen,
   useRevokeCode,
   usePutBranchAvailability,
   usePutDeviceAvailability,
@@ -59,6 +60,14 @@ export function useRevokeActivationCode() {
 
 export function usePatchDevice() {
   return useUpdateDevice({ mutation: { onSuccess: () => void invalidate("/devices", "/tills") } });
+}
+
+/**
+ * The owner forgets that a till has shown its own key: a till put back on an
+ * older app, or one that lost its key, vouches by sign-in again.
+ */
+export function useResetKeyCheck() {
+  return useResetCredentialSeen({ mutation: { onSuccess: () => void invalidate("/devices") } });
 }
 
 export function useAvailability(branchId: string | null | undefined) {

@@ -1,3 +1,4 @@
+import type { DialledDose } from "./dose";
 import type { DealRule } from "@/data/api/generated/models/dealRule";
 import type { DeliveryMenuCategory } from "@/data/api/generated/models/deliveryMenuCategory";
 import type { DeliveryMenuDiscount } from "@/data/api/generated/models/deliveryMenuDiscount";
@@ -151,7 +152,7 @@ export interface SelectedAddon {
    * `price` is the charge for the whole dose, as the shared rule prices it and
    * as the server records it (one add-on line, "Coffee 17.5 g").
    */
-  dose?: { ticks: number; decimals: number; unit: string | null };
+  dose?: DialledDose;
 }
 
 /** A selected optional toggle inside a configured cart line. */

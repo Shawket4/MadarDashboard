@@ -222,7 +222,7 @@ describe("the dose dial in the item sheet", () => {
     expect(lineUnitPrice(line)).toBe(3000 + 1000 + 2900);
     expect(toCartLineInput(line).addons).toEqual([
       { addon_item_id: "shot", quantity: 1 },
-      { addon_item_id: "coffee", quantity: 1, amount: 14.5 },
+      { addon_item_id: "coffee", quantity: 1, amount: 14.5, amount_asked: true },
     ]);
   });
 
@@ -240,7 +240,7 @@ describe("the dose dial in the item sheet", () => {
     expect(asked?.options).toEqual([{ id: "coffee", quantity: 0 }]);
     add();
     const line = confirmed();
-    expect(toCartLineInput(line).addons).toEqual([{ addon_item_id: "coffee", quantity: 1, amount: 0 }]);
+    expect(toCartLineInput(line).addons).toEqual([{ addon_item_id: "coffee", quantity: 1, amount: 0, amount_asked: true }]);
     expect(lineUnitPrice(line)).toBe(3000);
     expect(summarizeLine(line, "en")).toBe("Small");
   });
@@ -250,7 +250,7 @@ describe("the dose dial in the item sheet", () => {
     fireEvent.keyDown(dial(), { key: "Home" });
     expect(dial()).toHaveAttribute("aria-valuetext", "7.0 g");
     add();
-    expect(toCartLineInput(confirmed()).addons).toEqual([{ addon_item_id: "coffee", quantity: 1, amount: 7 }]);
+    expect(toCartLineInput(confirmed()).addons).toEqual([{ addon_item_id: "coffee", quantity: 1, amount: 7, amount_asked: true }]);
   });
 
   it("a whole-number dose reads without a decimal", () => {
@@ -275,7 +275,39 @@ describe("the dose dial in the item sheet", () => {
     expect(dial()).toHaveAttribute("aria-valuetext", "15.0 g");
     add();
     expect(confirmed().uid).toBe(line.uid);
-    expect(toCartLineInput(confirmed()).addons).toEqual([{ addon_item_id: "coffee", quantity: 1, amount: 15 }]);
+    expect(toCartLineInput(confirmed()).addons).toEqual([{ addon_item_id: "coffee", quantity: 1, amount: 15, amount_asked: true }]);
+  });
+
+  it("editing a line whose dial was never touched: it follows the size again, and is still not marked asked", () => {
+    open();
+    add();
+    const line = confirmed();
+    expect(doseOf(line)?.dose?.asked).toBeUndefined();
+    cleanup();
+    open(latte(), line);
+    expect(dial()).toHaveAttribute("aria-valuetext", "14.0 g");
+    // Untouched, the dial starts where the new size does.
+    fireEvent.click(screen.getByRole("button", { name: /Large/ }));
+    expect(dial()).toHaveAttribute("aria-valuetext", "20.5 g");
+    add();
+    expect(toCartLineInput(confirmed()).addons).toEqual([{ addon_item_id: "coffee", quantity: 1, amount: 20.5 }]);
+  });
+
+  it("a line kept from before the marker: dialled off its start, it opens where it was left and is then marked", () => {
+    open();
+    add();
+    const kept = confirmed();
+    // As a basket saved by the storefront before `amount_asked`: a dialled dose with no marker.
+    const legacy: CartLine = {
+      ...kept,
+      addons: kept.addons.map((a) => (a.dose ? { ...a, dose: { ticks: 160, decimals: 1, unit: "g" } } : a)),
+    };
+    expect(toCartLineInput(legacy).addons).toEqual([{ addon_item_id: "coffee", quantity: 1, amount: 16 }]);
+    cleanup();
+    open(latte(), legacy);
+    expect(dial()).toHaveAttribute("aria-valuetext", "16.0 g");
+    add();
+    expect(toCartLineInput(confirmed()).addons).toEqual([{ addon_item_id: "coffee", quantity: 1, amount: 16, amount_asked: true }]);
   });
 
   it("a kept line whose dose no longer fits the rule is held to it", () => {
