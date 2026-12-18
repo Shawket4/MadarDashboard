@@ -19,6 +19,7 @@ import type { CardRules, CardState, Store } from "@/lib/rules/card";
 import { luminance } from "./design-state";
 import type { TrackInfo } from "./panels";
 import { StripSvg } from "@/components/loyalty-card/strip-svg";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 interface MockProps {
   rules: CardRules;
@@ -61,7 +62,7 @@ function Logo({ url, programme, round }: { url?: string | null; programme: strin
   return url ? (
     <img src={url} alt="" className={round ? "size-9 rounded-full object-cover" : "h-8 max-w-28 object-contain"} />
   ) : (
-    <span className="truncate text-sm font-semibold">{programme}</span>
+    <OverflowText className="text-sm font-semibold">{programme}</OverflowText>
   );
 }
 
@@ -129,7 +130,7 @@ export function GoogleMock({ rules, design, state, tracks, programme, logoUrl, p
     >
       <div className="flex items-center gap-2.5 px-4 pt-4">
         <Logo url={logoUrl} programme={programme} round />
-        {logoUrl ? <span className="truncate text-sm">{programme}</span> : null}
+        {logoUrl ? <OverflowText className="text-sm">{programme}</OverflowText> : null}
       </div>
       <div className="grid grid-cols-2 gap-3 px-4 pt-4">
         {slots
@@ -138,7 +139,7 @@ export function GoogleMock({ rules, design, state, tracks, programme, logoUrl, p
           .map(({ label, value }, i) => {
           return (
             <div key={i} className="min-w-0">
-              <p className="truncate text-xs opacity-80">{label}</p>
+              <OverflowText as="p" className="text-xs opacity-80">{label}</OverflowText>
               <p className={i === 0 ? "truncate text-2xl" : "truncate text-base"}>{value}</p>
             </div>
           );

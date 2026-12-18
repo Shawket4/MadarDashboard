@@ -18,6 +18,7 @@ import { ChevronDown, Languages, LogOut, Moon, RotateCcw, Sun, Volume2, WifiOff 
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
+import { endBearerSession } from "@/data/api/server-session";
 import { usePublicTheme } from "@/features/public-shell/use-public-theme";
 import i18n from "@/i18n";
 import { cn } from "@/lib/utils";
@@ -39,6 +40,7 @@ import {
   saveSound,
 } from "./session";
 import { useOnline } from "./use-online";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 export function RewardsApp() {
   const { t } = useTranslation();
@@ -54,6 +56,8 @@ export function RewardsApp() {
     setExpired(false);
   };
   const signOut = (why: "chose" | "expired" = "chose") => {
+    // Ended on the server too, not only forgotten here (sweep WEB-U4).
+    if (why === "chose") endBearerSession(session?.token ?? null);
     saveSession(null);
     clearRecent();
     setSession(null);
@@ -83,8 +87,8 @@ export function RewardsApp() {
             <img src="/tile-ink.svg" alt="" className="size-9 shrink-0 dark:hidden" />
             <img src="/tile-paper.svg" alt="" className="hidden size-9 shrink-0 dark:block" />
             <div className="min-w-0 leading-tight">
-              <p className="truncate text-sm font-semibold">{productName}</p>
-              {setup ? <p className="truncate text-sm text-muted-foreground">{setup.branchName}</p> : null}
+              <OverflowText as="p" className="text-sm font-semibold">{productName}</OverflowText>
+              {setup ? <OverflowText as="p" className="text-sm text-muted-foreground">{setup.branchName}</OverflowText> : null}
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">

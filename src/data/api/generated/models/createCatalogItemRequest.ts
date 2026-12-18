@@ -7,6 +7,12 @@ export interface CreateCatalogItemRequest {
      * @nullable
      */
   category_id?: string | null;
+  /**
+     * Client-minted idempotency key (sweep T4): the same save sent again
+     * with it is answered with the first answer, never recorded twice.
+     * @nullable
+     */
+  client_ref?: string | null;
   /** @nullable */
   cost_per_unit?: number | null;
   /** @nullable */

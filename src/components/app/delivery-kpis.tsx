@@ -69,7 +69,7 @@ export function DeliveryKpis({
                     </span>
                   </div>
 
-                  <div className="truncate font-mono text-2xl leading-none font-semibold tracking-tight tabular-nums">
+                  <div className="font-mono text-2xl leading-none font-semibold tracking-tight break-words tabular-nums">
                     <ConciseValue full={fmtMoney(c.revenue)} compact={fmtMoneyCompact(c.revenue)} />
                   </div>
 

@@ -133,6 +133,14 @@ const DOSE_DETAILS: Record<string, StatusTone> = {
 };
 
 /**
+ * A sale a till rang has a price or quantity over the server's limits. It is
+ * booked as rung and flagged, never refused. `orders.create` names the subject.
+ */
+const CREATE_DETAILS: Record<string, StatusTone> = {
+  amount_over_cap: "warning",
+};
+
+/**
  * A money op queued by someone deleted or deactivated before the till sent it.
  * The sale was rung while they were on the till, so it is kept under their
  * name and flagged rather than refused (a refusal would leave it dead on the
@@ -146,6 +154,7 @@ const REMOVED_AUTHOR_DETAILS: Record<string, StatusTone> = {
 const DETAILS: Record<string, Record<string, StatusTone>> = {
   "orders.staff_drink.record": STAFF_DRINK_DETAILS,
   "orders.dose": DOSE_DETAILS,
+  "orders.create": CREATE_DETAILS,
   "pos.sign_in": REMOVED_AUTHOR_DETAILS,
 };
 

@@ -15,6 +15,7 @@ import { comboHandlers } from "./combos";
 import { metricsHandlers } from "./metrics";
 import { tapHandlers } from "./taps";
 import { doseHandlers, mockStudioGroups } from "./dose";
+import { choiceHandlers } from "./choices";
 
 import { ALL_BRANCHES_ID } from "@/data/scope/use-scope";
 import {
@@ -525,6 +526,8 @@ export const handlers = [
   ...tapHandlers,
   // Choice groups, "Sold as an amount" and a dose's starting amount per size.
   ...doseHandlers,
+  // The choices editor's API (`/choices*`, `/choice-templates`).
+  ...choiceHandlers,
 
   // ── Auth ──────────────────────────────────────────────────────────────────
   http.post("*/auth/login", () =>

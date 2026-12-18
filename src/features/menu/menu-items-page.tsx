@@ -49,6 +49,7 @@ import {
   useListCategories,
   useListMenuCatalog,
 } from "@/data/api/generated/api";
+import { useAttemptKeys } from "@/lib/attempt-key";
 import type {
   AddonItem,
   BranchAddonOverride,
@@ -87,6 +88,9 @@ const ALL = "__all__";
 
 export function MenuItemsPage() {
   const { t, i18n } = useTranslation();
+  // One client_ref per pasted row across "Retry failed": a row whose answer
+  // never came is not created twice (sweep T4).
+  const keys = useAttemptKeys();
   const lang = i18n.language;
   const confirm = useConfirm();
   const navigate = useNavigate();
@@ -266,7 +270,8 @@ export function MenuItemsPage() {
       if (!categoryId) return Promise.reject(new Error(row.category ?? ""));
       const basePrice = pastedPricePiastres(row.base_price);
       if (basePrice === null) return Promise.reject(new Error(row.base_price ?? ""));
-      return createMenuItem({ org_id: orgId ?? "", name: row.name, base_price: basePrice, category_id: categoryId, description: row.description || null });
+      const act = { org_id: orgId ?? "", name: row.name, base_price: basePrice, category_id: categoryId, description: row.description || null };
+      return createMenuItem({ ...act, client_ref: keys.keyFor(act) });
     });
     void invalidateCatalog();
     if (failed.length > 0) {
@@ -327,13 +332,16 @@ export function MenuItemsPage() {
   const handleExport = async (pick?: ExportPick) => {
     setExporting(true);
     try {
-      const allItems = await fetchAllPages<MenuItemWithCosts>(async (offset, limit) => {
-        const res = await listMenuCatalog(
-          { ...itemsParams, page: Math.floor(offset / limit) + 1, per_page: limit },
-          EXPORT_REQUEST,
-        );
-        return { rows: res.data, total: res.total };
-      });
+      const allItems = await fetchAllPages<MenuItemWithCosts>(
+        async (offset, limit) => {
+          const res = await listMenuCatalog(
+            { ...itemsParams, page: Math.floor(offset / limit) + 1, per_page: limit },
+            EXPORT_REQUEST,
+          );
+          return { rows: res.data, total: res.total };
+        },
+        (m) => m.id,
+      );
       const itemCols: ExcelColumn<MenuItemWithCosts>[] = [
         { header: t("common.name", "Name"), accessor: (m) => tname(m), type: "text", width: 26 },
         { header: t("common.category", "Category"), accessor: (m) => catName(m.category_id), type: "text", width: 20 },

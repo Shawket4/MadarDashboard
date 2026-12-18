@@ -54,6 +54,14 @@ export interface DeliveryOrderInput {
   /** @nullable */
   place_name?: string | null;
   /**
+     * The delivery fee the page showed, in piastres. The server prices the
+     * fee again; it never charges MORE than this: a higher fee answers 409
+     * `DELIVERY_FEE_CHANGED` with the new `fee`, nothing stored, and a lower
+     * one is simply charged. Omitted: no check (an older page, a partner).
+     * @nullable
+     */
+  quoted_fee?: number | null;
+  /**
      * Keep the address on the customer's profile. Defaults to yes for an
      * ordinary order and to NO for a one-time order for someone else.
      * @nullable

@@ -23,6 +23,10 @@ import type { CartLine } from "./types";
 const sendOrder = vi.fn();
 const navigate = vi.fn();
 const requestCode = vi.fn();
+/** The page's own re-quote (`deliveryQuote`), when it has no fee to show. */
+const requote = vi.fn();
+/** The branch's quote: its fee in piastres, or none at all. */
+let quote: { status: string; fee?: number } | undefined;
 
 const branchRow = {
   id: "b-1", name: "Downtown", otp_required: true,
@@ -33,7 +37,9 @@ const branchRow = {
 vi.mock("@/data/api/generated/api", () => ({
   usePublicBranches: () => ({ data: [branchRow], isLoading: false }),
   usePublicMenu: () => ({ data: { addons: [], discount: null } }),
-  useDeliveryQuote: () => ({ data: { status: "ok", fee: 0 } }),
+  useDeliveryQuote: () => ({ data: quote }),
+  getDeliveryQuoteQueryKey: (id: string) => [`/public/branches/${id}/delivery-quote`],
+  deliveryQuote: (...a: unknown[]) => requote(...a),
   useGuestOrderHistory: () => ({ data: [] }),
   useGuestPastLocations: () => ({ data: [] }),
   // The page's own mutationFn runs, so the header it builds is what is sent.
@@ -80,7 +86,7 @@ vi.mock("./components/checkout-channel-sheet", () => ({ CheckoutChannelSheet: ()
 vi.mock("./components/order-history-drawer", () => ({ OrderHistoryDrawer: () => null }));
 vi.mock("./components/cart-sheet", () => ({
   CartSheet: () => null,
-  Totals: () => null,
+  Totals: ({ deliveryFee }: { deliveryFee?: number | null }) => <p data-testid="fee">{String(deliveryFee)}</p>,
   CartPanel: ({ onCheckout }: { onCheckout: () => void }) => (
     <button type="button" onClick={onCheckout}>
       Checkout
@@ -154,6 +160,8 @@ const place = () => userEvent.click(screen.getByRole("button", { name: /Place or
 
 beforeEach(() => {
   localStorage.clear();
+  quote = { status: "ok", fee: 0 };
+  requote.mockReset();
   navigate.mockReset();
   requestCode.mockReset().mockResolvedValue({});
   sendOrder.mockReset();
@@ -200,6 +208,87 @@ describe("placing an order again after a failure", () => {
     await waitFor(() => expect(sendOrder).toHaveBeenCalledTimes(2));
     expect(keyOf(sendOrder.mock.calls[1])).not.toBe(keyOf(sendOrder.mock.calls[0]));
     expect((sendOrder.mock.calls[1][0] as { items: unknown[] }).items).toHaveLength(2);
+  });
+});
+
+describe("a delivery fee that changed between the quote and the order (sweep CUST-U7)", () => {
+  const feeChanged = (fee: number, quoted: number) =>
+    refused(409, { code: "DELIVERY_FEE_CHANGED", error: "Conflict: The delivery fee changed", vars: { fee, quoted_fee: quoted } });
+  const sent = (i: number) => sendOrder.mock.calls[i][0] as { quoted_fee?: number };
+
+  it("sends the fee it shows; on the server's higher fee it shows that one and places again with the SAME key", async () => {
+    quote = { status: "ok", fee: 1500 };
+    sendOrder.mockRejectedValueOnce(feeChanged(2000, 1500)).mockResolvedValueOnce({ id: "order-1" });
+    await toCheckout("Add latte");
+    expect(screen.getByTestId("fee")).toHaveTextContent("1500");
+
+    await place();
+    await waitFor(() => expect(sendOrder).toHaveBeenCalledTimes(1));
+    expect(sent(0).quoted_fee).toBe(1500);
+    // The new fee, in the customer's words, and in the total.
+    expect((await screen.findAllByText(/The delivery fee is now .*20\.00.*place your order again/)).length).toBeGreaterThan(0);
+    expect(screen.getByTestId("fee")).toHaveTextContent("2000");
+    expect(navigate).not.toHaveBeenCalled();
+
+    await place();
+    await waitFor(() => expect(sendOrder).toHaveBeenCalledTimes(2));
+    expect(sent(1).quoted_fee).toBe(2000);
+    // Nothing was stored under the key, so the same order keeps it.
+    expect(keyOf(sendOrder.mock.calls[1])).toBe(keyOf(sendOrder.mock.calls[0]));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ params: { id: "order-1" } })));
+  });
+
+  it("a free channel's 0 is a fee shown, and sent", async () => {
+    sendOrder.mockResolvedValueOnce({ id: "order-1" });
+    await toCheckout("Add latte");
+    await place();
+    await waitFor(() => expect(sendOrder).toHaveBeenCalledTimes(1));
+    expect(sent(0).quoted_fee).toBe(0);
+  });
+
+  it("with no fee on screen it never places: it quotes again and shows the fee first (review F5)", async () => {
+    // The quote failed (or routing was down): the total reads "—".
+    quote = undefined;
+    requote.mockResolvedValueOnce({ status: "ok", fee: 2500, tax_policy: null });
+    sendOrder.mockResolvedValueOnce({ id: "order-1" });
+    await toCheckout("Add latte");
+    expect(screen.getByTestId("fee")).toHaveTextContent("null");
+
+    await place();
+    await waitFor(() => expect(requote).toHaveBeenCalledTimes(1));
+    expect(requote.mock.calls[0][0]).toBe("b-1");
+    expect(requote.mock.calls[0][1]).toMatchObject({ channel: "pickup" });
+    // Shown, not placed: the customer sees the fee before anything is charged.
+    expect(sendOrder).not.toHaveBeenCalled();
+    expect(await screen.findByTestId("fee")).toHaveTextContent("2500");
+    expect((await screen.findAllByText(/The delivery fee is .*25\.00.*place your order/)).length).toBeGreaterThan(0);
+
+    await place();
+    await waitFor(() => expect(sendOrder).toHaveBeenCalledTimes(1));
+    expect(sent(0).quoted_fee).toBe(2500);
+  });
+
+  it("when the quote still cannot be had, Place order is refused with words, and nothing is sent", async () => {
+    quote = undefined;
+    requote.mockResolvedValueOnce({ status: "unavailable", fee: null, tax_policy: null }).mockRejectedValueOnce(new AxiosError("Network Error", "ERR_NETWORK"));
+    await toCheckout("Add latte");
+    await place();
+    expect((await screen.findAllByText(/couldn.t get the delivery fee/i)).length).toBeGreaterThan(0);
+    await place();
+    await waitFor(() => expect(requote).toHaveBeenCalledTimes(2));
+    expect((await screen.findAllByText(/couldn.t get the delivery fee/i)).length).toBeGreaterThan(0);
+    expect(sendOrder).not.toHaveBeenCalled();
+  });
+
+  it("a fresh quote that is out of range says so, not 'check your connection' (review r2 N1)", async () => {
+    quote = undefined;
+    requote.mockResolvedValueOnce({ status: "out_of_range", fee: null, tax_policy: null });
+    await toCheckout("Add latte");
+    await place();
+    await waitFor(() => expect(requote).toHaveBeenCalledTimes(1));
+    expect((await screen.findAllByText("This location is outside our delivery range.")).length).toBeGreaterThan(0);
+    expect(screen.queryAllByText(/couldn.t get the delivery fee/i)).toHaveLength(0);
+    expect(sendOrder).not.toHaveBeenCalled();
   });
 });
 

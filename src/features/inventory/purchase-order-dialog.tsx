@@ -18,6 +18,7 @@ import { DatePicker } from "@/components/app/date-picker";
 import { Separator } from "@/components/ui/separator";
 import type { LastPrice, OrgIngredient, POLineInput, Supplier } from "@/data/api/generated/models";
 import { createPurchaseOrder, useListPurchaseLastPrices } from "@/data/api/generated/api";
+import { useDialogAttemptKeys } from "@/lib/attempt-key";
 import { useOrgId } from "@/hooks/use-org-id";
 import { getErrorMessage } from "@/data/api/errors";
 import { cairoDateISO, egpToPiastres, fmtDate, fmtMoney, piastresToEgp } from "@/lib/format";
@@ -61,6 +62,9 @@ const emptyLine = (key: number): LineState => ({
 });
 
 export function PurchaseOrderDialog({ branchId, open, onOpenChange, suppliers, catalog, prefillSupplierId, prefillLines }: Props) {
+  // One client_ref per order across retries: Save again after an answer that
+  // never came is the same order, never a second one (sweep T4).
+  const keys = useDialogAttemptKeys(open);
   const { t } = useTranslation();
   const keyRef = useRef(0);
   const nextKey = () => ++keyRef.current;
@@ -193,12 +197,14 @@ export function PurchaseOrderDialog({ branchId, open, onOpenChange, suppliers, c
         const [y, m, d] = expected.split("-").map(Number);
         if (y && m && d) expected_at = cairoDateISO(y, m - 1, d, true);
       }
-      await createPurchaseOrder(branchId, {
+      const act = {
         supplier_id: supplierId || null,
         expected_at,
         reference: reference.trim() || null,
         lines: payloadLines,
-      });
+      };
+      await createPurchaseOrder(branchId, { ...act, client_ref: keys.keyFor({ branchId, ...act }) });
+      keys.settle({ branchId, ...act });
       await invalidateInventory();
       toast.success(t("inventory.purchasing.newOrder", "New purchase order"));
       onOpenChange(false);

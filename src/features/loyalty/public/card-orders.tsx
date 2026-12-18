@@ -20,6 +20,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { fmtDateTime, fmtMoney } from "@/lib/format";
 
 import { Panel, Section } from "./page-shell";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 /**
  * Newest first, decided here rather than trusted from the wire.
@@ -68,13 +69,15 @@ function PastVisit({ order }: { order: PastOrder }) {
   return (
     <li className="flex flex-col gap-1 px-5 py-3.5">
       <div className="flex items-baseline gap-3">
-        <span className="min-w-0 flex-1 truncate text-[15px] font-medium">{order.branch_name}</span>
+        <OverflowText className="min-w-0 flex-1 text-[15px] font-medium">{order.branch_name}</OverflowText>
         {/* Money in the mono cut, so a column of receipts lines up on the point. */}
         <span className="shrink-0 font-mono text-[15px] tabular-nums">{fmtMoney(order.total)}</span>
       </div>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[13px] leading-snug text-muted-foreground">
+        {/* On the clock of the branch that rang it up (its own zone); an older
+            server sends none, and the card's zone (the active one) stands in. */}
         <time dateTime={order.placed_at} className="shrink-0 tabular-nums">
-          {fmtDateTime(order.placed_at)}
+          {fmtDateTime(order.placed_at, order.timezone)}
         </time>
         {/* Gap rather than margins or punctuation glued to a word: these strings
             are the shop's own item names, so a line can be Arabic, Latin, or

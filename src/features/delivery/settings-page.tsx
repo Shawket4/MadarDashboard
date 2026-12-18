@@ -20,7 +20,7 @@ import type { BranchSettingsInput } from "@/data/api/generated/models";
 import { getErrorMessage } from "@/data/api/errors";
 import { Presence, usePop, useShake } from "@/lib/motion";
 import { invalidateBranchSettings } from "./util";
-import { egpToPiastres, fmtMoney, piastresToEgp } from "@/lib/format";
+import { egpToPiastres, fmtMoney, fmtPercent, piastresToEgp, rateOf } from "@/lib/format";
 import { getTranslatedName } from "@/lib/translation";
 import { useOrgId } from "@/hooks/use-org-id";
 import { useScope } from "@/data/scope/use-scope";
@@ -195,8 +195,10 @@ function BranchSettingsCard({ branchId }: { branchId: string }) {
   };
 
   const discountOptions = discounts.data ?? [];
+  // The stored value (`rateOf`): `value` is the legacy integer spelling, so
+  // 12.5% used to read as 13% (sweep WEB-U12).
   const valueLabel = (d: (typeof discountOptions)[number]) =>
-    d.dtype === "percentage" ? `${d.value}%` : fmtMoney(d.value);
+    d.dtype === "percentage" ? fmtPercent(rateOf(d)) : fmtMoney(rateOf(d));
   const discountField = (
     name: "in_mall_discount_id" | "outside_discount_id" | "umbrella_discount_id" | "pickup_discount_id",
   ) => (

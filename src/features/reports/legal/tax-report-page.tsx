@@ -24,6 +24,17 @@ const TAX_COLS: ExcelColumn<TaxRow>[] = [
   { header: "Amount", accessor: (r) => r.value, type: "money", width: 16 },
 ];
 
+/**
+ * The taxable-sales figure. The server's `taxable_sales_net` is the base WITHOUT the VAT in both tax modes
+ * (sweep WEB-U17); an older server omits it, and `subtotal - discount_amount` (which still holds an
+ * inclusive sale's tax) stands in, under the old label. `net` says which one it is.
+ */
+export function taxableSales(d: { subtotal: number; discount_amount: number; taxable_sales_net?: number | null }): { value: number; net: boolean } {
+  return typeof d.taxable_sales_net === "number"
+    ? { value: d.taxable_sales_net, net: true }
+    : { value: d.subtotal - d.discount_amount, net: false };
+}
+
 /** VAT/tax report, across the branches the caller may see. Meaningful only
  * for a VAT-registered org. The report carries the org's rate itself, so no
  * separate org read is needed (that needs orgs:read, which a branch manager
@@ -39,10 +50,10 @@ export function TaxTab({ range }: { range: { from?: string; to?: string } }) {
   const d = q.data;
   // Tax collected under an earlier rate still counts even if the rate is now 0.
   const isVatRegistered = !!d && (d.org_tax_rate > 0 || d.tax_collected > 0 || d.refunded_tax > 0);
-  const taxableSales = d ? d.subtotal - d.discount_amount : 0;
+  const taxable = d ? taxableSales(d) : { value: 0, net: false };
 
   const kpis: LedgerItem[] = [
-    { key: "taxable_sales", label: t("analytics.tax.taxableSales", "Taxable Sales"), icon: Receipt, accent: "neutral", value: taxableSales, formatType: "money", loading: q.isLoading },
+    { key: "taxable_sales", label: taxable.net ? t("analytics.tax.taxableSalesNet", "Taxable sales (excl. VAT)") : t("analytics.tax.taxableSales", "Taxable Sales"), icon: Receipt, accent: "neutral", value: taxable.value, formatType: "money", loading: q.isLoading },
     { key: "tax_collected", label: t("analytics.tax.taxCollected", "Tax Collected"), icon: Percent, accent: "info", value: d?.tax_collected ?? 0, formatType: "money", loading: q.isLoading },
     { key: "refunded_tax", label: t("analytics.tax.refundedTax", "Refunded Tax"), icon: Ban, accent: "warning", value: d?.refunded_tax ?? 0, formatType: "money", loading: q.isLoading },
     { key: "net_tax_due", label: t("analytics.tax.netTaxDue", "Net Tax Due"), icon: Landmark, accent: "primary", value: d?.net_tax_due ?? 0, formatType: "money", loading: q.isLoading },

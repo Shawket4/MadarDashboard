@@ -10,6 +10,7 @@ import { keepScopeWith } from "@/data/scope/list-search";
 import { cn } from "@/lib/utils";
 
 import { CHECKS, problemLink } from "./checks";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 /** A check's title, its sentence for this state, and its button's words. */
 export function useCheckCopy() {
@@ -122,7 +123,7 @@ export function CheckRow({ check, action }: { check: ReadinessCheck; action?: Re
                       search={keepScopeWith({}) as never}
                       className="inline-flex max-w-full rounded-sm text-sm text-foreground underline decoration-border underline-offset-4 outline-none hover:decoration-current focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      <span className="truncate">{p.name}</span>
+                      <OverflowText>{p.name}</OverflowText>
                     </Link>
                   </li>
                 );

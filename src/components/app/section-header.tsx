@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 /**
  * A section's label (POS SPEC §7): 13/600 sentence case, optional glyph and a
@@ -33,7 +34,7 @@ export function SectionHeader({
       <div className="min-w-0">
         <Heading className="flex items-center gap-2 text-base font-semibold tracking-[-0.005em]">
           {Icon ? <Icon aria-hidden className="size-4 text-muted-foreground" /> : null}
-          <span className="truncate">{title}</span>
+          <OverflowText>{title}</OverflowText>
           {count !== undefined ? (
             <span className={cn("rounded-full bg-secondary px-1.5 font-mono text-xs font-medium text-muted-foreground tabular-nums", countClassName)}>
               {count}

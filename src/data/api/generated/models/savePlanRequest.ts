@@ -1,6 +1,7 @@
 /* eslint-disable */
 // @ts-nocheck
 import type { BranchPlan } from './branchPlan';
+import type { KitchenChitPrint } from './kitchenChitPrint';
 
 export interface SavePlanRequest {
   branch_id: string;
@@ -10,5 +11,6 @@ export interface SavePlanRequest {
      * silently overwrite each other.
      */
   expected_version: number;
+  kitchen_chit_print?: KitchenChitPrint | null;
   plan: BranchPlan;
 }

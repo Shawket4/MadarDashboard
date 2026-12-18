@@ -35,12 +35,14 @@ import {
   unroutedCategories, type Connection, type PieceRef, type Plan, type PlanDevice, type PlanPrinter,
   type PlanSection, type Problem,
 } from "./plan";
+import { KITCHEN_CHIT_PRINTS, kitchenChitPrintLabel, type KitchenChitPrint } from "@/features/printing/rule";
 import { installKindFor, presenceOf, useSlotCode, type PlanRegisteredDevice } from "./api";
 import {
   connectionLabel, deviceKindLabel, printerRoleLabel, problemText, setupLabel,
 } from "./vocabulary";
 import { Spinner } from "@/components/ui/spinner";
 import { keepScope } from "@/data/scope/list-search";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 export interface InspectorProps {
   branchId: string;
@@ -57,6 +59,8 @@ export interface InspectorProps {
   savedSlots: Set<string>;
   openItems: Map<string, number>;
   itemOverrides: Map<string, number>;
+  /** The business's rule for when chits print, for the "Follow the business" line. */
+  orgChitRule: KitchenChitPrint;
 }
 
 export function Inspector(props: InspectorProps) {
@@ -92,7 +96,7 @@ function Heading({ title, kind }: { title: string; kind: string }) {
   return (
     <div className="space-y-0.5">
       <p className="text-xs font-medium text-muted-foreground">{kind}</p>
-      <h2 className="truncate text-base font-semibold">{title || "—"}</h2>
+      <OverflowText as="h2" className="text-base font-semibold">{title || "—"}</OverflowText>
     </div>
   );
 }
@@ -164,7 +168,7 @@ function CheckRow({
       )}
     >
       <Checkbox id={id} checked={checked} disabled={disabled} onCheckedChange={(v) => onChange(v === true)} />
-      <span className="min-w-0 flex-1 truncate">{children}</span>
+      <OverflowText className="min-w-0 flex-1">{children}</OverflowText>
       {hint ? <span className="shrink-0 text-xs text-muted-foreground">{hint}</span> : null}
     </label>
   );
@@ -184,10 +188,11 @@ function RemoveButton({ onClick, label }: { onClick: () => void; label: string }
 }
 
 const NONE = "__none__";
+const FOLLOW = "__follow__";
 
 // ── Nothing selected: the branch ────────────────────────────────────────────
 
-function BranchSummary({ plan, editable, change, onSelect, problems, categories }: InspectorProps) {
+function BranchSummary({ plan, editable, change, onSelect, problems, categories, orgChitRule }: InspectorProps) {
   const { t, i18n } = useTranslation();
   const setup = setupOf(plan);
   const unrouted = unroutedCategories(plan, categories.map((c) => c.id));
@@ -219,6 +224,31 @@ function BranchSummary({ plan, editable, change, onSelect, problems, categories 
               </span>
             </span>
           </label>
+          <div className="space-y-1.5 pt-1">
+            <Label htmlFor="bb-chit-print" className="text-sm font-medium">{t("builder.kitchenChitPrint", "When chits print")}</Label>
+            <Select
+              disabled={!editable}
+              value={plan.kitchen_chit_print ?? FOLLOW}
+              onValueChange={(v) =>
+                change((p) => ({ ...p, kitchen_chit_print: v === FOLLOW ? null : (v as KitchenChitPrint) }))
+              }
+            >
+              <SelectTrigger id="bb-chit-print" className="h-9 w-full" aria-describedby="bb-chit-print-hint">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={FOLLOW}>
+                  {t("builder.kitchenChitPrintFollow", "Follow the business: {{rule}}", { rule: kitchenChitPrintLabel(t, orgChitRule) })}
+                </SelectItem>
+                {KITCHEN_CHIT_PRINTS.map((v) => (
+                  <SelectItem key={v} value={v}>{kitchenChitPrintLabel(t, v)}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p id="bb-chit-print-hint" className="text-xs text-muted-foreground">
+              {t("builder.kitchenChitPrintHint", "Automatically after the receipt, or only when the Kitchen button is tapped. Each till can still change it.")}
+            </p>
+          </div>
         </Group>
       ) : null}
 

@@ -34,6 +34,7 @@ import { channelPrices, optionCharge, priceOptions, storefrontView, type DosePri
 import { fmtTicks, holdFor, holdTicks, itemDoses, soldTicks, startTicks, stepTicks, stopAt, stopLabel, stopsFor, unitIn, wasDialled } from "../dose";
 import { DoseDial, DoseStopChips } from "./dose-dial";
 import { FIELD_LIMITS } from "../limits";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 interface ItemCustomizerProps {
   item: CatalogItem | null;
@@ -851,7 +852,7 @@ function AddonQtyRow({
           {active && <Check className="size-3.5" />}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium">{getTranslatedName(option, lang)}</span>
+          <OverflowText className="block text-sm font-medium">{getTranslatedName(option, lang)}</OverflowText>
         </span>
       </button>
       {showPrices ? (
@@ -916,7 +917,7 @@ function OptionRow({
       >
         {active && <Check className="size-3.5" />}
       </span>
-      <span className="min-w-0 flex-1 truncate text-sm font-medium">{label}</span>
+      <OverflowText className="min-w-0 flex-1 text-sm font-medium">{label}</OverflowText>
       {showPrices ? (
         <span className="shrink-0 text-xs font-medium text-muted-foreground">
           {(price ?? 0) > 0 ? `+${fmtMoney(price ?? 0)}` : t("order.customize.noCharge")}

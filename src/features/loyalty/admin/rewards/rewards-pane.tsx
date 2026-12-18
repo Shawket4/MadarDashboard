@@ -59,6 +59,7 @@ import {
   type RewardRow,
 } from "./catalogue-schema";
 import { Spinner } from "@/components/ui/spinner";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 const formSchema = z.object({ items: catalogueSchema });
 type FormValues = z.infer<typeof formSchema>;
@@ -208,7 +209,7 @@ export function RewardsPane({ scope }: { scope: ProgramScope }) {
                 <div key={field.key} className="space-y-1">
                   <div className="flex flex-wrap items-end gap-3 sm:flex-nowrap">
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{field.name}</p>
+                      <OverflowText as="p" className="text-sm font-medium">{field.name}</OverflowText>
                     </div>
                     <div className="w-24 shrink-0 space-y-1.5 sm:w-32">
                       <Label htmlFor={costId} className="text-xs text-muted-foreground">

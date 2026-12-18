@@ -9,6 +9,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 let caps = ["recipes.read", "recipes.edit", "menu.items.read", "menu.items.edit"];
+vi.mock("../choices/use-choices-api", () => ({ useChoicesApiAvailable: () => false }));
 vi.mock("@/data/authz/use-authz", async () => {
   const real = await vi.importActual<typeof import("@/data/authz/use-authz")>("@/data/authz/use-authz");
   return { ...real, useAuthz: () => real.authzFrom({ user_id: "u", epoch: 0, spec_version: 0, owner: true, platform: false, role_kinds: ["org_admin"], capabilities: caps as never, ask_manager: [], limits: {} }) };

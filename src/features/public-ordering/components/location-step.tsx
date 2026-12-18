@@ -16,6 +16,7 @@ import type { Channel } from "../types";
 import { savedPointFor } from "../location-rules";
 import { DeliveryMap, type LatLng } from "./delivery-map";
 import { Spinner } from "@/components/ui/spinner";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 /** Initial map view before a point is set / when geolocation is unavailable.
  * Cairo centre — the customer searches or taps to their real spot. */
@@ -292,7 +293,7 @@ function SavedAddresses({
       >
         <span className="flex items-center gap-2">
           <MapPin className="size-4 shrink-0 text-brand" />
-          <span className="truncate text-muted-foreground">{t("order.location.savedLabel", "Use a saved address")}</span>
+          <OverflowText className="text-muted-foreground">{t("order.location.savedLabel", "Use a saved address")}</OverflowText>
         </span>
         <ChevronDown
           className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")}
@@ -333,7 +334,7 @@ function SavedLocationRow({
       className="flex w-full items-center gap-3 px-4 py-3 text-start text-sm transition-colors hover:bg-muted"
     >
       <MapPin className="size-4 shrink-0 text-muted-foreground" />
-      <span className="min-w-0 flex-1 truncate">{label}</span>
+      <OverflowText className="min-w-0 flex-1">{label}</OverflowText>
       <span className="shrink-0 text-xs text-muted-foreground">{ago}</span>
     </button>
   );

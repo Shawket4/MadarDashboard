@@ -1,6 +1,7 @@
+import { renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { actName, attemptKeys, newAttemptKey } from "./attempt-key";
+import { actName, attemptKeys, newAttemptKey, retryKey, useDialogAttemptKeys } from "./attempt-key";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
@@ -41,5 +42,83 @@ describe("attemptKeys", () => {
     } finally {
       Object.defineProperty(crypto, "randomUUID", { value: real, configurable: true });
     }
+  });
+});
+
+describe("retryKey: a key for the immediate retry of the last act only (sweep review F1)", () => {
+  it("the same act tried again within the window keeps its key", () => {
+    let t = 0;
+    const keys = retryKey(60_000, newAttemptKey, () => t);
+    const a = keys.keyFor({ stamp: "m1" });
+    expect(a).toMatch(UUID);
+    t = 59_000;
+    expect(keys.keyFor({ stamp: "m1" })).toBe(a);
+  });
+
+  it("after the window the same act is a new one: an old key never reaches the member's next visit", () => {
+    let t = 0;
+    const keys = retryKey(60_000, newAttemptKey, () => t);
+    const a = keys.keyFor({ stamp: "m1" });
+    t = 61_000;
+    expect(keys.keyFor({ stamp: "m1" })).not.toBe(a);
+  });
+
+  it("any other act replaces it: going back to the first one starts a new key", () => {
+    const keys = retryKey(60_000);
+    const redeem = keys.keyFor({ redeem: "m1", track: 1 });
+    keys.keyFor({ stamp: "m1" });
+    expect(keys.keyFor({ redeem: "m1", track: 1 })).not.toBe(redeem);
+  });
+
+  it("holds says whether keyFor will hand back an earlier try's key (review r2 N2)", () => {
+    let t = 0;
+    const keys = retryKey(60_000, newAttemptKey, () => t);
+    expect(keys.holds({ stamp: "m1" })).toBe(false);
+    keys.keyFor({ stamp: "m1" });
+    expect(keys.holds({ stamp: "m1" })).toBe(true);
+    expect(keys.holds({ stamp: "m2" })).toBe(false);
+    t = 61_000;
+    expect(keys.holds({ stamp: "m1" })).toBe(false); // past the window keyFor starts a new key
+    keys.keyFor({ stamp: "m1" });
+    keys.settle({ stamp: "m1" });
+    expect(keys.holds({ stamp: "m1" })).toBe(false);
+  });
+
+  it("an outcome (settle) or a new member (reset) spends it", () => {
+    const keys = retryKey(60_000);
+    const a = keys.keyFor({ gift: "m1" });
+    keys.settle({ gift: "m2" }); // another act's outcome leaves it alone
+    expect(keys.keyFor({ gift: "m1" })).toBe(a);
+    keys.settle({ gift: "m1" });
+    const b = keys.keyFor({ gift: "m1" });
+    expect(b).not.toBe(a);
+    keys.reset();
+    expect(keys.keyFor({ gift: "m1" })).not.toBe(b);
+  });
+});
+
+// Sweep T4: the dashboards' create and money dialogs send `client_ref`. One
+// opening of a dialog is one form: Save pressed again in it, after an answer
+// that never came, carries the same key; the next opening starts afresh.
+describe("useDialogAttemptKeys", () => {
+  it("keeps an act's key while the dialog stays open, and forgets it when it opens again", () => {
+    const { result, rerender } = renderHook(({ open }) => useDialogAttemptKeys(open), { initialProps: { open: true } });
+    const act = { employee_id: "e1", amount_piastres: 150000 };
+    const first = result.current.keyFor(act);
+    expect(first).toMatch(UUID);
+    rerender({ open: true });
+    expect(result.current.keyFor({ amount_piastres: 150000, employee_id: "e1" })).toBe(first);
+    // Closed and opened again: a new form, a new key for the same figures.
+    rerender({ open: false });
+    rerender({ open: true });
+    expect(result.current.keyFor(act)).not.toBe(first);
+  });
+
+  it("a saved act's key is spent: the same figures saved again are a second, deliberate act", () => {
+    const { result } = renderHook(() => useDialogAttemptKeys(true));
+    const act = { name: "Dairy Co" };
+    const first = result.current.keyFor(act);
+    result.current.settle(act);
+    expect(result.current.keyFor(act)).not.toBe(first);
   });
 });

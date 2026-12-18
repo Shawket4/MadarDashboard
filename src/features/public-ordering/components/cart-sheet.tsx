@@ -26,6 +26,7 @@ import { basketBill, taxOf, type TaxLine } from "../bill";
 import { lineTotal } from "../utils";
 import { fmtMoneyFigure } from "../ordering-motion";
 import { ComboPickList, DealRows, summarizeLine } from "./cart-lines";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 interface CartSheetProps {
   open: boolean;
@@ -332,7 +333,7 @@ function CartLineCard({
     <div className="rounded-2xl border border-border/70 bg-card p-3">
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <p className="truncate font-medium">{getTranslatedName(line.item, lang)}</p>
+          <OverflowText as="p" className="font-medium">{getTranslatedName(line.item, lang)}</OverflowText>
           {summary && (
             <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{summary}</p>
           )}

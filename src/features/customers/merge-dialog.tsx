@@ -42,6 +42,7 @@ import { cn } from "@/lib/utils";
 import { useDebounced } from "@/lib/use-debounced";
 
 import { isMemberMustSurvive, isPersonQuery } from "./util";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 export function MergeDialog({
   duplicate,
@@ -127,7 +128,7 @@ export function MergeDialog({
                 aria-expanded={pickerOpen}
                 className={cn("h-9 w-full justify-between font-normal", !into && "text-muted-foreground")}
               >
-                <span className="truncate">{into ? into.name : t("customers.mergePick", "Search by name or phone…")}</span>
+                <OverflowText>{into ? into.name : t("customers.mergePick", "Search by name or phone…")}</OverflowText>
                 <ChevronsUpDown className="size-4 shrink-0 opacity-50" />
               </Button>
             </PopoverTrigger>
@@ -154,7 +155,7 @@ export function MergeDialog({
                         }}
                       >
                         <Check className={cn("size-4", into?.id === c.id ? "opacity-100" : "opacity-0")} />
-                        <span className="truncate">{c.name}</span>
+                        <OverflowText>{c.name}</OverflowText>
                         {c.is_member ? <Star aria-label={t("customers.member", "Member")} className="size-3.5 text-muted-foreground" /> : null}
                         {c.phone ? (
                           <span dir="ltr" className="ms-auto font-mono text-xs text-muted-foreground">

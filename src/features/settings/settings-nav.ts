@@ -21,6 +21,7 @@ import {
   MessageCircle,
   Palette,
   Plug,
+  Printer,
   QrCode,
   Truck,
   Utensils,
@@ -41,6 +42,8 @@ export interface SettingsLeaf {
   icon: LucideIcon;
   /** Visible when ANY is held. Omitted = everyone. Never a role. */
   caps?: Capability[];
+  /** Visible only when EVERY one is held (a pane whose save needs them all). */
+  allCaps?: Capability[];
   superAdminOnly?: boolean;
   /** The org module this pane configures (PS-3). Omitted = every org. */
   module?: OrgModule;
@@ -115,7 +118,10 @@ export const SETTINGS_NAV: SettingsGroup[] = [
         to: "/settings/bookings",
         module: "pos",
         feature: "bookings",
-        caps: [Cap.bookingsEdit],
+        // Saving the booking rules needs `delivery.settings.edit` at the branch
+        // as well as `bookings.edit` (sweep CUST-B8), so the pane shows only
+        // with both: a teller or waiter lacks the first by default.
+        allCaps: [Cap.bookingsEdit, Cap.deliverySettingsEdit],
         labelKey: "nav.bookings",
         fallback: "Bookings",
         descKey: "settings.bookingsDesc",
@@ -195,6 +201,18 @@ export const SETTINGS_NAV: SettingsGroup[] = [
         icon: HandPlatter,
         caps: [Cap.orgSettingsRead],
       },
+      {
+        // When the till prints kitchen chits: the business's rule (the owner
+        // saves it); a branch and each till may override it.
+        to: "/settings/printing",
+        module: "pos",
+        labelKey: "settings.printing",
+        fallback: "Printing",
+        descKey: "settings.printingDesc",
+        desc: "When the till prints kitchen chits.",
+        icon: Printer,
+        caps: [Cap.orgSettingsRead],
+      },
     ],
   },
   {
@@ -267,6 +285,7 @@ export const visibleSettings = (authz: Authz, modules: readonly string[], plan?:
       if (i.feature && !orgHasFeature(plan, i.feature)) return false;
       if (i.freeOnly && plan !== "free") return false;
       if (i.superAdminOnly) return authz.platform;
+      if (i.allCaps && !i.allCaps.every((c) => authz.can(c))) return false;
       if (i.caps) return authz.canAny(...i.caps);
       return true;
     }),

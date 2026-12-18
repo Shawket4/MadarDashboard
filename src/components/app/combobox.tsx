@@ -13,6 +13,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 export interface ComboboxOption {
   value: string;
@@ -60,7 +61,7 @@ export function Combobox({
           disabled={disabled}
           className={cn("h-9 w-full justify-between font-normal", !selected && "text-muted-foreground", className)}
         >
-          <span className="truncate">{selected ? selected.label : (placeholder ?? t("common.select", "Select…"))}</span>
+          <OverflowText>{selected ? selected.label : (placeholder ?? t("common.select", "Select…"))}</OverflowText>
           <ChevronsUpDown className="size-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
@@ -86,7 +87,7 @@ export function Combobox({
                   }}
                 >
                   <Check className={cn("size-4", value === o.value ? "opacity-100" : "opacity-0")} />
-                  <span className="flex-1 truncate">{o.label}</span>
+                  <OverflowText className="flex-1">{o.label}</OverflowText>
                   {o.hint ? <span className="text-xs text-muted-foreground">{o.hint}</span> : null}
                 </CommandItem>
               ))}

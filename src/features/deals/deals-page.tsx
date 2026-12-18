@@ -31,6 +31,7 @@ import { invalidateCombos, windowSummary } from "@/features/combos/util";
 
 import { DealDialog } from "./deal-dialog";
 import { dealRuleText, poolText } from "./util";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 export function DealsPage() {
   const { t, i18n } = useTranslation();
@@ -78,7 +79,7 @@ export function DealsPage() {
           const d = row.original;
           return (
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold">{d.name}</p>
+              <OverflowText as="p" className="text-sm font-semibold">{d.name}</OverflowText>
               {arOf(d.name_translations) ? (
                 <p dir="rtl" className="truncate text-xs text-muted-foreground">
                   {arOf(d.name_translations)}

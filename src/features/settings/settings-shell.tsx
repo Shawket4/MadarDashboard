@@ -32,6 +32,7 @@ import { Reveal, useIndicator } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 import { visibleSettings, type SettingsLeaf } from "./settings-nav";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 const isActive = (item: SettingsLeaf, pathname: string, onIndex: boolean) =>
   item.to === "/settings" ? onIndex : pathname === item.to || pathname.startsWith(`${item.to}/`);
@@ -107,7 +108,7 @@ export function SettingsShell() {
                     )}
                   >
                     <item.icon aria-hidden className="size-4 shrink-0" />
-                    <span className="truncate">{t(item.labelKey, item.fallback)}</span>
+                    <OverflowText>{t(item.labelKey, item.fallback)}</OverflowText>
                   </Link>
                 );
               })}

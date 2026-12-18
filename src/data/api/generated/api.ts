@@ -143,6 +143,9 @@ import type {
   ChannelOverrideInput,
   CheckInRequest,
   CheckOutRequest,
+  ChoiceDoc,
+  ChoicePreview,
+  ChoiceSummary,
   ClaimDecision,
   ClearExpenseAdvanceParams,
   ClearTableRequest,
@@ -183,6 +186,7 @@ import type {
   CreateBranchRequest,
   CreateCatalogItemRequest,
   CreateCategoryRequest,
+  CreateChoiceRequest,
   CreateCombinedCategoryRequest,
   CreateCredentialRequest,
   CreateCustomerRequest,
@@ -388,6 +392,8 @@ import type {
   ListCategoriesParams,
   ListChannelAddonOverridesParams,
   ListChannelOverridesParams,
+  ListChoiceTemplatesParams,
+  ListChoicesParams,
   ListClientVersionsParams,
   ListCodesParams,
   ListCombinedCategoriesParams,
@@ -558,6 +564,7 @@ import type {
   PinSuggestion,
   PingRequest,
   PingResult,
+  Place,
   PlanState,
   PlanVersionView,
   PoLeadTimeReport,
@@ -567,6 +574,7 @@ import type {
   PreferenceChange,
   Preferences,
   PrepTimeInput,
+  PreviewChoiceParams,
   PreviewIngredient,
   PreviewRecipeRequest,
   PreviewRequest,
@@ -587,6 +595,7 @@ import type {
   PublicBranchesParams,
   PublicBrand,
   PublicCartQuoteRequest,
+  PublicGeocodeParams,
   PublicLinksPage,
   PublicMenuDisplay,
   PublicMenuDisplayParams,
@@ -768,6 +777,7 @@ import type {
   TeamPresence,
   TeamPresenceParams,
   TellerStats,
+  TemplateOffer,
   Till,
   TillPreFill,
   TillPunch,
@@ -5368,6 +5378,10 @@ export function useGetBookingSettings<TData = Awaited<ReturnType<typeof getBooki
 
 
 
+/**
+ * @summary Save a branch's booking rules. Needs `bookings.edit` and, at that branch,
+`delivery.settings.edit` (owner and manager by default).
+ */
 export const putBookingSettings = (
     bookingSettings: BookingSettings,
  options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
@@ -5419,7 +5433,11 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PutBookingSettingsMutationError = ErrorBody
     export type PutBookingSettingsMutationVariables = {data: BookingSettings}
 
-    export const usePutBookingSettings = <TError = ErrorBody,
+    /**
+ * @summary Save a branch's booking rules. Needs `bookings.edit` and, at that branch,
+`delivery.settings.edit` (owner and manager by default).
+ */
+export const usePutBookingSettings = <TError = ErrorBody,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putBookingSettings>>, TError,PutBookingSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof putBookingSettings>>,
@@ -8598,6 +8616,515 @@ export function useGetCategoryImageArt<TData = Awaited<ReturnType<typeof getCate
 
 
 
+
+export const listChoiceTemplates = (
+    params?: ListChoiceTemplatesParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<TemplateOffer[]>(
+      {url: `/choice-templates`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getListChoiceTemplatesQueryKey = (params?: ListChoiceTemplatesParams,) => {
+    return [
+    `/choice-templates`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListChoiceTemplatesQueryOptions = <TData = Awaited<ReturnType<typeof listChoiceTemplates>>, TError = ErrorBody>(params?: ListChoiceTemplatesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listChoiceTemplates>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListChoiceTemplatesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listChoiceTemplates>>> = ({ signal }) => listChoiceTemplates(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listChoiceTemplates>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListChoiceTemplatesQueryResult = NonNullable<Awaited<ReturnType<typeof listChoiceTemplates>>>
+export type ListChoiceTemplatesQueryError = ErrorBody
+
+
+export function useListChoiceTemplates<TData = Awaited<ReturnType<typeof listChoiceTemplates>>, TError = ErrorBody>(
+ params: undefined |  ListChoiceTemplatesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listChoiceTemplates>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listChoiceTemplates>>,
+          TError,
+          Awaited<ReturnType<typeof listChoiceTemplates>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListChoiceTemplates<TData = Awaited<ReturnType<typeof listChoiceTemplates>>, TError = ErrorBody>(
+ params?: ListChoiceTemplatesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listChoiceTemplates>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listChoiceTemplates>>,
+          TError,
+          Awaited<ReturnType<typeof listChoiceTemplates>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListChoiceTemplates<TData = Awaited<ReturnType<typeof listChoiceTemplates>>, TError = ErrorBody>(
+ params?: ListChoiceTemplatesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listChoiceTemplates>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListChoiceTemplates<TData = Awaited<ReturnType<typeof listChoiceTemplates>>, TError = ErrorBody>(
+ params?: ListChoiceTemplatesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listChoiceTemplates>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListChoiceTemplatesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const listChoices = (
+    params?: ListChoicesParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<ChoiceSummary[]>(
+      {url: `/choices`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getListChoicesQueryKey = (params?: ListChoicesParams,) => {
+    return [
+    `/choices`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListChoicesQueryOptions = <TData = Awaited<ReturnType<typeof listChoices>>, TError = ErrorBody>(params?: ListChoicesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listChoices>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListChoicesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listChoices>>> = ({ signal }) => listChoices(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listChoices>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListChoicesQueryResult = NonNullable<Awaited<ReturnType<typeof listChoices>>>
+export type ListChoicesQueryError = ErrorBody
+
+
+export function useListChoices<TData = Awaited<ReturnType<typeof listChoices>>, TError = ErrorBody>(
+ params: undefined |  ListChoicesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listChoices>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listChoices>>,
+          TError,
+          Awaited<ReturnType<typeof listChoices>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListChoices<TData = Awaited<ReturnType<typeof listChoices>>, TError = ErrorBody>(
+ params?: ListChoicesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listChoices>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listChoices>>,
+          TError,
+          Awaited<ReturnType<typeof listChoices>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListChoices<TData = Awaited<ReturnType<typeof listChoices>>, TError = ErrorBody>(
+ params?: ListChoicesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listChoices>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListChoices<TData = Awaited<ReturnType<typeof listChoices>>, TError = ErrorBody>(
+ params?: ListChoicesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listChoices>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListChoicesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const createChoice = (
+    createChoiceRequest: CreateChoiceRequest,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<ChoiceDoc>(
+      {url: `/choices`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: createChoiceRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getCreateChoiceMutationKey = () => ['createChoice'] as const;
+
+export const getCreateChoiceMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createChoice>>, TError,CreateChoiceMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof createChoice>>, TError,CreateChoiceMutationVariables, TContext> => {
+
+const mutationKey = getCreateChoiceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createChoice>>, CreateChoiceMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createChoice(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateChoiceMutationResult = NonNullable<Awaited<ReturnType<typeof createChoice>>>
+    export type CreateChoiceMutationBody = CreateChoiceRequest
+    export type CreateChoiceMutationError = ErrorBody
+    export type CreateChoiceMutationVariables = {data: CreateChoiceRequest}
+
+    export const useCreateChoice = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createChoice>>, TError,CreateChoiceMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createChoice>>,
+        TError,
+        CreateChoiceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateChoiceMutationOptions(options), queryClient);
+    }
+
+export const previewChoice = (
+    choiceDoc: ChoiceDoc,
+    params?: PreviewChoiceParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<ChoicePreview>(
+      {url: `/choices/preview`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: choiceDoc,
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getPreviewChoiceMutationKey = () => ['previewChoice'] as const;
+
+export const getPreviewChoiceMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewChoice>>, TError,PreviewChoiceMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof previewChoice>>, TError,PreviewChoiceMutationVariables, TContext> => {
+
+const mutationKey = getPreviewChoiceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof previewChoice>>, PreviewChoiceMutationVariables> = (props) => {
+          const {data,params} = props ?? {};
+
+          return  previewChoice(data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PreviewChoiceMutationResult = NonNullable<Awaited<ReturnType<typeof previewChoice>>>
+    export type PreviewChoiceMutationBody = ChoiceDoc
+    export type PreviewChoiceMutationError = ErrorBody
+    export type PreviewChoiceMutationVariables = {data: ChoiceDoc;params?: PreviewChoiceParams}
+
+    export const usePreviewChoice = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewChoice>>, TError,PreviewChoiceMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof previewChoice>>,
+        TError,
+        PreviewChoiceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPreviewChoiceMutationOptions(options), queryClient);
+    }
+
+export const getChoice = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<ChoiceDoc>(
+      {url: `/choices/${id}`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getGetChoiceQueryKey = (id: string,) => {
+    return [
+    `/choices/${id}`
+    ] as const;
+    }
+
+
+export const getGetChoiceQueryOptions = <TData = Awaited<ReturnType<typeof getChoice>>, TError = ErrorBody>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getChoice>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetChoiceQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getChoice>>> = ({ signal }) => getChoice(id, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getChoice>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetChoiceQueryResult = NonNullable<Awaited<ReturnType<typeof getChoice>>>
+export type GetChoiceQueryError = ErrorBody
+
+
+export function useGetChoice<TData = Awaited<ReturnType<typeof getChoice>>, TError = ErrorBody>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getChoice>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getChoice>>,
+          TError,
+          Awaited<ReturnType<typeof getChoice>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetChoice<TData = Awaited<ReturnType<typeof getChoice>>, TError = ErrorBody>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getChoice>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getChoice>>,
+          TError,
+          Awaited<ReturnType<typeof getChoice>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetChoice<TData = Awaited<ReturnType<typeof getChoice>>, TError = ErrorBody>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getChoice>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetChoice<TData = Awaited<ReturnType<typeof getChoice>>, TError = ErrorBody>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getChoice>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetChoiceQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const putChoice = (
+    id: string,
+    choiceDoc: ChoiceDoc,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<ChoiceDoc>(
+      {url: `/choices/${id}`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: choiceDoc, signal
+    },
+      options);
+    }
+
+
+
+
+export const getPutChoiceMutationKey = () => ['putChoice'] as const;
+
+export const getPutChoiceMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putChoice>>, TError,PutChoiceMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof putChoice>>, TError,PutChoiceMutationVariables, TContext> => {
+
+const mutationKey = getPutChoiceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putChoice>>, PutChoiceMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  putChoice(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PutChoiceMutationResult = NonNullable<Awaited<ReturnType<typeof putChoice>>>
+    export type PutChoiceMutationBody = ChoiceDoc
+    export type PutChoiceMutationError = ErrorBody
+    export type PutChoiceMutationVariables = {id: string;data: ChoiceDoc}
+
+    export const usePutChoice = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putChoice>>, TError,PutChoiceMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof putChoice>>,
+        TError,
+        PutChoiceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPutChoiceMutationOptions(options), queryClient);
+    }
+
+export const deleteChoice = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<void>(
+      {url: `/choices/${id}`, method: 'DELETE', signal
+    },
+      options);
+    }
+
+
+
+
+export const getDeleteChoiceMutationKey = () => ['deleteChoice'] as const;
+
+export const getDeleteChoiceMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteChoice>>, TError,DeleteChoiceMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteChoice>>, TError,DeleteChoiceMutationVariables, TContext> => {
+
+const mutationKey = getDeleteChoiceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteChoice>>, DeleteChoiceMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteChoice(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteChoiceMutationResult = NonNullable<Awaited<ReturnType<typeof deleteChoice>>>
+
+    export type DeleteChoiceMutationError = ErrorBody
+    export type DeleteChoiceMutationVariables = {id: string}
+
+    export const useDeleteChoice = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteChoice>>, TError,DeleteChoiceMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteChoice>>,
+        TError,
+        DeleteChoiceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteChoiceMutationOptions(options), queryClient);
+    }
 
 export const listCombinedCategories = (
     params: ListCombinedCategoriesParams,
@@ -33098,7 +33625,7 @@ export const useCreateDeliveryOrder = <TError = ErrorBody,
     }
 
 /**
- * Needs `phone` and the `device_token` from `/public/otp/verify`; a phone number alone unlocks nothing.
+ * Needs `phone` and the `device_token` from `/public/otp/verify`; a phone number alone unlocks nothing. Send the token in the `X-Phone-Token` header (a URL is logged); the `device_token` query parameter is still read.
  * @summary A customer's past orders at a shop, by their verified phone.
  */
 export const guestOrderHistory = (
@@ -33147,7 +33674,7 @@ export type GuestOrderHistoryQueryError = ErrorBody
 
 
 /**
- * Needs `phone` and the `device_token` from `/public/otp/verify`; a phone number alone unlocks nothing.
+ * Needs `phone` and the `device_token` from `/public/otp/verify`; a phone number alone unlocks nothing. Send the token in the `X-Phone-Token` header (a URL is logged); the `device_token` query parameter is still read.
  * @summary A customer's past orders at a shop, by their verified phone.
  */
 export function useGuestOrderHistory<TData = Awaited<ReturnType<typeof guestOrderHistory>>, TError = ErrorBody>(
@@ -33161,7 +33688,7 @@ export function useGuestOrderHistory<TData = Awaited<ReturnType<typeof guestOrde
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Needs `phone` and the `device_token` from `/public/otp/verify`; a phone number alone unlocks nothing.
+ * Needs `phone` and the `device_token` from `/public/otp/verify`; a phone number alone unlocks nothing. Send the token in the `X-Phone-Token` header (a URL is logged); the `device_token` query parameter is still read.
  * @summary A customer's past orders at a shop, by their verified phone.
  */
 export function useGuestOrderHistory<TData = Awaited<ReturnType<typeof guestOrderHistory>>, TError = ErrorBody>(
@@ -33175,7 +33702,7 @@ export function useGuestOrderHistory<TData = Awaited<ReturnType<typeof guestOrde
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Needs `phone` and the `device_token` from `/public/otp/verify`; a phone number alone unlocks nothing.
+ * Needs `phone` and the `device_token` from `/public/otp/verify`; a phone number alone unlocks nothing. Send the token in the `X-Phone-Token` header (a URL is logged); the `device_token` query parameter is still read.
  * @summary A customer's past orders at a shop, by their verified phone.
  */
 export function useGuestOrderHistory<TData = Awaited<ReturnType<typeof guestOrderHistory>>, TError = ErrorBody>(
@@ -33183,7 +33710,7 @@ export function useGuestOrderHistory<TData = Awaited<ReturnType<typeof guestOrde
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Needs `phone` and the `device_token` from `/public/otp/verify`; a phone number alone unlocks nothing.
+ * Needs `phone` and the `device_token` from `/public/otp/verify`; a phone number alone unlocks nothing. Send the token in the `X-Phone-Token` header (a URL is logged); the `device_token` query parameter is still read.
  * @summary A customer's past orders at a shop, by their verified phone.
  */
 export function useGuestOrderHistory<TData = Awaited<ReturnType<typeof guestOrderHistory>>, TError = ErrorBody>(
@@ -33205,7 +33732,7 @@ export function useGuestOrderHistory<TData = Awaited<ReturnType<typeof guestOrde
 
 
 /**
- * Needs `phone` and the `device_token` from `/public/otp/verify`.
+ * Needs `phone` and the `device_token` from `/public/otp/verify`, best in the `X-Phone-Token` header (the query parameter is still read).
  * @summary A customer's saved delivery addresses at a shop, by their verified phone.
  */
 export const guestPastLocations = (
@@ -33254,7 +33781,7 @@ export type GuestPastLocationsQueryError = ErrorBody
 
 
 /**
- * Needs `phone` and the `device_token` from `/public/otp/verify`.
+ * Needs `phone` and the `device_token` from `/public/otp/verify`, best in the `X-Phone-Token` header (the query parameter is still read).
  * @summary A customer's saved delivery addresses at a shop, by their verified phone.
  */
 export function useGuestPastLocations<TData = Awaited<ReturnType<typeof guestPastLocations>>, TError = ErrorBody>(
@@ -33268,7 +33795,7 @@ export function useGuestPastLocations<TData = Awaited<ReturnType<typeof guestPas
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Needs `phone` and the `device_token` from `/public/otp/verify`.
+ * Needs `phone` and the `device_token` from `/public/otp/verify`, best in the `X-Phone-Token` header (the query parameter is still read).
  * @summary A customer's saved delivery addresses at a shop, by their verified phone.
  */
 export function useGuestPastLocations<TData = Awaited<ReturnType<typeof guestPastLocations>>, TError = ErrorBody>(
@@ -33282,7 +33809,7 @@ export function useGuestPastLocations<TData = Awaited<ReturnType<typeof guestPas
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Needs `phone` and the `device_token` from `/public/otp/verify`.
+ * Needs `phone` and the `device_token` from `/public/otp/verify`, best in the `X-Phone-Token` header (the query parameter is still read).
  * @summary A customer's saved delivery addresses at a shop, by their verified phone.
  */
 export function useGuestPastLocations<TData = Awaited<ReturnType<typeof guestPastLocations>>, TError = ErrorBody>(
@@ -33290,7 +33817,7 @@ export function useGuestPastLocations<TData = Awaited<ReturnType<typeof guestPas
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Needs `phone` and the `device_token` from `/public/otp/verify`.
+ * Needs `phone` and the `device_token` from `/public/otp/verify`, best in the `X-Phone-Token` header (the query parameter is still read).
  * @summary A customer's saved delivery addresses at a shop, by their verified phone.
  */
 export function useGuestPastLocations<TData = Awaited<ReturnType<typeof guestPastLocations>>, TError = ErrorBody>(
@@ -33405,6 +33932,113 @@ export function useTrackDeliveryOrder<TData = Awaited<ReturnType<typeof trackDel
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getTrackDeliveryOrderQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+/**
+ * @summary Address search for the delivery map: up to six places in Egypt. Public and
+rate-limited per IP; the geocoder is reached only from the server.
+ */
+export const publicGeocode = (
+    params: PublicGeocodeParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<Place[]>(
+      {url: `/public/geocode`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getPublicGeocodeQueryKey = (params?: PublicGeocodeParams,) => {
+    return [
+    `/public/geocode`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getPublicGeocodeQueryOptions = <TData = Awaited<ReturnType<typeof publicGeocode>>, TError = ErrorBody | void>(params: PublicGeocodeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicGeocode>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPublicGeocodeQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof publicGeocode>>> = ({ signal }) => publicGeocode(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof publicGeocode>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PublicGeocodeQueryResult = NonNullable<Awaited<ReturnType<typeof publicGeocode>>>
+export type PublicGeocodeQueryError = ErrorBody | void
+
+
+/**
+ * @summary Address search for the delivery map: up to six places in Egypt. Public and
+rate-limited per IP; the geocoder is reached only from the server.
+ */
+export function usePublicGeocode<TData = Awaited<ReturnType<typeof publicGeocode>>, TError = ErrorBody | void>(
+ params: PublicGeocodeParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicGeocode>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof publicGeocode>>,
+          TError,
+          Awaited<ReturnType<typeof publicGeocode>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Address search for the delivery map: up to six places in Egypt. Public and
+rate-limited per IP; the geocoder is reached only from the server.
+ */
+export function usePublicGeocode<TData = Awaited<ReturnType<typeof publicGeocode>>, TError = ErrorBody | void>(
+ params: PublicGeocodeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicGeocode>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof publicGeocode>>,
+          TError,
+          Awaited<ReturnType<typeof publicGeocode>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Address search for the delivery map: up to six places in Egypt. Public and
+rate-limited per IP; the geocoder is reached only from the server.
+ */
+export function usePublicGeocode<TData = Awaited<ReturnType<typeof publicGeocode>>, TError = ErrorBody | void>(
+ params: PublicGeocodeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicGeocode>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Address search for the delivery map: up to six places in Egypt. Public and
+rate-limited per IP; the geocoder is reached only from the server.
+ */
+export function usePublicGeocode<TData = Awaited<ReturnType<typeof publicGeocode>>, TError = ErrorBody | void>(
+ params: PublicGeocodeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicGeocode>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPublicGeocodeQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -34951,7 +35585,7 @@ export function useOrderFlowTrack<TData = Awaited<ReturnType<typeof orderFlowTra
 
 
 /**
- * The card's token alone shows only a first name and a masked phone. With a `device_token` for the member's current phone it gives the full prefill and saved addresses.
+ * The card's token alone shows only a first name and a masked phone. With a `device_token` for the member's current phone it gives the full prefill and saved addresses. Send the token in the `X-Phone-Token` header (a URL is logged); the query parameter is still read.
  * @summary "Order now" from a wallet card: the member's last branch and channel, to prefill an order.
  */
 export const orderNowContext = (
@@ -35003,7 +35637,7 @@ export type OrderNowContextQueryError = ErrorBody
 
 
 /**
- * The card's token alone shows only a first name and a masked phone. With a `device_token` for the member's current phone it gives the full prefill and saved addresses.
+ * The card's token alone shows only a first name and a masked phone. With a `device_token` for the member's current phone it gives the full prefill and saved addresses. Send the token in the `X-Phone-Token` header (a URL is logged); the query parameter is still read.
  * @summary "Order now" from a wallet card: the member's last branch and channel, to prefill an order.
  */
 export function useOrderNowContext<TData = Awaited<ReturnType<typeof orderNowContext>>, TError = ErrorBody>(
@@ -35018,7 +35652,7 @@ export function useOrderNowContext<TData = Awaited<ReturnType<typeof orderNowCon
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * The card's token alone shows only a first name and a masked phone. With a `device_token` for the member's current phone it gives the full prefill and saved addresses.
+ * The card's token alone shows only a first name and a masked phone. With a `device_token` for the member's current phone it gives the full prefill and saved addresses. Send the token in the `X-Phone-Token` header (a URL is logged); the query parameter is still read.
  * @summary "Order now" from a wallet card: the member's last branch and channel, to prefill an order.
  */
 export function useOrderNowContext<TData = Awaited<ReturnType<typeof orderNowContext>>, TError = ErrorBody>(
@@ -35033,7 +35667,7 @@ export function useOrderNowContext<TData = Awaited<ReturnType<typeof orderNowCon
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * The card's token alone shows only a first name and a masked phone. With a `device_token` for the member's current phone it gives the full prefill and saved addresses.
+ * The card's token alone shows only a first name and a masked phone. With a `device_token` for the member's current phone it gives the full prefill and saved addresses. Send the token in the `X-Phone-Token` header (a URL is logged); the query parameter is still read.
  * @summary "Order now" from a wallet card: the member's last branch and channel, to prefill an order.
  */
 export function useOrderNowContext<TData = Awaited<ReturnType<typeof orderNowContext>>, TError = ErrorBody>(
@@ -35042,7 +35676,7 @@ export function useOrderNowContext<TData = Awaited<ReturnType<typeof orderNowCon
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * The card's token alone shows only a first name and a masked phone. With a `device_token` for the member's current phone it gives the full prefill and saved addresses.
+ * The card's token alone shows only a first name and a masked phone. With a `device_token` for the member's current phone it gives the full prefill and saved addresses. Send the token in the `X-Phone-Token` header (a URL is logged); the query parameter is still read.
  * @summary "Order now" from a wallet card: the member's last branch and channel, to prefill an order.
  */
 export function useOrderNowContext<TData = Awaited<ReturnType<typeof orderNowContext>>, TError = ErrorBody>(

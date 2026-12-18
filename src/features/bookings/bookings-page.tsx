@@ -42,6 +42,8 @@ import type { BookingView } from "@/data/api/generated/models/bookingView";
 import { getErrorMessage } from "@/data/api/errors";
 import { queryClient } from "@/data/api/query";
 import { useScope } from "@/data/scope/use-scope";
+import { useAuthz } from "@/data/authz/use-authz";
+import { Cap } from "@/generated/capabilities";
 import { useExportLogo } from "@/hooks/use-export-logo";
 import { EXPORT_REQUEST } from "@/lib/export-all";
 import { exportFile, type ExcelColumn, toastExportError } from "@/lib/excel";
@@ -64,6 +66,7 @@ import {
   serviceToday, timelineSpan, type BookingStatus,
 } from "./util";
 import { intent } from "@/lib/prefetch/intent";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 type View = "list" | "timeline";
 type Filter = "active" | "all" | BookingStatus;
@@ -91,6 +94,9 @@ export function BookingsPage() {
   const [editing, setEditing] = useState<BookingView | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // The booking rules are guarded like the branch's delivery settings (sweep CUST-B8).
+  const authz = useAuthz();
+  const canEditRules = authz.can(Cap.bookingsEdit) && authz.can(Cap.deliverySettingsEdit);
   const [exporting, setExporting] = useState(false);
   const logoUrl = useExportLogo();
 
@@ -262,7 +268,7 @@ export function BookingsPage() {
               <div className="flex items-center gap-1 text-xs text-muted-foreground">
                 <Phone aria-hidden className="size-3" />
                 <bdi dir="ltr" className="font-mono tabular-nums">{formatPhoneDisplay(b.guest_phone)}</bdi>
-                {b.notes ? <span className="ms-2 max-w-64 truncate" title={b.notes}>· {b.notes}</span> : null}
+                {b.notes ? <OverflowText className="ms-2 max-w-64" title={b.notes}>· {b.notes}</OverflowText> : null}
               </div>
             </div>
           );
@@ -315,10 +321,12 @@ export function BookingsPage() {
         actions={
           <>
             <ExportButton onExport={handleExport} loading={exporting} disabled={!all.length} />
-            <Button variant="outline" onClick={() => setSettingsOpen(true)}>
-              <Settings2 className="size-4" />
-              {t("bookings.settings", "Settings")}
-            </Button>
+            {canEditRules ? (
+              <Button variant="outline" onClick={() => setSettingsOpen(true)}>
+                <Settings2 className="size-4" />
+                {t("bookings.settings", "Settings")}
+              </Button>
+            ) : null}
             <Button onClick={openNew}>
               <Plus className="size-4" />
               {t("bookings.new", "New booking")}
@@ -519,7 +527,7 @@ function Timeline({
         </div>
         {rows.map((row) => (
           <div key={row.key} className="flex border-b last:border-b-0">
-            <div className="w-32 shrink-0 truncate border-e px-2 py-2 text-sm font-medium">{row.label}</div>
+            <OverflowText as="div" className="w-32 shrink-0 border-e px-2 py-2 text-sm font-medium">{row.label}</OverflowText>
             <div className="relative h-11 flex-1">
               {ticks.map((tk) => (
                 <span key={tk.label} aria-hidden className="absolute inset-y-0 border-s border-border/40" style={{ insetInlineStart: `${tk.left}%` }} />

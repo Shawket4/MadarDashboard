@@ -27,11 +27,14 @@ export function useTapSettings(branchId: string) {
   return useGetLoyaltyTapSettings(tapSettingsParams(branchId));
 }
 
-export function useTapActions(branchId: string) {
+export function useTapActions() {
   const qc = useQueryClient();
   const mutation = {
+    // Under the branch the ANSWER is for, never the branch on screen now: a
+    // scope switch while a write was in flight used to cache branch A's
+    // settings under branch B (sweep WEB-U11).
     onSuccess: (next: TapSettings) => {
-      qc.setQueryData(getGetLoyaltyTapSettingsQueryKey(tapSettingsParams(branchId)), next);
+      qc.setQueryData(getGetLoyaltyTapSettingsQueryKey(tapSettingsParams(next.branch_id)), next);
     },
     onError: (e: unknown) => {
       toast.error(getErrorMessage(e));

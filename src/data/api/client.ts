@@ -58,6 +58,7 @@ export const READ_POSTS = [
   "/ai/chat",
   "/ai/chat/stream",
   "/auth/resolve-branch",
+  "/choices/preview",
   "/combos/economics",
   "/exports/pdf",
   "/loyalty/birthday-preview",
@@ -148,6 +149,13 @@ export const forgetUnconfirmedSave = (signature: string | undefined): void => {
   if (signature) pendingSaves.delete(signature);
 };
 
+/** Resolves once the re-read a save with no answer started has landed (at once when none runs). */
+export const unconfirmedRecheckSettled = (): Promise<void> => checking ?? Promise.resolve();
+
+/** What a save with no answer is held under, for `forgetUnconfirmedSave` once its record was looked for. */
+export const unconfirmedSaveSignature = (err: unknown): string | undefined =>
+  err instanceof AxiosError ? (err.config as SaveConfig | undefined)?.saveSignature : undefined;
+
 /** Whether `err` is a save that got no answer (worded "Couldn't confirm the save"). */
 export const isUnconfirmedSave = (err: unknown): boolean => err instanceof AxiosError && !!(err as SaveError).saveUnconfirmed;
 
@@ -190,6 +198,22 @@ export function askForWarehouses(config: InternalAxiosRequestConfig): InternalAx
 }
 
 /**
+ * A customer's phone proof (the 90-day `device_token` from `/public/otp/verify`)
+ * never rides in a URL: URLs land in every proxy's access log. A read that would
+ * carry it as a query parameter sends it in the `X-Phone-Token` header instead
+ * (sweep AUTH-U4); the server reads the header first, and the query parameter
+ * only from pages cached before this.
+ */
+export function phoneTokenInHeader(config: InternalAxiosRequestConfig): InternalAxiosRequestConfig {
+  const params = config.params as Record<string, unknown> | undefined;
+  if ((config.method ?? "get").toLowerCase() !== "get" || !params || !("device_token" in params)) return config;
+  const { device_token: token, ...rest } = params;
+  if (typeof token === "string" && token) config.headers.set("X-Phone-Token", token);
+  config.params = rest;
+  return config;
+}
+
+/**
  * The headers that say who is asking and for which scope: the token, the org and
  * the page's branch (none for "all branches": the server then answers for every
  * branch the caller works at). Every request carries them, the streamed ones too
@@ -205,6 +229,7 @@ export function scopeHeaders(): Record<string, string> {
 
 apiClient.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
   askForWarehouses(config);
+  phoneTokenInHeader(config);
   for (const [k, v] of Object.entries(scopeHeaders())) config.headers.set(k, v);
   const sig = saveSignature(config);
   (config as SaveConfig).saveSignature = sig;

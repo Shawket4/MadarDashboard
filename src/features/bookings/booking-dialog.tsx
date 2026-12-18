@@ -25,6 +25,7 @@ import { Combobox } from "@/components/app/combobox";
 import {
   createBooking, updateBooking, useBookingAvailability, useListSections,
 } from "@/data/api/generated/api";
+import { useDialogAttemptKeys } from "@/lib/attempt-key";
 import type { BookingSettings } from "@/data/api/generated/models/bookingSettings";
 import type { BookingView } from "@/data/api/generated/models/bookingView";
 import type { FloorTable } from "@/data/api/generated/models/floorTable";
@@ -38,6 +39,7 @@ import {
 } from "./util";
 import { availabilityParams } from "./queries";
 import { Spinner } from "@/components/ui/spinner";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 interface Props {
   branchId: string;
@@ -53,6 +55,9 @@ interface Props {
 export function BookingDialog({ branchId, date, booking, open, onOpenChange, settings, tables }: Props) {
   const { t } = useTranslation();
   const editing = !!booking;
+  // One client_ref per new booking across retries: a save whose answer never
+  // came is that booking, never a second one (sweep T4).
+  const keys = useDialogAttemptKeys(open);
 
   const [day, setDay] = useState(date);
   const [party, setParty] = useState(2);
@@ -139,13 +144,16 @@ export function BookingDialog({ branchId, date, booking, open, onOpenChange, set
     if (!(party > 0)) return setError(t("bookings.errParty", "Party size must be at least 1"));
     setBusy(true);
     try {
-      // A seated party's tables are moved on the floor: the server refuses any
-      // table_ids on a seated booking (sweep CUST-B3). So an edit that leaves the
-      // tables, the time, the length of stay and the party as they were (a note,
-      // a name) sends none: the server then keeps the tables the party sits at.
-      // Anything else keeps sending them: with none, a moved window or a bigger
-      // party makes the server pick NEW tables while the party sits at the old
-      // one, and its 409 ("move them on the floor") is what protects them.
+      // A seated party's tables are moved on the floor, never here (sweep
+      // CUST-B3). The server keeps a seated booking's tables whether
+      // `table_ids` is left out or is the same set it holds, and never picks
+      // new ones for a party already sitting. So an edit that leaves the
+      // tables, the time, the length of stay and the party as they were (a
+      // note, a name) sends none. Anything else sends what the form holds:
+      // other tables are refused ("move them on the floor"); with the same
+      // tables, a moved window keeps them unless another booking holds them
+      // then (BOOKING_SEATED_TABLE_TAKEN), and a bigger party is kept only
+      // with `force` (the "allow" switch), else refused (BOOKING_SEATED_TOO_SMALL).
       const tablesUnchanged =
         !!booking &&
         booking.table_ids.length > 0 &&
@@ -173,7 +181,7 @@ export function BookingDialog({ branchId, date, booking, open, onOpenChange, set
         });
         toast.success(t("bookings.updated", "Booking updated"));
       } else {
-        await createBooking({
+        const act = {
           branch_id: branchId,
           party_size: party,
           starts_at: startsAt,
@@ -185,7 +193,9 @@ export function BookingDialog({ branchId, date, booking, open, onOpenChange, set
           table_ids,
           force,
           send_confirmation: sendConfirmation,
-        });
+        };
+        await createBooking({ ...act, client_ref: keys.keyFor(act) });
+        keys.settle(act);
         toast.success(t("bookings.created", "Booking confirmed"));
       }
       await invalidateBookings();
@@ -322,7 +332,7 @@ export function BookingDialog({ branchId, date, booking, open, onOpenChange, set
                 return (
                   <label key={x.id} className={cn("flex cursor-pointer items-center gap-2 rounded-md border px-2 py-1.5 text-sm", on && "border-primary bg-primary/5")}>
                     <Checkbox checked={on} onCheckedChange={(c) => setTableIds(c ? [...tableIds, x.id] : tableIds.filter((id) => id !== x.id))} />
-                    <span className="truncate">{x.label}</span>
+                    <OverflowText>{x.label}</OverflowText>
                     <span className="ms-auto text-xs text-muted-foreground">{x.seats}</span>
                   </label>
                 );

@@ -15,10 +15,12 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { createUser, suggestPin, updateUser, useListOrgs } from "@/data/api/generated/api";
+import { useDialogAttemptKeys } from "@/lib/attempt-key";
 import type { UserPublic, UserRole } from "@/data/api/generated/models";
 import { getErrorMessage } from "@/data/api/errors";
 import { useAuthStore } from "@/data/stores/auth.store";
 import { invalidateUsers } from "./util";
+import { latinDigits } from "@/components/inputs/time";
 
 const ALL_ROLES: UserRole[] = ["super_admin", "org_admin", "branch_manager", "teller", "waiter", "kitchen"];
 
@@ -66,6 +68,10 @@ export function UserDialog({ orgId, user, open, onOpenChange }: Props) {
   const { t } = useTranslation();
   const editing = !!user;
   const [busy, setBusy] = useState(false);
+  // One client_ref per new account across retries: a save whose answer never
+  // came is that account, never a second one (sweep T4). The act includes the
+  // credentials (in memory only; the server keeps no hash of them).
+  const keys = useDialogAttemptKeys(open);
   const currentRole = useAuthStore((s) => s.user?.role);
   const myId = useAuthStore((s) => s.user?.id);
   const isSuperAdmin = currentRole === "super_admin";
@@ -172,10 +178,12 @@ export function UserDialog({ orgId, user, open, onOpenChange }: Props) {
           ...(endTill ? { end_till_sessions: true } : {}),
         });
       } else {
-        await createUser({
+        const act = {
           name: v.name, role: v.role, org_id: (isSuperAdmin ? v.org_id : orgId) || orgId,
           email, phone: v.phone || null, ...cred,
-        });
+        };
+        await createUser({ ...act, client_ref: keys.keyFor(act) });
+        keys.settle(act);
       }
       void invalidateUsers();
       toast.success(
@@ -274,7 +282,7 @@ export function UserDialog({ orgId, user, open, onOpenChange }: Props) {
                   {pos ? t("users.pin6", "PIN (6 digits)") : t("users.pinOptional", "Till PIN (optional)")}
                 </FormLabel>
                 <div className="flex items-center gap-2">
-                  <FormControl><Input type="text" inputMode="numeric" maxLength={6} {...field} value={field.value ?? ""} onChange={(e) => field.onChange(e.target.value.replace(/\D/g, ""))} placeholder={editing ? "••••••" : ""} /></FormControl>
+                  <FormControl><Input type="text" inputMode="numeric" maxLength={6} {...field} value={field.value ?? ""} onChange={(e) => field.onChange(latinDigits(e.target.value).replace(/\D/g, ""))} placeholder={editing ? "••••••" : ""} /></FormControl>
                   <Button type="button" variant="outline" loading={suggesting} onClick={generatePin}>
                     {t("users.generatePin", "Generate")}
                   </Button>

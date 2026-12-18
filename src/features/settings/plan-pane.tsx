@@ -25,6 +25,7 @@ import { useOrgId } from "@/hooks/use-org-id";
 import { fmtStamp } from "@/lib/format";
 
 import { PaneHeader } from "./pane-header";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 /** What a till is called: its label when it has one, else its short code. */
 const tillName = (till: Pick<PlanTill, "code" | "label">): string => till.label?.trim() || till.code;
@@ -172,7 +173,7 @@ function BranchTills({
               <li key={till.device_id} className="flex flex-wrap items-center gap-3 py-3">
                 <Tablet className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{tillName(till)}</p>
+                  <OverflowText as="p" className="text-sm font-medium">{tillName(till)}</OverflowText>
                   <p className="text-xs text-muted-foreground">
                     {till.last_sale_at
                       ? t("plan.pane.lastSale", { when: fmtStamp(till.last_sale_at), defaultValue: "Last sale {{when}}" })

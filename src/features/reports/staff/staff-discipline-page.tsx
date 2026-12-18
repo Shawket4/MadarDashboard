@@ -18,6 +18,7 @@ import { Stagger } from "@/lib/motion";
 import { disciplineParams } from "./queries";
 import { dawamQuery } from "@/features/dawam/live";
 import { DawamRefreshButton } from "@/features/dawam/refresh-button";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 const PRESET_FALLBACK: Record<string, string> = {
   today: "Today",
@@ -106,7 +107,7 @@ export function StaffDisciplinePage() {
                         <Badge variant="outline" className="shrink-0 font-mono tabular-nums">
                           #{r.rank_in_department}
                         </Badge>
-                        <span className="truncate font-medium">{r.employee_name}</span>
+                        <OverflowText className="font-medium">{r.employee_name}</OverflowText>
                       </div>
                       <span className="flex shrink-0 flex-col items-end text-end text-xs text-muted-foreground">
                         <span>

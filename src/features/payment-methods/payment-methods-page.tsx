@@ -28,6 +28,7 @@ import { useOrgId } from "@/hooks/use-org-id";
 import { usePageSearch } from "@/data/scope/use-page-search";
 import { tableStateFrom, useListFilters } from "@/data/scope/use-list-filters";
 import { paymentMethodsSearch } from "./search";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 export function PaymentMethodsPage() {
   const { t, i18n } = useTranslation();
@@ -67,7 +68,7 @@ export function PaymentMethodsPage() {
             <div className="flex items-center gap-3">
               <span className="grid size-8 shrink-0 place-items-center rounded-full text-white" style={{ backgroundColor: color }}><Icon className="size-3.5" /></span>
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold">{label(row.original)}</p>
+                <OverflowText as="p" className="text-sm font-semibold">{label(row.original)}</OverflowText>
                 {isSystemMethod(row.original) ? <p className="text-xs text-muted-foreground">{t("settings.pm.system", "System")}</p> : null}
               </div>
             </div>

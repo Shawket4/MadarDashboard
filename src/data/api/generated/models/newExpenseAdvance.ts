@@ -9,6 +9,12 @@ export interface NewExpenseAdvance {
      * @nullable
      */
   branch_id?: string | null;
+  /**
+     * Client-minted idempotency key (sweep T4): the same save sent again
+     * with it is answered with the first answer, never recorded twice.
+     * @nullable
+     */
+  client_ref?: string | null;
   employee_id: string;
   /**
      * When the cash changed hands; defaults to today (AV-7).

@@ -17,6 +17,7 @@ import { ServiceModeSplit } from "@/features/analytics/service-mode-split";
 import { type MethodMap, type Range, tName } from "@/features/analytics/lib";
 import { overviewParams } from "@/features/analytics/queries";
 import { CHART_GRID, ChartBody, ChartFrame, ChartGrid, MAX_BAR_SIZE, ReportStack } from "./report-kit";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 export function OverviewTab({ branchId, range }: { branchId: string; range: Range }) {
   const { t, i18n } = useTranslation();
@@ -133,7 +134,7 @@ export function OverviewTab({ branchId, range }: { branchId: string; range: Rang
             {topItems.slice(0, 10).map((it, i) => (
               <div key={it.menu_item_id} className="flex items-center gap-3 py-2.5">
                 <span className="w-5 shrink-0 text-end font-mono text-xs text-muted-foreground tabular">{i + 1}</span>
-                <span className="min-w-0 flex-1 truncate text-sm font-medium">{tName(it.item_name, it.item_name_translations, i18n.language)}</span>
+                <OverflowText className="min-w-0 flex-1 text-sm font-medium">{tName(it.item_name, it.item_name_translations, i18n.language)}</OverflowText>
                 <span className="text-xs text-muted-foreground tabular">{fmtNumber(it.quantity_sold)} {t("analytics.sold", "sold")}</span>
                 <span className="min-w-24 text-end font-mono text-sm font-semibold tabular">{fmtMoney(it.revenue)}</span>
               </div>

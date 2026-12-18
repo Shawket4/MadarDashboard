@@ -31,6 +31,7 @@ import {
   patchOption,
   useListGroups,
 } from "@/data/api/generated/api";
+import { useDialogAttemptKeys } from "@/lib/attempt-key";
 import type { AddonItem } from "@/data/api/generated/models";
 import { getErrorMessage } from "@/data/api/errors";
 import { egpToPiastres, piastresToEgp } from "@/lib/format";
@@ -58,12 +59,14 @@ interface Props {
 export function AddonDialog({ orgId, addon, open, onOpenChange }: Props) {
   const { t } = useTranslation();
   const editing = !!addon;
+  // One client_ref per new add-on across retries: never a second copy (sweep T4).
+  const keys = useDialogAttemptKeys(open);
 
   const groupsQ = useListGroups({ org_id: orgId }, { query: { enabled: open && !!orgId } });
   const groups = useMemo(() => groupsQ.data ?? [], [groupsQ.data]);
 
-  // Shared groups only; the item-private "Options" sets carry no legacy type.
-  const groupChoices = useMemo(() => groups.filter((g) => g.legacy_addon_type != null), [groups]);
+  // Every group the list shows, untyped ones too (their options' recipes can be set here).
+  const groupChoices = groups;
   const [newGroup, setNewGroup] = useState(false);
   const canEditGroups = useCan(Cap.menuItemsEdit);
 
@@ -120,12 +123,13 @@ export function AddonDialog({ orgId, addon, open, onOpenChange }: Props) {
           is_active: v.is_active,
         });
       } else {
-        await createOption(v.group_id, {
+        const act = {
           name: v.name,
           name_translations,
           price: egpToPiastres(v.default_price),
           is_active: v.is_active,
-        });
+        };
+        await createOption(v.group_id, { ...act, client_ref: keys.keyFor({ group: v.group_id, ...act }) });
       }
       onDone();
     } catch (e) {

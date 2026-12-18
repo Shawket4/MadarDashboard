@@ -18,10 +18,12 @@ import {
   createCatalogItem, createIngredientCategory, setParLevels, updateCatalogItem,
   useListIngredientCategories, useListSuppliers,
 } from "@/data/api/generated/api";
+import { useDialogAttemptKeys } from "@/lib/attempt-key";
 import { getErrorMessage } from "@/data/api/errors";
 import { costPiastresToEgpText, egpTextToCostPiastres, fmtUnit } from "@/lib/format";
 import { UNITS, invalidateInventory, unitsForFamily } from "./lib";
 import { archivedNameHolder, unarchiveIngredient } from "./archive";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 interface Props {
   orgId: string;
@@ -47,6 +49,9 @@ const NEW_CATEGORY = "__new__";
 export function ItemDialog({ orgId, open, onOpenChange, item, branches }: Props) {
   const { t } = useTranslation();
   const editing = !!item;
+  // One client_ref per new ingredient across retries: a save whose answer never came
+  // is that ingredient, never a second one (sweep T4).
+  const keys = useDialogAttemptKeys(open);
   const suppliers = useListSuppliers(orgId, { query: { enabled: open && !!orgId } });
   const categories = useListIngredientCategories(orgId, { query: { enabled: open && !!orgId } });
 
@@ -151,12 +156,13 @@ export function ItemDialog({ orgId, open, onOpenChange, item, branches }: Props)
           });
         }
       } else {
-        const created = await createCatalogItem(orgId, {
+        const act = {
           name: name.trim(), category_id, unit, cost_per_unit,
           description: description.trim() || null,
           supplier_id: supplierId || undefined,
           pack_unit, pack_size, yield_pct, density_g_per_ml,
-        });
+        };
+        const created = await createCatalogItem(orgId, { ...act, client_ref: keys.keyFor({ orgId, ...act }) });
         for (const b of branches) {
           const row = pars[b.id];
           if (!row) continue;
@@ -294,7 +300,7 @@ export function ItemDialog({ orgId, open, onOpenChange, item, branches }: Props)
               </div>
               {branches.map((b) => (
                 <div key={b.id} className="grid grid-cols-[1fr_auto_auto] items-center gap-2">
-                  <span className="truncate text-sm">{b.name}</span>
+                  <OverflowText className="text-sm">{b.name}</OverflowText>
                   <Input type="number" min="0" step="0.0001" placeholder="—" value={pars[b.id]?.parMin ?? ""} onChange={(e) => setPar(b.id, { parMin: e.target.value })} className="h-8 w-24 tabular" />
                   <Input type="number" min="0" step="0.0001" placeholder="—" value={pars[b.id]?.parMax ?? ""} onChange={(e) => setPar(b.id, { parMax: e.target.value })} className="h-8 w-24 tabular" />
                 </div>

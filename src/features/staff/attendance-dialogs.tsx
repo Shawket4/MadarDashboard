@@ -25,6 +25,7 @@ import {
 import {
   correctRecord, createManualRecord, useListAttendance, useListBranches, useListEmployees, useListWorkShifts,
 } from "@/data/api/generated/api";
+import { useDialogAttemptKeys } from "@/lib/attempt-key";
 import type { AttendanceRecord } from "@/data/api/generated/models";
 import { getErrorMessage } from "@/data/api/errors";
 import { useOrgId } from "@/hooks/use-org-id";
@@ -107,6 +108,9 @@ export function ManualRecordDialog({
 }) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
+  // One client_ref per record across retries: a save whose answer never came
+  // is that record, never "a record already exists" (sweep T4).
+  const keys = useDialogAttemptKeys(open);
   const employeesQ = useListEmployees({ employment_status: "active" }, { query: { enabled: open } });
   const shiftsQ = useListWorkShifts({ query: { enabled: open } });
   const orgId = useOrgId();
@@ -162,7 +166,7 @@ export function ManualRecordDialog({
     }
     setBusy(true);
     try {
-      await createManualRecord({
+      const act = {
         employee_id: v.employee_id,
         branch_id: recordBranch,
         business_date: v.business_date,
@@ -171,7 +175,9 @@ export function ManualRecordDialog({
         check_out_at: fromZonedInput(v.check_out, tz),
         status: v.status === DERIVED ? null : v.status,
         reason: v.reason.trim(),
-      });
+      };
+      await createManualRecord({ ...act, client_ref: keys.keyFor(act) });
+      keys.settle(act);
       toast.success(t("staff.recordAdded", "Record added"));
       void invalidateAttendance();
       onOpenChange(false);

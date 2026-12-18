@@ -20,6 +20,7 @@ import { useOrgModules } from "@/hooks/use-org-modules";
 import { useSetupProgress } from "@/features/dawam/setup";
 import { useNavIntent } from "@/lib/prefetch/nav-context";
 import { keepScope } from "@/data/scope/list-search";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 export function CommandPalette() {
   const { t } = useTranslation();
@@ -58,7 +59,7 @@ export function CommandPalette() {
         className="h-8 w-9 justify-center gap-2 px-0 text-foreground sm:w-64 sm:justify-start sm:px-3"
       >
         <Search className="size-4" />
-        <span className="hidden truncate sm:inline">{t("common.search", "Search…")}</span>
+        <OverflowText className="hidden sm:inline">{t("common.search", "Search…")}</OverflowText>
         <kbd className="ms-auto hidden items-center gap-0.5 rounded border bg-muted px-1.5 font-mono text-xs sm:inline-flex">
           ⌘K
         </kbd>

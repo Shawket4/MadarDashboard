@@ -41,7 +41,7 @@ import {
   type PrinterRole, type Setup,
 } from "./plan";
 import {
-  fromWire, presenceOf, refusalCode, reloadBranchPlan, saveBranchPlan, useBranchPlan, usePlanVersions,
+  fromView, fromWire, orgChitRuleOf, presenceOf, refusalCode, reloadBranchPlan, saveBranchPlan, useBranchPlan, usePlanVersions,
 } from "./api";
 import { BuilderCanvas, LINK_STYLE, type PieceView } from "./builder-canvas";
 import { ReviewDialog, SetupPicker } from "./dialogs";
@@ -71,7 +71,7 @@ function BranchBuilder({ branchId }: { branchId: string | null }) {
     () =>
       view
         ? localizeServerNames(
-            fromWire(view.plan),
+            fromView(view),
             t("builder.kind.receiptPrinter", "Receipt printer"),
             (section) => t("builder.names.sectionPrinter", "{{section}} printer", { section }),
           )
@@ -287,11 +287,11 @@ function BranchBuilder({ branchId }: { branchId: string | null }) {
         screenA: t("builder.names.hotScreen", "Hot screen"),
         screenB: t("builder.names.coldScreen", "Cold screen"),
       };
-      draft.replace(planForSetup(setup, names, categories, newId));
+      draft.replace({ ...planForSetup(setup, names, categories, newId), kitchen_chit_print: plan.kitchen_chit_print ?? null });
       setEditable(true);
       framedFor.current = null;
     },
-    [draft, t, view?.categories],
+    [draft, t, view?.categories, plan.kitchen_chit_print],
   );
 
   // ── Saving ────────────────────────────────────────────────────────────────
@@ -301,7 +301,7 @@ function BranchBuilder({ branchId }: { branchId: string | null }) {
     setSaving(true);
     try {
       const next = await saveBranchPlan(branchId, draft.baseVersion, plan);
-      draft.adopt(fromWire(next.plan), next.version);
+      draft.adopt(fromView(next), next.version);
       setReviewing(false);
       toast.success(t("builder.saved", "Branch plan saved"));
     } catch (err) {
@@ -453,6 +453,8 @@ function BranchBuilder({ branchId }: { branchId: string | null }) {
                       const live = new Set((view?.categories ?? []).map((c) => c.id));
                       draft.replace({
                         ...earlier,
+                        // The branch's own chit rule is not part of a plan version: keep the current one.
+                        kitchen_chit_print: plan.kitchen_chit_print ?? null,
                         devices: earlier.devices.map((d) => (d.device_id && !registered.has(d.device_id) ? { ...d, device_id: null } : d)),
                         sections: earlier.sections.map((s) => ({ ...s, category_ids: s.category_ids.filter((c) => live.has(c)) })),
                       });
@@ -647,6 +649,7 @@ function BranchBuilder({ branchId }: { branchId: string | null }) {
                   savedSlots={savedSlots}
                   openItems={openItems}
                   itemOverrides={itemOverrides}
+                  orgChitRule={orgChitRuleOf(view)}
                 />
               </Reveal>
             ) : null}

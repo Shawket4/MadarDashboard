@@ -23,6 +23,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { getErrorMessage } from "@/data/api/errors";
 import { createDeal, deleteDealBranch, putDealBranch, updateDeal } from "@/features/combos/api";
+import { useDialogAttemptKeys } from "@/lib/attempt-key";
 import type { DealRule } from "@/features/combos/types";
 import type { MenuOptions } from "@/features/combos/use-menu-options";
 import { invalidateCombos, moneyIn } from "@/features/combos/util";
@@ -40,6 +41,7 @@ import {
 } from "./form-schema";
 import { PoolEditor } from "./pool-editor";
 import { dealRuleText } from "./util";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 /**
  * One opening's record of what its save already WROTE: the deal it created and
@@ -50,7 +52,14 @@ import { dealRuleText } from "./util";
 function saveProgress() {
   let created: DealRule | null = null;
   let branches: Record<string, BranchState> | null = null;
+  let sort: number | null = null;
   return {
+    /**
+     * A new deal's sort, taken once, at the first try (sweep T4): the page
+     * reads the list again after a lost answer and the deal that landed would
+     * move it, making the retry another request with another client_ref.
+     */
+    firstSort: (next: number) => (sort ??= next),
     created: () => created,
     setCreated: (d: DealRule) => {
       created = d;
@@ -106,6 +115,9 @@ export function DealDialog({
   // failure updates the deal it created (and skips branch rows it already
   // cleared) instead of creating a second deal (sweep WEB-19). Fresh per opening.
   const [progress, setProgress] = useState(saveProgress);
+  // A create whose answer never came carries its client_ref again (sweep T4),
+  // and the same request (its sort is the progress's first one).
+  const keys = useDialogAttemptKeys(open);
   useEffect(() => {
     if (open) setProgress(saveProgress());
   }, [open]);
@@ -125,9 +137,9 @@ export function DealDialog({
   const submit = async (values: DealFormValues) => {
     setSaving(true);
     try {
-      const body = dealToWire(values, deal?.sort ?? nextSort);
+      const body = dealToWire(values, deal?.sort ?? progress.firstSort(nextSort));
       const existing = deal ?? progress.created();
-      const saved = existing ? await updateDeal(existing.id, body) : await createDeal(body);
+      const saved = existing ? await updateDeal(existing.id, body) : await createDeal({ ...body, client_ref: keys.keyFor(body) });
       if (!existing) progress.setCreated(saved);
       // From the rows as the server now holds them: as opened, then as each
       // earlier attempt of this save left them.
@@ -343,7 +355,7 @@ export function DealDialog({
                         const state = ((field.value ?? {}) as Record<string, BranchState>)[b.id] ?? "inherit";
                         return (
                           <li key={b.id} className="flex items-center justify-between gap-3 px-3 py-2">
-                            <span className="min-w-0 truncate text-sm">{b.name}</span>
+                            <OverflowText className="min-w-0 text-sm">{b.name}</OverflowText>
                             <Select
                               value={state}
                               onValueChange={(s) => field.onChange({ ...(field.value ?? {}), [b.id]: s as BranchState })}

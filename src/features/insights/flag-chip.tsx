@@ -47,7 +47,7 @@ export function FlagChip({
           className="shrink-0 cursor-pointer rounded-full transition-opacity duration-fast hover:opacity-80 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
         >
           <StatusPill tone={SIGNAL_TONE[signal.kind] ?? "neutral"} size="sm">
-            {signalLabel(t, signal.kind)}
+            {signalLabel(t, signal.kind, signal.params)}
           </StatusPill>
         </button>
       </PopoverTrigger>

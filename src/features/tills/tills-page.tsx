@@ -60,6 +60,7 @@ import {
   type TillsFilters,
 } from "./queries";
 import { intent } from "@/lib/prefetch/intent";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 export interface TillsSearch extends TillsFilters {
   report?: string;
@@ -199,10 +200,14 @@ export function TillsPage() {
       // Every till under the filters, not the page on screen.
       // The endpoint pages by number at a fixed size, so the walk's offset is
       // always a whole number of pages.
-      const all = await fetchAllPages<Till>(async (offset) => {
-        const res = await listTills(scopeBranchId, tillsExportParams(search, Math.floor(offset / TILLS_OPTIONS_WINDOW) + 1), EXPORT_REQUEST);
-        return { rows: res.data, total: res.total };
-      });
+      // Newest first by page number: a till opened mid-walk shifts the pages, and the walk keeps each once (FDASH-U3).
+      const all = await fetchAllPages<Till>(
+        async (offset) => {
+          const res = await listTills(scopeBranchId, tillsExportParams(search, Math.floor(offset / TILLS_OPTIONS_WINDOW) + 1), EXPORT_REQUEST);
+          return { rows: res.data, total: res.total };
+        },
+        (tl) => tl.id,
+      );
       await exportFile({
         filename: "Madar-Tills",
         logoUrl,
@@ -505,7 +510,7 @@ export function TillsTable({
         meta: { phone: "title", label: t("tills.teller", "Teller") },
         cell: ({ row }) => (
           <div className="min-w-0">
-            <p className="truncate font-semibold">{row.original.teller_name}</p>
+            <OverflowText as="p" className="font-semibold">{row.original.teller_name}</OverflowText>
             <p className="truncate text-xs text-muted-foreground">
               <bdi className="font-mono tabular-nums">{fmtDateTime(row.original.opened_at)}</bdi>
               {row.original.closed_at ? <> → <bdi className="font-mono tabular-nums">{fmtDateTime(row.original.closed_at)}</bdi></> : null}

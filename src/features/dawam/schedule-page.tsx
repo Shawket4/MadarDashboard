@@ -55,6 +55,7 @@ import { useDropUnknown, useListFilters } from "@/data/scope/use-list-filters";
 import { WeekBar } from "./schedule-week-bar";
 import { intent } from "@/lib/prefetch/intent";
 import { keepScope } from "@/data/scope/list-search";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 export function SchedulePage() {
   const { t, i18n } = useTranslation();
@@ -318,7 +319,7 @@ export function SchedulePage() {
                 <tr key={p.employee_id}>
                   <td className="sticky start-0 z-10 max-w-[12rem] border-t bg-card px-4 py-1.5">
                     <div className="flex items-center gap-1">
-                      <span className="truncate font-medium">{p.name}</span>
+                      <OverflowText className="font-medium">{p.name}</OverflowText>
                       <Button
                         size="icon"
                         variant="ghost"

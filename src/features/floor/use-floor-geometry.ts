@@ -185,8 +185,10 @@ export function useFloorGeometry(branchId: string, tables: FloorTable[]): FloorG
 
   // A pending save must not be lost to a navigation or a closing tab.
   useEffect(() => {
+    // The one Set, never replaced: what is still unsaved when this effect ends.
+    const unsaved = dirty.current;
     const onHide = () => {
-      if (dirty.current.size > 0) void doSave();
+      if (unsaved.size > 0) void doSave();
     };
     window.addEventListener("pagehide", onHide);
     document.addEventListener("visibilitychange", onHide);
@@ -194,6 +196,11 @@ export function useFloorGeometry(branchId: string, tables: FloorTable[]): FloorG
       window.removeEventListener("pagehide", onHide);
       document.removeEventListener("visibilitychange", onHide);
       if (timer.current) clearTimeout(timer.current);
+      // This save is going away: the branch changed, or the floor page closed
+      // inside the app (no pagehide). A drag still waiting for its autosave is
+      // this branch's, and the next save keeps only the next branch's tables:
+      // send it now, while the refs still hold this branch's tables (WEB-U16).
+      if (unsaved.size > 0) void doSave();
     };
   }, [doSave]);
 

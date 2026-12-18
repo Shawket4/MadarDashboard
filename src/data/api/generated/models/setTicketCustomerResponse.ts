@@ -2,7 +2,11 @@
 // @ts-nocheck
 
 export interface SetTicketCustomerResponse {
-  /** False when nothing was written: unknown customer, unknown or voided bill. */
+  /**
+     * False when nothing was written: unknown customer, unknown or voided
+     * bill, or a settled sale that earned for a member and the pick names
+     * someone else (the sale keeps its member; `customer_id` names them).
+     */
   applied: boolean;
   /**
      * What the bill now says, after the merge chain: the survivor of a merged

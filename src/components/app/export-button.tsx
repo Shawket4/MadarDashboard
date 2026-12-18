@@ -13,6 +13,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { type ExportFormat, type ExportPick, useExportFormat } from "@/lib/export-format";
 import { useShake } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 /**
  * One sheet of a file, named for the panel. A sheet of tables (the recipe
@@ -252,7 +253,7 @@ export function ExportButton({ onExport, sheets, rowCount, fileLabel, more, labe
                       on ? "bg-accent font-medium text-foreground" : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
                     )}
                   >
-                    <span className="min-w-0 flex-1 truncate">{f.label}</span>
+                    <OverflowText className="min-w-0 flex-1">{f.label}</OverflowText>
                     {on ? <Check className="size-4 shrink-0" aria-hidden /> : null}
                   </button>
                 );

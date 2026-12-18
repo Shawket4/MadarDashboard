@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { canShare, qrFileName, shareCode } from "./live";
 import type { QrShape } from "./output";
 import { printCodes } from "./print";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 interface Props {
   qr: QrResponse | null;
@@ -86,7 +87,7 @@ export function QrPreviewDialog({ qr, title, open, onOpenChange, controls, busy 
         <DialogHeader className="min-w-0">
           <DialogTitle className="flex items-center gap-2">
             <QrCode className="size-4 shrink-0" />
-            <span className="min-w-0 flex-1 truncate">{label}</span>
+            <OverflowText className="min-w-0 flex-1">{label}</OverflowText>
           </DialogTitle>
           {/* The destination, wrapping rather than truncating: this is the one
               thing on the screen someone may need to read in full, because a

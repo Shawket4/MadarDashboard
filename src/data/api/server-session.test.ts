@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { env } from "@/data/config/env";
-import { adoptServerSession, endServerSession, shareServerSession } from "./server-session";
+import { adoptServerSession, endBearerSession, endServerSession, shareServerSession } from "./server-session";
 
 const URL = `${env.VITE_SESSION_URL ?? env.VITE_API_URL}/auth/session`;
 
@@ -61,5 +61,29 @@ describe("the shared session", () => {
       ),
     );
     await expect(adoptServerSession(10)).resolves.toBeNull();
+  });
+});
+
+describe("ending one bearer session (the Rewards counter's PIN sign-out, sweep WEB-U4)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("ends the token's session on the API with no cookie sent or taken", () => {
+    const fetch = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetch);
+    endBearerSession("pin-tok");
+    expect(fetch).toHaveBeenCalledWith(`${env.VITE_API_URL}/auth/session`, {
+      method: "DELETE",
+      headers: { Authorization: "Bearer pin-tok" },
+      credentials: "omit",
+      keepalive: true,
+    });
+  });
+
+  it("does nothing without a token, and never throws", () => {
+    const fetch = vi.fn().mockRejectedValue(new TypeError("offline"));
+    vi.stubGlobal("fetch", fetch);
+    endBearerSession(null);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(() => endBearerSession("pin-tok")).not.toThrow();
   });
 });

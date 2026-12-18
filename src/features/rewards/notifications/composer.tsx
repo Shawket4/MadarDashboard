@@ -27,10 +27,11 @@ import {
   useCountLoyaltyBroadcastAudience,
   useCreateLoyaltyBroadcast,
 } from "@/data/api/generated/api";
-import type { Limits, Rule } from "@/data/api/generated/models";
+import type { BroadcastInput, Limits, Rule } from "@/data/api/generated/models";
 import { getErrorMessage } from "@/data/api/errors";
 import { APP_TZ } from "@/data/config/constants";
 import { useAppStore } from "@/data/stores/app.store";
+import { useAttemptKeys } from "@/lib/attempt-key";
 import { fmtDateTime, fmtNumber } from "@/lib/format";
 import { fromZonedInput, toZonedInput } from "@/lib/zoned-input";
 import type { CardRules } from "@/lib/rules/card";
@@ -78,6 +79,11 @@ export function Composer({ limits, atLimit }: { limits: Limits; atLimit: boolean
   const audienceValid = useAudienceValid(rules, tracks.length);
   const count = useCountLoyaltyBroadcastAudience();
   const create = useCreateLoyaltyBroadcast();
+  // One idempotency key per composed message (`@/lib/attempt-key`): a Send
+  // that got no answer keeps the form, and pressing it again must not send the
+  // message twice (sweep WEB-U13). A changed text, audience, schedule or
+  // WhatsApp switch is another message, with a key of its own.
+  const messageKeys = useAttemptKeys();
   const ids = { en: useId(), ar: useId(), at: useId(), atZone: useId(), wa: useId() };
   // The schedule is on the shop's clock (branch → org, `useSyncTimezone`), not
   // the laptop's: an owner abroad types the shop's time.
@@ -130,15 +136,17 @@ export function Composer({ limits, atLimit }: { limits: Limits; atLimit: boolean
       confirmLabel: later ? t("rewards.notifications.schedule", "Schedule") : t("rewards.notifications.send", "Send"),
     });
     if (!ok) return;
+    const data: BroadcastInput = {
+      message: { en: values.en.trim(), ar: values.ar.trim() },
+      audience: { rules },
+      whatsapp_fallback: values.whatsapp,
+      ...(at ? { scheduled_for: at } : {}),
+    };
+    const act = { message: data.message, audience: data.audience, whatsapp: data.whatsapp_fallback, at };
     try {
-      await create.mutateAsync({
-        data: {
-          message: { en: values.en.trim(), ar: values.ar.trim() },
-          audience: { rules },
-          whatsapp_fallback: values.whatsapp,
-          ...(at ? { scheduled_for: at } : {}),
-        },
-      });
+      await create.mutateAsync({ data: { ...data, idempotency_key: messageKeys.keyFor(act) } });
+      // Sent (or scheduled): its key is spent.
+      messageKeys.settle(act);
       toast.success(later ? t("rewards.notifications.scheduled", "Message scheduled") : t("rewards.notifications.sent", "Message on its way"));
       form.reset();
       await qc.invalidateQueries({ queryKey: getListLoyaltyBroadcastsQueryKey() });

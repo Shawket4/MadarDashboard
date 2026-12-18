@@ -11,6 +11,7 @@ import {
 } from "./time";
 import { errorTextClass, innerInputClass, shellClass } from "./shell";
 import { useLang } from "./use-lang";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 export interface TimeFieldProps {
   /** `HH:MM` (24-hour; API seconds are tolerated) or `""` for no time. */
@@ -260,7 +261,7 @@ export function TimeField({
                   )}
                 >
                   <span className="whitespace-nowrap">{formatTime(hhmm, { hourCycle, lang })}</span>
-                  {extra ? <span className="truncate text-xs text-muted-foreground">{extra}</span> : null}
+                  {extra ? <OverflowText className="text-xs text-muted-foreground">{extra}</OverflowText> : null}
                 </div>
               );
             })}

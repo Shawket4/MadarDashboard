@@ -26,6 +26,7 @@ import {
   type PlanLink,
 } from "./plan";
 import { linkLabel } from "./vocabulary";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 /** What a card shows. Built by the page, which knows the live state. */
 export interface PieceView {
@@ -394,9 +395,9 @@ export function BuilderCanvas({
                     <Icon className="size-[18px]" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm leading-tight font-semibold">{piece.title}</p>
+                    <OverflowText as="p" className="text-sm leading-tight font-semibold">{piece.title}</OverflowText>
                     <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-                      <span className="truncate">{piece.subtitle}</span>
+                      <OverflowText>{piece.subtitle}</OverflowText>
                       {piece.badge ? (
                         <span className="shrink-0 rounded-full bg-secondary px-1.5 py-px text-[10px] font-medium">
                           {piece.badge}
@@ -419,7 +420,7 @@ export function BuilderCanvas({
                 {piece.detail || piece.presence ? (
                   <div className="flex min-w-0 items-center gap-2 ps-[46px] text-xs">
                     {piece.presence ? <PresenceDot tone={piece.presence.tone} label={piece.presence.label} /> : null}
-                    {piece.detail ? <span className="truncate text-muted-foreground">{piece.detail}</span> : null}
+                    {piece.detail ? <OverflowText className="text-muted-foreground">{piece.detail}</OverflowText> : null}
                   </div>
                 ) : null}
               </div>

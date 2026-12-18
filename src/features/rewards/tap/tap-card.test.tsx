@@ -9,7 +9,8 @@
  * tag ask first.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
+import type { ReactNode } from "react";
 import userEvent from "@testing-library/user-event";
 import { AxiosError, type AxiosRequestConfig, type AxiosResponse } from "axios";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -93,6 +94,8 @@ vi.mock("@/data/api/custom-instance", () => ({
 
 const i18n = (await import("@/i18n")).default;
 const { TapCard } = await import("./tap-card");
+const { useTapActions } = await import("./use-tap");
+const { getGetLoyaltyTapSettingsQueryKey } = await import("@/data/api/generated/api");
 
 const mount = (branchId: string | null = BRANCH) =>
   render(
@@ -268,5 +271,18 @@ describe("TapCard", () => {
     const card = (await screen.findByRole("switch")).closest("[data-slot=card]") as HTMLElement;
     expect(within(card).getByRole("switch", { name: "التعرّف باللمس" })).toBeChecked();
     expect(within(card).getByRole("button", { name: "عنوان جديد" })).toBeInTheDocument();
+  });
+});
+
+describe("useTapActions", () => {
+  it("caches an answer under the branch it is for, never the branch on screen when it lands (sweep WEB-U11)", async () => {
+    const qc = new QueryClient();
+    const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
+    // Branch A's switch was pressed; the header has since moved to BRANCH.
+    settings = { branch_id: "b-A", enabled: false, stands: [] };
+    const { result } = renderHook(() => useTapActions(), { wrapper });
+    await act(() => result.current.put.mutateAsync({ data: { branch_id: "b-A", enabled: true } }));
+    expect(qc.getQueryData(getGetLoyaltyTapSettingsQueryKey({ branch_id: "b-A" }))).toMatchObject({ branch_id: "b-A", enabled: true });
+    expect(qc.getQueryData(getGetLoyaltyTapSettingsQueryKey({ branch_id: BRANCH }))).toBeUndefined();
   });
 });

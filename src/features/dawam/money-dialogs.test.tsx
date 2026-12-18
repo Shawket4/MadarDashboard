@@ -69,9 +69,53 @@ describe("RecordAdvanceDialog", () => {
     await user.type(n, "3");
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
     await waitFor(() =>
-      expect(calls.recordAdvance).toHaveBeenCalledWith({ employee_id: "e1", amount_piastres: 150_000, installments: 3, reason: null }),
+      expect(calls.recordAdvance).toHaveBeenCalledWith({ employee_id: "e1", amount_piastres: 150_000, installments: 3, reason: null, client_ref: expect.stringMatching(/^[0-9a-f-]{36}$/) }),
     );
     expect(calls.recordAdvance).toHaveBeenCalledTimes(1);
+  });
+});
+
+// Sweep T4: Save pressed again after an answer that never came is the same
+// advance or pay line: the same client_ref, which the server answers with the
+// first answer instead of recording a second one. Another amount is another
+// act, with its own key.
+describe("Save again after no answer", () => {
+  const keysOf = (f: ReturnType<typeof vi.fn>) => f.mock.calls.map((c) => ((c as unknown[])[0] as { client_ref?: string }).client_ref);
+
+  it("a recorded advance is the same advance: one client_ref across tries", async () => {
+    calls.recordAdvance.mockRejectedValueOnce(new Error("Network Error"));
+    const user = userEvent.setup();
+    wrap(<RecordAdvanceDialog open onOpenChange={() => {}} />);
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("combobox", { name: "Employee" }));
+    await user.click(await screen.findByRole("option", { name: "Sara Ahmed" }));
+    await user.type(within(dialog).getByLabelText("Amount (EGP)"), "1500");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(calls.recordAdvance).toHaveBeenCalledTimes(1));
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(calls.recordAdvance).toHaveBeenCalledTimes(2));
+    const keys = keysOf(calls.recordAdvance);
+    expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/);
+    expect(keys[1]).toBe(keys[0]);
+  });
+
+  it("a pay line with another amount after a failure is another line: a new client_ref", async () => {
+    calls.createAdjustment.mockRejectedValueOnce(new Error("Network Error"));
+    const user = userEvent.setup();
+    wrap(<AdjustmentDialog open onOpenChange={() => {}} userId="e1" bonus={false} />);
+    const dialog = await screen.findByRole("dialog");
+    const amount = within(dialog).getByLabelText("Amount (EGP)");
+    await user.type(amount, "25");
+    await user.type(within(dialog).getByLabelText("Reason"), "Broken tray");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(calls.createAdjustment).toHaveBeenCalledTimes(1));
+    await user.clear(amount);
+    await user.type(amount, "30");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(calls.createAdjustment).toHaveBeenCalledTimes(2));
+    const keys = keysOf(calls.createAdjustment);
+    expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/);
+    expect(keys[1]).not.toBe(keys[0]);
   });
 });
 
@@ -90,6 +134,7 @@ describe("AdjustmentDialog", () => {
       expect(calls.createAdjustment).toHaveBeenCalledWith({
         employee_id: "e1", kind: "deduction", reason: "Broken tray", recurring: false,
         amount_piastres: 2_500, percent_of_base: null, effective_date: expect.stringMatching(/^\d{4}-\d{2}-01$/),
+        client_ref: expect.stringMatching(/^[0-9a-f-]{36}$/),
       }),
     );
   });

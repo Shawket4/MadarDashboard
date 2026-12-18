@@ -129,5 +129,13 @@ export interface Branch {
      * clients should format all of this branch's timestamps in this zone.
      */
   timezone: string;
+  /**
+     * The branch's OWN zone: `null` when it follows the organisation's (then
+     * `timezone` is the org's). `timezone` alone cannot say which, so an editor
+     * that sent it back pinned the org's zone on an inheriting branch (sweep
+     * FDASH-U7). Added in the 2026-12 release: older servers omit it.
+     * @nullable
+     */
+  timezone_own?: string | null;
   updated_at: string;
 }

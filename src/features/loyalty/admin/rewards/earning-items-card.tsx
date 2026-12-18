@@ -42,6 +42,7 @@ import {
   type EarningRow,
 } from "./earning-schema";
 import { Spinner } from "@/components/ui/spinner";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 export function EarningItemsCard({
   scope,
@@ -150,7 +151,7 @@ export function EarningItemsCard({
           <ul className="space-y-1">
             {rows.map((r, i) => (
               <li key={r.menu_item_id} className="flex items-center gap-3">
-                <span className="min-w-0 flex-1 truncate text-sm">{r.name}</span>
+                <OverflowText className="min-w-0 flex-1 text-sm">{r.name}</OverflowText>
                 {canEditProgram ? (
                   <Button
                     type="button"

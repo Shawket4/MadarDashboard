@@ -16,6 +16,7 @@ import { exportFile, type ExcelColumn, toastExportError } from "@/lib/excel";
 import type { ExportPick } from "@/lib/export-format";
 import { fmtDate, fmtDateTime, fmtMoney, fmtNumber } from "@/lib/format";
 import { Stagger } from "@/lib/motion";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 interface AuditRow {
   label: string;
@@ -207,7 +208,7 @@ function BreakdownCard({
             {rows.map((r) => (
               <li key={r.label} className="flex items-center justify-between gap-3 py-2.5">
                 <div className="min-w-0">
-                  <p className="truncate font-medium">{r.label}</p>
+                  <OverflowText as="p" className="font-medium">{r.label}</OverflowText>
                   <p className="text-xs text-muted-foreground">{t("reports.legal.eventsCount", { defaultValue: "{{n}} events", n: fmtNumber(r.count), count: r.count })}</p>
                 </div>
                 {amount === "none" ? null : (
@@ -242,7 +243,7 @@ function DiscountEntriesCard({ entries }: { entries: DiscountAuditEntry[] }) {
             <li key={e.order_id} className="flex items-center justify-between gap-3 py-2.5">
               <div className="min-w-0">
                 <p className="flex flex-wrap items-center gap-2 font-medium">
-                  <span className="truncate">{e.order_ref ?? e.order_id.slice(0, 8)}</span>
+                  <OverflowText>{e.order_ref ?? e.order_id.slice(0, 8)}</OverflowText>
                   <span className="text-muted-foreground">{discountKindLabel(t, e.kind)}</span>
                   {e.preset_name ? <span>{e.preset_name}</span> : null}
                   {bpsLabel(e.percent_bps) ? <span className="font-mono tabular-nums">{bpsLabel(e.percent_bps)}</span> : null}

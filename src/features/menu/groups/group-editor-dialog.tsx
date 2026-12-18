@@ -37,8 +37,10 @@ import {
   useListIngredientCategories,
   useListGroups,
 } from "@/data/api/generated/api";
+import { useDialogAttemptKeys } from "@/lib/attempt-key";
 import type { GroupOut, OrgIngredient } from "@/data/api/generated/models";
 import { getErrorMessage } from "@/data/api/errors";
+import { findLostCreate } from "@/data/api/lost-create";
 import { egpToPiastres, fmtMoney, fmtUnit, piastresToEgp } from "@/lib/format";
 import { PaidFeatureLock } from "@/components/app/paid-feature-lock";
 import { useHasFeature } from "@/hooks/use-plan";
@@ -148,7 +150,15 @@ function saveProgress() {
   const deleted = new Set<string>();
   const written = new Map<string, OptionState>();
   let dose: DoseRule | null | undefined;
+  let basis: { sort: number; taken: string[] } | null = null;
   return {
+    /**
+     * A new group's sort and the old-till types already taken, read from the
+     * list once, at the first try (sweep T4): the page reads the list again
+     * after a lost answer and the group that landed would move them, making
+     * the retry another request with another client_ref.
+     */
+    createBasis: (make: () => { sort: number; taken: string[] }) => (basis ??= make()),
     group: () => group,
     setGroup: (g: GroupOut) => {
       group = g;
@@ -266,6 +276,9 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
   useEffect(() => {
     if (open) setProgress(saveProgress());
   }, [open]);
+  // A create whose answer never came carries its client_ref again (sweep T4),
+  // and the same request (its sort and old-till type: the progress's basis).
+  const keys = useDialogAttemptKeys(open);
 
   // Seed once per opening: a background refetch must not wipe what's typed.
   const seededOnce = useRef(false);
@@ -319,6 +332,9 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
       });
       if (!ok) return;
     }
+    // A new group's create with no answer is looked for among the groups not known before this attempt.
+    const knownBefore = new Set((groupsQ.data ?? []).map((g) => g.id));
+    const creating = !(group ?? progress.group());
     try {
       let saved: GroupOut;
       const existing = group ?? progress.group();
@@ -337,17 +353,21 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
           swap_category_id: v.effect === "swaps" ? v.swap_category_id : null,
         });
       } else {
-        const taken = (groupsQ.data ?? []).map((g) => g.legacy_addon_type).filter((x): x is string => !!x);
-        saved = await createGroup({
+        const { sort, taken } = progress.createBasis(() => ({
+          sort: groupsQ.data?.length ?? 0,
+          taken: (groupsQ.data ?? []).map((g) => g.legacy_addon_type).filter((x): x is string => !!x),
+        }));
+        const act = {
           name: v.name,
           name_translations: v.name_ar ? { ar: v.name_ar } : {},
           ...sel,
-          sort: groupsQ.data?.length ?? 0,
+          sort,
           effect: v.effect,
           swap_category_id: v.effect === "swaps" ? v.swap_category_id : null,
           // Swaps: derived server-side from the category. Others: a name-derived type old tills show as its own section.
           legacy_addon_type: v.effect === "swaps" ? null : effectToLegacyType(v.effect, null, v.name, taken),
-        });
+        };
+        saved = await createGroup({ ...act, client_ref: keys.keyFor(act) });
         progress.setGroup(saved);
         if (!v.is_active) saved = await patchGroup(saved.id, { is_active: false });
       }
@@ -410,16 +430,15 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
         let optionId = o.id;
         let held: OptionState;
         if (!optionId) {
-          optionId = (
-            await createOption(saved.id, {
-              name: o.name,
-              name_translations: o.name_ar ? { ar: o.name_ar } : {},
-              price,
-              is_active: o.is_active,
-              replaces_ingredient_id: swapIng,
-              removes_ingredient_id: removesIng,
-            })
-          ).id;
+          const act = {
+            name: o.name,
+            name_translations: o.name_ar ? { ar: o.name_ar } : {},
+            price,
+            is_active: o.is_active,
+            replaces_ingredient_id: swapIng,
+            removes_ingredient_id: removesIng,
+          };
+          optionId = (await createOption(saved.id, { ...act, client_ref: keys.keyFor({ group: saved.id, sort, ...act }) })).id;
           // A retry patches it from here on, never creates it again.
           form.setValue(`options.${sort}.id`, optionId);
           held = { ...want, sort: 0, is_default: false, recipe: recipeSig([]) };
@@ -480,6 +499,18 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
       onOpenChange(false);
     } catch (e) {
       toast.error(getErrorMessage(e));
+      // The create itself got no answer: once the page is read again, the group this save made (same
+      // name and effect, not known before) is the one a retry finishes (FDASH-F2). Save stays held meanwhile.
+      if (creating && !progress.group()) {
+        const found = await findLostCreate(e, async () =>
+          (await listGroups({ org_id: orgId })).find((g) => g.name === v.name && g.effect === v.effect && !knownBefore.has(g.id)),
+        );
+        if (found) {
+          progress.setGroup(found);
+          toast.success(t("errors.saveFoundSaved", "It was saved."));
+          return submit(v);
+        }
+      }
     }
   };
 
@@ -512,7 +543,28 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
           <Form {...form}>
             <form onSubmit={form.handleSubmit(submit)}>
               <fieldset disabled={readOnly} className="space-y-6">
-              <BilingualField control={form.control} enName="name" arName="name_ar" label={t("common.name", "Name")} />
+              <BilingualField
+                control={form.control}
+                enName="name"
+                arName="name_ar"
+                label={t("common.name", "Name")}
+                arLabel={t("menu.groups.editor.arabicName", "Arabic name")}
+              />
+
+              {/* Active: off keeps the group in the list (shown "Inactive") so it can be turned back on. */}
+              <FormField
+                control={form.control}
+                name="is_active"
+                render={({ field }) => (
+                  <label className="flex items-center gap-2 text-sm font-medium">
+                    <Switch checked={field.value} onCheckedChange={field.onChange} />
+                    {t("menu.groups.editor.activeLabel", "Active")}{" "}
+                    <span className="text-xs font-normal text-muted-foreground">
+                      {t("menu.groups.editor.activeHelp", "Off: the group stops being offered. It stays in this list so you can turn it back on.")}
+                    </span>
+                  </label>
+                )}
+              />
 
               {/* What does choosing do? Stock: the paid plan (an existing group that already moves stock keeps its say). */}
               {stock || effect !== "none" ? (

@@ -44,6 +44,7 @@ import { dawamQuery, failedEmpty } from "./live";
 import { DawamRefreshButton } from "./refresh-button";
 import { AdvanceCapNote, RejectDialog, ReviewAdvanceDialog } from "./money-dialogs";
 import { capView, warningsOf } from "./phase-d";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 /** An approval the approver backed out of: nothing was sent, nothing to say. */
 const BACKED_OUT = Symbol("backed out");
@@ -476,7 +477,7 @@ export function ApprovalsPage() {
                   ) : undefined}
                   title={
                     <span className="flex flex-wrap items-center gap-2">
-                      <span className="truncate">{i.who}</span>
+                      <OverflowText>{i.who}</OverflowText>
                       <Badge variant="secondary">{i.kind}</Badge>
                       {i.badges}
                     </span>

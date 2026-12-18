@@ -131,6 +131,8 @@ describe("creating a deal", () => {
       pool: [{ category_id: "bites", menu_item_id: null, size_label: null }],
       reward_pool: [],
       windows: [],
+      // One key per new deal across retries (sweep T4).
+      client_ref: expect.stringMatching(/^[0-9a-f-]{36}$/),
     });
     // No branch set on or off: nothing else to send.
     expect(putDealBranch).not.toHaveBeenCalled();

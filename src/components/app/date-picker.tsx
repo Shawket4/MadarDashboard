@@ -10,6 +10,7 @@ import { useAppStore } from "@/data/stores/app.store";
 import { cairoParts, fmtDate } from "@/lib/format";
 import { dayBoundaryISO } from "@/data/scope/presets";
 import { MonthNav, useMonthView, WeekdayHeader } from "@/components/app/month-grid";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 type DayParts = { y: number; m: number; d: number };
 const toNum = (p?: DayParts | null) => (p ? p.y * 10000 + p.m * 100 + p.d : null);
@@ -108,7 +109,7 @@ export function DatePicker({
       <PopoverTrigger asChild>
         <Button id={id} aria-label={ariaLabel} aria-describedby={describedBy} aria-invalid={invalid || undefined} variant="outline" size="sm" disabled={disabled} className={cn("h-8 justify-start gap-2 font-normal", !value && "text-muted-foreground", pastSelected && "border-warning/60", triggerClassName)}>
           <CalendarIcon className={cn("size-4 text-muted-foreground", pastSelected && "text-warning")} />
-          <span className="truncate">{value ? display(value) : (placeholder ?? t("datePicker.pickDate", "Pick a date"))}</span>
+          <OverflowText>{value ? display(value) : (placeholder ?? t("datePicker.pickDate", "Pick a date"))}</OverflowText>
         </Button>
       </PopoverTrigger>
       <PopoverContent align={align} className="w-auto max-w-[min(20rem,calc(100vw-2rem))]">

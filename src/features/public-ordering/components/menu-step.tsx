@@ -26,6 +26,7 @@ import { isCombo } from "../combo";
 import { itemBasePrice } from "../utils";
 import { inItemOrder, inMenuOrder } from "../menu-order";
 import { useHeaderHeight } from "@/features/public-shell/use-header-height";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 interface MenuStepProps {
   branchId: string;
@@ -493,7 +494,7 @@ function MenuCard({
 
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="flex min-w-0 items-center gap-1.5">
-          <span className="truncate font-medium">{getTranslatedName(item, lang)}</span>
+          <OverflowText className="font-medium">{getTranslatedName(item, lang)}</OverflowText>
           {isCombo(item) ? (
             <span className="shrink-0 rounded-full bg-brand/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand">
               {t("order.combo.badge", "Combo")}
