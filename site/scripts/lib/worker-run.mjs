@@ -48,6 +48,7 @@ export async function runWorker(dist, origin = "https://get.madar-pos.cloud") {
   };
   /** What the worker answers a GET with: a Response, or null when it leaves it to the browser. */
   const get = async (pathname, mode = "navigate") => {
+    /** @type {Response | Promise<Response> | null} respondWith takes a Response or a promise of one. */
     let answer = null;
     const waits = [];
     listeners.fetch?.({ request: new Request(origin + pathname), respondWith: (r) => void (answer = r), waitUntil: (p) => waits.push(p) });

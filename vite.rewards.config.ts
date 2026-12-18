@@ -11,10 +11,11 @@ import tailwindcss from "@tailwindcss/vite";
 import path from "node:path";
 import compression from "vite-plugin-compression";
 import { constants as zlibConstants } from "node:zlib";
-import { noDocsInTheBundle } from "./vite/no-docs-in-the-bundle";
-import { preloadMotion } from "./vite/preload-motion";
-import { preloadRules } from "./vite/preload-rules";
-import { zodJitless } from "./vite/zod-jitless";
+import { noDocsInTheBundle } from "./vite/no-docs-in-the-bundle.ts";
+import { preloadMotion } from "./vite/preload-motion.ts";
+import { preloadRules } from "./vite/preload-rules.ts";
+import { dropExpectedToastSplitLog } from "./vite/public-bundle-logs.ts";
+import { zodJitless } from "./vite/zod-jitless.ts";
 
 export default defineConfig({
   // The toast library loads on the first toast; pre-bundle it so dev does not reload then.
@@ -64,15 +65,19 @@ export default defineConfig({
     },
   },
   resolve: {
-    alias: { "@": path.resolve(__dirname, "./src"), "@shared": path.resolve(__dirname, "./shared") },
+    alias: { "@": path.resolve(import.meta.dirname, "./src"), "@shared": path.resolve(import.meta.dirname, "./shared") },
   },
   publicDir: "public-rewards",
   build: {
     outDir: "dist-rewards",
     emptyOutDir: true,
     sourcemap: false,
+    // Size budget in kB: owner-*.js is 1,029.37 kB today; 1050 rounded up to the next 50, plus 10%.
+    // Growing past it fails the strict build in CI (scripts/build-strict.mjs): raise it on purpose or split.
+    chunkSizeWarningLimit: 1155,
     rollupOptions: {
-      input: path.resolve(__dirname, "rewards.html"),
+      onLog: dropExpectedToastSplitLog,
+      input: path.resolve(import.meta.dirname, "rewards.html"),
     },
   },
 });
