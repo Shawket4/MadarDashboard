@@ -148,6 +148,13 @@ export const forgetUnconfirmedSave = (signature: string | undefined): void => {
   if (signature) pendingSaves.delete(signature);
 };
 
+/** Resolves once the re-read a save with no answer started has landed (at once when none runs). */
+export const unconfirmedRecheckSettled = (): Promise<void> => checking ?? Promise.resolve();
+
+/** What a save with no answer is held under, for `forgetUnconfirmedSave` once its record was looked for. */
+export const unconfirmedSaveSignature = (err: unknown): string | undefined =>
+  err instanceof AxiosError ? (err.config as SaveConfig | undefined)?.saveSignature : undefined;
+
 /** Whether `err` is a save that got no answer (worded "Couldn't confirm the save"). */
 export const isUnconfirmedSave = (err: unknown): boolean => err instanceof AxiosError && !!(err as SaveError).saveUnconfirmed;
 

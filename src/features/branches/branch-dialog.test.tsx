@@ -28,7 +28,20 @@ vi.mock("@/data/api/generated/api", () => ({
   createBranch: (b: unknown) => createBranch(b),
 }));
 vi.mock("./util", () => ({ invalidateBranches: vi.fn() }));
-vi.mock("@/components/app/timezone-select", () => ({ TimezoneSelect: () => null }));
+// A stand-in for the zone picker: a plain select over the options it would offer.
+vi.mock("@/components/app/timezone-select", () => ({
+  INHERIT_ZONE: "__inherit__",
+  TimezoneSelect: ({ value, onChange, inherit }: { value: string | null; onChange: (v: string) => void; inherit?: { label: string } }) => (
+    <select aria-label="Zone" value={value ?? ""} onChange={(e) => onChange(e.target.value)}>
+      {inherit ? <option value="__inherit__">{inherit.label}</option> : null}
+      {["Africa/Cairo", "Asia/Riyadh", "Europe/London", "Asia/Dubai"].map((z) => (
+        <option key={z} value={z}>
+          {z}
+        </option>
+      ))}
+    </select>
+  ),
+}));
 let modules: string[] = ["pos", "dawam"];
 let currentOrg: { serve_pick?: string } | undefined = { serve_pick: "at_charge" };
 vi.mock("@/hooks/use-org-modules", () => ({ useOrgModules: () => modules, useCurrentOrg: () => currentOrg }));
@@ -333,5 +346,117 @@ describe("BranchDialog: the who's serving hint and Dawam", () => {
     } finally {
       await i18n.changeLanguage("en");
     }
+  });
+});
+
+/**
+ * WEB-U9: the tax override is per field on the server (COALESCE(branch, org) each). A branch with only part
+ * of it set (a tax rate, the rest following the business) was "overridden" in the dialog, which filled the
+ * rest with its defaults on any save (prices exclusive, no service charge): an inclusive business's branch
+ * flipped to exclusive. And the four fields were sent by everyone, though the section is super admin only.
+ */
+describe("BranchDialog: tax override (WEB-U9)", () => {
+  const partial = () => branch({ tax_rate: 0.05, tax_inclusive: null, service_charge_rate: null, service_charge_taxable: null });
+
+  it("someone the tax section is hidden from never writes the tax fields", async () => {
+    const user = userEvent.setup();
+    render(<BranchDialog orgId="o1" branch={partial()} open onOpenChange={vi.fn()} />);
+    expect(screen.queryByText("This branch taxes differently")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(patchBranch).toHaveBeenCalled());
+    const body = patchBranch.mock.calls[0][1] as Record<string, unknown>;
+    for (const k of ["tax_rate", "tax_inclusive", "service_charge_rate", "service_charge_taxable"]) expect(body, k).not.toHaveProperty(k);
+  });
+
+  it("a super admin sees the business's figures for the parts the branch does not set, and saving keeps them", async () => {
+    useAuthStore.setState({ user: { id: "u", name: "Madar", role: "super_admin", org_id: "o1" } as never });
+    currentOrg = { serve_pick: "at_charge", tax_rate: 0.14, tax_inclusive: true, service_charge_rate: 0.12, service_charge_taxable: false } as never;
+    const user = userEvent.setup();
+    render(<BranchDialog orgId="o1" branch={partial()} open onOpenChange={vi.fn()} />);
+    expect(screen.getByRole("switch", { name: "Menu prices include tax" })).toBeChecked();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(patchBranch).toHaveBeenCalled());
+    expect(patchBranch.mock.calls[0][1]).toMatchObject({
+      tax_rate: 0.05,
+      tax_inclusive: true,
+      service_charge_rate: 0.12,
+      service_charge_taxable: false,
+    });
+  });
+});
+
+/**
+ * FDASH-U7 (client half): `Branch.timezone` is the EFFECTIVE zone (COALESCE(branch, org)), and every save
+ * sent it back, so editing anything on a branch that follows the business's zone pinned that zone on it: a
+ * later change of the business's zone no longer moved the branch. A save now sends the zone only when it
+ * was changed here (absent leaves it as it is, MadarRust `timezone = COALESCE(NULLIF($5,''), timezone)`).
+ */
+describe("BranchDialog: the zone (FDASH-U7)", () => {
+  it("an edit that does not touch the zone does not send it", async () => {
+    const user = userEvent.setup();
+    render(<BranchDialog orgId="o1" branch={branch()} open onOpenChange={vi.fn()} />);
+    const name = screen.getByRole("textbox", { name: "Branch Name" });
+    await user.clear(name);
+    await user.type(name, "Zamalek 2");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(patchBranch).toHaveBeenCalled());
+    expect(patchBranch.mock.calls[0][1]).toMatchObject({ name: "Zamalek 2" });
+    expect(patchBranch.mock.calls[0][1]).not.toHaveProperty("timezone");
+  });
+});
+
+/**
+ * FDASH-U7 (both halves): the server now says whether a branch follows the business's zone
+ * (`timezone_own: null`) and takes an explicit `timezone: null` to go back to it. The picker offers
+ * "Same as the business (<zone>)"; a save sends null only to go back, nothing when untouched.
+ */
+describe("BranchDialog: following the business's zone (FDASH-U7)", () => {
+  const zone = () => screen.getByRole("combobox", { name: "Zone" }) as HTMLSelectElement;
+
+  it("a branch that follows the business shows it, and an edit leaves it following", async () => {
+    const user = userEvent.setup();
+    render(<BranchDialog orgId="o1" branch={branch({ timezone: "Asia/Riyadh", timezone_own: null })} open onOpenChange={vi.fn()} />);
+    expect(zone().value).toBe("__inherit__");
+    expect(screen.getByRole("option", { name: "Same as the business (Asia/Riyadh)" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(patchBranch).toHaveBeenCalled());
+    expect(patchBranch.mock.calls[0][1]).not.toHaveProperty("timezone");
+  });
+
+  it("a branch with its own zone can go back to the business's: an explicit null", async () => {
+    const user = userEvent.setup();
+    currentOrg = { serve_pick: "at_charge", timezone: "Asia/Riyadh" } as never;
+    render(<BranchDialog orgId="o1" branch={branch({ timezone: "Europe/London", timezone_own: "Europe/London" })} open onOpenChange={vi.fn()} />);
+    expect(zone().value).toBe("Europe/London");
+    await user.selectOptions(zone(), "__inherit__");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(patchBranch).toHaveBeenCalled());
+    expect(patchBranch.mock.calls[0][1]).toMatchObject({ timezone: null });
+  });
+
+  it("choosing its own zone on a following branch sends that zone", async () => {
+    const user = userEvent.setup();
+    render(<BranchDialog orgId="o1" branch={branch({ timezone: "Asia/Riyadh", timezone_own: null })} open onOpenChange={vi.fn()} />);
+    await user.selectOptions(zone(), "Asia/Dubai");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(patchBranch).toHaveBeenCalled());
+    expect(patchBranch.mock.calls[0][1]).toMatchObject({ timezone: "Asia/Dubai" });
+  });
+
+  it("an older server that does not say: no such choice, the zone as before", () => {
+    render(<BranchDialog orgId="o1" branch={branch({ timezone: "Asia/Riyadh" })} open onOpenChange={vi.fn()} />);
+    expect(zone().value).toBe("Asia/Riyadh");
+    expect(screen.queryByRole("option", { name: /Same as the business/ })).not.toBeInTheDocument();
+  });
+
+  it("a new branch may follow the business from the start: no zone sent", async () => {
+    const user = userEvent.setup();
+    currentOrg = { serve_pick: "at_charge", timezone: "Asia/Riyadh" } as never;
+    render(<BranchDialog orgId="o1" branch={null} open onOpenChange={vi.fn()} />);
+    await user.type(screen.getByRole("textbox", { name: "Branch Name" }), "Olaya");
+    await user.selectOptions(zone(), "__inherit__");
+    await user.click(screen.getByRole("button", { name: "Create" }));
+    await waitFor(() => expect(createBranch).toHaveBeenCalled());
+    expect(createBranch.mock.calls[0][0]).not.toHaveProperty("timezone");
   });
 });

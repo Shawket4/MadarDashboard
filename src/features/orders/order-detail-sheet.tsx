@@ -571,6 +571,16 @@ export function OrderDetailSheet({ orderId, open, onOpenChange, onVoid, onSwitch
                     <SummaryLine label={t("orders.serviceCharge", "Service charge")} value={fmtMoney(order.service_charge_amount ?? 0)} />
                   ) : null}
                   {order.tax_amount > 0 ? <SummaryLine label={t("orders.tax", "Tax")} value={fmtMoney(order.tax_amount)} /> : null}
+                  {order.delivery_fee > 0 ? (
+                    <SummaryLine label={t("orders.deliveryFee", "Delivery fee")} value={fmtMoney(order.delivery_fee)} />
+                  ) : null}
+                  <SummaryLine
+                    emphasis
+                    className={cn("mt-1 border-t pt-1", voided && "text-muted-foreground line-through")}
+                    label={t("common.total", "Total")}
+                    value={fmtMoney(order.total_amount)}
+                  />
+                  {/* The tip is on top of the total, never inside it (madar-money), so it reads after it. */}
                   {order.tip_amount ? <SummaryLine label={t("orders.tip", "Tip")} value={fmtMoney(order.tip_amount)} /> : null}
                   {order.tip_amount && tipShares(order).length > 0 ? (
                     // The tip of a sale split across people, by person.
@@ -583,15 +593,6 @@ export function OrderDetailSheet({ orderId, open, onOpenChange, onVoid, onSwitch
                       ))}
                     </p>
                   ) : null}
-                  {order.delivery_fee > 0 ? (
-                    <SummaryLine label={t("orders.deliveryFee", "Delivery fee")} value={fmtMoney(order.delivery_fee)} />
-                  ) : null}
-                  <SummaryLine
-                    emphasis
-                    className={cn("mt-1 border-t pt-1", voided && "text-muted-foreground line-through")}
-                    label={t("common.total", "Total")}
-                    value={fmtMoney(order.total_amount)}
-                  />
                   {items.length > 0 ? (
                     <div className="mt-2 flex items-center justify-between gap-2 border-t pt-2 text-xs text-muted-foreground">
                       <span>

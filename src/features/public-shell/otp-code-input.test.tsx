@@ -56,4 +56,13 @@ describe("OtpCodeInput", () => {
     expect(boxes().map((b) => b.value)).toEqual(["", "", "", ""]);
     expect(document.activeElement).toBe(boxes()[0]);
   });
+
+  // An Arabic phone keyboard types ١٢٣٤: the boxes stripped every Arabic-Indic digit, so the code never
+  // filled and the customer could not sign in (the class of WEB-U8).
+  it("takes a code typed or pasted in Arabic-Indic digits", () => {
+    const onComplete = vi.fn();
+    render(<OtpCodeInput onComplete={onComplete} />);
+    fireEvent.change(boxes()[0], { target: { value: "١٢٣٤" } });
+    expect(onComplete).toHaveBeenCalledWith("1234");
+  });
 });

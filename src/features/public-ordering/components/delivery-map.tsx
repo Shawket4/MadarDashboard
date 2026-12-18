@@ -13,6 +13,7 @@ import markerIconUrl from "leaflet/dist/images/marker-icon.png";
 import markerIcon2xUrl from "leaflet/dist/images/marker-icon-2x.png";
 import markerShadowUrl from "leaflet/dist/images/marker-shadow.png";
 import { Spinner } from "@/components/ui/spinner";
+import { searchPlaces } from "@/features/public-ordering/geocode";
 
 // Bundler fix for Leaflet's default icon (paths break under Vite). Applied once.
 L.Icon.Default.mergeOptions({
@@ -103,16 +104,11 @@ function LocateControl({ onLocate, busy }: { onLocate: () => void; busy: boolean
   );
 }
 
-/** Geocode an address via OpenStreetMap Nominatim and drop the pin on a result.
- * Its origin is in the public CSP's connect-src (deploy/nginx/madar-csp-public.conf);
- * src/lib/public-origins.test.ts fails if it is not.
- * Works on insecure (http) origins — it's an outbound HTTPS fetch, not the
- * secure-context Geolocation API — so it's the reliable fallback when "Locate
- * me" is blocked (no HTTPS / permission denied). Country-biased to Egypt.
- *
- * NOTE: Nominatim's public endpoint is rate-limited (~1 req/s) and meant for low
- * volume. For production traffic, point this at a self-hosted Nominatim/Photon
- * (the OSRM box can host one) or a paid geocoder. */
+/** Search an address through the server (`GET /public/geocode`, features/public-ordering/geocode.ts)
+ * and drop the pin on a result. The server asks the geocoder, so the page's CSP needs no third-party
+ * origin (sweep WEB-F2). Works on insecure (http) origins — it's a plain API call, not the
+ * secure-context Geolocation API — so it's the reliable fallback when "Locate me" is blocked
+ * (no HTTPS / permission denied). Country-biased to Egypt by the server. */
 export function MapSearch({ onPick }: { onPick: (p: LatLng) => void }) {
   const { t, i18n } = useTranslation();
   const [q, setQ] = useState("");
@@ -139,19 +135,7 @@ export function MapSearch({ onPick }: { onPick: (p: LatLng) => void }) {
       acRef.current = ac;
       try {
         const lang = i18n.resolvedLanguage ?? i18n.language ?? "en";
-        const url =
-          "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=eg" +
-          `&accept-language=${encodeURIComponent(lang)}&q=${encodeURIComponent(query)}`;
-        const res = await fetch(url, { signal: ac.signal });
-        if (!res.ok) throw new Error(`geocoder ${res.status}`);
-        const data: unknown = await res.json();
-        const items = (Array.isArray(data) ? data : [])
-          .map((d: { display_name?: string; lat?: string; lon?: string }) => ({
-            label: d.display_name ?? "",
-            lat: Number(d.lat),
-            lng: Number(d.lon),
-          }))
-          .filter((d) => Number.isFinite(d.lat) && Number.isFinite(d.lng));
+        const items = await searchPlaces(query, lang, ac.signal);
         setResults(items);
         setOpen(true);
         setFailed(false);

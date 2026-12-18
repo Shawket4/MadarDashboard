@@ -343,16 +343,28 @@ export const dateParts = (ymd: string): { y: number; m: number; d: number } => {
 export const cairoParts = (at: Date | number | string, tz: string = getActiveTz()): { y: number; m: number; d: number } =>
   dateParts(businessDate(at, tz));
 
-/** Format a period timestamp for charts based on granularity */
+/** A date or date-time with no zone offset: `YYYY-MM-DD[THH:MM[:SS[.fff]]]`. */
+const NAIVE_DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?$/;
+
+/**
+ * Format a period timestamp for charts based on granularity.
+ *
+ * The server buckets periods AT TIME ZONE the branch's zone and sends the bucket's naive wall clock
+ * (`2026-12-01T13:00:00`, no offset). That is shown as it is, never read in the device's zone. An
+ * instant with an offset (`…Z`, `…+02:00`) is shown in the active zone, as before.
+ */
 export const fmtPeriod = (iso: string, granularity: "hourly" | "daily" | "monthly" | "peak_hours" | "peak_days"): string => {
-  const d = new Date(iso);
+  const naive = NAIVE_DATE_TIME.exec(iso);
+  const d = naive
+    ? new Date(Date.UTC(+naive[1], +naive[2] - 1, +naive[3], +(naive[4] ?? 0), +(naive[5] ?? 0), +(naive[6] ?? 0)))
+    : new Date(iso);
   const opts: Intl.DateTimeFormatOptions =
     granularity === "hourly"
       ? { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }
       : granularity === "monthly"
         ? { month: "short", year: "numeric" }
         : { month: "short", day: "numeric" };
-  return upMeridiem(new Intl.DateTimeFormat(getLocale(), withTZ(opts)).format(d));
+  return upMeridiem(new Intl.DateTimeFormat(getLocale(), withTZ(opts, naive ? "UTC" : undefined)).format(d));
 };
 
 /**

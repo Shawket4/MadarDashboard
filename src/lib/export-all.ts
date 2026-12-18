@@ -229,6 +229,12 @@ function keepNew<T>(out: T[], seen: Set<unknown>, rows: T[]): number {
  */
 export async function fetchAllPages<T>(
   page: (offset: number, limit: number) => Promise<{ rows: T[]; total?: number }>,
+  /**
+   * A row's identity. Lists are walked by offset, newest first: a row added at the top while the walk
+   * runs pushes every page down by one, and the last row of one page comes again at the top of the next.
+   * Each row is kept once (FDASH-U3); required, so no walk forgets it.
+   */
+  idOf: (row: T) => unknown,
 ): Promise<T[]> {
   const run = current;
   const out: T[] = [];
@@ -239,7 +245,16 @@ export async function fetchAllPages<T>(
     if (run?.cancelled) throw new ExportCancelled();
     const { rows, total } = await askPage(run, () => page(offset, PAGE));
     if (run?.cancelled) throw new ExportCancelled();
-    keepNew(out, seen, rows);
+    // A loop, not `push(...rows)`: a page of any size, with no argument limit.
+    // A row whose identity is null or undefined is kept as it comes (WEB-U14).
+    for (const row of rows) {
+      const id = idOf(row);
+      if (id !== undefined && id !== null) {
+        if (seen.has(id)) continue;
+        seen.add(id);
+      }
+      out.push(row);
+    }
     run?.report(out.length, total);
 
     // Stop on an EMPTY page, never on a short one, and advance by what

@@ -14,6 +14,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
+import { latinDigits } from "@/components/inputs/time";
+import { parseNumber } from "@/components/inputs/number";
 import type { LimitsView } from "@/data/api/generated/models";
 import type { CapabilityMeta } from "@/generated/capabilities";
 
@@ -25,10 +27,14 @@ export function toDraft(k: NumKey, v: number | null | undefined): string {
   return v == null ? "" : String(v / SCALE[k]);
 }
 
-/** Typed → stored ("50" → 5000); empty is no limit. */
-export function fromDraft(k: NumKey, s: string): number | null {
-  const n = Number(s);
-  return s.trim() === "" || !Number.isFinite(n) ? null : Math.round(n * SCALE[k]);
+/**
+ * Typed → stored ("50" → 5000, Arabic-Indic "٥٠" too); empty is no limit. `undefined` when it is
+ * not a number ("50..0"): the box refuses it rather than save "no limit" (WEB-U8, FDASH-U5).
+ */
+export function fromDraft(k: NumKey, s: string): number | null | undefined {
+  if (s.trim() === "") return null;
+  const n = parseNumber(s);
+  return n === null || n < 0 ? undefined : Math.round(n * SCALE[k]);
 }
 
 export function hasLimits(v: LimitsView | null | undefined): boolean {
@@ -69,6 +75,7 @@ export function LimitsButton({
     max_age_minutes: t("access.maxAgeMinutes", "Within minutes of the sale"),
   };
   const numeric = meta.limits.filter((k): k is NumKey => k !== "own");
+  const invalid = numeric.filter((k) => fromDraft(k, draft[k] ?? "") === undefined);
   return (
     <Popover
       open={open}
@@ -99,14 +106,20 @@ export function LimitsButton({
               inputMode="decimal"
               value={draft[k] ?? ""}
               placeholder={t("access.noLimit", "No limit")}
-              onChange={(e) => setDraft((p) => ({ ...p, [k]: e.target.value.replace(/[^0-9.]/g, "") }))}
+              aria-invalid={invalid.includes(k) || undefined}
+              // Arabic-Indic digits read as Latin ones; anything that is not part of a number is dropped.
+              onChange={(e) => setDraft((p) => ({ ...p, [k]: latinDigits(e.target.value).replace(/[^0-9.,٫٬]/g, "") }))}
             />
+            {invalid.includes(k) ? (
+              <p className="text-xs text-destructive">{t("access.limitNotNumber", "That isn't a number. Fix it, or clear it for no limit.")}</p>
+            ) : null}
           </div>
         ))}
         <p className="text-xs text-muted-foreground">{overLimitHint(meta, t)}</p>
         <Button
           size="sm"
           className="w-full"
+          disabled={invalid.length > 0}
           onClick={() => {
             onSave({
               ...Object.fromEntries(numeric.map((k) => [k, fromDraft(k, draft[k] ?? "")])),

@@ -42,7 +42,7 @@ export async function fetchEveryPayout(branchId: string, range: Range, expected?
     // A short page is the last; until it, never claim the end (a pay-out recorded mid-read moves the pages on).
     const total = page.length < PAYOUT_ROWS_PAGE ? offset + page.length : Math.max(expected ?? 0, offset + page.length + 1);
     return { rows: page, total };
-  });
+  }, (r) => r.id);
   // A pay-out recorded mid-read shifts the pages by one: never twice in the file.
   return rows.filter((r) => (seen.has(r.id) ? false : (seen.add(r.id), true)));
 }

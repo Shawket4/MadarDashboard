@@ -276,6 +276,17 @@ describe("OrderDetailSheet — a sale split across the people who served it", ()
     expect(tip.indexOf("Karim Saleh")).toBeLessThan(tip.indexOf("Sara Ali"));
   });
 
+  // W2WEB-F3: the tip is never inside total_amount (madar-money: subtotal − discount + tax + service +
+  // delivery), so a Tip line above Total reads as one of the figures that add up to it.
+  it("puts the tip under the total, which it is not part of", () => {
+    order = splitOrder as never;
+    mount();
+    const total = screen.getByText("Total");
+    const tip = screen.getByText("Tip");
+    expect(total.compareDocumentPosition(tip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(total.compareDocumentPosition(screen.getByTestId("tip-split")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("a line that went its own way says Dine in or Pickup; the others say nothing", () => {
     order = {
       ...splitOrder,

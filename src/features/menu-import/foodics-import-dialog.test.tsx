@@ -11,17 +11,30 @@ type Vars = {
   data: { menu: unknown; mode: string; confirm?: string };
   params?: { dry_run?: boolean };
 };
-type Opts = {
-  mutation: { onSuccess: (a: unknown) => void; onError: (e: unknown) => void };
+type Callbacks = {
+  onSuccess?: (a: unknown) => void;
+  onError?: (e: unknown) => void;
 };
+type Opts = { mutation?: Callbacks };
 
 const bulk = vi.fn(async (_v: Vars): Promise<unknown> => ({}));
+// Like TanStack's useMutation: the hook's callbacks run for every call, a
+// call's own callbacks for that call (here: every call, the worst case).
 vi.mock("@/data/api/generated/api", () => ({
   useGetOrg: () => ({ data: { name: "Drops" } }),
-  useBulkMenu: (o: Opts) => ({
+  useBulkMenu: (o?: Opts) => ({
     isPending: false,
-    mutate: (v: Vars) =>
-      void bulk(v).then(o.mutation.onSuccess, o.mutation.onError),
+    mutate: (v: Vars, c?: Callbacks) =>
+      void bulk(v).then(
+        (a) => {
+          o?.mutation?.onSuccess?.(a);
+          c?.onSuccess?.(a);
+        },
+        (e) => {
+          o?.mutation?.onError?.(e);
+          c?.onError?.(e);
+        },
+      ),
   }),
 }));
 vi.mock("@/features/menu/util", () => ({ invalidateCatalog: vi.fn() }));
@@ -175,6 +188,43 @@ describe("Import from Foodics", () => {
       mode: "replace",
       confirm: "Replace the menu of Drops",
     });
+  });
+
+  // ADMW-U5: a second dry run (new files, another mode) while the first is
+  // out shared one onSuccess, so the older answer could land last and show
+  // its summary next to the newer files and Replace confirmation.
+  it("an older dry run that answers last is ignored", async () => {
+    const user = userEvent.setup();
+    let releaseFirst: () => void = () => {};
+    let calls = 0;
+    bulk.mockImplementation(async (v) => {
+      calls += 1;
+      if (calls === 1) {
+        await new Promise<void>((r) => (releaseFirst = r));
+        return answer(!!v.params?.dry_run, { categories: 9, items: 99, groups: 9 });
+      }
+      return answer(!!v.params?.dry_run, { categories: 4, items: 20, groups: 3 });
+    });
+    wrap(
+      <FoodicsImportDialog
+        orgId="o1"
+        mode="replace"
+        canReplace
+        open
+        onOpenChange={vi.fn()}
+        onImported={vi.fn()}
+      />,
+    );
+    await user.upload(screen.getByLabelText("Foodics export files (.csv)"), files());
+    await waitFor(() => expect(bulk).toHaveBeenCalledTimes(1));
+    await user.click(await screen.findByRole("button", { name: "Choose other files" }));
+    await user.upload(await screen.findByLabelText("Foodics export files (.csv)"), files());
+    await waitFor(() => expect(bulk).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText(/categories 4, items 20/)).toBeInTheDocument();
+    releaseFirst();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.getByText(/categories 4, items 20/)).toBeInTheDocument();
+    expect(screen.queryByText(/categories 9, items 99/)).not.toBeInTheDocument();
   });
 
   it("shows the Arabic sentence to an Arabic reader", async () => {
