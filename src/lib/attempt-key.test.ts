@@ -1,6 +1,7 @@
+import { renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { actName, attemptKeys, newAttemptKey } from "./attempt-key";
+import { actName, attemptKeys, newAttemptKey, useDialogAttemptKeys } from "./attempt-key";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
@@ -41,5 +42,31 @@ describe("attemptKeys", () => {
     } finally {
       Object.defineProperty(crypto, "randomUUID", { value: real, configurable: true });
     }
+  });
+});
+
+// Sweep T4: the dashboards' create and money dialogs send `client_ref`. One
+// opening of a dialog is one form: Save pressed again in it, after an answer
+// that never came, carries the same key; the next opening starts afresh.
+describe("useDialogAttemptKeys", () => {
+  it("keeps an act's key while the dialog stays open, and forgets it when it opens again", () => {
+    const { result, rerender } = renderHook(({ open }) => useDialogAttemptKeys(open), { initialProps: { open: true } });
+    const act = { employee_id: "e1", amount_piastres: 150000 };
+    const first = result.current.keyFor(act);
+    expect(first).toMatch(UUID);
+    rerender({ open: true });
+    expect(result.current.keyFor({ amount_piastres: 150000, employee_id: "e1" })).toBe(first);
+    // Closed and opened again: a new form, a new key for the same figures.
+    rerender({ open: false });
+    rerender({ open: true });
+    expect(result.current.keyFor(act)).not.toBe(first);
+  });
+
+  it("a saved act's key is spent: the same figures saved again are a second, deliberate act", () => {
+    const { result } = renderHook(() => useDialogAttemptKeys(true));
+    const act = { name: "Dairy Co" };
+    const first = result.current.keyFor(act);
+    result.current.settle(act);
+    expect(result.current.keyFor(act)).not.toBe(first);
   });
 });

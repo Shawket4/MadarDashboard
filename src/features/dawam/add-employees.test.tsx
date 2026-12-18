@@ -74,6 +74,8 @@ describe("Add employee", () => {
       expect(createEmployee).toHaveBeenCalledWith({
         name: "Sara Ahmed", phone: "201001234567", app_access: true, branch_ids: ["b2"],
         base_salary_piastres: 900_050, job_title: null, hire_date: null, gender: null,
+        // One key per new person across retries (sweep T4).
+        client_ref: expect.stringMatching(/^[0-9a-f-]{36}$/),
       }),
     );
     expect(close).toHaveBeenCalledWith(false);
@@ -103,6 +105,7 @@ describe("Add employee", () => {
       expect(createEmployee).toHaveBeenCalledWith({
         name: "Hassan", phone: null, app_access: false, branch_ids: ["b1", "b2"],
         job_title: null, hire_date: "2026-09-01", gender: null,
+        client_ref: expect.stringMatching(/^[0-9a-f-]{36}$/),
       }),
     );
   });
@@ -157,6 +160,7 @@ describe("Add employee", () => {
       expect(createEmployee).toHaveBeenCalledWith({
         user_id: "u9", phone: "201009998887", app_access: true, branch_ids: ["b2"],
         job_title: null, hire_date: null, gender: null,
+        client_ref: expect.stringMatching(/^[0-9a-f-]{36}$/),
       }),
     );
   });
@@ -180,7 +184,7 @@ describe("Import from a spreadsheet", () => {
 
     await user.click(screen.getByRole("button", { name: "Add 2" }));
     await waitFor(() => expect(createEmployee).toHaveBeenCalledTimes(2));
-    expect(createEmployee).toHaveBeenCalledWith({ name: "Sara Ahmed", phone: "201001234567", app_access: true, branch_ids: ["b1"], base_salary_piastres: 900_000 });
+    expect(createEmployee).toHaveBeenCalledWith({ name: "Sara Ahmed", phone: "201001234567", app_access: true, branch_ids: ["b1"], base_salary_piastres: 900_000, client_ref: expect.stringMatching(/^[0-9a-f-]{36}$/) });
     expect(await within(screen.getByTestId("import-row-2")).findByText("Added")).toBeInTheDocument();
     expect(within(screen.getByTestId("import-row-3")).getByText(/already has the number/)).toBeInTheDocument();
     expect(within(screen.getByTestId("import-row-4")).getByText("Skipped")).toBeInTheDocument();

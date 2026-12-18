@@ -121,8 +121,25 @@ describe("NotificationsPage", () => {
     await waitFor(() => expect(create).toHaveBeenCalledOnce());
     expect(confirm.mock.calls[0][0].title).toBe("Send this message to 8 members?");
     expect(create.mock.calls[0][0]).toEqual({
-      data: { message: { en: "Double stamps on Friday", ar: "" }, audience: { rules: [] }, whatsapp_fallback: false },
+      // One key per message across retries: never sent to everyone twice (sweep WEB-U13).
+      data: { message: { en: "Double stamps on Friday", ar: "" }, audience: { rules: [] }, whatsapp_fallback: false, client_ref: expect.stringMatching(/^[0-9a-f-]{36}$/) },
     });
+  });
+
+  // Sweep WEB-U13: a send whose answer never came is that message. Send
+  // again carries the same client_ref, and the server answers it with the
+  // first send instead of messaging every member twice.
+  it("Send again after no answer is the same message: the same client_ref", async () => {
+    create.mockRejectedValueOnce(new Error("Network Error"));
+    mount();
+    fireEvent.change(enInput(), { target: { value: "Double stamps on Friday" } });
+    fireEvent.click(sendButton());
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+    fireEvent.click(sendButton());
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(2));
+    const keys = create.mock.calls.map((c) => (c[0] as { data: { client_ref?: string } }).data.client_ref);
+    expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/);
+    expect(keys[1]).toBe(keys[0]);
   });
 
   it("schedules on the shop's clock, not the laptop's (an owner abroad)", async () => {
