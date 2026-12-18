@@ -4,13 +4,14 @@
  * Combos/Deals switch asks the API for deals, what the export carries, and that
  * a combo row opens its mix.
  */
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { BundlesReport, ComboMix } from "@/data/api/generated/models";
 import { fmtMoney, fmtNumber, fmtPercent } from "@/lib/format";
 import { toast } from "@/components/ui/toast";
 import { exportVia } from "@/test/export-panel";
+
 
 vi.mock("@tanstack/react-router", async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -131,7 +132,9 @@ const mixFixture = (): ComboMix => ({
 const rowOf = (name: string) => screen.getAllByRole("row").find((r) => within(r).queryByText(name))!;
 
 beforeEach(async () => {
-  await i18n.changeLanguage("en");
+  await act(async () => {
+    await i18n.changeLanguage("en");
+  });
   held = ["reports.bundles"];
   report = fixture();
   mix = mixFixture();

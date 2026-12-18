@@ -5,7 +5,7 @@
  * and every time is typed on the BRANCH's clock, whatever the browser's zone.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -181,7 +181,9 @@ describe("Attendance actions follow capabilities", () => {
     await i18n.changeLanguage("ar");
     wrap(<AttendancePage />);
     expect(screen.getByText("14 م")).toBeInTheDocument();
-    await i18n.changeLanguage("en");
+    await act(async () => {
+      await i18n.changeLanguage("en");
+    });
     records = [record];
   });
 

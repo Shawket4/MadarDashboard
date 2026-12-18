@@ -3,7 +3,7 @@
  * it and the stock it holds, archives with `confirm: true`, and pickers stop
  * offering it while a saved line keeps its name.
  */
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { AxiosError, AxiosHeaders } from "axios";
 import { describe, expect, it, vi } from "vitest";
 
@@ -30,7 +30,9 @@ const beans = { id: "beans", name: "Beans", unit: "g" };
 
 describe("ArchiveIngredientDialog", () => {
   it("lists the usages and the stock, then archives with confirm", async () => {
-    await i18n.changeLanguage("en");
+    await act(async () => {
+      await i18n.changeLanguage("en");
+    });
     usage = {
       ingredient_id: "beans", name: "Beans", unit: "g", archived_at: null,
       usages: [
@@ -60,7 +62,9 @@ describe("ArchiveIngredientDialog", () => {
   });
 
   it("says when nothing uses it", async () => {
-    await i18n.changeLanguage("en");
+    await act(async () => {
+      await i18n.changeLanguage("en");
+    });
     usage = { ingredient_id: "x", name: "X", unit: "g", archived_at: null, usages: [], stock: [], needs_confirmation: false, never_used: true };
     render(<ArchiveIngredientDialog orgId="org-1" item={{ id: "x", name: "X", unit: "g" }} open onOpenChange={vi.fn()} />);
     expect(screen.getByText("Nothing uses it and no branch holds any.")).toBeInTheDocument();
@@ -73,7 +77,9 @@ describe("ArchiveIngredientDialog", () => {
     render(<ArchiveIngredientDialog orgId="org-1" item={beans} open onOpenChange={vi.fn()} />);
     expect(screen.getByText("أرشفة Beans؟")).toBeInTheDocument();
     expect(screen.getByText("المخزون المتوفر")).toBeInTheDocument();
-    await i18n.changeLanguage("en");
+    await act(async () => {
+      await i18n.changeLanguage("en");
+    });
   });
 });
 
@@ -100,7 +106,9 @@ describe("pickers and helpers", () => {
   });
 
   it("unarchives and refreshes", async () => {
-    await i18n.changeLanguage("en");
+    await act(async () => {
+      await i18n.changeLanguage("en");
+    });
     const ok = await unarchiveIngredient("org-1", { id: "old", name: "Syrup" }, i18n.t.bind(i18n) as never);
     expect(ok).toBe(true);
     expect(unarchiveCatalogItem).toHaveBeenCalledWith("org-1", "old");

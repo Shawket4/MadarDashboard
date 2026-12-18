@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { APP_KEYS, APPS, downloadsHref } from "@shared/apps";
@@ -36,6 +36,8 @@ describe("the apps", () => {
     expect(screen.getByRole("img", { name: "رمز QR: تنزيل Madar Cashier" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /App Store/ })).toHaveAttribute("href", APPS.cashier.appStore);
     expect(screen.getByRole("link", { name: /تنزيلات أندرويد/ })).toHaveAttribute("href", downloadsHref("ar", "cashier"));
+    // Unmount first: a language switch under a mounted tree re-renders it outside act.
+    cleanup();
     await i18n.changeLanguage("en");
   });
 });

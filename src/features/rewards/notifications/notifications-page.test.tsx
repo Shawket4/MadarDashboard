@@ -5,7 +5,7 @@
  * the capabilities decide what shows; a scheduled message can be cancelled.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { AxiosError } from "axios";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -71,6 +71,8 @@ beforeEach(async () => {
   for (const f of [confirm, create, cancel, count]) f.mockClear();
 });
 afterEach(() => {
+  // Unmount first: resetting the shop's zone in the store re-renders a mounted composer outside act.
+  cleanup();
   vi.useRealTimers();
   vi.unstubAllEnvs();
   useAppStore.getState().setActiveTimezone(APP_TZ);
@@ -195,6 +197,8 @@ describe("NotificationsPage", () => {
     await waitFor(() => expect(create).toHaveBeenCalledOnce());
     expect(confirm.mock.calls[0][0].description).toContain("05 Nov, 12:30 PM");
     expect(create.mock.calls[0][0].data.scheduled_for).toBe("2026-11-05T08:30:00.000Z"); // 12:30 in Dubai
+    // The form resets once the send settles: let that land inside the test.
+    await waitFor(() => expect(enInput()).toHaveValue(""));
   });
 
   it("stops at the daily limit", () => {

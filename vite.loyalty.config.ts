@@ -12,10 +12,11 @@ import tailwindcss from "@tailwindcss/vite";
 import path from "node:path";
 import compression from "vite-plugin-compression";
 import { constants as zlibConstants } from "node:zlib";
-import { noDocsInTheBundle } from "./vite/no-docs-in-the-bundle";
-import { preloadMotion } from "./vite/preload-motion";
-import { preloadRules } from "./vite/preload-rules";
-import { zodJitless } from "./vite/zod-jitless";
+import { noDocsInTheBundle } from "./vite/no-docs-in-the-bundle.ts";
+import { preloadMotion } from "./vite/preload-motion.ts";
+import { preloadRules } from "./vite/preload-rules.ts";
+import { dropExpectedToastSplitLog } from "./vite/public-bundle-logs.ts";
+import { zodJitless } from "./vite/zod-jitless.ts";
 
 export default defineConfig({
   // The toast library loads on the first toast; pre-bundle it so dev does not reload then.
@@ -28,7 +29,8 @@ export default defineConfig({
     // The rules' wasm downloads with the HTML, not after the entry has run.
     preloadRules(),
     zodJitless(),
-    react(),
+    // Moving to @vitejs/plugin-react (oxc) is a separate change to evaluate; this only silences the recommendation, not a warning about our code.
+    react({ disableOxcRecommendation: true }),
     tailwindcss(),
     // Dev-only: the entry is loyalty.html (not index.html), so serve it for
     // every navigation in `vite` dev (SPA fallback). No effect on build.
@@ -57,14 +59,18 @@ export default defineConfig({
     compression({ algorithm: "gzip", ext: ".gz", threshold: 1024, deleteOriginFile: false, filter: /\.(js|mjs|json|css|html|wasm)$/i, compressionOptions: { level: 9 } }),
   ],
   resolve: {
-    alias: { "@": path.resolve(__dirname, "./src"), "@shared": path.resolve(__dirname, "./shared") },
+    alias: { "@": path.resolve(import.meta.dirname, "./src"), "@shared": path.resolve(import.meta.dirname, "./shared") },
   },
   build: {
     outDir: "dist-loyalty",
     emptyOutDir: true,
     sourcemap: false,
+    // Size budget in kB: the largest chunk is 923.80 kB today; 950 rounded up to the next 50, plus 10%.
+    // Growing past it fails the strict build in CI (scripts/build-strict.mjs): raise it on purpose or split.
+    chunkSizeWarningLimit: 1045,
     rollupOptions: {
-      input: path.resolve(__dirname, "loyalty.html"),
+      onLog: dropExpectedToastSplitLog,
+      input: path.resolve(import.meta.dirname, "loyalty.html"),
     },
   },
 });

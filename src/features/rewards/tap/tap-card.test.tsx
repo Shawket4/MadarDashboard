@@ -9,7 +9,7 @@
  * tag ask first.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import userEvent from "@testing-library/user-event";
 import { AxiosError, type AxiosRequestConfig, type AxiosResponse } from "axios";
@@ -120,7 +120,11 @@ beforeEach(async () => {
   confirm.mockReset().mockResolvedValue(true);
   await i18n.changeLanguage("en");
 });
-afterEach(() => i18n.changeLanguage("en"));
+afterEach(async () => {
+  // Unmount first: a language switch under a mounted tree re-renders it outside act.
+  cleanup();
+  await i18n.changeLanguage("en");
+});
 
 describe("TapCard", () => {
   it("is not there, and asks nothing, without loyalty.tap.manage", () => {

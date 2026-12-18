@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 
 import i18n from "@/i18n";
@@ -15,8 +15,11 @@ vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: vi.fn(() => false) }));
 beforeAll(stubSelectDom);
 afterEach(async () => {
   vi.mocked(useIsMobile).mockReturnValue(false);
-  setPageSize(25);
-  await i18n.changeLanguage("en");
+  // The list is still mounted here, and it follows the stored size.
+  act(() => setPageSize(25));
+  await act(async () => {
+    await i18n.changeLanguage("en");
+  });
 });
 
 /** A list of `total` rows paged by the shared hook, as every list is. */

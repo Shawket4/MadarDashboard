@@ -13,7 +13,7 @@
  * none of these is offered or sent: it would drop them and answer 200.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AxiosError, type AxiosRequestConfig, type AxiosResponse } from "axios";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -133,7 +133,12 @@ beforeEach(async () => {
   confirm.mockReset().mockResolvedValue(true);
   await i18n.changeLanguage("en");
 });
-afterEach(() => i18n.changeLanguage("en"));
+// Mounted components follow a language switch (even to the same language): do it inside act.
+afterEach(async () => {
+  await act(async () => {
+    await i18n.changeLanguage("en");
+  });
+});
 
 describe("the group editor: the standard sugar levels", () => {
   it("one button fills the dial, optional and the four stops; nothing is sent until Save", async () => {
@@ -374,7 +379,9 @@ describe("the group editor: the organisation's named stops", () => {
     // The 40-character limit is said too (N8).
     expect(vi.mocked(toast.error).mock.calls[0][0]).toMatch(/named stop must have a name of at most 40 characters, sit inside the dial's range/);
     const { getErrorMessage } = await import("@/data/api/errors");
-    await i18n.changeLanguage("ar");
+    await act(async () => {
+      await i18n.changeLanguage("ar");
+    });
     expect(getErrorMessage(refuse)).toMatch(/للكمية المسمّاة اسم لا يزيد على 40 حرفًا/);
   });
 

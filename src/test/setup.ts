@@ -3,6 +3,7 @@
 import "@testing-library/jest-dom/vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { format } from "node:util";
 
 import { afterEach, beforeEach } from "vitest";
 
@@ -57,6 +58,12 @@ globalThis.ResizeObserver ??= class {
   disconnect() {}
 } as unknown as typeof ResizeObserver;
 
+// jsdom does not implement window.scrollTo (it logs "Not implemented" for every call); a real
+// function, so a test can still spy on it.
+if (typeof window !== "undefined") {
+  window.scrollTo = (() => {}) as typeof window.scrollTo;
+}
+
 // URL-bound list filters (useListFilters) read a module-level search object in
 // tests that mock the router; start every test from an empty URL.
 afterEach(() => urlSearch.reset());
@@ -67,3 +74,38 @@ afterEach(() => urlSearch.reset());
 const { quietToasts } = await import("@/test/toast");
 quietToasts();
 beforeEach(() => quietToasts());
+
+// ---------------------------------------------------------------------------------------------
+// Console gate. A test that PRINTS one of the warnings below fails, and names it.
+//
+// These families are always a bug and fire deterministically (a prop leaking to the DOM, a list
+// without keys, an input flipping between controlled and uncontrolled, a chart with no size, a
+// query returning undefined). React's act() warnings are NOT here on purpose: whether one fires
+// depends on timing (measured with `npx vitest run --reporter=verbose`), so gating on them would
+// flake on CI. To add a family, add its pattern to FORBIDDEN_CONSOLE; nothing else is needed.
+// Every message is still forwarded to the real console: the gate records, it never silences.
+// A test that replaces console.error with its own spy replaces this wrapper for that test only.
+// ---------------------------------------------------------------------------------------------
+const FORBIDDEN_CONSOLE: RegExp[] = [
+  /Received `(true|false)` for a non-boolean attribute/,
+  /Invalid value for prop `[^`]+` on <\w+> tag/,
+  /Each child in a list should have a unique "key" prop/,
+  /is changing (an? )?(un)?controlled (input|value)|changing from (un)?controlled to (un)?controlled/,
+  /The width\(-?\d+\) and height\(-?\d+\) of chart should be greater than 0/,
+  /Query data cannot be undefined/,
+  /React does not recognize the `[^`]+` prop on a DOM element/,
+];
+const forbiddenPrinted: string[] = [];
+for (const level of ["error", "warn"] as const) {
+  const original = console[level].bind(console);
+  console[level] = (...args: unknown[]) => {
+    const message = format(...args);
+    if (FORBIDDEN_CONSOLE.some((re) => re.test(message))) forbiddenPrinted.push(`console.${level}: ${message.split("\n")[0]}`);
+    original(...args);
+  };
+}
+afterEach(() => {
+  if (forbiddenPrinted.length === 0) return;
+  const printed = forbiddenPrinted.splice(0);
+  throw new Error(`This test printed ${printed.length} console warning(s) that are always a bug:\n${printed.join("\n")}`);
+});

@@ -10,7 +10,7 @@
  * size's most, is refused before the request; and the "deducted twice" warning shows only when the server says so.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AxiosError, type AxiosRequestConfig, type AxiosResponse } from "axios";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -21,13 +21,12 @@ import type { AttachDraft } from "./util";
 Element.prototype.scrollIntoView ??= () => {};
 
 let held: string[] = [];
-vi.mock("../choices/use-choices-api", () => ({ useChoicesApiAvailable: () => false }));
 vi.mock("@/data/authz/use-authz", async () => {
   const real = await vi.importActual<typeof import("@/data/authz/use-authz")>("@/data/authz/use-authz");
   return { ...real, useCan: (c: string) => held.includes(c) };
 });
 vi.mock("@/components/app/link", () => ({ Link: (p: { children: React.ReactNode }) => <a>{p.children}</a> }));
-vi.mock("@/features/menu/groups/group-editor-dialog", () => ({ GroupEditorDialog: () => null }));
+vi.mock("@/features/menu/choices/choice-editor-dialog", () => ({ ChoiceEditorDialog: () => null }));
 
 const listed = (id: string, name: string, over: Partial<GroupOut> = {}): GroupOut => ({
   id,
@@ -126,7 +125,12 @@ beforeEach(async () => {
   calls.length = 0;
   await i18n.changeLanguage("en");
 });
-afterEach(() => i18n.changeLanguage("en"));
+// Mounted components follow a language switch: do it inside act.
+afterEach(async () => {
+  await act(async () => {
+    await i18n.changeLanguage("en");
+  });
+});
 
 describe("an item with no dose group", () => {
   it("renders exactly what it rendered before the dose existed", async () => {

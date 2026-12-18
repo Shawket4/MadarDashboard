@@ -5,7 +5,7 @@
  * reason (CL-13).
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -165,13 +165,15 @@ describe("TeamPage", () => {
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(/Someone else decides your own flags/)).toBeInTheDocument();
     expect(within(dialog).queryByRole("button", { name: "Ignore" })).not.toBeInTheDocument();
-    useAuthStore.setState({ user: null } as never);
+    act(() => useAuthStore.setState({ user: null } as never));
   });
 
   it("reads the own-decision refusal in Arabic", async () => {
     await i18n.changeLanguage("ar");
     expect(i18n.t("errors.codes.OWN_DECISION")).not.toMatch(/Someone else/);
-    await i18n.changeLanguage("en");
+    await act(async () => {
+      await i18n.changeLanguage("en");
+    });
     expect(i18n.t("errors.codes.OWN_DECISION")).toBe("This one is about you, so someone else has to decide it.");
   });
 

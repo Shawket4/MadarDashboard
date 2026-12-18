@@ -48,6 +48,7 @@ export async function runWorker(dist, origin = "https://get.madar-pos.cloud") {
   };
   /** What the worker answers a GET with: a Response, or null when it leaves it to the browser. */
   const get = async (pathname, mode = "navigate") => {
+    /** @type {Response | Promise<Response> | null} respondWith takes a Response or a promise of one. */
     let answer = null;
     const waits = [];
     listeners.fetch?.({ request: new Request(origin + pathname), respondWith: (r) => void (answer = r), waitUntil: (p) => waits.push(p) });
@@ -56,7 +57,9 @@ export async function runWorker(dist, origin = "https://get.madar-pos.cloud") {
       const request = { method: "GET", url: origin + pathname, mode };
       listeners.fetch?.({ request, respondWith: (r) => void (answer = r), waitUntil: (p) => waits.push(p) });
     }
-    return answer ? await answer : null;
+    // `answer` is only assigned in the respondWith callbacks above, which TypeScript's narrowing cannot see.
+    const settled = /** @type {Response | Promise<Response> | null} */ (answer);
+    return settled ? await settled : null;
   };
   return { listeners: Object.keys(listeners), lifecycle, get, asked, stores, offline: () => void (online = false) };
 }

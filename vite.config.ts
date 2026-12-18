@@ -7,14 +7,14 @@ import compression from "vite-plugin-compression";
 import { constants as zlibConstants } from "node:zlib";
 import { readFileSync, readdirSync } from "node:fs";
 import { sentryVitePlugin } from "@sentry/vite-plugin";
-import { noDocsInTheBundle } from "./vite/no-docs-in-the-bundle";
-import { preloadMotion } from "./vite/preload-motion";
-import { preloadRules } from "./vite/preload-rules";
-import { zodJitless } from "./vite/zod-jitless";
-import { isDemo, pageHead } from "./vite/page-head";
+import { noDocsInTheBundle } from "./vite/no-docs-in-the-bundle.ts";
+import { preloadMotion } from "./vite/preload-motion.ts";
+import { preloadRules } from "./vite/preload-rules.ts";
+import { zodJitless } from "./vite/zod-jitless.ts";
+import { isDemo, pageHead } from "./vite/page-head.ts";
 
 const pkgVersion = (
-  JSON.parse(readFileSync(path.resolve(__dirname, "package.json"), "utf8")) as { version: string }
+  JSON.parse(readFileSync(path.resolve(import.meta.dirname, "package.json"), "utf8")) as { version: string }
 ).version;
 
 // Sentry release: shared by the runtime SDK (via the `__SENTRY_RELEASE__`
@@ -35,7 +35,7 @@ const sentryUpload = Boolean(
  * the demo, whose host they don't describe.
  */
 function apexFiles(): Plugin {
-  const dir = path.resolve(__dirname, "public-apex");
+  const dir = path.resolve(import.meta.dirname, "public-apex");
   return {
     name: "madar-apex-files",
     apply: (_, { command }) => command === "build" && !isDemo(process.env),
@@ -88,7 +88,8 @@ export default defineConfig({
     apexFiles(),
     // Must precede the React plugin so generated routes are transformed.
     tanstackRouter({ target: "react", autoCodeSplitting: true }),
-    react(),
+    // Moving to @vitejs/plugin-react (oxc) is a separate change to evaluate; this only silences the recommendation, not a warning about our code.
+    react({ disableOxcRecommendation: true }),
     tailwindcss(),
     compression({
       algorithm: "brotliCompress",
@@ -131,9 +132,9 @@ export default defineConfig({
   ],
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./src"),
+      "@": path.resolve(import.meta.dirname, "./src"),
       // Code shared with the marketing site (site/): the family showcase's 3D engine.
-      "@shared": path.resolve(__dirname, "./shared"),
+      "@shared": path.resolve(import.meta.dirname, "./shared"),
     },
   },
   server: { port: 5173, host: true },

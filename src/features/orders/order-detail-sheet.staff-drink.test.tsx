@@ -6,7 +6,7 @@
  * from a stored figure a second time.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { OrderFull } from "@/data/api/generated/models";
@@ -108,6 +108,8 @@ beforeEach(async () => {
   await i18n.changeLanguage("en");
 });
 afterEach(async () => {
+  // Unmount first: a language switch under a mounted tree re-renders it outside act.
+  cleanup();
   await i18n.changeLanguage("en");
 });
 

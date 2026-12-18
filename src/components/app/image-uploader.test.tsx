@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
@@ -23,8 +23,8 @@ describe("ImageUploader", () => {
     await userEvent.upload(input, new File(["x"], "a.png", { type: "image/png" }));
     expect(await screen.findByRole("status")).toBeInTheDocument();
     const tile = { url: "https://a/tile.webp", width: 512, height: 512, bytes: 1, content_hash: "h" };
-    finish({ id: "j", status: "done", result: { group_id: "g", variants: { tile } }, error: null });
-    await vi.waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument());
+    await act(async () => finish({ id: "j", status: "done", result: { group_id: "g", variants: { tile } }, error: null }));
+    await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument());
     expect(container.querySelector("img")?.getAttribute("src")).toBe("https://a/tile.webp");
   });
 

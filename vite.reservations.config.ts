@@ -12,11 +12,12 @@ import tailwindcss from "@tailwindcss/vite";
 import path from "node:path";
 import compression from "vite-plugin-compression";
 import { constants as zlibConstants } from "node:zlib";
-import { noDocsInTheBundle } from "./vite/no-docs-in-the-bundle";
-import { preloadMotion } from "./vite/preload-motion";
-import { preloadRules } from "./vite/preload-rules";
-import { zodJitless } from "./vite/zod-jitless";
-import { shopEntry } from "./vite/page-head";
+import { noDocsInTheBundle } from "./vite/no-docs-in-the-bundle.ts";
+import { preloadMotion } from "./vite/preload-motion.ts";
+import { preloadRules } from "./vite/preload-rules.ts";
+import { dropExpectedToastSplitLog } from "./vite/public-bundle-logs.ts";
+import { zodJitless } from "./vite/zod-jitless.ts";
+import { shopEntry } from "./vite/page-head.ts";
 
 // Where this build will be mounted.
 //
@@ -45,7 +46,8 @@ export default defineConfig({
     zodJitless(),
     // A shop build's page has no fixed address; the tenant shell writes it.
     shopEntry(mount),
-    react(),
+    // Moving to @vitejs/plugin-react (oxc) is a separate change to evaluate; this only silences the recommendation, not a warning about our code.
+    react({ disableOxcRecommendation: true }),
     tailwindcss(),
     // Dev-only: the entry is order.html (not index.html), so serve it for every
     // navigation in `vite` dev (SPA fallback). No effect on build or preview.
@@ -74,14 +76,18 @@ export default defineConfig({
     compression({ algorithm: "gzip", ext: ".gz", threshold: 1024, deleteOriginFile: false, filter: /\.(js|mjs|json|css|html|wasm)$/i, compressionOptions: { level: 9 } }),
   ],
   resolve: {
-    alias: { "@": path.resolve(__dirname, "./src"), "@shared": path.resolve(__dirname, "./shared") },
+    alias: { "@": path.resolve(import.meta.dirname, "./src"), "@shared": path.resolve(import.meta.dirname, "./shared") },
   },
   build: {
     outDir: mount === "/" ? "dist-reservations" : "dist-reservations-shop",
     emptyOutDir: true,
     sourcemap: false,
+    // Size budget in kB: the largest chunk is 687.82 kB today; 700 rounded up to the next 50, plus 10%.
+    // Growing past it fails the strict build in CI (scripts/build-strict.mjs): raise it on purpose or split.
+    chunkSizeWarningLimit: 770,
     rollupOptions: {
-      input: path.resolve(__dirname, "reservations.html"),
+      onLog: dropExpectedToastSplitLog,
+      input: path.resolve(import.meta.dirname, "reservations.html"),
     },
   },
 });

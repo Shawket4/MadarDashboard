@@ -4,7 +4,7 @@
  * own live punch is the normal case and carries no badge.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@tanstack/react-router", async (importOriginal) => ({
@@ -96,7 +96,9 @@ const rowOf = (name: string) => screen.getAllByText(name)[0].closest("tr") ?? sc
 
 describe("AttendancePage punch methods (CL-16)", () => {
   it("badges a manager's punch, the till PIN, a correction and an offline punch", async () => {
-    await i18n.changeLanguage("en");
+    await act(async () => {
+      await i18n.changeLanguage("en");
+    });
     page();
     const omar = within(rowOf("Omar Khaled"));
     expect(omar.getAllByText("by a manager")).toHaveLength(2);
@@ -116,11 +118,15 @@ describe("AttendancePage punch methods (CL-16)", () => {
     const omar = within(rowOf("Omar Khaled"));
     expect(omar.getAllByText("من المدير")).toHaveLength(2);
     expect(within(rowOf("Nada Samir")).getByText("رقم سري على الكاشير")).toBeInTheDocument();
-    await i18n.changeLanguage("en");
+    await act(async () => {
+      await i18n.changeLanguage("en");
+    });
   });
 
   it("shows why a manager punched someone in and why they punched them out (AT-10, BC-1)", async () => {
-    await i18n.changeLanguage("en");
+    await act(async () => {
+      await i18n.changeLanguage("en");
+    });
     page();
     const omar = within(rowOf("Omar Khaled"));
     expect(omar.getByText(/Phone died/)).toBeInTheDocument();
@@ -129,7 +135,9 @@ describe("AttendancePage punch methods (CL-16)", () => {
   });
 
   it("keeps the reasons readable on a phone: the punch wraps and the reason takes its own line (E2E team re-verify)", async () => {
-    await i18n.changeLanguage("en");
+    await act(async () => {
+      await i18n.changeLanguage("en");
+    });
     page();
     const reason = within(rowOf("Omar Khaled")).getByText("Phone died");
     const chip = reason.closest("span[title]")!;

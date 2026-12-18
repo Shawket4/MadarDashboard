@@ -3,7 +3,7 @@
  * lands on the phone field, in the reader's language.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AxiosError, AxiosHeaders } from "axios";
 import { describe, expect, it, vi } from "vitest";
@@ -62,7 +62,9 @@ describe("CustomerDialog", () => {
     expect(alert).toHaveAttribute("role", "alert");
     expect(screen.getByLabelText(/Phone|الهاتف/)).toHaveAttribute("aria-invalid", "true");
     expect(toast.error).not.toHaveBeenCalled();
-    await i18n.changeLanguage("en");
+    await act(async () => {
+      await i18n.changeLanguage("en");
+    });
   });
 
   it("only treats the phone code as a phone clash", () => {

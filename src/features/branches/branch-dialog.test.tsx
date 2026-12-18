@@ -8,7 +8,7 @@
  * what the chosen rule does, warns when At handover meets an order flow that
  * is off, and mentions Dawam only to an org that has Dawam on.
  */
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -78,9 +78,19 @@ beforeEach(() => {
 
 describe("BranchDialog: who's serving", () => {
   const select = () => screen.getByRole("combobox", { name: LABEL });
+  // Radix Select moves focus in timers after it opens and after it closes; let those run inside an act.
+  const flushTimers = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+  // Opened by keyboard inside an awaited act (user-event's own awaiting runs outside act, so Radix's focus timers
+  // and the form's blur updates would land outside it).
+  const openSelect = (trigger: HTMLElement) =>
+    act(async () => {
+      fireEvent.keyDown(trigger, { key: "Enter" });
+      await new Promise((r) => setTimeout(r, 0));
+    });
   const pick = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
-    await user.click(select());
+    await openSelect(select());
     await user.click(await screen.findByRole("option", { name }));
+    await flushTimers();
   };
 
   it("a branch that follows the business loads as \"Same as the business\", naming the business's rule, with that rule's hint", () => {
@@ -161,6 +171,7 @@ describe("BranchDialog: who's serving", () => {
     await user.type(screen.getByRole("textbox", { name: "Branch Name" }), "Maadi");
     await user.click(screen.getByRole("button", { name: "Create" }));
     await waitFor(() => expect(patchBranch).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Cancel" })).toBeEnabled());
     expect(createBranch.mock.calls[0][0]).not.toHaveProperty("serve_pick");
     expect(patchBranch.mock.calls[0][0]).toBe("new-branch");
     expect(patchBranch.mock.calls[0][1]).toMatchObject({ old_bill_hours: 3 });
@@ -175,6 +186,8 @@ describe("BranchDialog: who's serving", () => {
     await pick(user, "Off");
     await user.click(screen.getByRole("button", { name: "Create" }));
     await waitFor(() => expect(patchBranch).toHaveBeenCalledWith("new-branch", expect.objectContaining({ old_bill_hours: 3, serve_pick: "off" })));
+    // The save finishes (busy clears) after the PATCH call: wait for it so no update lands outside the test.
+    await waitFor(() => expect(screen.getByRole("button", { name: "Cancel" })).toBeEnabled());
     expect(createBranch.mock.calls[0][0]).not.toHaveProperty("serve_pick");
   });
 
@@ -344,7 +357,9 @@ describe("BranchDialog: the who's serving hint and Dawam", () => {
       expect(sel).toHaveTextContent("مثل النشاط (عند التحصيل)");
       expect(sel).toHaveAccessibleDescription(/قبل تحصيل المبلغ.*دوام/);
     } finally {
-      await i18n.changeLanguage("en");
+      await act(async () => {
+        await i18n.changeLanguage("en");
+      });
     }
   });
 });

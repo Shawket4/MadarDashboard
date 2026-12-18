@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import i18n from "@/i18n";
@@ -8,6 +8,8 @@ import { MemberCard } from "./member-card";
 import { cardColors } from "./util";
 
 afterEach(async () => {
+  // Unmount first: a language switch under a mounted tree re-renders it outside act.
+  cleanup();
   await i18n.changeLanguage("en");
 });
 

@@ -60,7 +60,8 @@ vi.mock("@/components/app/data-table", () => ({
   },
 }));
 vi.mock("./row-action", () => ({
-  RowAction: ({ label, children: _c, ...rest }: { label: string; children: ReactNode }) => (
+  // `destructive` styles the real RowAction's glyph; it must not reach the DOM here.
+  RowAction: ({ label, children: _c, destructive: _d, ...rest }: { label: string; children: ReactNode; destructive?: boolean }) => (
     <button type="button" aria-label={label} {...rest} />
   ),
 }));

@@ -5,7 +5,7 @@
  * editing shown to someone who can only read.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AxiosError, type AxiosResponse } from "axios";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
@@ -655,7 +655,9 @@ describe("SchedulePage", () => {
       expect(within(dialog).getByRole("button", { name: "العودة إلى الجدول الثابت" })).toBeInTheDocument();
       expect(within(dialog).getByRole("combobox", { name: "أضف وردية" })).toBeInTheDocument();
     } finally {
-      await i18n.changeLanguage("en");
+      await act(async () => {
+        await i18n.changeLanguage("en");
+      });
     }
   });
 

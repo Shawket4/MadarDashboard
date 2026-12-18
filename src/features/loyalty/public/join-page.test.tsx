@@ -2,7 +2,7 @@
  * The sign-up, step by step, against the API's real shapes: what is sent,
  * which step follows which answer, and that the card under it is theirs.
  */
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AxiosError, type AxiosResponse } from "axios";
@@ -239,7 +239,10 @@ describe("the sign-up", () => {
       if (shown) expect(screen.getByText(shown)).toBeInTheDocument();
       else expect(screen.queryByText(/already have this card/)).not.toBeInTheDocument();
     }
-    await i18n.changeLanguage("ar");
+    // The page is mounted: the switch re-renders it, so it happens inside act.
+    await act(async () => {
+      await i18n.changeLanguage("ar");
+    });
     info = { ...baseInfo, member_count: 250 } as JoinInfo;
     rerender(
       <QueryClientProvider client={new QueryClient()}>

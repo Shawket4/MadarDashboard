@@ -3,7 +3,7 @@
  * does: open it, choose the format (and the file and sheet, when asked), press
  * Download.
  */
-import { fireEvent, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 
 export interface ExportVia {
   /** The trigger's name; the Export button's by default. */
@@ -29,5 +29,8 @@ export async function exportVia({ trigger, format, file, sheet }: ExportVia = {}
   if (file) choose("File", file);
   if (format) choose("Format", format);
   if (sheet) choose("Sheet", sheet);
-  fireEvent.click(within(panel).getByRole("button", { name: /^Download/ }));
+  // Awaited act: the table queues a page reset as a microtask when Download re-renders it; that update must land inside act.
+  await act(async () => {
+    fireEvent.click(within(panel).getByRole("button", { name: /^Download/ }));
+  });
 }

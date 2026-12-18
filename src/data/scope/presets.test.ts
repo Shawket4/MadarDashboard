@@ -15,7 +15,8 @@ import { useScope } from "./use-scope";
 const NOW = Date.UTC(2026, 2, 8, 15, 0, 0);
 
 describe("rangeForPreset timezone", () => {
-  afterEach(() => useAppStore.getState().setActiveTimezone(APP_TZ));
+  // A mounted hook follows the timezone, so the reset goes through act.
+  afterEach(() => act(() => useAppStore.getState().setActiveTimezone(APP_TZ)));
 
   it("New York and Cairo branches get different today boundaries", () => {
     const ny = rangeForPreset("today", "America/New_York", NOW);

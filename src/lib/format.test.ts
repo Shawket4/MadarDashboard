@@ -49,6 +49,19 @@ describe("elapsed + stamps", () => {
     expect(fmtElapsedMs(42 * 60_000)).toBe("42m");
     expect(fmtElapsedMs(65 * 60_000)).toBe("1h 05m");
     expect(fmtElapsedMs((27 * 60 + 5) * 60_000)).toBe("1d 03h");
+    expect(fmtElapsedMs((26 * 60 + 30) * 60_000)).toBe("1d 02h");
+  });
+
+  it("Arabic elapsed is isolated as RTL (hours first, on the right), never LTR", async () => {
+    await setLang("ar");
+    const RLI = "\u2067";
+    const PDI = "\u2069";
+    expect(fmtElapsedMs(0)).toBe(`${RLI}0 د${PDI}`);
+    expect(fmtElapsedMs(45 * 60_000)).toBe(`${RLI}45 د${PDI}`);
+    expect(fmtElapsedMs((1 * 60 + 5) * 60_000)).toBe(`${RLI}1 س 05 د${PDI}`);
+    expect(fmtElapsedMs((26 * 60 + 30) * 60_000)).toBe(`${RLI}1 ي 02 س${PDI}`);
+    expect(fmtElapsedMs((51 * 60 + 5) * 60_000)).toBe(`${RLI}2 ي 03 س${PDI}`);
+    expect(fmtElapsedMs(45 * 60_000)).not.toContain("\u2066");
   });
 
   it("stamps are 12h in the branch timezone", async () => {

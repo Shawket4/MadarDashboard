@@ -6,7 +6,7 @@
  * The standing pattern offers a block only on its days.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -144,8 +144,15 @@ describe("WorkShiftsPage", () => {
     setTime(within(dialog).getByLabelText("Start"), "16:00");
     setTime(within(dialog).getByLabelText("End"), "00:00");
     expect(within(dialog).getAllByText("Ends the next day").length).toBeGreaterThan(0);
-    await user.click(within(dialog).getByRole("combobox", { name: "Branch" }));
+    // Radix Select moves focus in timers after it opens and after it closes (the form updates): let those run inside an act.
+    const flushTimers = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    // Opened by keyboard inside an awaited act: user-event's own awaiting runs outside act.
+    await act(async () => {
+      fireEvent.keyDown(within(dialog).getByRole("combobox", { name: "Branch" }), { key: "Enter" });
+      await new Promise((r) => setTimeout(r, 0));
+    });
     await user.click(await screen.findByRole("option", { name: "Zamalek" }));
+    await flushTimers();
     // Not a Friday shift.
     await user.click(within(dialog).getByRole("button", { name: "Friday", pressed: true }));
     await user.click(within(dialog).getByRole("button", { name: /Its own times on some days/ }));
@@ -162,6 +169,8 @@ describe("WorkShiftsPage", () => {
       day_times: [{ day_of_week: 4, start_time: "16:00:00", end_time: "01:00:00" }],
       ot_day_multiplier: 1.75, ot_night_multiplier: null,
     });
+    // The save closes the dialog after the call: wait for that so the form's last updates land inside the test.
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     // Twenty-odd interactions through a dialog: past vitest's 5 s default
     // whenever the machine is busy, which failed it with nothing wrong.
   }, 20_000);
@@ -252,7 +261,9 @@ describe("WorkShiftsPage", () => {
       expect(within(dialog).getByRole("button", { name: "الجمعة" })).toBeInTheDocument();
       expect(within(dialog).getByLabelText("البداية")).toHaveValue("09:00 ص");
     } finally {
-      await i18n.changeLanguage("en");
+      await act(async () => {
+        await i18n.changeLanguage("en");
+      });
     }
   });
 

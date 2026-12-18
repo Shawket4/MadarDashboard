@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { env } from "@/data/config/env";
@@ -12,6 +12,8 @@ const { RewardsApp } = await import("./rewards-app");
 const { loadSession, saveSession, saveSetup } = await import("./session");
 
 afterEach(async () => {
+  // Unmount first: a language switch under a mounted tree re-renders it outside act.
+  cleanup();
   await i18n.changeLanguage("en");
   vi.unstubAllGlobals();
   saveSession(null);
@@ -23,7 +25,9 @@ describe("the Rewards teller page's tab title", () => {
     await i18n.changeLanguage("en");
     render(<RewardsApp />);
     await waitFor(() => expect(document.title).toBe("Rewards by Madar"));
-    await i18n.changeLanguage("ar");
+    await act(async () => {
+      await i18n.changeLanguage("ar");
+    });
     await waitFor(() => expect(document.title).toBe("مكافآت من مدار"));
   });
 });
