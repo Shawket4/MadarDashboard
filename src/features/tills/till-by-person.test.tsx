@@ -3,7 +3,7 @@
  * `by_person` only when someone on the till was picked at checkout, largest
  * first. Absent or empty, there is no section at all.
  */
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import type { TillPersonLine } from "@/data/api/generated/models";
@@ -47,7 +47,9 @@ describe("TillByPerson", () => {
       expect(screen.getByRole("heading", { name: "حسب الشخص" })).toBeInTheDocument();
       expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["الصراف", "الطلبات", "الإجمالي", "البقشيش"]);
     } finally {
-      await i18n.changeLanguage("en");
+      await act(async () => {
+        await i18n.changeLanguage("en");
+      });
     }
   });
 });

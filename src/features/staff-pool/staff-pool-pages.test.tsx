@@ -5,7 +5,7 @@
  * means the pool is off while the switch still reads "on".
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -393,7 +393,9 @@ describe("the new figures in Arabic", () => {
     await i18n.changeLanguage("ar");
   });
   afterEach(async () => {
-    await i18n.changeLanguage("en");
+    await act(async () => {
+      await i18n.changeLanguage("en");
+    });
   });
 
   it("names the columns, the marker and the totals in Arabic, with no English left", () => {
@@ -456,7 +458,9 @@ describe("the pricing rule, said once under the items", () => {
       expect(screen.getByText(/المجاني هو أصغر حجم والاختيار الأساسي في كل اختيار إلزامي/)).toBeInTheDocument();
       expect(screen.queryByText(/What's free/)).not.toBeInTheDocument();
     } finally {
-      await i18n.changeLanguage("en");
+      await act(async () => {
+        await i18n.changeLanguage("en");
+      });
     }
   });
 });

@@ -5,7 +5,7 @@
  * plus the rules handed back to the business.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -234,7 +234,9 @@ describe("Rules page for the owner", () => {
       await user.click(screen.getByRole("button", { name: /حفظ/ }));
       await waitFor(() => expect(toast.error).toHaveBeenLastCalledWith("الوقت الإضافي: هذه القيمة ليست من الخيارات المسموحة."));
     } finally {
-      await i18n.changeLanguage("en");
+      await act(async () => {
+        await i18n.changeLanguage("en");
+      });
     }
   });
 

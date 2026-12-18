@@ -6,7 +6,7 @@
  * The standing pattern offers a block only on its days.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -162,6 +162,8 @@ describe("WorkShiftsPage", () => {
       day_times: [{ day_of_week: 4, start_time: "16:00:00", end_time: "01:00:00" }],
       ot_day_multiplier: 1.75, ot_night_multiplier: null,
     });
+    // The save closes the dialog after the call: wait for that so the form's last updates land inside the test.
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     // Twenty-odd interactions through a dialog: past vitest's 5 s default
     // whenever the machine is busy, which failed it with nothing wrong.
   }, 20_000);
@@ -252,7 +254,9 @@ describe("WorkShiftsPage", () => {
       expect(within(dialog).getByRole("button", { name: "الجمعة" })).toBeInTheDocument();
       expect(within(dialog).getByLabelText("البداية")).toHaveValue("09:00 ص");
     } finally {
-      await i18n.changeLanguage("en");
+      await act(async () => {
+        await i18n.changeLanguage("en");
+      });
     }
   });
 

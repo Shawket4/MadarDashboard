@@ -3,11 +3,22 @@
  * like, and that a drawer's row says what the API said — signs, blanks and all.
  */
 import { AxiosError, type AxiosResponse } from "axios";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { cloneElement, type ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MOCK_TILL_SESSIONS } from "@/data/api/mock/data";
 import type { TillSessionRow } from "@/data/api/generated/models";
+
+// jsdom has no layout: ResponsiveContainer would measure 0x0 and recharts warns. Give the chart a fixed size.
+vi.mock("recharts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("recharts")>();
+  return {
+    ...actual,
+    ResponsiveContainer: ({ children }: { children: ReactElement<{ width?: number; height?: number }> }) =>
+      cloneElement(children, { width: 800, height: 400 }),
+  };
+});
 
 vi.mock("@tanstack/react-router", async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -66,7 +77,9 @@ const rowOf = (teller: string, date?: RegExp) =>
   screen.getAllByRole("row").find((r) => within(r).queryByText(teller) && (!date || within(r).queryByText(date)))!;
 
 beforeEach(async () => {
-  await i18n.changeLanguage("en");
+  await act(async () => {
+    await i18n.changeLanguage("en");
+  });
   held = ["till.read", "till.read.branch"];
   calls.length = 0;
   result = loaded(MOCK_TILL_SESSIONS);

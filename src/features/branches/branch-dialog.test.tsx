@@ -8,7 +8,7 @@
  * what the chosen rule does, warns when At handover meets an order flow that
  * is off, and mentions Dawam only to an org that has Dawam on.
  */
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -161,6 +161,7 @@ describe("BranchDialog: who's serving", () => {
     await user.type(screen.getByRole("textbox", { name: "Branch Name" }), "Maadi");
     await user.click(screen.getByRole("button", { name: "Create" }));
     await waitFor(() => expect(patchBranch).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Cancel" })).toBeEnabled());
     expect(createBranch.mock.calls[0][0]).not.toHaveProperty("serve_pick");
     expect(patchBranch.mock.calls[0][0]).toBe("new-branch");
     expect(patchBranch.mock.calls[0][1]).toMatchObject({ old_bill_hours: 3 });
@@ -175,6 +176,8 @@ describe("BranchDialog: who's serving", () => {
     await pick(user, "Off");
     await user.click(screen.getByRole("button", { name: "Create" }));
     await waitFor(() => expect(patchBranch).toHaveBeenCalledWith("new-branch", expect.objectContaining({ old_bill_hours: 3, serve_pick: "off" })));
+    // The save finishes (busy clears) after the PATCH call: wait for it so no update lands outside the test.
+    await waitFor(() => expect(screen.getByRole("button", { name: "Cancel" })).toBeEnabled());
     expect(createBranch.mock.calls[0][0]).not.toHaveProperty("serve_pick");
   });
 
@@ -344,7 +347,9 @@ describe("BranchDialog: the who's serving hint and Dawam", () => {
       expect(sel).toHaveTextContent("مثل النشاط (عند التحصيل)");
       expect(sel).toHaveAccessibleDescription(/قبل تحصيل المبلغ.*دوام/);
     } finally {
-      await i18n.changeLanguage("en");
+      await act(async () => {
+        await i18n.changeLanguage("en");
+      });
     }
   });
 });

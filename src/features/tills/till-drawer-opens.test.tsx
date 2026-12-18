@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import type { TillDrawerOpen } from "./api";
@@ -53,7 +53,9 @@ describe("drawer opened with no sale", () => {
       expect(within(screen.getByTestId("till-drawer-opens")).getByRole("heading")).toHaveTextContent("فتح الدرج بدون بيع");
       expect(screen.getByTestId("drawer-open-row")).toHaveTextContent("شخص ما");
     } finally {
-      await i18n.changeLanguage("en");
+      await act(async () => {
+        await i18n.changeLanguage("en");
+      });
     }
   });
 });

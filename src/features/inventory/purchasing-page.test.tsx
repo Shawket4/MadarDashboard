@@ -27,7 +27,7 @@ vi.mock("@/data/api/generated/api", () => ({
   cancelPurchaseOrder: vi.fn(),
   deleteSupplier: vi.fn(),
   submitPurchaseOrder: vi.fn(),
-  getGetPurchaseOrderQueryOptions: () => ({ queryKey: ["po"], queryFn: vi.fn() }),
+  getGetPurchaseOrderQueryOptions: () => ({ queryKey: ["po"], queryFn: async () => po }),
   useListCatalog: () => ({ data: [] }),
   useListPurchaseOrders: () => ({ data: [po, ordered], isLoading: false, error: null, refetch: vi.fn() }),
   useListSuppliers: () => ({ data: [supplier], isLoading: false, error: null, refetch: vi.fn() }),

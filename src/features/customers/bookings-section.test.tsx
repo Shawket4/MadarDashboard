@@ -3,7 +3,7 @@
  * A row opens the booking on the Bookings page only for someone who may read
  * bookings. Names and numbers here are invented.
  */
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -100,7 +100,7 @@ describe("BookingsSection", () => {
     const pager = screen.getByRole("navigation", { name: "Pagination" });
     await userEvent.click(within(pager).getByRole("button", { name: "Next" }));
     expect(useListCustomerBookings.mock.calls.at(-1)?.[1]).toEqual({ limit: 11, offset: 10 });
-    setPageSize(25);
+    act(() => setPageSize(25));
   });
 
   it("200 a page: the endpoint answers 200 at most, so a full page offers the next, and an empty one steps back", async () => {
@@ -119,7 +119,7 @@ describe("BookingsSection", () => {
     expect(useListCustomerBookings.mock.calls.some((c) => (c[1] as { offset: number }).offset === 200)).toBe(true);
     expect(useListCustomerBookings.mock.calls.at(-1)?.[1]).toEqual({ limit: 200, offset: 0 });
     expect(screen.getAllByTestId("customer-booking")).toHaveLength(200);
-    setPageSize(25);
+    act(() => setPageSize(25));
   });
 
   it("a short list carries no pager", () => {

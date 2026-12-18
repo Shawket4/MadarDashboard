@@ -3,7 +3,8 @@
  * table is filtered to, says so to a screen reader, and never passes off a
  * load or a failure as "no sales".
  */
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { cloneElement, type ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { MarginLedgerRow } from "@/data/api/generated/models";
@@ -50,6 +51,16 @@ const ROWS = [
 let ledger: { data?: unknown; isLoading: boolean; error: unknown; refetch: () => void };
 const seen: MarginLedgerRow[][] = [];
 
+// jsdom has no layout: ResponsiveContainer would measure 0x0 and recharts warns. Give the chart a fixed size.
+vi.mock("recharts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("recharts")>();
+  return {
+    ...actual,
+    ResponsiveContainer: ({ children }: { children: ReactElement<{ width?: number; height?: number }> }) =>
+      cloneElement(children, { width: 800, height: 400 }),
+  };
+});
+
 vi.mock("@tanstack/react-router", async () => ({
   ...(await import("@/test/url-search-mock")).routerMock(),
 }));
@@ -95,7 +106,9 @@ describe("QuadrantView", () => {
 
 describe("Menu profitability · quadrant view", () => {
   beforeEach(async () => {
-    await i18n.changeLanguage("en");
+    await act(async () => {
+      await i18n.changeLanguage("en");
+    });
     seen.length = 0;
   });
 

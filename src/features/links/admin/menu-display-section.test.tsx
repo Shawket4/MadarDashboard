@@ -119,9 +119,11 @@ describe("MenuDisplaySection", () => {
 
   it("refuses a title longer than the server takes", async () => {
     wrap(<MenuDisplaySection orgId="o-1" />);
-    fireEvent.change(screen.getByDisplayValue("Our menu"), { target: { value: "x".repeat(61) } });
+    const title = screen.getByDisplayValue("Our menu");
+    fireEvent.change(title, { target: { value: "x".repeat(61) } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await new Promise((r) => setTimeout(r, 50));
+    // The refusal shows on the field (validation is async): wait for it, then check nothing was sent.
+    await waitFor(() => expect(title).toHaveAttribute("aria-invalid", "true"));
     expect(putMenuDisplay).not.toHaveBeenCalled();
   });
 });
