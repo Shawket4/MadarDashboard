@@ -7050,6 +7050,11 @@
       "mixCount": "المرات",
       "mixShare": "الحصة",
       "mixExtra": "الإضافات"
+    },
+    "choices": {
+      "choice": "الاختيار",
+      "allChoices": "كل الاختيارات",
+      "amount": "الكمية المستخدمة"
     }
   },
   "modeling": {

@@ -795,11 +795,11 @@ export const MOCK_COMBINED_ITEM_SALES = [
 
 /** AddonSalesRow[] — add-on attach volume + revenue (piastres). */
 export const MOCK_ADDON_SALES = [
-  { addon_item_id: "ai_extrashot", addon_name: "Extra Shot", addon_name_translations: { ar: "شوت إضافي" }, addon_type: "shot", quantity_sold: 184, revenue: 368_000 },
-  { addon_item_id: "ai_oatmilk", addon_name: "Oat Milk", addon_name_translations: { ar: "حليب الشوفان" }, addon_type: "milk", quantity_sold: 121, revenue: 181_500 },
+  { addon_item_id: "ai_extrashot", addon_name: "Extra Shot", addon_name_translations: { ar: "شوت إضافي" }, addon_type: "shot", quantity_sold: 184, revenue: 368_000, group_id: "grp_coffee", group_name: "Coffee dose", group_name_translations: { ar: "جرعة البن" }, dose_ticks: 12_405, dose_decimals: 1, dose_unit: "g", dose_unit_ar: "جم" },
+  { addon_item_id: "ai_oatmilk", addon_name: "Oat Milk", addon_name_translations: { ar: "حليب الشوفان" }, addon_type: "milk", quantity_sold: 121, revenue: 181_500, group_id: "grp_milk", group_name: "Milk", group_name_translations: { ar: "الحليب" } },
   { addon_item_id: "ai_vanilla", addon_name: "Vanilla Syrup", addon_name_translations: { ar: "شراب الفانيليا" }, addon_type: "syrup", quantity_sold: 96, revenue: 96_000 },
   { addon_item_id: "ai_caramel", addon_name: "Caramel Syrup", addon_name_translations: { ar: "شراب الكراميل" }, addon_type: "syrup", quantity_sold: 78, revenue: 78_000 },
-  { addon_item_id: "ai_almondmilk", addon_name: "Almond Milk", addon_name_translations: { ar: "حليب اللوز" }, addon_type: "milk", quantity_sold: 64, revenue: 96_000 },
+  { addon_item_id: "ai_almondmilk", addon_name: "Almond Milk", addon_name_translations: { ar: "حليب اللوز" }, addon_type: "milk", quantity_sold: 64, revenue: 96_000, group_id: "grp_milk", group_name: "Milk", group_name_translations: { ar: "الحليب" } },
   { addon_item_id: "ai_hazelnut", addon_name: "Hazelnut Syrup", addon_name_translations: { ar: "شراب البندق" }, addon_type: "syrup", quantity_sold: 47, revenue: 47_000 },
 ];
 

@@ -15,7 +15,6 @@ import {
   useBranchAddonSales, useBranchCombinedItemSales, useBranchSales, useBranchTellerStats, useBranchWaiterStats,
   useListMenuItems, useOrgBranchComparison,
 } from "@/data/api/generated/api";
-import type { AddonSalesRow } from "@/data/api/generated/models";
 import { useExcludedItems } from "@/components/app/exclude-items-control";
 import { useOrgId } from "@/hooks/use-org-id";
 import { type Range, tName } from "@/features/analytics/lib";
@@ -25,7 +24,8 @@ import {
   type ChartState,
 } from "./report-kit";
 import { RankedTable, type RankedColumn } from "./ranked-table";
-import { avgPrice, fmtAvgPrice, fmtCount, humanizeType, shareOf } from "./ranked-table-util";
+import { avgPrice, fmtAvgPrice, fmtCount, shareOf } from "./ranked-table-util";
+import { addonRowId, choiceKey, choiceLabel, choiceLabels, doseText, type AddonRow } from "./addon-choice";
 import { itemRows, type ItemRow } from "./items-rows";
 
 /** Revenue ranked by person, top ten, as horizontal bars (names read along the axis). */
@@ -54,8 +54,6 @@ function RevenueByNameCard({ title, rows, state }: { title: ReactNode; rows: { n
 /** The most rows the items and add-ons queries return (analytics/queries.ts). */
 const ITEMS_LIMIT = itemSalesParams({}).limit;
 const ADDONS_LIMIT = addonSalesParams({}).limit;
-
-type AddonRow = AddonSalesRow;
 
 /** Every name a row goes by, so a search in either language finds it. */
 const namesOf = (name: string, translations: unknown): string[] => [
@@ -101,26 +99,29 @@ export function ItemsTab({ branchId, range }: { branchId: string; range: Range }
     of: (r: ItemRow) => r.category,
   }), [t]);
 
+  const hasDose = useMemo(() => addonRows.some((r) => (r as AddonRow).dose_ticks != null), [addonRows]);
   const addonColumns = useMemo<RankedColumn<AddonRow>[]>(() => [
+    ...(hasDose
+      ? [{ id: "dose", header: t("reports.choices.amount", "Amount used"), sortValue: (r: AddonRow) => (r.dose_ticks == null ? null : r.dose_ticks / 10 ** (r.dose_decimals ?? 0)), cell: (r: AddonRow) => doseText(r, lang), phoneOrder: 5 }]
+      : []),
     { id: "qty", header: t("reports.operations.ranked.sold", "Sold"), sortValue: (r) => r.quantity_sold, cell: (r) => fmtCount(r.quantity_sold), phoneOrder: 3 },
     { id: "revenue", header: t("reports.operations.ranked.revenue", "Revenue"), sortValue: (r) => r.revenue, cell: (r) => fmtMoney(r.revenue), strong: true, phoneOrder: 1 },
     { id: "share", header: t("reports.operations.ranked.shareOfRevenue", "Share of revenue"), share: (r) => shareOf(r.revenue, addonRevenue), phoneOrder: 2 },
     { id: "avg", header: t("reports.operations.ranked.avgPrice", "Avg. price"), sortValue: (r) => avgPrice(r.revenue, r.quantity_sold), cell: (r) => fmtAvgPrice(r.revenue, r.quantity_sold), phoneOrder: 4 },
-  ], [t, addonRevenue]);
+  ], [t, lang, addonRevenue, hasDose]);
 
-  const typeLabel = useCallback(
-    (type: string) => t(`menu.addonTypes.${type}`, { defaultValue: humanizeType(type) }),
-    [t],
-  );
+  // Add-ons group by CHOICE (the group they were sold under); a name-only row
+  // (an option deleted before the choices existed) falls back to its type.
+  const choiceNames = useMemo(() => choiceLabels(addonRows as AddonRow[], t, lang), [addonRows, t, lang]);
   const addonCategory = useMemo(() => ({
-    label: t("reports.operations.ranked.type", "Type"),
-    allLabel: t("reports.operations.ranked.allTypes", "All types"),
-    of: (r: AddonRow) => r.addon_type,
-    labelOf: typeLabel,
-  }), [t, typeLabel]);
+    label: t("reports.choices.choice", "Choice"),
+    allLabel: t("reports.choices.allChoices", "All choices"),
+    of: (r: AddonRow) => choiceKey(r),
+    labelOf: (key: string) => choiceNames.get(key) ?? key,
+  }), [t, choiceNames]);
 
   const itemId = useCallback((r: ItemRow) => r.id, []);
-  const addonId = useCallback((r: AddonRow) => r.addon_item_id, []);
+  const addonId = useCallback((r: AddonRow) => addonRowId(r), []);
   const byItemRevenue = useCallback((r: ItemRow) => r.revenue, []);
   const byRevenue = useCallback((r: AddonRow) => r.revenue, []);
 
@@ -157,14 +158,14 @@ export function ItemsTab({ branchId, range }: { branchId: string; range: Range }
       <RankedTable
         title={t("analytics.addonSales", "Addon Sales")}
         description={addonRows.length > 0 ? t("reports.operations.ranked.addonsSummary", "{{count}} add-ons, {{revenue}}", { count: addonRows.length, revenue: fmtMoney(addonRevenue) }) : undefined}
-        rows={addonRows}
+        rows={addonRows as AddonRow[]}
         getRowId={addonId}
         rankMetric={byRevenue}
         item={{
           header: t("reports.operations.ranked.addon", "Add-on"),
           name: (r) => tName(r.addon_name, r.addon_name_translations, lang),
           alsoMatches: (r) => namesOf(r.addon_name, r.addon_name_translations),
-          sub: (r) => typeLabel(r.addon_type),
+          sub: (r) => choiceLabel(r, t, lang),
         }}
         columns={addonColumns}
         category={addonCategory}
