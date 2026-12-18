@@ -58,6 +58,8 @@ describe("MapSearch", () => {
     render(<MapSearch onPick={vi.fn()} />);
     await userEvent.type(screen.getByPlaceholderText("Search for your area or address…"), "Tahrir");
     await vi.waitFor(() => expect(publicGeocode).toHaveBeenCalled(), { timeout: 2000 });
+    // The search has settled (the spinner is gone, the clear button is back) before the test ends.
+    await screen.findByRole("button", { name: "Clear" });
     expect(fetchSpy).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
   });

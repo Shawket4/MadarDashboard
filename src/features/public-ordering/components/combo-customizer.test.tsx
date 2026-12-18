@@ -3,7 +3,7 @@
  * is SHOWN greyed with "Unavailable" and can't be picked (owner, 2026-09-27),
  * and each slot reads in the page's language — in English and in Arabic.
  */
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { DeliveryMenuItem } from "@/data/api/generated/models/deliveryMenuItem";
@@ -66,6 +66,8 @@ const LUNCH = {
 } as unknown as DeliveryMenuItem;
 
 afterEach(async () => {
+  // Unmount first: a language switch under a mounted tree re-renders it outside act.
+  cleanup();
   await i18n.changeLanguage("en");
 });
 

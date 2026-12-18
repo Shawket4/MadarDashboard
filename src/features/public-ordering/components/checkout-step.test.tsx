@@ -2,7 +2,7 @@
  * Online checkout shows what intake will charge: the deals the server applies,
  * then the channel discount on what is left, then the fee.
  */
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { CartQuote } from "@/data/api/generated/models/cartQuote";
@@ -56,7 +56,11 @@ describe("CheckoutStep with deals", () => {
 });
 
 describe("CheckoutStep with tax: the total is what the order is booked at", () => {
-  afterEach(() => void i18n.changeLanguage("en"));
+  afterEach(() => {
+    // Unmount first: a language switch under a mounted tree re-renders it outside act.
+    cleanup();
+    void i18n.changeLanguage("en");
+  });
   // 2 × 150 = 300, a deal takes 50, a 10% channel discount 25, a 15.00 fee.
   const renderTaxed = (policy: { tax_rate: number; tax_inclusive: boolean } | null, lang = "en") => {
     void i18n.changeLanguage(lang);

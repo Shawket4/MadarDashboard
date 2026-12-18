@@ -20,6 +20,13 @@ let held: string[] = ["loyalty.read", "loyalty.card.design"];
 let view: CardDesignView;
 
 vi.mock("@/components/app/confirm-dialog", () => ({ useConfirm: () => confirm }));
+// jsdom has no web fonts: the preview's font load would settle after a synchronous test and re-render
+// the strip outside act. The strip's markup never depends on it (the load only bumps a counter), so
+// here it simply never finishes.
+vi.mock("@/components/loyalty-card/card-assets", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/loyalty-card/card-assets")>()),
+  loadCardFonts: () => new Promise<void>(() => {}),
+}));
 vi.mock("@/components/app/link", () => ({
   Link: ({ children, to }: { children: React.ReactNode; to: string }) => <a href={to}>{children}</a>,
 }));

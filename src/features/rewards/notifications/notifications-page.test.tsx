@@ -195,6 +195,8 @@ describe("NotificationsPage", () => {
     await waitFor(() => expect(create).toHaveBeenCalledOnce());
     expect(confirm.mock.calls[0][0].description).toContain("05 Nov, 12:30 PM");
     expect(create.mock.calls[0][0].data.scheduled_for).toBe("2026-11-05T08:30:00.000Z"); // 12:30 in Dubai
+    // The form resets once the send settles: let that land inside the test.
+    await waitFor(() => expect(enInput()).toHaveValue(""));
   });
 
   it("stops at the daily limit", () => {

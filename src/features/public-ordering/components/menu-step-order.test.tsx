@@ -5,7 +5,7 @@
  * one component. The order is madar-shared's, through the wasm
  * (`inItemOrder`), in the page's own language.
  */
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -104,6 +104,8 @@ function renderMenu(menu: DeliveryMenu) {
 
 describe("the public menu's order", () => {
   afterEach(async () => {
+    // Unmount first: a language switch under a mounted tree re-renders it outside act.
+    cleanup();
     await i18n.changeLanguage("en");
   });
 

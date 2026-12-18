@@ -126,6 +126,8 @@ beforeEach(async () => {
   });
 });
 afterEach(async () => {
+  // Unmount first: a language switch under a mounted tree re-renders it outside act.
+  cleanup();
   vi.restoreAllMocks();
   await i18n.changeLanguage("en");
 });
