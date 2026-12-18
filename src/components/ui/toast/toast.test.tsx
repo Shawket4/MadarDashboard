@@ -30,6 +30,14 @@ beforeEach(() => {
   __resetToastsForTests();
 });
 
+// A toast call updates the mounted Toaster (the screen-reader regions), so it is made inside act.
+const raise = <T,>(call: () => T): T => {
+  let out!: T;
+  act(() => {
+    out = call();
+  });
+  return out;
+};
 const live = () => [...document.querySelectorAll("[data-sileo-toast]:not([data-exiting='true'])")];
 const item = (o: Partial<ToastItem> = {}): ToastItem => ({ id: "x", kind: "success", message: "Saved", duration: 4000, ...o });
 
@@ -117,16 +125,18 @@ describe("the facade", () => {
 
   it("replaces a toast with the same id instead of stacking it", async () => {
     render(<Toaster />);
-    toast.error("First", { id: "same" });
-    toast.error("Second", { id: "same" });
+    raise(() => toast.error("First", { id: "same" }));
+    raise(() => toast.error("Second", { id: "same" }));
     await waitFor(() => expect(live()).toHaveLength(1));
     await waitFor(() => expect(live()[0]).toHaveTextContent("Second"));
   });
 
   it(`shows at most ${MAX_VISIBLE}, the newest`, async () => {
     render(<Toaster />);
-    await loadToasts();
-    for (const m of ["a", "b", "c", "d", "e"]) act(() => void toast.success(m));
+    await act(async () => {
+      await loadToasts();
+    });
+    for (const m of ["a", "b", "c", "d", "e"]) raise(() => toast.success(m));
     await waitFor(() => expect(live()).toHaveLength(MAX_VISIBLE));
     expect(live().map((el) => el.textContent)).toEqual(expect.arrayContaining([expect.stringContaining("e")]));
   });
@@ -134,7 +144,7 @@ describe("the facade", () => {
   it("turns a promise's loading toast into its success, in place", async () => {
     render(<Toaster />);
     let resolve!: (v: number) => void;
-    const p = toast.promise(new Promise<number>((r) => (resolve = r)), { loading: "Saving", success: (n) => `Saved ${n}`, error: "Failed" });
+    const p = raise(() => toast.promise(new Promise<number>((r) => (resolve = r)), { loading: "Saving", success: (n) => `Saved ${n}`, error: "Failed" }));
     await waitFor(() => expect(live()[0]).toHaveAttribute("data-state", "loading"));
     await act(async () => resolve(3));
     await expect(p).resolves.toBe(3);
@@ -145,7 +155,11 @@ describe("the facade", () => {
 
   it("turns a failed promise into its error", async () => {
     render(<Toaster />);
-    const p = toast.promise(Promise.reject(new Error("no")), { loading: "Saving", success: "Saved", error: (e) => `Failed: ${(e as Error).message}` });
+    const p = raise(() => toast.promise(Promise.reject(new Error("no")), { loading: "Saving", success: "Saved", error: (e) => `Failed: ${(e as Error).message}` }));
+    // The rejection reaches the toast on the next tick; let it land inside act.
+    await act(async () => {
+      await p.catch(() => {});
+    });
     await expect(p).rejects.toThrow("no");
     await waitFor(() => expect(live()[0]).toHaveAttribute("data-state", "error"));
     expect(live()[0]).toHaveTextContent("Failed: no");
@@ -160,15 +174,15 @@ describe("the facade", () => {
 
   it("says each toast to screen readers, errors assertively, before the library has loaded", () => {
     render(<Toaster />);
-    act(() => void toast.success("Saved"));
+    raise(() => toast.success("Saved"));
     expect(screen.getByRole("status")).toHaveTextContent("Saved");
-    act(() => void toast.error("Couldn't save", { description: "Try again" }));
+    raise(() => toast.error("Couldn't save", { description: "Try again" }));
     expect(screen.getByRole("alert")).toHaveTextContent("Couldn't save. Try again");
   });
 
   it("dismisses a toast when it is pressed", async () => {
     render(<Toaster />);
-    toast.success("Saved");
+    raise(() => toast.success("Saved"));
     await waitFor(() => expect(live()).toHaveLength(1));
     act(() => (live()[0] as HTMLElement).click());
     await waitFor(() => expect(live()).toHaveLength(0));
@@ -177,7 +191,7 @@ describe("the facade", () => {
   it("runs the action once and then dismisses its toast", async () => {
     const onClick = vi.fn();
     render(<Toaster />);
-    toast.success("Deleted", { action: { label: "Undo", onClick } });
+    raise(() => toast.success("Deleted", { action: { label: "Undo", onClick } }));
     await waitFor(() => expect(live()).toHaveLength(1));
     act(() => (document.querySelector("[data-sileo-button]") as HTMLElement).click());
     expect(onClick).toHaveBeenCalledOnce();
@@ -186,7 +200,7 @@ describe("the facade", () => {
 
   it("renders each toast as a plain container: no live region of Sileo's own, no decorative SVG read out", async () => {
     render(<Toaster />);
-    toast.info("Hello");
+    raise(() => toast.info("Hello"));
     await waitFor(() => expect(live()).toHaveLength(1));
     expect(live()[0]!.tagName).toBe("DIV");
     expect(document.querySelector("[data-sileo-viewport]")).not.toHaveAttribute("aria-live");
@@ -198,7 +212,7 @@ describe("the facade", () => {
 
   it("dismisses with its close button, in the reader's language", async () => {
     render(<Toaster />);
-    toast.success("Saved");
+    raise(() => toast.success("Saved"));
     const close = await screen.findByRole("button", { name: "Dismiss" });
     act(() => close.click());
     await waitFor(() => expect(live()).toHaveLength(0));
@@ -206,7 +220,7 @@ describe("the facade", () => {
 
   it("dismisses on Escape from inside the toast", async () => {
     render(<Toaster />);
-    toast.success("Deleted", { action: { label: "Undo", onClick() {} } });
+    raise(() => toast.success("Deleted", { action: { label: "Undo", onClick() {} } }));
     const undo = await screen.findByRole("button", { name: "Undo" });
     act(() => undo.focus());
     act(() => void undo.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
@@ -218,8 +232,10 @@ describe("the facade", () => {
     window.matchMedia = ((q: string) => ({ ...mm(q), matches: q.includes("max-width: 639px") })) as typeof window.matchMedia;
     try {
       render(<Toaster />);
-      await loadToasts();
-      for (const m of ["a", "b", "c"]) act(() => void toast.success(m));
+      await act(async () => {
+        await loadToasts();
+      });
+      for (const m of ["a", "b", "c"]) raise(() => toast.success(m));
       await waitFor(() => expect(live()).toHaveLength(MAX_VISIBLE_PHONE));
     } finally {
       window.matchMedia = mm;
@@ -228,7 +244,7 @@ describe("the facade", () => {
 
   it("exposes the action as a button", async () => {
     render(<Toaster />);
-    toast.success("Deleted", { action: { label: "Undo", onClick() {} } });
+    raise(() => toast.success("Deleted", { action: { label: "Undo", onClick() {} } }));
     expect(await screen.findByRole("button", { name: "Undo" })).toHaveAttribute("data-sileo-button");
   });
 });
