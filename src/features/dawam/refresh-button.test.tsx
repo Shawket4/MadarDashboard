@@ -4,7 +4,7 @@
  * cache, nothing outside Dawam — and spins while any of them is fetching.
  */
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -53,7 +53,10 @@ beforeEach(async () => {
   await i18n.changeLanguage("en");
 });
 afterEach(async () => {
-  await i18n.changeLanguage("en");
+  // The button is still mounted here (cleanup runs after this hook): the language change re-renders it.
+  await act(async () => {
+    await i18n.changeLanguage("en");
+  });
 });
 
 describe("DawamRefreshButton", () => {

@@ -4,7 +4,7 @@
  * ids the server could not resolve. Hidden entirely without `approvals.review`.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
@@ -122,7 +122,9 @@ describe("ReviewPage bulk select", () => {
     renderPage();
     await userEvent.click(screen.getByTestId("flag-pick-1"));
     expect(screen.getByTestId("flag-bulk-resolve")).toHaveTextContent("تمييز 1 كمراجَع");
-    await i18n.changeLanguage("en");
+    await act(async () => {
+      await i18n.changeLanguage("en");
+    });
   });
 });
 
@@ -169,7 +171,9 @@ describe("ReviewPage — staff drink replay flags", () => {
       expect(screen.getAllByText("تسجيل مشروب موظفين")).toHaveLength(DETAILS.length);
       expect(container.textContent).not.toMatch(/Staff drink|access\.review|orders\.staff_drink/);
     } finally {
-      await i18n.changeLanguage("en");
+      await act(async () => {
+        await i18n.changeLanguage("en");
+      });
     }
   });
 });
@@ -193,7 +197,9 @@ describe("ReviewPage — a dose outside its size's range", () => {
       renderPage();
       expect(screen.getByText("جرعة سُجّلت بدون اتصال خارج ما يسمح به حجمها اليوم. تم الإبقاء عليها كما سُجّلت.")).toBeInTheDocument();
     } finally {
-      await i18n.changeLanguage("en");
+      await act(async () => {
+        await i18n.changeLanguage("en");
+      });
     }
   });
 });
@@ -217,7 +223,9 @@ describe("ReviewPage — a sale rung over the amount limits", () => {
       renderPage();
       expect(screen.getByText("بيع سُجّل على الكاشير فيه سعر أو كمية أكبر من الحد المسموح. تم الإبقاء عليه كما سُجّل.")).toBeInTheDocument();
     } finally {
-      await i18n.changeLanguage("en");
+      await act(async () => {
+        await i18n.changeLanguage("en");
+      });
     }
   });
 });
@@ -249,7 +257,9 @@ describe("ReviewPage — a sale queued by someone removed before the till sent i
       expect(screen.getByText("سُجّلت أثناء عمله على الكاشير، وعُطّل حسابه قبل أن يرسلها الكاشير")).toBeInTheDocument();
       expect(container.textContent).not.toMatch(/Rung while|access\.review|pos\.sign_in/);
     } finally {
-      await i18n.changeLanguage("en");
+      await act(async () => {
+        await i18n.changeLanguage("en");
+      });
     }
   });
 });
@@ -307,7 +317,9 @@ describe("ReviewPage — bill and trust flags, with what their details add", () 
       expect(screen.getAllByTestId("flag-detail").map((n) => n.textContent)).toContain("كانت باسم Mona Adel");
       expect(container.textContent).not.toMatch(/Bill |Approved by|It named|Thrown away|The till's figure|access\.review/);
     } finally {
-      await i18n.changeLanguage("en");
+      await act(async () => {
+        await i18n.changeLanguage("en");
+      });
     }
   });
 });

@@ -7,7 +7,8 @@
  * screen refused or not), no file when a page fails, its sheets and columns.
  */
 import { AxiosError, type AxiosResponse } from "axios";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cloneElement, type ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MOCK_PAYOUT_ROWS, MOCK_PAYOUTS_REPORT } from "@/data/api/mock/data";
@@ -17,6 +18,16 @@ import { fmtMoney } from "@/lib/format";
 import { toast } from "@/components/ui/toast";
 import { exportVia } from "@/test/export-panel";
 import { urlSearch } from "@/test/url-search-mock";
+
+// jsdom has no layout: ResponsiveContainer would measure 0x0 and recharts warns. Give the chart a fixed size.
+vi.mock("recharts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("recharts")>();
+  return {
+    ...actual,
+    ResponsiveContainer: ({ children }: { children: ReactElement<{ width?: number; height?: number }> }) =>
+      cloneElement(children, { width: 800, height: 400 }),
+  };
+});
 
 vi.mock("@tanstack/react-router", async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -130,7 +141,9 @@ const manyRows = (n: number): PayoutRow[] =>
   }));
 
 beforeEach(async () => {
-  await i18n.changeLanguage("en");
+  await act(async () => {
+    await i18n.changeLanguage("en");
+  });
   setExportFormat("xlsx");
   held = ["till.read", "till.read.branch"];
   scopeBranch = null;

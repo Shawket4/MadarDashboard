@@ -109,6 +109,9 @@ function keysetPage<R extends { id: string }>(
   return list.filter(past).slice(0, p.limit);
 }
 
+// The export button spins (and is disabled) until the walk and the file are done: wait for that, so its last state update lands inside the test.
+const exportSettled = () => waitFor(() => expect(screen.getByRole("button", { name: /Export/ })).toBeEnabled());
+
 beforeEach(() => {
   platform = false;
   settings = undefined;
@@ -250,6 +253,7 @@ describe("CustomersList", () => {
 
     await exportVia();
     await waitFor(() => expect(exportFile).toHaveBeenCalledTimes(1));
+    await exportSettled();
     const config = exportFile.mock.calls[0][0] as { sheets: { rows: { name: string }[] }[] };
     // All 37, from the top, in the list's order: not the 10 on screen.
     expect(config.sheets[0].rows.map((r) => r.name)).toEqual(all.map((c) => c.name));
@@ -285,6 +289,7 @@ describe("CustomersList", () => {
     mount();
     await exportVia();
     await waitFor(() => expect(exportFile).toHaveBeenCalledTimes(1));
+    await exportSettled();
     const names = (exportFile.mock.calls[0][0] as { sheets: { rows: { name: string }[] }[] }).sheets[0].rows.map((r) => r.name);
     expect(names).toHaveLength(600);
     expect(new Set(names).size).toBe(600);
@@ -309,6 +314,7 @@ describe("CustomersList", () => {
     mount();
     await exportVia();
     await waitFor(() => expect(exportFile).toHaveBeenCalledTimes(1));
+    await exportSettled();
     const names = (exportFile.mock.calls[0][0] as { sheets: { rows: { name: string }[] }[] }).sheets[0].rows.map((r) => r.name);
     // An offset walk skipped Person 500, the row at the page boundary.
     expect(names).toContain("Person 500");
@@ -333,6 +339,7 @@ describe("CustomersList", () => {
     mount(true);
     await exportVia();
     await waitFor(() => expect(exportFile).toHaveBeenCalledTimes(1));
+    await exportSettled();
     const names = (exportFile.mock.calls[0][0] as { sheets: { rows: { name: string }[] }[] }).sheets[0].rows.map((r) => r.name);
     expect(names).toEqual(first.map((m) => m.name));
     const last = first[499];

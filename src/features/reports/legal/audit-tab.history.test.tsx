@@ -3,7 +3,7 @@
  * AT-10): every waive, undo and override with who, when, why and the
  * amounts, so a waiver that was later undone doesn't vanish.
  */
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/hooks/use-export-logo", () => ({ useExportLogo: () => undefined }));
@@ -46,7 +46,9 @@ const query = (data: unknown) => ({ data: data as never, isLoading: false, isErr
 
 describe("Deduction overrides history", () => {
   it("lists each event with who, when, why and the amounts, even when nothing stands overridden today", async () => {
-    await i18n.changeLanguage("en");
+    await act(async () => {
+      await i18n.changeLanguage("en");
+    });
     render(<AuditTab query={query({ total_count: 0, total_amount_minor: 0, by_reason: [], by_issuer: [], history })} reasonLabel="By type" exportTitle="Deduction overrides" />);
     const card = screen.getByText("History").closest("[data-slot=card]") as HTMLElement;
     const items = within(card).getAllByRole("listitem");
@@ -66,7 +68,9 @@ describe("Deduction overrides history", () => {
     render(<AuditTab query={query({ total_count: 0, total_amount_minor: 0, by_reason: [], by_issuer: [], history })} reasonLabel="x" exportTitle="x" />);
     expect(screen.queryByText("History")).not.toBeInTheDocument();
     expect(screen.queryByText("Waiver undone")).not.toBeInTheDocument();
-    await i18n.changeLanguage("en");
+    await act(async () => {
+      await i18n.changeLanguage("en");
+    });
   });
 
   it("is absent on reports without a history", () => {
