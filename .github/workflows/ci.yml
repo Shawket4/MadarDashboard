@@ -8,6 +8,10 @@ name: CI
 #   tests  the whole Vitest suite (every *.test.ts(x) under src/, shared/ and
 #          vite/: one config, vitest.config.ts) + the madar-shared vector
 #          copies checked against the tag each one names.
+#   strict lint (eslint + motion-check), tsc --noEmit, and the five Vite builds
+#          (dashboard, order, reservations, loyalty, rewards) with warnings as
+#          errors (scripts/build-strict.mjs). Each public bundle has a chunk size
+#          budget in its vite.*.config.ts: growing past it fails here.
 #   site   the marketing site (site/, its own Astro package): built, then
 #          site/scripts/verify.mjs drives every page in Chrome.
 
@@ -51,6 +55,40 @@ jobs:
         run: scripts/check-shared-vectors.sh
         env:
           MADAR_SHARED_TOKEN: ${{ secrets.MADAR_SHARED_TOKEN }}
+
+  strict:
+    name: Lint, types, build (warnings are errors)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      # eslint with --max-warnings 0, then the motion rules.
+      - name: Lint
+        run: npm run lint
+
+      - name: Types
+        run: npx tsc --noEmit
+
+      # Any warning line in the build output, or a failed build, fails the step.
+      - name: Build the dashboard
+        run: node scripts/build-strict.mjs
+      - name: Build the ordering app
+        run: node scripts/build-strict.mjs --config vite.order.config.ts
+      - name: Build the reservations app
+        run: node scripts/build-strict.mjs --config vite.reservations.config.ts
+      - name: Build the loyalty app
+        run: node scripts/build-strict.mjs --config vite.loyalty.config.ts
+      - name: Build the rewards app
+        run: node scripts/build-strict.mjs --config vite.rewards.config.ts
 
   site:
     name: Marketing site (build + verify in Chrome)
