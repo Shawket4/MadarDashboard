@@ -19,6 +19,7 @@ import { toast } from "@/components/ui/toast";
 import { exportVia } from "@/test/export-panel";
 import { urlSearch } from "@/test/url-search-mock";
 
+
 // jsdom has no layout: ResponsiveContainer would measure 0x0 and recharts warns. Give the chart a fixed size.
 vi.mock("recharts", async (importOriginal) => {
   const actual = await importOriginal<typeof import("recharts")>();

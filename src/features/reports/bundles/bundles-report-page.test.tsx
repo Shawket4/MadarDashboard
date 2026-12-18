@@ -12,6 +12,7 @@ import { fmtMoney, fmtNumber, fmtPercent } from "@/lib/format";
 import { toast } from "@/components/ui/toast";
 import { exportVia } from "@/test/export-panel";
 
+
 vi.mock("@tanstack/react-router", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   ...(await import("@/test/url-search-mock")).routerMock(),

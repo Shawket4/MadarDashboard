@@ -144,8 +144,14 @@ describe("WorkShiftsPage", () => {
     setTime(within(dialog).getByLabelText("Start"), "16:00");
     setTime(within(dialog).getByLabelText("End"), "00:00");
     expect(within(dialog).getAllByText("Ends the next day").length).toBeGreaterThan(0);
-    await user.click(within(dialog).getByRole("combobox", { name: "Branch" }));
+    // Opening the select blurs the field that had focus (the form updates): keep it inside an awaited act.
+    // Radix Select also moves focus in timers after it closes; let those run inside an act too.
+    const flushTimers = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    await act(async () => {
+      await user.click(within(dialog).getByRole("combobox", { name: "Branch" }));
+    });
     await user.click(await screen.findByRole("option", { name: "Zamalek" }));
+    await flushTimers();
     // Not a Friday shift.
     await user.click(within(dialog).getByRole("button", { name: "Friday", pressed: true }));
     await user.click(within(dialog).getByRole("button", { name: /Its own times on some days/ }));
