@@ -1,5 +1,5 @@
 import type { Dispatch, SetStateAction } from "react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "@/components/app/link";
 import { Check, Layers, Pencil, Plus, Trash2 } from "lucide-react";
@@ -31,6 +31,8 @@ interface Props {
   setAttached: Dispatch<SetStateAction<AttachDraft[]>>;
   /** The item's saved, active size labels: a dose group starts at its own amount for each. */
   sizes?: string[];
+  /** Told whether any attached pick group (not a dose) has a Min above its Max; the page disables Save while so. */
+  onBoundsInvalid?: (invalid: boolean) => void;
 }
 
 const NO_SIZES: string[] = [];
@@ -49,7 +51,7 @@ const humanizeType = (type: string | null | undefined): string | null => {
  * "New group" opens the choice-group editor and attaches the group it creates.
  * Each option's recipe is shown read-only; "Edit group" opens the group editor.
  */
-export function SectionModifiers({ orgId, itemId, attached, setAttached, sizes = NO_SIZES }: Props) {
+export function SectionModifiers({ orgId, itemId, attached, setAttached, sizes = NO_SIZES, onBoundsInvalid }: Props) {
   const { t } = useTranslation();
   const groupsQ = useListGroups({ org_id: orgId ?? "" }, { query: { enabled: !!orgId } });
   const allGroups = useMemo(() => groupsQ.data ?? [], [groupsQ.data]);
@@ -60,6 +62,13 @@ export function SectionModifiers({ orgId, itemId, attached, setAttached, sizes =
   const dosesQ = useGetMenuItemDoses(itemId, { query: { enabled: !!itemId } });
   const doseOf = useMemo(() => new Map((dosesQ.data ?? []).map((d) => [d.group_id, d])), [dosesQ.data]);
   const ruleOf = useMemo(() => new Map(allGroups.flatMap((g) => (g.amount ? [[g.id, g.amount] as const] : []))), [allGroups]);
+
+  // A dose's Required/Min/Max are hidden (the till shows a dial), so only pick groups are checked.
+  const boundsBad = (a: AttachDraft) => !doseOf.get(a.group_id) && !ruleOf.get(a.group_id) && a.max != null && a.min > a.max;
+  const anyBoundsBad = attached.some(boundsBad);
+  useEffect(() => {
+    onBoundsInvalid?.(anyBoundsBad);
+  }, [anyBoundsBad, onBoundsInvalid]);
 
   const attachedIds = useMemo(() => new Set(attached.map((a) => a.group_id)), [attached]);
   // Groups attached or detached: the rest of the section slides to its place.
@@ -222,7 +231,8 @@ export function SectionModifiers({ orgId, itemId, attached, setAttached, sizes =
             {dose ? <DoseBySize itemId={itemId} dose={dose} sizes={sizes} readOnly={!canEditGroups} /> : null}
             {dose ? <DoseStopsForDrink itemId={itemId} dose={dose} readOnly={!canEditGroups} /> : null}
 
-            {/* Per-attachment constraint overrides */}
+            {/* Per-attachment constraint overrides. Not for a dose: the till shows a dial, and the stored values stay as they are. */}
+            {doseRule ? null : (
             <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 border-t pt-3">
               <label className="flex items-center gap-2">
                 <Switch checked={a.is_required} onCheckedChange={(v) => update(idx, { is_required: v })} />
@@ -252,6 +262,12 @@ export function SectionModifiers({ orgId, itemId, attached, setAttached, sizes =
                 />
               </label>
             </div>
+            )}
+            {boundsBad(a) ? (
+              <p role="alert" className="mt-2 text-xs text-destructive">
+                {t("menu.studio.modifiers.minAboveMax", "Min can't be higher than Max.")}
+              </p>
+            ) : null}
           </div>
           );
         })

@@ -380,3 +380,36 @@ describe("the group editor: a retry after the rule was written", () => {
     expect(sent("DELETE", "/modifier-groups/g-1/amount")).toHaveLength(1);
   });
 });
+
+describe("the group editor: the Arabic name and the Active switch", () => {
+  it("the Arabic name field reads Arabic name, not Name (ع)", async () => {
+    mount(group());
+    await theSwitch();
+    expect(screen.getAllByLabelText("Arabic name").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Name (ع)")).not.toBeInTheDocument();
+  });
+
+  it("the Arabic name label reads in Arabic", async () => {
+    await i18n.changeLanguage("ar");
+    mount(group());
+    expect((await screen.findAllByText("الاسم بالعربية")).length).toBeGreaterThan(0);
+  });
+
+  it("a new group is Active by default", async () => {
+    mount(null);
+    expect(await screen.findByRole("switch", { name: /^Active Off:/ })).toBeChecked();
+  });
+
+  it("turning the group off sends is_active false, and an inactive group opens off so it can be turned back on", async () => {
+    mount(group());
+    fireEvent.click(await screen.findByRole("switch", { name: /^Active Off:/ }));
+    save();
+    await waitFor(() => expect(sent("PATCH", "/modifier-groups/g-1").length).toBeGreaterThan(0));
+    expect((sent("PATCH", "/modifier-groups/g-1")[0].data as { is_active: boolean }).is_active).toBe(false);
+  });
+
+  it("an inactive group opens with the switch off", async () => {
+    mount(group({ is_active: false }));
+    expect(await screen.findByRole("switch", { name: /^Active Off:/ })).not.toBeChecked();
+  });
+});

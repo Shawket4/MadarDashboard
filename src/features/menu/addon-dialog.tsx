@@ -62,8 +62,8 @@ export function AddonDialog({ orgId, addon, open, onOpenChange }: Props) {
   const groupsQ = useListGroups({ org_id: orgId }, { query: { enabled: open && !!orgId } });
   const groups = useMemo(() => groupsQ.data ?? [], [groupsQ.data]);
 
-  // Shared groups only; the item-private "Options" sets carry no legacy type.
-  const groupChoices = useMemo(() => groups.filter((g) => g.legacy_addon_type != null), [groups]);
+  // Every group the list shows, untyped ones too (their options' recipes can be set here).
+  const groupChoices = groups;
   const [newGroup, setNewGroup] = useState(false);
   const canEditGroups = useCan(Cap.menuItemsEdit);
 

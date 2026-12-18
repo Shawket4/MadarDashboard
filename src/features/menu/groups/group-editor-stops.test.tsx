@@ -171,6 +171,28 @@ describe("the group editor: the standard sugar levels", () => {
   });
 });
 
+describe("the group editor: the sugar button only where sugar makes sense", () => {
+  const SUGAR_BUTTON = { name: "Use the standard sugar levels" };
+
+  it("shows on a new dose", async () => {
+    mount(null);
+    fireEvent.click(await theSwitch());
+    expect(await screen.findByRole("button", SUGAR_BUTTON)).toBeInTheDocument();
+  });
+
+  it.each(["tsp", " TSP ", "teaspoon", "معلقة", "ملعقة"])("shows on a stored dose whose unit is %j", async (unit) => {
+    mount(group({ amount: { ...SUGAR, unit } }));
+    expect(await screen.findByRole("button", SUGAR_BUTTON)).toBeInTheDocument();
+  });
+
+  it("is not shown on a stored dose in grams", async () => {
+    mount(group({ amount: { ...SUGAR, unit: "g", unit_ar: "" } }));
+    expect(await theSwitch()).toBeChecked();
+    await screen.findByRole("switch", { name: "Optional" });
+    expect(screen.queryByRole("button", SUGAR_BUTTON)).toBeNull();
+  });
+});
+
 describe("the group editor: the unit's Arabic word", () => {
   const unitAr = () => screen.getByLabelText("Unit in Arabic");
 
