@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -22,7 +22,10 @@ beforeAll(async () => {
   Element.prototype.scrollIntoView = vi.fn();
 });
 afterEach(async () => {
-  await i18n.changeLanguage("en");
+  // The last test's fields are still mounted here, and they re-render on a language change.
+  await act(async () => {
+    await i18n.changeLanguage("en");
+  });
   document.documentElement.dir = "ltr";
 });
 

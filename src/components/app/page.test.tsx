@@ -5,7 +5,8 @@ import "@/i18n";
 
 vi.mock("@tanstack/react-router", () => ({
   useLocation: () => ({ pathname: "/orders" }),
-  Link: ({ children, ...p }: { children: React.ReactNode }) => <a {...p}>{children}</a>,
+  // `search` is the router's own prop (a function in the app); it is not an attribute of the <a>.
+  Link: ({ children, search: _search, ...p }: { children: React.ReactNode; search?: unknown }) => <a {...p}>{children}</a>,
 }));
 
 import { PageHeader, SectionTabsProvider } from "./page";
