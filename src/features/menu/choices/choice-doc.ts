@@ -311,7 +311,10 @@ export const withStaffDefault = (doc: ChoiceDoc, optionId: string | null): Choic
 
 /** Make the pick rule fit a `replace` choice (one or none), keeping "Exactly one" when it already is. */
 export const withReplaceRule = (doc: ChoiceDoc): ChoiceDoc =>
-  doc.kind === "list" && !replaceAllows(presetOf(doc.pick)) ? { ...doc, pick: pickOf("exactly_one") } : doc;
+  doc.kind === "list" && !replaceAllows(presetOf(doc.pick))
+    ? // As the server's swap trigger does: one at most, required only if it already was.
+      { ...doc, pick: pickOf((doc.pick?.min ?? 0) >= 1 ? "exactly_one" : "one_at_most") }
+    : doc;
 
 // ── Money and numbers ────────────────────────────────────────────────────────
 
@@ -446,7 +449,6 @@ export const normalizeDoc = (doc: ChoiceDoc): ChoiceDoc => {
   let d = doc;
   if (d.stock.effect === "replace") d = withReplaceRule(d);
   else if (d.stock.category_id) d = { ...d, stock: { ...d.stock, category_id: null } };
-  if (d.kind === "list" && (d.pick?.min ?? 0) < 1 && d.options.some((o) => o.staff_default)) d = withStaffDefault(d, null);
   return d;
 };
 

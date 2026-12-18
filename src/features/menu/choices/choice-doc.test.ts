@@ -212,14 +212,17 @@ describe("amount helpers", () => {
 });
 
 describe("normalizeDoc", () => {
-  it("a replace choice becomes Exactly one when it was Any number, and the staff default goes when nothing is required", () => {
+  it("a replace choice becomes One at most when it was Any number (as the server's swap trigger), Exactly one when required", () => {
     const d = { ...emptyDoc("list"), pick: { min: 0, max: null }, stock: { effect: "replace" as const, category_id: "c" }, options: [{ ...newOption("A"), staff_default: true }] };
-    const n = normalizeDoc(d);
-    expect(n.pick).toEqual({ min: 1, max: 1 });
-    expect(n.options[0].staff_default).toBe(true);
+    expect(normalizeDoc(d).pick).toEqual({ min: 0, max: 1 });
+    expect(normalizeDoc({ ...d, pick: { min: 1, max: 3 } }).pick).toEqual({ min: 1, max: 1 });
+  });
+
+  it("never clears a stored staff default on its own (a drink's override can make the choice required: staff-drink money)", () => {
+    const d = { ...emptyDoc("list"), pick: { min: 0, max: null }, stock: { effect: "replace" as const, category_id: "c" }, options: [{ ...newOption("A"), staff_default: true }] };
     const free = normalizeDoc({ ...d, stock: { effect: "recipe" as const, category_id: "c" } });
     expect(free.stock.category_id).toBeNull();
-    expect(free.options[0].staff_default).toBe(false);
+    expect(free.options[0].staff_default).toBe(true);
   });
 });
 
