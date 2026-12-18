@@ -20,7 +20,7 @@ import { Input } from "@/components/ui/input";
 import { egpToPiastres, piastresToEgp } from "@/lib/format";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { TimezoneSelect } from "@/components/app/timezone-select";
+import { INHERIT_ZONE, TimezoneSelect } from "@/components/app/timezone-select";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { createBranch, patchBranch } from "@/data/api/generated/api";
 import type { Branch, BranchKind, ServePick, UpdateBranchRequest } from "@/data/api/generated/models";
@@ -134,6 +134,17 @@ export function BranchDialog({ orgId, branch, defaultKind = "branch", open, onOp
   // The business's rule, for "Same as the business (…)" and the hint. Unknown
   // to someone who can't read the organisation, unless this branch follows it.
   const org = useCurrentOrg();
+  // "Same as the business": offered when the server says which branches follow it (and for a new branch),
+  // naming the business's zone when known (an inheriting branch's effective zone IS the business's).
+  const businessZone = branch?.timezone_own === null ? branch.timezone : org?.timezone;
+  const zoneInherit =
+    !branch || branch.timezone_own !== undefined
+      ? {
+          label: businessZone
+            ? t("branches.zoneInheritNamed", { zone: businessZone, defaultValue: "Same as the business ({{zone}})" })
+            : t("branches.zoneInherit", "Same as the business"),
+        }
+      : undefined;
   const businessRule = businessServePick(org, branch);
   const servePick = form.watch("serve_pick");
   const effectiveServePick: ServePick | undefined = servePick === "inherit" ? businessRule : servePick;
@@ -145,7 +156,9 @@ export function BranchDialog({ orgId, branch, defaultKind = "branch", open, onOp
         name: branch?.name ?? "",
         phone: branch?.phone ?? "",
         address: branch?.address ?? "",
-        timezone: branch?.timezone ?? newBranchZone(),
+        // A branch that follows the business's zone (the server says so with `timezone_own: null`;
+        // an older server omits it) shows "Same as the business" (FDASH-U7).
+        timezone: branch ? (branch.timezone_own === null ? INHERIT_ZONE : branch.timezone) : newBranchZone(),
         is_active: branch?.is_active ?? true,
         printer_brand: (branch?.printer_brand as "star" | "epson") ?? "none",
         printer_ip: branch?.printer_ip ?? "",
@@ -191,6 +204,14 @@ export function BranchDialog({ orgId, branch, defaultKind = "branch", open, onOp
     if (branch?.service_charge_taxable == null) fill("service_charge_taxable", org.service_charge_taxable);
   }, [open, org, branch, form]);
 
+  /** What a save sends for the zone: nothing when unchanged; a new branch that follows sends none. */
+  const zoneChange = (picked: string): { timezone?: string | null } => {
+    if (!branch) return picked === INHERIT_ZONE ? {} : { timezone: picked };
+    const own = branch.timezone_own === undefined ? branch.timezone : branch.timezone_own;
+    if (picked === INHERIT_ZONE) return own === null || branch.timezone_own === undefined ? {} : { timezone: null };
+    return picked === own ? {} : { timezone: picked };
+  };
+
   const submit = async (v: Values) => {
     const hasPrinter = v.printer_brand !== "none";
     const base = {
@@ -198,9 +219,9 @@ export function BranchDialog({ orgId, branch, defaultKind = "branch", open, onOp
       address: v.address || null,
       phone: v.phone || null,
       // `branch.timezone` is the EFFECTIVE zone (the business's for a branch that follows it): sending it
-      // back on every save pinned the business's zone on such a branch. An edit sends it only when changed
-      // here; absent leaves it as it is (FDASH-U7).
-      ...(!branch || v.timezone !== branch.timezone ? { timezone: v.timezone } : {}),
+      // back on every save pinned the business's zone on such a branch. Only a change is sent: a zone of
+      // its own, or an explicit null to follow the business again; absent leaves it as it is (FDASH-U7).
+      ...zoneChange(v.timezone),
       printer_brand: hasPrinter ? (v.printer_brand as "star" | "epson") : null,
       printer_ip: hasPrinter ? (v.printer_ip || null) : null,
       printer_port: hasPrinter ? numOrNull(v.printer_port) : null,
@@ -301,7 +322,7 @@ export function BranchDialog({ orgId, branch, defaultKind = "branch", open, onOp
                 <FormItem><FormLabel>{t("branches.phone", "Phone")}</FormLabel><FormControl><Input {...field} value={field.value ?? ""} /></FormControl><FormMessage /></FormItem>
               )} />
               <FormField control={form.control} name="timezone" render={({ field }) => (
-                <FormItem><FormLabel>{t("branches.timezone", "Timezone")}</FormLabel><FormControl><TimezoneSelect value={field.value} onChange={field.onChange} /></FormControl><FormMessage /></FormItem>
+                <FormItem><FormLabel>{t("branches.timezone", "Timezone")}</FormLabel><FormControl><TimezoneSelect value={field.value} onChange={field.onChange} inherit={zoneInherit} /></FormControl><FormMessage /></FormItem>
               )} />
             </div>
             {isWarehouse ? null : <div className="grid grid-cols-2 gap-3">

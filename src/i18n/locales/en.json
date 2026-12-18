@@ -486,6 +486,8 @@
     "address": "Address",
     "phone": "Phone",
     "timezone": "Timezone",
+    "zoneInherit": "Same as the business",
+    "zoneInheritNamed": "Same as the business ({{zone}})",
     "printer": "Printer",
     "printerConfig": "Printer Configuration",
     "printerBrand": "Printer Model",
@@ -2371,6 +2373,7 @@
     "excludeScopeNote": "Hides items from the Items Sold count only. Revenue, orders, and all other figures always include every item.",
     "tax": {
       "taxableSales": "Taxable Sales",
+      "taxableSalesNet": "Taxable sales (excl. VAT)",
       "taxCollected": "Tax Collected",
       "refundedTax": "Refunded Tax",
       "netTaxDue": "Net Tax Due",
