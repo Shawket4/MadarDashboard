@@ -1,4 +1,4 @@
-import { fireEvent, render, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const shakes: unknown[] = [];
@@ -7,8 +7,9 @@ vi.mock("@/lib/motion", async (importOriginal) => ({
   useShake: (_ref: unknown, signal: unknown) => void shakes.push(signal),
 }));
 
-// A workbook that cannot be built: exceljs without a Workbook constructor.
-vi.mock("exceljs", () => ({ default: {} }));
+// A workbook that cannot be built: exceljs with no Workbook constructor. Every level the export
+// looks at is named (a missing key on a vi.mock factory throws instead of reading as undefined).
+vi.mock("exceljs", () => ({ Workbook: undefined, default: { Workbook: undefined, default: { Workbook: undefined } } }));
 
 import { toast } from "@/components/ui/toast";
 import { exportFile, toastExportError } from "@/lib/excel";
@@ -45,6 +46,8 @@ describe("ExportButton", () => {
 
   it("a workbook that fails to build shakes the button, with exactly one toast", async () => {
     vi.mocked(toast.error).mockClear();
+    // The export logs why it failed; that log is part of what is checked here, not noise.
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     // The shape of every export handler: toast once, rethrow for the shake.
     const onExport = async () => {
       try {
@@ -62,6 +65,8 @@ describe("ExportButton", () => {
     await waitFor(() => expect(shakes.at(-1)).toBe(1));
     expect(toast.error).toHaveBeenCalledTimes(1);
     expect(vi.mocked(toast.error).mock.calls[0][0]).toMatch(/Export failed/);
+    expect(logged).toHaveBeenCalledWith("Excel export failed", expect.any(Error));
+    logged.mockRestore();
   });
 
   it("a failed fetch before the workbook toasts its own message once", async () => {
@@ -269,7 +274,10 @@ describe("ExportButton, a large export", () => {
       fireEvent.click(within(dialog).getByRole("button", { name: "تصدير على أي حال" }));
       await waitFor(() => expect(onExport).toHaveBeenCalledTimes(1));
     } finally {
-      await i18n.changeLanguage("en");
+      // The dialog is still mounted, and it re-reads its words.
+      await act(async () => {
+        await i18n.changeLanguage("en");
+      });
     }
   });
 

@@ -2,7 +2,7 @@
  * The devtools' floating launchers never cover a phone-width page (box
  * verify: they sat over Discipline's and Legal's card headers at 390 px).
  */
-import { render } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@tanstack/react-query-devtools", () => ({ ReactQueryDevtools: () => <div data-testid="query-devtools" /> }));
@@ -27,7 +27,9 @@ describe("DevTools", () => {
   it("stays off a phone-width screen", async () => {
     setWidth(390);
     const { queryByTestId } = render(<><DevTools which="query" dev /><DevTools which="router" dev /></>);
-    await new Promise((r) => setTimeout(r, 20));
+    // The first paint mounts the lazy devtools before the phone check lands; their chunks
+    // finish loading in this wait, so the wait is inside act.
+    await act(() => new Promise((r) => setTimeout(r, 20)));
     expect(queryByTestId("query-devtools")).toBeNull();
     expect(queryByTestId("router-devtools")).toBeNull();
   });
