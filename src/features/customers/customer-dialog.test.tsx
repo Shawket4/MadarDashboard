@@ -55,7 +55,8 @@ describe("CustomerDialog", () => {
     await userEvent.type(screen.getByLabelText(/Phone|الهاتف/), "01000000001");
     await userEvent.click(screen.getByRole("button", { name: /Add customer|إضافة عميل/ }));
     await waitFor(() =>
-      expect(createAsync).toHaveBeenCalledWith({ data: { name: "Sara", phone: "01000000001", notes: null } }),
+      // A new customer's id is minted once per act: the idempotency key (sweep T4).
+      expect(createAsync).toHaveBeenCalledWith({ data: { name: "Sara", phone: "01000000001", notes: null, id: expect.stringMatching(/^[0-9a-f-]{36}$/) } }),
     );
     const alert = await screen.findByText(message);
     expect(alert).toHaveAttribute("role", "alert");

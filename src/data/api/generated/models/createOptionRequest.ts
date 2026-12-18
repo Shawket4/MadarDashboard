@@ -2,6 +2,12 @@
 // @ts-nocheck
 
 export interface CreateOptionRequest {
+  /**
+     * Client-minted idempotency key (sweep T4): the same save sent again
+     * with it is answered with the first answer, never recorded twice.
+     * @nullable
+     */
+  client_ref?: string | null;
   is_active?: boolean;
   is_default?: boolean;
   name: string;

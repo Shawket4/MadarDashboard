@@ -9,6 +9,13 @@ import type { SaleWindow } from './saleWindow';
  */
 export interface DealWrite {
   /**
+     * Client-minted idempotency key for `POST /deals` (sweep T4): the same
+     * save sent again with it is answered with the first answer, never
+     * recorded twice. A `PUT` ignores it.
+     * @nullable
+     */
+  client_ref?: string | null;
+  /**
      * buy_get only (1–100; 100 = free).
      * @nullable
      */

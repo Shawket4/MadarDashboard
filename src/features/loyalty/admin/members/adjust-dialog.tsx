@@ -34,6 +34,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { SegmentedControl } from "@/components/app/segmented-control";
 import { useLoyaltyAdjust } from "@/data/api/generated/api";
 import type { MemberView } from "@/data/api/generated/models";
+import { useDialogAttemptKeys } from "@/lib/attempt-key";
 
 import { isPersonQuery } from "@/features/customers/util";
 
@@ -61,6 +62,9 @@ export function AdjustDialog({
   const { t } = useTranslation();
   const qc = useQueryClient();
   const adjust = useLoyaltyAdjust();
+  // One client_ref per adjustment across retries: Save again after an answer
+  // that never came is the same points, never twice (sweep T4).
+  const keys = useDialogAttemptKeys(open);
 
   const initial: AdjustValues = {
     branch_id: defaultBranchId ?? (branches.length === 1 ? branches[0].id : ""),
@@ -95,7 +99,9 @@ export function AdjustDialog({
 
   const submit = async (v: AdjustValues) => {
     try {
-      await adjust.mutateAsync({ data: adjustToWire(v, member.id) });
+      const act = adjustToWire(v, member.id);
+      await adjust.mutateAsync({ data: { ...act, client_ref: keys.keyFor(act) } });
+      keys.settle(act);
       toast.success(t("loyalty.adjusted", "Balance adjusted"));
       // The lists, the customer's sheet and anything else showing this balance.
       await qc.invalidateQueries({ predicate: isPersonQuery });

@@ -19,6 +19,12 @@ export interface CreateEmployeeRequest {
   branch_id?: string | null;
   /** Where they work (at least one). `branch_id` is the older one-branch form. */
   branch_ids?: string[];
+  /**
+     * Client-minted idempotency key (sweep T4): the same save sent again
+     * with it is answered with the first answer, never recorded twice.
+     * @nullable
+     */
+  client_ref?: string | null;
   /** @nullable */
   department_id?: string | null;
   /** @nullable */

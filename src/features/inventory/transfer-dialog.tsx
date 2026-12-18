@@ -19,6 +19,7 @@ import {
   acceptTransfer, createTransfer, dispatchTransfer, receiveTransfer, updateTransfer, useListBranchStock, useListCatalog,
   useTransferLocations,
 } from "@/data/api/generated/api";
+import { useDialogAttemptKeys } from "@/lib/attempt-key";
 import { getErrorMessage, isStaleRefusal } from "@/data/api/errors";
 import { useAuthzAt } from "@/data/authz/use-authz";
 import { Cap } from "@/generated/capabilities";
@@ -62,6 +63,9 @@ const isNum = (s: string) => Number.isFinite(parseFloat(s)) && parseFloat(s) > 0
 export function TransferDialog({
   open, onOpenChange, branches, myBranchIds, mode = "new", transfer, defaultSourceId, defaultDestinationId, prefillLines, onDone,
 }: Props) {
+  // One client_ref per new transfer across retries: a create whose answer never
+  // came is the same transfer, never a second one (sweep T4).
+  const keys = useDialogAttemptKeys(open);
   const { t } = useTranslation();
   const keyRef = useRef(0);
   const [sourceId, setSourceId] = useState("");
@@ -153,9 +157,11 @@ export function TransferDialog({
         } else if (mode === "accept" && transfer) {
           tr = await acceptTransfer(transfer.id, { lines: payload() });
         } else {
-          tr = await createTransfer({
+          const act = {
             source_branch_id: sourceId, destination_branch_id: destId, request: asRequest, lines: payload(), note: note.trim() || null,
-          });
+          };
+          tr = await createTransfer({ ...act, client_ref: keys.keyFor(act) });
+          keys.settle(act);
         }
       } else if (tr.status === "draft") {
         // The lines may have changed since (lowered to what's on hand, say).

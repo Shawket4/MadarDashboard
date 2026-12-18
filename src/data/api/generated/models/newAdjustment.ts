@@ -5,6 +5,12 @@ export interface NewAdjustment {
   /** @nullable */
   amount_piastres?: number | null;
   /**
+     * Client-minted idempotency key (sweep T4): the same save sent again
+     * with it is answered with the first answer, never recorded twice.
+     * @nullable
+     */
+  client_ref?: string | null;
+  /**
      * The month it lands in (AD-1): any day of that month; the first month
      * of a recurring line (AD-3). Defaults to today, or, when today's month
      * is already approved, the first day of the next open month (M27).

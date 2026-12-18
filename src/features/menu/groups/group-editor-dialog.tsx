@@ -37,6 +37,7 @@ import {
   useListIngredientCategories,
   useListGroups,
 } from "@/data/api/generated/api";
+import { useDialogAttemptKeys } from "@/lib/attempt-key";
 import type { GroupOut, OrgIngredient } from "@/data/api/generated/models";
 import { getErrorMessage } from "@/data/api/errors";
 import { findLostCreate } from "@/data/api/lost-create";
@@ -267,6 +268,15 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
   useEffect(() => {
     if (open) setProgress(saveProgress());
   }, [open]);
+  // A create whose answer never came carries its client_ref again (sweep T4),
+  // and the same request: the sort and the old-till type are taken from the
+  // list once, at the first try, because the page re-reads it after a lost
+  // answer and the new group would move them.
+  const keys = useDialogAttemptKeys(open);
+  const createBasis = useRef<{ sort: number; taken: string[] } | null>(null);
+  useEffect(() => {
+    if (open) createBasis.current = null;
+  }, [open]);
 
   // Seed once per opening: a background refetch must not wipe what's typed.
   const seededOnce = useRef(false);
@@ -341,17 +351,22 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
           swap_category_id: v.effect === "swaps" ? v.swap_category_id : null,
         });
       } else {
-        const taken = (groupsQ.data ?? []).map((g) => g.legacy_addon_type).filter((x): x is string => !!x);
-        saved = await createGroup({
+        createBasis.current ??= {
+          sort: groupsQ.data?.length ?? 0,
+          taken: (groupsQ.data ?? []).map((g) => g.legacy_addon_type).filter((x): x is string => !!x),
+        };
+        const { sort, taken } = createBasis.current;
+        const act = {
           name: v.name,
           name_translations: v.name_ar ? { ar: v.name_ar } : {},
           ...sel,
-          sort: groupsQ.data?.length ?? 0,
+          sort,
           effect: v.effect,
           swap_category_id: v.effect === "swaps" ? v.swap_category_id : null,
           // Swaps: derived server-side from the category. Others: a name-derived type old tills show as its own section.
           legacy_addon_type: v.effect === "swaps" ? null : effectToLegacyType(v.effect, null, v.name, taken),
-        });
+        };
+        saved = await createGroup({ ...act, client_ref: keys.keyFor(act) });
         progress.setGroup(saved);
         if (!v.is_active) saved = await patchGroup(saved.id, { is_active: false });
       }
@@ -414,16 +429,15 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
         let optionId = o.id;
         let held: OptionState;
         if (!optionId) {
-          optionId = (
-            await createOption(saved.id, {
-              name: o.name,
-              name_translations: o.name_ar ? { ar: o.name_ar } : {},
-              price,
-              is_active: o.is_active,
-              replaces_ingredient_id: swapIng,
-              removes_ingredient_id: removesIng,
-            })
-          ).id;
+          const act = {
+            name: o.name,
+            name_translations: o.name_ar ? { ar: o.name_ar } : {},
+            price,
+            is_active: o.is_active,
+            replaces_ingredient_id: swapIng,
+            removes_ingredient_id: removesIng,
+          };
+          optionId = (await createOption(saved.id, { ...act, client_ref: keys.keyFor({ group: saved.id, sort, ...act }) })).id;
           // A retry patches it from here on, never creates it again.
           form.setValue(`options.${sort}.id`, optionId);
           held = { ...want, sort: 0, is_default: false, recipe: recipeSig([]) };

@@ -26,7 +26,7 @@
  *
  * `src/lib/idempotency-keys.test.ts` holds every keyed request to this.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 /** A v4 UUID: the servers parse the key as one, and ignore anything else. */
 export function newAttemptKey(): string {
@@ -139,5 +139,19 @@ export function retryKey(ttlMs: number, mint: () => string = newAttemptKey, now:
 /** `retryKey(ttlMs)` for the life of a component. */
 export function useRetryKey(ttlMs: number): AttemptKeys {
   const [keys] = useState(() => retryKey(ttlMs));
+  return keys;
+}
+
+/**
+ * `useAttemptKeys()` for a dialog: forgotten each time it opens, so one opening
+ * is one form (the Flutter dashboard's `AttemptKeys`, one per dialog opening).
+ * Save pressed again in the same opening, after an answer that never came,
+ * carries the same key (sweep T4).
+ */
+export function useDialogAttemptKeys(open: boolean): AttemptKeys {
+  const keys = useAttemptKeys();
+  useEffect(() => {
+    if (open) keys.reset();
+  }, [open, keys]);
   return keys;
 }

@@ -8,7 +8,7 @@
  * checkout apply the best one automatically (§11.2). Channels follow the
  * org's combo and deal switches in Settings; there is none per deal.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslation } from "react-i18next";
@@ -23,6 +23,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { getErrorMessage } from "@/data/api/errors";
 import { createDeal, deleteDealBranch, putDealBranch, updateDeal } from "@/features/combos/api";
+import { useDialogAttemptKeys } from "@/lib/attempt-key";
 import type { DealRule } from "@/features/combos/types";
 import type { MenuOptions } from "@/features/combos/use-menu-options";
 import { invalidateCombos, moneyIn } from "@/features/combos/util";
@@ -106,6 +107,14 @@ export function DealDialog({
   // failure updates the deal it created (and skips branch rows it already
   // cleared) instead of creating a second deal (sweep WEB-19). Fresh per opening.
   const [progress, setProgress] = useState(saveProgress);
+  // A create whose answer never came carries its client_ref again (sweep T4),
+  // and the same request: the sort is taken once, at the first try, because
+  // the page re-reads the list after a lost answer and the new deal moves it.
+  const keys = useDialogAttemptKeys(open);
+  const firstSort = useRef<number | null>(null);
+  useEffect(() => {
+    if (open) firstSort.current = null;
+  }, [open]);
   useEffect(() => {
     if (open) setProgress(saveProgress());
   }, [open]);
@@ -125,9 +134,10 @@ export function DealDialog({
   const submit = async (values: DealFormValues) => {
     setSaving(true);
     try {
-      const body = dealToWire(values, deal?.sort ?? nextSort);
+      firstSort.current ??= nextSort;
+      const body = dealToWire(values, deal?.sort ?? firstSort.current);
       const existing = deal ?? progress.created();
-      const saved = existing ? await updateDeal(existing.id, body) : await createDeal(body);
+      const saved = existing ? await updateDeal(existing.id, body) : await createDeal({ ...body, client_ref: keys.keyFor(body) });
       if (!existing) progress.setCreated(saved);
       // From the rows as the server now holds them: as opened, then as each
       // earlier attempt of this save left them.

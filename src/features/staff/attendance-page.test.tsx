@@ -282,6 +282,8 @@ describe("Add a record by hand", () => {
       check_out_at: null,
       status: null,
       reason: "The app missed the day",
+      // One key per record across retries (sweep T4).
+      client_ref: expect.stringMatching(/^[0-9a-f-]{36}$/),
     });
   });
 });

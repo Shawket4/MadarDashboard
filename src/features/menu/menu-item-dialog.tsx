@@ -39,6 +39,7 @@ import {
   useListCatalog,
   useListGroups,
 } from "@/data/api/generated/api";
+import { useDialogAttemptKeys } from "@/lib/attempt-key";
 import type { AddonItem, Category, MenuItem } from "@/data/api/generated/models";
 import { getErrorMessage } from "@/data/api/errors";
 import { LOST_CREATE_SLACK_MS, findLostCreate } from "@/data/api/lost-create";
@@ -79,6 +80,9 @@ export function MenuItemDialog({ orgId, categories, item, defaultCategoryId, ope
   const [pendingImage, setPendingImage] = useState<File | null>(null);
   const [pendingPreview, setPendingPreview] = useState<string | null>(null);
   const [recipeRows, setRecipeRows] = useState<CleanRow[]>([]);
+  // One client_ref per new item across retries: a create whose answer never
+  // came is that item, never a second one (sweep T4).
+  const keys = useDialogAttemptKeys(open);
   // Per-item allowed addons state, and the selection the dialog opened with:
   // the item's group set is written only when the selection changed.
   const [allowedIds, setAllowedIds] = useState<Set<string>>(new Set());
@@ -232,7 +236,7 @@ export function MenuItemDialog({ orgId, categories, item, defaultCategoryId, ope
         ? await updateMenuItem(item.id, { ...payload, is_active: v.is_active })
         : created
           ? await updateMenuItem(created, payload)
-          : await createMenuItem({ org_id: orgId, ...payload, base_price: fromPrice });
+          : await createMenuItem({ org_id: orgId, ...payload, base_price: fromPrice, client_ref: keys.keyFor({ orgId, ...payload, fromPrice }) });
       const itemId = item ? res.id : (created ?? res.id);
       if (!item) progress.createdId = itemId;
 

@@ -2911,7 +2911,9 @@
       "BOOKING_SEATED_TOO_SMALL": "Their table is too small for this party. Move them on the floor, or allow it.",
       "BOOKING_NOT_CHANGEABLE": "This booking can no longer be changed online. Please call the venue.",
       "PUSH_TOKEN_MOVED": "This device was just registered somewhere else. Try again.",
-      "IDEMPOTENCY_KEY_REUSED": "This save was already sent with different details. Close the form and try again."
+      "IDEMPOTENCY_KEY_REUSED": "This save was already sent with different details. Close the form and try again.",
+      "IDEMPOTENCY_KEY_REUSED": "This save was already sent with different details. Close the form and try again.",
+      "ALREADY_SAVED": "This was already saved. Reload the page to see it."
     },
     "tooManyRequests": "Too many requests just now. Try again in a moment.",
     "contact": "Contact Madar",

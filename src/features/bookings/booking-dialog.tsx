@@ -25,6 +25,7 @@ import { Combobox } from "@/components/app/combobox";
 import {
   createBooking, updateBooking, useBookingAvailability, useListSections,
 } from "@/data/api/generated/api";
+import { useDialogAttemptKeys } from "@/lib/attempt-key";
 import type { BookingSettings } from "@/data/api/generated/models/bookingSettings";
 import type { BookingView } from "@/data/api/generated/models/bookingView";
 import type { FloorTable } from "@/data/api/generated/models/floorTable";
@@ -53,6 +54,9 @@ interface Props {
 export function BookingDialog({ branchId, date, booking, open, onOpenChange, settings, tables }: Props) {
   const { t } = useTranslation();
   const editing = !!booking;
+  // One client_ref per new booking across retries: a save whose answer never
+  // came is that booking, never a second one (sweep T4).
+  const keys = useDialogAttemptKeys(open);
 
   const [day, setDay] = useState(date);
   const [party, setParty] = useState(2);
@@ -176,7 +180,7 @@ export function BookingDialog({ branchId, date, booking, open, onOpenChange, set
         });
         toast.success(t("bookings.updated", "Booking updated"));
       } else {
-        await createBooking({
+        const act = {
           branch_id: branchId,
           party_size: party,
           starts_at: startsAt,
@@ -188,7 +192,9 @@ export function BookingDialog({ branchId, date, booking, open, onOpenChange, set
           table_ids,
           force,
           send_confirmation: sendConfirmation,
-        });
+        };
+        await createBooking({ ...act, client_ref: keys.keyFor(act) });
+        keys.settle(act);
         toast.success(t("bookings.created", "Booking confirmed"));
       }
       await invalidateBookings();

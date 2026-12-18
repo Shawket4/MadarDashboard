@@ -28,6 +28,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { createEmployee, useLinkableUsers, useListBranches } from "@/data/api/generated/api";
+import { useAttemptKeys } from "@/lib/attempt-key";
 import { useAuthz } from "@/data/authz/use-authz";
 import { Cap } from "@/generated/capabilities";
 import { getErrorMessage } from "@/data/api/errors";
@@ -70,6 +71,9 @@ export function AddEmployeeDialog({
   const branches = useBranches();
   const authz = useAuthz();
   const canSetSalary = authz.canEverywhere(Cap.hrPayrollEdit);
+  // One client_ref per new person across retries (mounted once per opening): a
+  // save whose answer never came is that person, never a second one (sweep T4).
+  const keys = useAttemptKeys();
   const linkableQ = useLinkableUsers({ query: { staleTime: 30_000 } });
   const linkable = useMemo(() => linkableQ.data ?? [], [linkableQ.data]);
 
@@ -149,7 +153,7 @@ export function AddEmployeeDialog({
     const phone = v.phone.trim() ? canonicalPhone(v.phone) : null;
     const appAccess = v.kind === "app" || (v.kind === "linked" && v.app_access);
     try {
-      await createEmployee({
+      const act = {
         ...(v.kind === "linked" ? { user_id: v.user_id } : { name: v.name.trim() }),
         phone,
         app_access: appAccess,
@@ -158,7 +162,9 @@ export function AddEmployeeDialog({
         hire_date: v.hire_date || null,
         gender: v.gender || null,
         ...(canSetSalary && v.salary.trim() ? { base_salary_piastres: readPounds(v.salary) } : {}),
-      });
+      };
+      await createEmployee({ ...act, client_ref: keys.keyFor(act) });
+      keys.settle(act);
       toast.success(
         appAccess
           ? t("dawam.employeeAdded", "Employee added. They sign in with a WhatsApp code.")
@@ -386,6 +392,9 @@ export function ImportPeopleDialog({ onOpenChange }: { onOpenChange: (o: boolean
   const [outcomes, setOutcomes] = useState<Record<number, Outcome>>({});
   const [busy, setBusy] = useState(false);
   const branchName = new Map(branches.map((b) => [b.id, b.name]));
+  // One client_ref per sheet row across runs: a row whose answer never came is
+  // not added twice when the import is run again (sweep T4).
+  const keys = useAttemptKeys();
 
   const pick = async (file: File | undefined) => {
     if (!file) return;
@@ -407,10 +416,11 @@ export function ImportPeopleDialog({ onOpenChange }: { onOpenChange: (o: boolean
       if (done[p.row]?.ok) continue;
       try {
         // A sheet row is a staff-app person: a name, a WhatsApp number, a branch.
-        await createEmployee({
+        const act = {
           name: p.name, phone: p.phone, app_access: true, branch_ids: [p.branchId],
           ...(canSetSalary && p.salaryPiastres !== null ? { base_salary_piastres: p.salaryPiastres } : {}),
-        });
+        };
+        await createEmployee({ ...act, client_ref: keys.keyFor(act) });
         done[p.row] = { ok: true };
       } catch (e) {
         done[p.row] = { ok: false, message: getErrorMessage(e) };

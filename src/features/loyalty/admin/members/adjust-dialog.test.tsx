@@ -67,7 +67,7 @@ describe("AdjustDialog", () => {
     await userEvent.click(screen.getByRole("button", { name: /Save adjustment/ }));
     await waitFor(() =>
       expect(mutateAsync).toHaveBeenCalledWith({
-        data: { branch_id: "b-1", customer_id: "m-1", points: -3, note: "Duplicate earn" },
+        data: { branch_id: "b-1", customer_id: "m-1", points: -3, note: "Duplicate earn", client_ref: expect.stringMatching(/^[0-9a-f-]{36}$/) },
       }),
     );
   });

@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import type { Supplier } from "@/data/api/generated/models";
 import { createSupplier, updateSupplier } from "@/data/api/generated/api";
+import { useDialogAttemptKeys } from "@/lib/attempt-key";
 import { getErrorMessage } from "@/data/api/errors";
 import { invalidateInventory } from "./lib";
 
@@ -24,6 +25,9 @@ interface Props {
 export function SupplierDialog({ orgId, open, onOpenChange, supplier }: Props) {
   const { t } = useTranslation();
   const editing = !!supplier;
+  // One client_ref per new supplier across retries: a save whose answer never came
+  // is that supplier, never a second one (sweep T4).
+  const keys = useDialogAttemptKeys(open);
   const [name, setName] = useState("");
   const [contact, setContact] = useState("");
   const [email, setEmail] = useState("");
@@ -53,7 +57,8 @@ export function SupplierDialog({ orgId, open, onOpenChange, supplier }: Props) {
       if (editing && supplier) {
         await updateSupplier(supplier.id, { ...payload, is_active: active });
       } else {
-        await createSupplier(orgId, payload);
+        await createSupplier(orgId, { ...payload, client_ref: keys.keyFor({ orgId, ...payload }) });
+        keys.settle({ orgId, ...payload });
       }
       await invalidateInventory();
       toast.success(t("common.savedChanges", "Changes saved"));

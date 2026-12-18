@@ -33,6 +33,7 @@ import type { PayrollPeriod } from "@/data/api/generated/models";
 import { useAuthz } from "@/data/authz/use-authz";
 import { Cap } from "@/generated/capabilities";
 import { getErrorMessage, type ReasonFor } from "@/data/api/errors";
+import { useDialogAttemptKeys } from "@/lib/attempt-key";
 import { useOrgId } from "@/hooks/use-org-id";
 import { useAuthStore } from "@/data/stores/auth.store";
 import { businessDate, egpToPiastres, fmtMoney } from "@/lib/format";
@@ -274,6 +275,9 @@ export function AdjustmentDialog({
   const recurring = form.watch("recurring");
   // A deduction is always an amount (AD-2); only a bonus can be a % of salary.
   const by = kind === "bonus" ? form.watch("by") : "amount";
+  // One client_ref per pay line across retries: Save again after an answer that
+  // never came is the same line, never a second one (sweep T4).
+  const keys = useDialogAttemptKeys(open);
   return (
     <FormDialog
       open={open}
@@ -284,7 +288,7 @@ export function AdjustmentDialog({
       title={t("dawam.addPayLine", "Add a bonus or deduction")}
       description={t("dawam.addPayLineHint", "Over your limit, it waits for the owner before it counts.")}
       onSave={async (v) => {
-        const line = await createAdjustment({
+        const act = {
           employee_id: v.employee_id,
           kind: v.kind,
           reason: v.reason.trim(),
@@ -292,7 +296,9 @@ export function AdjustmentDialog({
           amount_piastres: by === "amount" ? readPounds(v.amount) : null,
           percent_of_base: by === "percent" ? Number(v.amount) : null,
           effective_date: monthToDate(v.month),
-        });
+        };
+        const line = await createAdjustment({ ...act, client_ref: keys.keyFor(act) });
+        keys.settle(act);
         // Over the manager's limit the server keeps it pending for the owner (AD-5).
         if (line?.status === "pending") toast.info(t("dawam.payLinePending", "Over your limit: it waits for the owner before it counts."));
         else toast.success(t("dawam.payLineAdded", "Pay line added"));
@@ -371,6 +377,8 @@ export function RecordAdvanceDialog({ open, onOpenChange }: { open: boolean; onO
     resolver: zodResolver(schema),
     defaultValues: { employee_id: "", amount: "" as unknown as number, installments: 1, reason: "" },
   });
+  // One client_ref per advance across retries (sweep T4): never a second advance.
+  const keys = useDialogAttemptKeys(open);
   return (
     <FormDialog
       open={open}
@@ -379,12 +387,14 @@ export function RecordAdvanceDialog({ open, onOpenChange }: { open: boolean; onO
       title={t("dawam.recordAdvance", "Record a salary advance")}
       description={t("dawam.recordAdvanceHint", "Paid back from the next payslips, oldest first, never below zero.")}
       onSave={async (v) => {
-        await recordAdvance({
+        const act = {
           employee_id: v.employee_id,
           amount_piastres: egpToPiastres(v.amount),
           installments: v.installments,
           reason: v.reason.trim() || null,
-        });
+        };
+        await recordAdvance({ ...act, client_ref: keys.keyFor(act) });
+        keys.settle(act);
         toast.success(t("dawam.advanceRecorded", "Advance recorded"));
       }}
     >
@@ -417,6 +427,8 @@ export function ExpenseAdvanceDialog({ open, onOpenChange }: { open: boolean; on
     defaultValues: { employee_id: "", amount: "" as unknown as number, purpose: "", via: "safe", given_on: isoToday(), branch_id: "" },
   });
   const f = form as unknown as UseFormReturn<Values>;
+  // One client_ref per hand-over across retries (sweep T4): logged once.
+  const keys = useDialogAttemptKeys(open);
   return (
     <FormDialog
       open={open}
@@ -425,14 +437,16 @@ export function ExpenseAdvanceDialog({ open, onOpenChange }: { open: boolean; on
       title={t("dawam.logExpense", "Log an expense advance")}
       description={t("dawam.logExpenseHint", "A record of cash handed over for the shop. It never touches a payslip.")}
       onSave={async (v) => {
-        await logExpenseAdvance({
+        const act = {
           employee_id: v.employee_id,
           amount_piastres: egpToPiastres(v.amount),
           purpose: v.purpose.trim(),
           via: v.via,
           given_on: v.given_on,
           branch_id: v.branch_id,
-        });
+        };
+        await logExpenseAdvance({ ...act, client_ref: keys.keyFor(act) });
+        keys.settle(act);
         toast.success(t("dawam.expenseLogged", "Expense advance logged"));
       }}
     >

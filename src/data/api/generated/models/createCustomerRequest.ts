@@ -8,7 +8,8 @@ export interface CreateCustomerRequest {
      */
   branch_id?: string | null;
   /**
-     * Client-minted id; a repeat with the same id returns the stored customer.
+     * Client-minted id, the request's idempotency key: a repeat with the
+     * same id returns the stored customer (200), never a second one.
      * @nullable
      */
   id?: string | null;

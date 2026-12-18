@@ -11,11 +11,14 @@
  * the old round and the new items never reached the kitchen (WEB-8).
  *
  * This walks the code (src/; not generated code, mocks or tests) by syntax:
- * - every `idempotency_key: …` and `"Idempotency-Key": …` takes its value from
- *   `….keyFor(act)`, never from a uuid minted in place or kept by hand;
+ * - every `idempotency_key: …`, `client_ref: …` and `"Idempotency-Key": …` takes
+ *   its value from `….keyFor(act)`, never from a uuid minted in place or kept by
+ *   hand;
  * - every file that imports an endpoint whose request carries a key (read from
- *   the generated models, plus the delivery order's header) sends one, so a new
- *   page that calls such an endpoint without a key fails here.
+ *   the generated models: a `client_ref` / `idempotency_key`, or a field the spec
+ *   calls the idempotency key such as a new customer's `id`; plus the delivery
+ *   order's header) sends one, so a new page that calls such an endpoint without
+ *   a key fails here. Server keys on every create and money move: sweep T4.
  * Each page has its own behavioural test of a retry (checkout-retry.test.tsx,
  * table-ordering-page.test.tsx, counter-screen.test.tsx, reserve-page.test.tsx,
  * notifications-page.test.tsx).
@@ -39,6 +42,7 @@ const KEY_PROPS = new Set(["idempotency_key", "Idempotency-Key", "client_ref"]);
  */
 const WRAPS: Record<string, string> = {
   "src/features/tills/api.ts": "src/features/tills/cash-movement-dialog.tsx",
+  "src/features/combos/api.ts": "src/features/deals/deal-dialog.tsx",
 };
 
 /**
@@ -60,10 +64,13 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-/** The generated endpoints whose request body has an `idempotency_key`, and their hooks. */
+/** The generated endpoints whose request body carries a client key, and their hooks. */
 function keyedEndpoints(): Set<string> {
   const models = readdirSync(join(GENERATED, "models"))
-    .filter((f) => /^\s*(idempotency_key|client_ref)\??:/m.test(readFileSync(join(GENERATED, "models", f), "utf8")))
+    .filter((f) => {
+      const src = readFileSync(join(GENERATED, "models", f), "utf8");
+      return /^\s*(idempotency_key|client_ref)\??:/m.test(src) || /idempotency key/i.test(src);
+    })
     .map((f) => f.replace(/\.ts$/, ""))
     .map((m) => m[0].toUpperCase() + m.slice(1));
   const api = readFileSync(join(GENERATED, "api.ts"), "utf8");
@@ -100,7 +107,7 @@ function scan(file: string, src: string): { keys: KeyUse[]; imports: string[] } 
         if (b && ts.isNamedImports(b)) for (const el of b.elements) imports.push((el.propertyName ?? el.name).text);
       }
     }
-    if (ts.isPropertyAssignment(node) && KEY_PROPS.has(propName(node.name) ?? "")) {
+    if (ts.isPropertyAssignment(node) && (KEY_PROPS.has(propName(node.name) ?? "") || isKeyForCall(node.initializer))) {
       keys.push({
         line: sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1,
         ok: isKeyForCall(node.initializer),
@@ -121,7 +128,14 @@ describe("idempotency keys: one per act, kept across retries", () => {
   const files = walk(SRC).map((f) => ({ file: relative(ROOT, f), ...scan(f, readFileSync(f, "utf8")) }));
 
   it("knows the keyed endpoints (the models still carry the field)", () => {
-    for (const fn of ["usePublicTableOrder", "useLoyaltyCounterStamp", "useLoyaltyCounterRedeem", "useLoyaltyCounterBirthdayGift", "useCreateDeliveryOrder", "useCreatePublicBooking", "useAddCashMovement", "useCreateLoyaltyBroadcast"]) {
+    for (const fn of [
+      "usePublicTableOrder", "useLoyaltyCounterStamp", "useLoyaltyCounterRedeem", "useLoyaltyCounterBirthdayGift", "useCreateDeliveryOrder", "useAddCashMovement",
+      // Sweep T4: every create and money move takes a client_ref (a customer, its id).
+      "recordAdvance", "createAdjustment", "logExpenseAdvance", "useLoyaltyAdjust", "createPurchaseOrder", "receivePurchaseOrder",
+      "createWaste", "createTransfer", "createMenuItem", "createGroup", "createOption", "createCatalogItem", "createSupplier",
+      "createDeal", "createDiscount", "useCreateCustomer", "createEmployee", "createUser", "createBooking", "createManualRecord",
+      "useCreatePublicBooking", "useCreateLoyaltyBroadcast",
+    ]) {
       expect(keyed).toContain(fn);
     }
   });
@@ -150,6 +164,13 @@ describe("idempotency keys: one per act, kept across retries", () => {
         "src/features/rewards-teller/counter-screen.tsx",
         "src/features/rewards/notifications/composer.tsx",
         "src/features/tills/cash-movement-dialog.tsx",
+        // Sweep T4.
+        "src/features/dawam/money-dialogs.tsx",
+        "src/features/inventory/receive-dialog.tsx",
+        "src/features/inventory/waste-dialog.tsx",
+        "src/features/reservations/reserve-page.tsx",
+        "src/features/rewards/notifications/composer.tsx",
+        "src/features/customers/customer-dialog.tsx",
       ]),
     );
   });

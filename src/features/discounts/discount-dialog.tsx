@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { BilingualField } from "@/components/app/bilingual-field";
 import { createDiscount, updateDiscount } from "@/data/api/generated/api";
+import { useDialogAttemptKeys } from "@/lib/attempt-key";
 import type { Discount } from "@/data/api/generated/models";
 import { getErrorMessage } from "@/data/api/errors";
 import { egpToPiastres, piastresToEgp, rateOf } from "@/lib/format";
@@ -37,6 +38,9 @@ interface Props {
 export function DiscountDialog({ orgId, discount, open, onOpenChange }: Props) {
   const { t } = useTranslation();
   const editing = !!discount;
+  // One client_ref per new discount across retries: a save whose answer never came
+  // is that discount, never a second one (sweep T4).
+  const keys = useDialogAttemptKeys(open);
   const [busy, setBusy] = useState(false);
 
   const schema = useMemo(() => discountSchema(t), [t]);
@@ -71,7 +75,11 @@ export function DiscountDialog({ orgId, discount, open, onOpenChange }: Props) {
     setBusy(true);
     try {
       if (discount) await updateDiscount(discount.id, { name: v.name, name_translations, dtype: v.dtype, value, is_active: v.is_active });
-      else await createDiscount({ org_id: orgId, name: v.name, name_translations, dtype: v.dtype, value, is_active: v.is_active });
+      else {
+        const act = { org_id: orgId, name: v.name, name_translations, dtype: v.dtype, value, is_active: v.is_active };
+        await createDiscount({ ...act, client_ref: keys.keyFor(act) });
+        keys.settle(act);
+      }
       void invalidateDiscounts();
       toast.success(editing ? t("discounts.updatedToast", "Discount updated") : t("discounts.createdToast", "Discount created"));
       onOpenChange(false);
