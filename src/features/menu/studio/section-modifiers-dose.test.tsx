@@ -354,3 +354,59 @@ describe("an item with a dose group", () => {
     expect(within(el).getByText(/فسيُخصم مرتين/)).toBeInTheDocument();
   });
 });
+
+describe("the per-drink Required / Min / Max overrides", () => {
+  it("a dose group's card shows none of them", async () => {
+    mount([DOSE]);
+    await block();
+    const card = screen.getByText("Dose 0–20 g").closest("[data-dose-card]") as HTMLElement;
+    expect(within(card).queryByRole("switch", { name: "Required" })).toBeNull();
+    expect(within(card).queryByText("Min")).toBeNull();
+    expect(within(card).queryByText("Max")).toBeNull();
+  });
+
+  it("a pick group's card still shows them", async () => {
+    mount([EXTRAS]);
+    await screen.findByText("Extras");
+    expect(screen.getByRole("switch", { name: "Required" })).toBeInTheDocument();
+    expect(screen.getByText("Min")).toBeInTheDocument();
+    expect(screen.getByText("Max")).toBeInTheDocument();
+  });
+
+  it("refuses Min above Max with an inline error, and tells the page so Save is disabled", async () => {
+    const onBoundsInvalid = vi.fn();
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <div id="studio-section-sizes" />
+        <SectionModifiers
+          orgId="org-1"
+          itemId="m-1"
+          attached={[{ ...EXTRAS, min: 3, max: 1 }]}
+          setAttached={vi.fn()}
+          onBoundsInvalid={onBoundsInvalid}
+        />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("Min can't be higher than Max.");
+    expect(onBoundsInvalid).toHaveBeenLastCalledWith(true);
+  });
+
+  it("Min equal to Max, or no Max, is fine", async () => {
+    const onBoundsInvalid = vi.fn();
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <div id="studio-section-sizes" />
+        <SectionModifiers
+          orgId="org-1"
+          itemId="m-1"
+          attached={[{ ...EXTRAS, min: 2, max: 2 }, { ...DOSE, min: 5, max: null }]}
+          setAttached={vi.fn()}
+          onBoundsInvalid={onBoundsInvalid}
+        />
+      </QueryClientProvider>,
+    );
+    await screen.findByText("Extras");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(onBoundsInvalid).toHaveBeenLastCalledWith(false);
+  });
+});

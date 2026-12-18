@@ -165,6 +165,7 @@ function MenuStudio() {
   const [imageRemoved, setImageRemoved] = useState(false);
   const [blocks, setBlocks] = useState<SizeBlockDraft[]>([]);
   const [attached, setAttached] = useState<AttachDraft[]>([]);
+  const [modifiersInvalid, setModifiersInvalid] = useState(false);
   const [rows, setRows] = useState<OptionRowDraft[]>([]);
   const [steps, setSteps] = useState<StepDraft[]>([]);
   const [pristine, setPristine] = useState<PristineSigs>(EMPTY_PRISTINE);
@@ -765,7 +766,7 @@ function MenuStudio() {
           )}
           dirty={modifiersDirty}
         >
-          <SectionModifiers orgId={orgId} itemId={itemId} attached={attached} setAttached={setAttached} sizes={savedSizes} />
+          <SectionModifiers orgId={orgId} itemId={itemId} attached={attached} setAttached={setAttached} sizes={savedSizes} onBoundsInvalid={setModifiersInvalid} />
         </SectionShell>
 
         <SectionShell
@@ -825,7 +826,7 @@ function MenuStudio() {
             </Button>
             <Button ref={saveRef} size="sm" onClick={() => void save().then((ok) => {
               if (!ok) setRefused((n) => n + 1);
-            })} loading={saving} disabled={saving}>
+            })} loading={saving} disabled={saving || modifiersInvalid}>
               {t("common.save", "Save")}
             </Button>
           </div>

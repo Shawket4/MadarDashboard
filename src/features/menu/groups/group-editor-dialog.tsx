@@ -542,7 +542,28 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
           <Form {...form}>
             <form onSubmit={form.handleSubmit(submit)}>
               <fieldset disabled={readOnly} className="space-y-6">
-              <BilingualField control={form.control} enName="name" arName="name_ar" label={t("common.name", "Name")} />
+              <BilingualField
+                control={form.control}
+                enName="name"
+                arName="name_ar"
+                label={t("common.name", "Name")}
+                arLabel={t("menu.groups.editor.arabicName", "Arabic name")}
+              />
+
+              {/* Active: off keeps the group in the list (shown "Inactive") so it can be turned back on. */}
+              <FormField
+                control={form.control}
+                name="is_active"
+                render={({ field }) => (
+                  <label className="flex items-center gap-2 text-sm font-medium">
+                    <Switch checked={field.value} onCheckedChange={field.onChange} />
+                    {t("menu.groups.editor.activeLabel", "Active")}
+                    <span className="text-xs font-normal text-muted-foreground">
+                      {t("menu.groups.editor.activeHelp", "Off: the group stops being offered. It stays in this list so you can turn it back on.")}
+                    </span>
+                  </label>
+                )}
+              />
 
               {/* What does choosing do? Stock: the paid plan (an existing group that already moves stock keeps its say). */}
               {stock || effect !== "none" ? (
