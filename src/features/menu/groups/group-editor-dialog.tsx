@@ -150,7 +150,15 @@ function saveProgress() {
   const deleted = new Set<string>();
   const written = new Map<string, OptionState>();
   let dose: DoseRule | null | undefined;
+  let basis: { sort: number; taken: string[] } | null = null;
   return {
+    /**
+     * A new group's sort and the old-till types already taken, read from the
+     * list once, at the first try (sweep T4): the page reads the list again
+     * after a lost answer and the group that landed would move them, making
+     * the retry another request with another client_ref.
+     */
+    createBasis: (make: () => { sort: number; taken: string[] }) => (basis ??= make()),
     group: () => group,
     setGroup: (g: GroupOut) => {
       group = g;
@@ -269,14 +277,8 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
     if (open) setProgress(saveProgress());
   }, [open]);
   // A create whose answer never came carries its client_ref again (sweep T4),
-  // and the same request: the sort and the old-till type are taken from the
-  // list once, at the first try, because the page re-reads it after a lost
-  // answer and the new group would move them.
+  // and the same request (its sort and old-till type: the progress's basis).
   const keys = useDialogAttemptKeys(open);
-  const createBasis = useRef<{ sort: number; taken: string[] } | null>(null);
-  useEffect(() => {
-    if (open) createBasis.current = null;
-  }, [open]);
 
   // Seed once per opening: a background refetch must not wipe what's typed.
   const seededOnce = useRef(false);
@@ -351,11 +353,10 @@ export function GroupEditorDialog({ orgId, group, open, onOpenChange, usedOn, on
           swap_category_id: v.effect === "swaps" ? v.swap_category_id : null,
         });
       } else {
-        createBasis.current ??= {
+        const { sort, taken } = progress.createBasis(() => ({
           sort: groupsQ.data?.length ?? 0,
           taken: (groupsQ.data ?? []).map((g) => g.legacy_addon_type).filter((x): x is string => !!x),
-        };
-        const { sort, taken } = createBasis.current;
+        }));
         const act = {
           name: v.name,
           name_translations: v.name_ar ? { ar: v.name_ar } : {},
