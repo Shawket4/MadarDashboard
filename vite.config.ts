@@ -88,7 +88,8 @@ export default defineConfig({
     apexFiles(),
     // Must precede the React plugin so generated routes are transformed.
     tanstackRouter({ target: "react", autoCodeSplitting: true }),
-    react(),
+    // Moving to @vitejs/plugin-react (oxc) is a separate change to evaluate; this only silences the recommendation, not a warning about our code.
+    react({ disableOxcRecommendation: true }),
     tailwindcss(),
     compression({
       algorithm: "brotliCompress",

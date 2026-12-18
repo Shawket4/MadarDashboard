@@ -29,7 +29,8 @@ export default defineConfig({
     // The rules' wasm downloads with the HTML, not after the entry has run.
     preloadRules(),
     zodJitless(),
-    react(),
+    // Moving to @vitejs/plugin-react (oxc) is a separate change to evaluate; this only silences the recommendation, not a warning about our code.
+    react({ disableOxcRecommendation: true }),
     tailwindcss(),
     // Dev-only: the entry is loyalty.html (not index.html), so serve it for
     // every navigation in `vite` dev (SPA fallback). No effect on build.

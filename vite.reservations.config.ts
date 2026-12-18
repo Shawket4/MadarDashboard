@@ -46,7 +46,8 @@ export default defineConfig({
     zodJitless(),
     // A shop build's page has no fixed address; the tenant shell writes it.
     shopEntry(mount),
-    react(),
+    // Moving to @vitejs/plugin-react (oxc) is a separate change to evaluate; this only silences the recommendation, not a warning about our code.
+    react({ disableOxcRecommendation: true }),
     tailwindcss(),
     // Dev-only: the entry is order.html (not index.html), so serve it for every
     // navigation in `vite` dev (SPA fallback). No effect on build or preview.

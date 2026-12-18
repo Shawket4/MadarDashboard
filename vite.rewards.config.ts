@@ -28,7 +28,8 @@ export default defineConfig({
     // The rules' wasm downloads with the HTML, not after the entry has run.
     preloadRules(),
     zodJitless(),
-    react(),
+    // Moving to @vitejs/plugin-react (oxc) is a separate change to evaluate; this only silences the recommendation, not a warning about our code.
+    react({ disableOxcRecommendation: true }),
     tailwindcss(),
     // Dev-only: the entry is rewards.html, served for every navigation.
     {
