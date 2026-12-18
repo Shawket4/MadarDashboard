@@ -1,5 +1,5 @@
 /** The transfer drawer opens from the same side as the order and till sheets: left in Arabic, right in English. */
-import { render } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/data/api/generated/api", () => ({
@@ -29,7 +29,12 @@ const open = () =>
   render(<TransferDrawer transfer={transfer} onOpenChange={() => {}} onChanged={() => {}} branches={[]} myBranchIds={new Set()} />);
 
 describe("TransferDrawer side", () => {
-  afterEach(() => i18n.changeLanguage("en"));
+  // The drawer is still mounted here (cleanup runs after this hook): the language change re-renders it.
+  afterEach(async () => {
+    await act(async () => {
+      await i18n.changeLanguage("en");
+    });
+  });
 
   it("English: right", async () => {
     await i18n.changeLanguage("en");
