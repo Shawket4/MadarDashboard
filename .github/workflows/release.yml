@@ -164,18 +164,22 @@ jobs:
   # Mirror the finished release to https://downloads.madar-pos.cloud: rsync as the
   # restricted madar-deploy user, then rebuild its manifest. It reads the assets back from
   # the GitHub release (the desktop matrix and the APK job each add their own), so one
-  # ubuntu job with rsync covers every platform. Best effort: a missing secret or an
-  # unreachable box is a warning, never a failed release.
+  # ubuntu job with rsync covers every platform. A missing secret is a warning (skipped);
+  # an unreachable box fails this job after 5 retries, visibly. The GitHub release is
+  # made by the jobs it needs, so it exists first and is never affected.
   publish-downloads:
     name: Publish to downloads.madar-pos.cloud
     if: ${{ !cancelled() && github.event_name != 'pull_request' && startsWith(github.ref, 'refs/tags/') }}
     needs: [build-and-release, build-android]
     runs-on: ubuntu-latest
-    continue-on-error: true
-    timeout-minutes: 25
+    timeout-minutes: 70
     permissions:
       contents: read
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+          path: src
       - name: Upload the release assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -207,20 +211,7 @@ jobs:
             (cd "$out" && sha256sum "$n" > "$n.sha256")
           done
           ls -l "$out"
-          install -m 600 /dev/null "$RUNNER_TEMP/dl_key"
-          printf '%s\n' "$DOWNLOADS_SSH_KEY" > "$RUNNER_TEMP/dl_key"
-          printf '%s\n' "$DOWNLOADS_KNOWN_HOSTS" > "$RUNNER_TEMP/dl_kh"
-          SSH="ssh -i $RUNNER_TEMP/dl_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$RUNNER_TEMP/dl_kh -o ConnectTimeout=20 -o ServerAliveInterval=30"
-          # The box's gate takes only this rsync (jailed to its files/ folder) and "rebuild".
-          # No --partial: rsync writes each file to a hidden temporary name, checks it and
-          # only then renames it into place, so an upload cut short leaves nothing under a
-          # real name (--partial kept the cut installer there, and a later rebuild listed it
-          # as "latest": sweep ADMW-W2-10). The rebuild also lists a file only when its
-          # .sha256 names its bytes.
-          if rsync -rt -e "$SSH" "$RUNNER_TEMP/dl/" "madar-deploy@$DOWNLOADS_HOST:" \
-             && $SSH "madar-deploy@$DOWNLOADS_HOST" rebuild; then
-            echo "Published $P $V to https://downloads.madar-pos.cloud/"
-          else
-            echo "::warning::downloads.madar-pos.cloud upload failed (box unreachable?). The GitHub release is unaffected."
-          fi
-          rm -f "$RUNNER_TEMP/dl_key"
+          # Retries, timeouts and the visible failure live in downloads-upload.sh. No
+          # --partial: rsync renames a file into place only once complete, and the rebuild
+          # lists a file only when its .sha256 names its bytes (sweep ADMW-W2-10).
+          src/.github/scripts/downloads-upload.sh "$RUNNER_TEMP/dl" "$P $V"
