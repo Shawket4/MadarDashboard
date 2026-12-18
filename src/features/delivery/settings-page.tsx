@@ -8,6 +8,7 @@ import { z } from "zod";
 
 import { EmptyState, ErrorState } from "@/components/app/empty-state";
 import { PaneHeader } from "@/features/settings/pane-header";
+import { ChannelPricesSection } from "@/features/settings/channel-prices-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TimePicker } from "@/components/app/time-picker";
 import { Button } from "@/components/ui/button";
@@ -457,6 +458,7 @@ export function DeliverySettingsPage() {
         title={t("delivery.settingsTitle", "Delivery settings")}
         description={t("delivery.settingsSubtitle", "Configure per-branch delivery channels, windows, and fees.")}
       />
+      <ChannelPricesSection />
       {branchId ? (
         <BranchSettingsCard key={branchId} branchId={branchId} />
       ) : (

@@ -1,5 +1,5 @@
 /**
- * Settings › Who's serving › Charge channel prices online (Release C.1, D7).
+ * Settings › Delivery › Charge channel prices online (Release C.1, D7).
  *
  * One org-wide switch. ON: online orders and the public menu charge the price
  * set per channel (org-wide) on the Pricing page (a branch's own channel price
@@ -18,9 +18,12 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
-import { getGetOrgQueryKey, updateOrg } from "@/data/api/generated/api";
+import { getGetOrgQueryKey, updateOrg, useGetOrg } from "@/data/api/generated/api";
 import type { Org, UpdateOrgRequest } from "@/data/api/generated/models";
 import { getErrorMessage } from "@/data/api/errors";
+import { useAuthz } from "@/data/authz/use-authz";
+import { Cap } from "@/generated/capabilities";
+import { useOrgId } from "@/hooks/use-org-id";
 
 /** The org and its update with the D7 field; the generated types gain it at the next regeneration. */
 type OrgWithPrices = Org & { charge_channel_prices?: boolean };
@@ -69,4 +72,15 @@ export function ChannelPricesCard({ orgId, org, canEdit }: { orgId: string; org:
       </CardContent>
     </Card>
   );
+}
+
+/** The card for the Delivery settings page: reads the org itself; nothing for a user who may not read org settings. */
+export function ChannelPricesSection() {
+  const authz = useAuthz();
+  const canRead = authz.can(Cap.orgSettingsRead) || authz.can(Cap.orgSettingsEdit);
+  const canEdit = authz.can(Cap.orgSettingsEdit);
+  const orgId = useOrgId() ?? "";
+  const orgQ = useGetOrg(orgId, { query: { enabled: !!orgId && canRead } });
+  if (!canRead || !orgQ.data) return null;
+  return <ChannelPricesCard orgId={orgId} org={orgQ.data} canEdit={canEdit} />;
 }
