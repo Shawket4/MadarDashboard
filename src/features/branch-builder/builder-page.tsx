@@ -291,7 +291,7 @@ function BranchBuilder({ branchId }: { branchId: string | null }) {
       setEditable(true);
       framedFor.current = null;
     },
-    [draft, t, view?.categories],
+    [draft, t, view?.categories, plan.kitchen_chit_print],
   );
 
   // ── Saving ────────────────────────────────────────────────────────────────
