@@ -96,7 +96,7 @@ export function WalletStatusPanel({ branchId }: { branchId: string | null }) {
           <p className="text-xs text-muted-foreground">
             {t(
               "loyalty.walletStatusHint",
-              "Checks whether Apple and Google will issue a card for this shop.",
+              "Checks whether Apple, Google and Samsung will issue a card for this shop.",
             )}
           </p>
         </div>
@@ -118,6 +118,9 @@ export function WalletStatusPanel({ branchId }: { branchId: string | null }) {
               used to report Apple as fine while every update went nowhere. */}
           <Provider name="Apple push (updates)" p={status.apns} />
           <Provider name="Google Wallet" p={status.google} />
+          {/* Optional in the schema: a server older than Samsung support
+              simply has no line for it. */}
+          {status.samsung ? <Provider name="Samsung Wallet" p={status.samsung} /> : null}
         </div>
       ) : null}
     </div>

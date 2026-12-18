@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { detectWallet } from "./detect-wallet";
+import { detectWallet, walletPreference } from "./detect-wallet";
 
 /** Point `navigator` at a given UA + touch profile for one assertion. */
 function as(userAgent: string, maxTouchPoints = 0) {
@@ -69,5 +69,45 @@ describe("detectWallet", () => {
   it("does not throw where there is no navigator at all", () => {
     vi.stubGlobal("navigator", undefined);
     expect(() => detectWallet()).not.toThrow();
+  });
+});
+
+describe("walletPreference", () => {
+  it("puts Samsung first on a Galaxy in Samsung Internet, Google behind it", () => {
+    as(
+      "Mozilla/5.0 (Linux; Android 14; SAMSUNG SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/25.0 Chrome/121.0.0.0 Mobile Safari/537.36",
+      5,
+    );
+    expect(walletPreference()).toEqual(["samsung", "google"]);
+  });
+
+  it("reads the model code when the browser carries one", () => {
+    as(
+      "Mozilla/5.0 (Linux; Android 13; SM-A546E) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/112.0 Mobile Safari/537.36",
+      5,
+    );
+    expect(walletPreference()).toEqual(["samsung", "google"]);
+  });
+
+  it("leaves a reduced Chrome UA as plain Android", () => {
+    // Chrome hides the model ("K") on every phone; Google leads and Samsung,
+    // when configured, stays reachable as a line.
+    as(
+      "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36",
+      5,
+    );
+    expect(walletPreference()).toEqual(["google"]);
+  });
+
+  it("never offers Samsung to an iPhone", () => {
+    as(
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
+    );
+    expect(walletPreference()).toEqual(["apple"]);
+  });
+
+  it("prefers nothing on a desktop", () => {
+    as("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36");
+    expect(walletPreference()).toEqual([]);
   });
 });

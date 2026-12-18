@@ -7,7 +7,7 @@
  * underneath, because being wrong must be recoverable in one tap rather than
  * leaving someone with a pass they cannot install.
  */
-export type WalletKind = "apple" | "google";
+export type WalletKind = "apple" | "google" | "samsung";
 
 /**
  * Best guess from the user agent, or `null` on a desktop that has neither.
@@ -40,4 +40,33 @@ export function detectWallet(): WalletKind | null {
   if (/Macintosh|Mac OS X/.test(ua)) return "apple";
 
   return null;
+}
+
+/**
+ * Is this a Samsung phone, as far as the user agent will say?
+ *
+ * Samsung Internet names itself (`SamsungBrowser/…`), and older Chrome builds
+ * carry the model code (`SM-S918B`). Current Chrome does NOT: its reduced UA
+ * says `Android 10; K` on every phone, so a Samsung customer in Chrome reads as
+ * plain Android. That is why Samsung is only ever an ADDITION to Google here —
+ * a Galaxy has both wallets, and missing the detection costs the customer the
+ * order of two buttons, never the button.
+ */
+export function isSamsungDevice(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent;
+  return /android/i.test(ua) && (/SamsungBrowser/i.test(ua) || /;\s*SM-[A-Z0-9]+/.test(ua));
+}
+
+/**
+ * The wallets this device can use, best first. Empty on a desktop with none.
+ *
+ * A Galaxy has Samsung Wallet AND Google Wallet, so it gets both, Samsung
+ * leading: it is the one Samsung ships on the phone and puts on the side-key
+ * swipe. Any other Android has Google only; Apple devices have Apple only.
+ */
+export function walletPreference(): WalletKind[] {
+  const family = detectWallet();
+  if (family === "google") return isSamsungDevice() ? ["samsung", "google"] : ["google"];
+  return family ? [family] : [];
 }

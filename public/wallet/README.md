@@ -1,6 +1,6 @@
 # Wallet badges
 
-Apple and Google both publish official "Add to Wallet" artwork with brand
+Apple, Google and Samsung all publish official "Add to Wallet" artwork with brand
 guidelines that forbid altering it. The two SVGs here are now the **official
 files, unmodified** (placed 2026-09-25; the hand-made recreations are gone):
 
@@ -15,6 +15,13 @@ its own aspect ratio:
 |---|---|
 | `add-to-apple-wallet.svg` | developer.apple.com → Wallet → *Add to Apple Wallet Guidelines* (badge artwork, per locale) |
 | `add-to-google-wallet.svg` | developers.google.com/wallet → Brand guidelines → *Add to Google Wallet* buttons |
+| `add-to-samsung-wallet.svg` | **Not placed yet.** Samsung Wallet Partners portal / developer.samsung.com/wallet → *Add to Samsung Wallet* button guidelines (download the official button artwork). |
+
+**Samsung's badge is still to drop in.** Save Samsung's official English
+"Add to Samsung Wallet" button as `add-to-samsung-wallet.svg` here (if it ships
+as PNG only, save it as `.png` and change the path in `wallet-buttons.tsx`'s
+`BADGE` table). Until it is present the button renders as a plain dark
+"Add to Samsung Wallet" text button — working, just not branded.
 
 Both are localised by the vendors; the Arabic badges exist too, and dropping in
 `add-to-apple-wallet-ar.svg` alongside would be the way to carry that through.

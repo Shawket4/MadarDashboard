@@ -7,7 +7,7 @@
  */
 export interface PassLinks {
   /**
-     * False when neither wallet is configured — the site shows the member's
+     * False when no wallet is configured — the site shows the member's
      * QR on the page instead of dead buttons.
      */
   any: boolean;
@@ -23,4 +23,10 @@ export interface PassLinks {
      * @nullable
      */
   google_url?: string | null;
+  /**
+     * `https://a.swallet.link/atw/v3/<cert id>/<card id>#Clip?pdata=<ref id>` —
+     * Samsung then fetches the card from us. See `wallet::samsung`.
+     * @nullable
+     */
+  samsung_url?: string | null;
 }

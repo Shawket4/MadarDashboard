@@ -13,4 +13,10 @@ export interface WalletStatus {
   apns: WalletProvider;
   apple: WalletProvider;
   google: WalletProvider;
+  /**
+     * Samsung signs and encrypts locally, like Apple — nobody to ask until a
+     * customer adds a card. `detail` names the partner server address to
+     * register in Samsung's portal, which is the step most likely to be missed.
+     */
+  samsung: WalletProvider;
 }

@@ -6980,7 +6980,13 @@ export const GetLoyaltyWalletStatusResponse = zod.object({
   "detail": zod.string().nullish(),
   "missing": zod.array(zod.string()).describe('The settings still missing, by name. Empty when `configured`.'),
   "reachable": zod.boolean().nullish().describe('Google only: what Google itself said when asked. `None` for Apple, which\nsigns locally and has nobody to ask.')
-}).describe('What a wallet needs before it will offer a button, and whether it has it.')
+}).describe('What a wallet needs before it will offer a button, and whether it has it.'),
+  "samsung": zod.object({
+  "configured": zod.boolean().describe('Everything present. False means the button is not offered at all.'),
+  "detail": zod.string().nullish(),
+  "missing": zod.array(zod.string()).describe('The settings still missing, by name. Empty when `configured`.'),
+  "reachable": zod.boolean().nullish().describe('Google only: what Google itself said when asked. `None` for Apple, which\nsigns locally and has nobody to ask.')
+}).describe('Samsung signs and encrypts locally, like Apple — nobody to ask until a\ncustomer adds a card. `detail` names the partner server address to\nregister in Samsung\'s portal, which is the step most likely to be missed.')
 })
 
 
@@ -12391,9 +12397,10 @@ export const LoyaltyCardResponse = zod.object({
   "next_reward_cost": zod.number(),
   "order_now_url": zod.string().nullish().describe('\"Order now\": the ordering page, opened knowing who this is. Present only\nwhen public ordering is configured and the shop takes online orders —\nrender the primary button when it is there, nothing when it is not.'),
   "passes": zod.object({
-  "any": zod.boolean().describe('False when neither wallet is configured — the site shows the member\'s\nQR on the page instead of dead buttons.'),
+  "any": zod.boolean().describe('False when no wallet is configured — the site shows the member\'s\nQR on the page instead of dead buttons.'),
   "apple_url": zod.string().nullish().describe('Downloads the signed `.pkpass`. Site-relative, because the signup page\nis served from the same origin as the API — so a pass needs a\nCERTIFICATE, not a configured base URL.'),
-  "google_url": zod.string().nullish().describe('`https:\/\/pay.google.com\/gp\/v\/save\/<jwt>`.')
+  "google_url": zod.string().nullish().describe('`https:\/\/pay.google.com\/gp\/v\/save\/<jwt>`.'),
+  "samsung_url": zod.string().nullish().describe('`https:\/\/a.swallet.link\/atw\/v3\/<cert id>\/<card id>#Clip?pdata=<ref id>` —\nSamsung then fetches the card from us. See `wallet::samsung`.')
 }).describe('What signup hands the customer. Either side may be absent: a tenant with only\nGoogle credentials configured shows one button, not a broken one.'),
   "points_to_next_reward": zod.number(),
   "progress_to_next": zod.number().describe('Progress towards the next one, after the earned ones are set aside.'),
@@ -12499,9 +12506,10 @@ export const LoyaltyJoinResponse = zod.object({
   "name": zod.string().describe('The name as the caller typed it. For a returning member the name ON FILE\nis not echoed until they have verified — it is a fact about the person\nwho owns the phone, not about the person typing it.'),
   "next_reward_cost": zod.number(),
   "passes": zod.union([zod.null(),zod.object({
-  "any": zod.boolean().describe('False when neither wallet is configured — the site shows the member\'s\nQR on the page instead of dead buttons.'),
+  "any": zod.boolean().describe('False when no wallet is configured — the site shows the member\'s\nQR on the page instead of dead buttons.'),
   "apple_url": zod.string().nullish().describe('Downloads the signed `.pkpass`. Site-relative, because the signup page\nis served from the same origin as the API — so a pass needs a\nCERTIFICATE, not a configured base URL.'),
-  "google_url": zod.string().nullish().describe('`https:\/\/pay.google.com\/gp\/v\/save\/<jwt>`.')
+  "google_url": zod.string().nullish().describe('`https:\/\/pay.google.com\/gp\/v\/save\/<jwt>`.'),
+  "samsung_url": zod.string().nullish().describe('`https:\/\/a.swallet.link\/atw\/v3\/<cert id>\/<card id>#Clip?pdata=<ref id>` —\nSamsung then fetches the card from us. See `wallet::samsung`.')
 }).describe('Absent when `verify_required`.')]).optional(),
   "verify_required": zod.boolean().describe('This phone already has a card and the device has not proved it owns the\nphone. The page should run the ordinary OTP flow (`\/public\/otp\/request`\nthen `\/public\/otp\/verify`) and POST here again with the `device_token`\nit is handed; the card comes back on that call.')
 }).describe('What the customer sees after signing up: their card, and the buttons — or,\nfor a phone that is already a member and has not been proved, an invitation\nto prove it.\n\nThe member token is a bearer credential: whoever holds it holds the card,\nthe balance, the purchase history and the wallet passes. So it is handed out\non exactly two occasions — to a NEW member, whose token nobody else could\nwant yet, and to an existing member whose device has verified THIS phone by\nOTP. Typing a phone number is not proof of owning it; anyone who knows a\ncustomer\'s number can type it.')
