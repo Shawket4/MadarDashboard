@@ -14,7 +14,11 @@ const i18n = (await import("@/i18n")).default;
 await i18n.changeLanguage("en");
 const { MapSearch } = await import("./delivery-map");
 
-beforeEach(() => publicGeocode.mockReset());
+// A block body: a function `beforeEach` returns is run as the test's cleanup, and the mock returned
+// here was then called after the test (a rejected search failed the 503 test).
+beforeEach(() => {
+  publicGeocode.mockReset();
+});
 
 describe("MapSearch", () => {
   it("says the search is unavailable when the server cannot answer", async () => {
