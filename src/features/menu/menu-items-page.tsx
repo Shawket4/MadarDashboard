@@ -13,7 +13,7 @@ import { EditableCardGrid, type EditableField } from "@/components/app/editable-
 import { ExportButton } from "@/components/app/export-button";
 import type { ExportPick } from "@/lib/export-format";
 import { ClearFiltersButton } from "@/components/app/clear-filters-button";
-import { AddonCostCell, ItemCostCell } from "@/components/app/cost-cells";
+import { AddonCostCell, ItemSizePrices } from "@/components/app/cost-cells";
 import { AssetImage, assetOf } from "@/components/app/asset-image";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -460,7 +460,7 @@ export function MenuItemsPage() {
             renderImage={(m) => imgAssetTile(m, m.image_url, CupSoda)}
             footer={(m) => (
               <div className="space-y-2">
-                <ItemCostCell skus={m.sku_costs ?? []} />
+                <ItemSizePrices skus={m.sku_costs ?? []} />
                 {scopedBranchId ? (
                   <BranchMenuItemAvailabilitySwitch branchId={scopedBranchId} menuItemId={m.id} override={ovrByItem.get(m.id)} />
                 ) : null}
@@ -568,7 +568,7 @@ export function MenuItemsPage() {
             renderImage={() => imgTile(null, Tag)}
             footer={(a) => (
               <div className="space-y-2">
-                <AddonCostCell cost={addonCostMap.get(a.id)} />
+                <AddonCostCell cost={addonCostMap.get(a.id)} titled hideUnknown />
                 {scopedBranchId ? (
                   <BranchAddonAvailabilitySwitch branchId={scopedBranchId} addonId={a.id} override={ovrByAddon.get(a.id)} />
                 ) : null}

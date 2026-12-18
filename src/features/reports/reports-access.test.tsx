@@ -59,6 +59,8 @@ vi.mock("@/data/api/generated/api", () => ({
   useGetLoyaltyBehavior: hook("loyalty", undefined),
   useDisciplineReport: hook("discipline", { rows: [] }),
   useBranchTillSessions: hook("tillSessions", []),
+  useBranchPayouts: hook("payouts", undefined),
+  useBranchPayoutRows: hook("payoutRows", []),
   useManualDeductionsAudit: hook("manualDeductions", audit),
   useDeductionOverridesAudit: hook("deductionOverrides", audit),
   useLoyaltyAdjustmentsAudit: hook("loyaltyAdjustments", audit),
@@ -91,6 +93,7 @@ const { LegalReportsPage } = await import("./legal/legal-reports-page");
 const { LoyaltyReportPage } = await import("./loyalty/loyalty-report-page");
 const { StaffDisciplinePage } = await import("./staff/staff-discipline-page");
 const { TillSessionsPage } = await import("./tills/till-sessions-page");
+const { PayoutsPage } = await import("./payouts/payouts-page");
 const { NAV, isParent, leafVisible } = await import("@/config/nav");
 const { authzFrom } = await import("@/data/authz/use-authz");
 const { FinancialReportsPage } = await import("./financial/financial-reports-page");
@@ -168,6 +171,32 @@ describe("Reports access", () => {
     const leaf = NAV.flatMap((g) => g.entries)
       .flatMap((e) => (isParent(e) ? e.children : [e]))
       .find((l): l is NavLeaf => l.to === "/reports/tills");
+    const holding = (capabilities: string[]) =>
+      authzFrom({ user_id: "u", epoch: 0, spec_version: 0, owner: false, platform: false, role_kinds: ["teller"], capabilities: capabilities as never, ask_manager: [], limits: {} });
+    expect(leaf).toBeDefined();
+    expect(leafVisible(leaf!, holding(["till.read", "orders.read"]))).toBe(false);
+    expect(leafVisible(leaf!, holding(["till.read.branch"]))).toBe(true);
+  });
+
+  it("Pay-outs needs till.read.branch, like Tills: till.read alone would be a teller's own drawer", () => {
+    held = ["till.read"];
+    reset();
+    const { unmount } = wrap(<PayoutsPage />);
+    expect(denied()).toBeInTheDocument();
+    expect(neverAsked("payouts", "payoutRows")).toBe(true);
+    unmount();
+
+    held = ["till.read", "till.read.branch"];
+    wrap(<PayoutsPage />);
+    expect(denied()).not.toBeInTheDocument();
+    expect(enabledSeen.payouts?.at(-1)).toBe(true);
+    expect(enabledSeen.payoutRows?.at(-1)).toBe(true);
+  });
+
+  it("the Pay-outs nav entry follows the same capability as its page", () => {
+    const leaf = NAV.flatMap((g) => g.entries)
+      .flatMap((e) => (isParent(e) ? e.children : [e]))
+      .find((l): l is NavLeaf => l.to === "/reports/payouts");
     const holding = (capabilities: string[]) =>
       authzFrom({ user_id: "u", epoch: 0, spec_version: 0, owner: false, platform: false, role_kinds: ["teller"], capabilities: capabilities as never, ask_manager: [], limits: {} });
     expect(leaf).toBeDefined();

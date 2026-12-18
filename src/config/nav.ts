@@ -6,6 +6,7 @@ import {
   CreditCard,
   Gauge,
   Gift,
+  HandCoins,
   Armchair,
   Network,
   Contact,
@@ -214,6 +215,10 @@ export const NAV: NavGroup[] = [
       // Every drawer at the branch, with its variance: till.read.branch. The route
       // answers plain till.read too, but only with the caller's own sessions.
       { caps: [Cap.tillReadBranch], module: "pos", to: "/reports/tills", labelKey: "nav.reportsTills", fallback: "Tills", icon: Wallet },
+      // What the drawers' cash was paid out for, by type (owner 2026-12-12): the
+      // Tills report's access, till.read.branch (the route answers plain
+      // till.read with the caller's own tills only).
+      { caps: [Cap.tillReadBranch], module: "pos", to: "/reports/payouts", labelKey: "nav.reportsPayouts", fallback: "Pay-outs", icon: HandCoins },
       // Paid to handed over, by branch, hour and person (the order flow): reports.read.
       { caps: [Cap.reportsRead], module: "pos", to: "/reports/order-flow", labelKey: "nav.reportsOrderFlow", fallback: "Order speed", icon: Timer },
     ],

@@ -90,7 +90,9 @@ export function UserDialog({ orgId, user, open, onOpenChange }: Props) {
     () =>
       z
         .object({
-          name: z.string().min(1, t("common.requiredField", "This field is required")),
+          // Trimmed before the check: a name of only spaces is no name (the
+          // server refuses it too, NAME_REQUIRED).
+          name: z.string().trim().min(1, t("common.requiredField", "This field is required")),
           email: z.string().email(t("common.invalidEmail", "Invalid email")).optional().or(z.literal("")),
           phone: z.string().optional(),
           role: z.enum(["super_admin", "org_admin", "branch_manager", "teller", "waiter", "kitchen"]),

@@ -9,6 +9,7 @@ import {
   getListAddonItemsQueryOptions,
   getListBasesQueryOptions,
   getListBranchAddonOverridesQueryOptions,
+  getListBranchDoseStopsQueryOptions,
   getListBranchMenuOverridesQueryOptions,
   getListBranchesQueryOptions,
   getListCatalogQueryOptions,
@@ -114,6 +115,8 @@ export function prefetchPricing(qc: QueryClient, { orgId, branchId, search }: Pr
   void qc.prefetchQuery(getListMenuCatalogQueryOptions(pricingCatalogParams(orgId, f)));
   void qc.prefetchQuery(getListAddonCatalogQueryOptions(pricingAddonParams(orgId, f)));
   void qc.prefetchQuery(getListBranchAddonOverridesQueryOptions({ branch_id: branchId }));
+  // Whether the Named stops tab shows at all (the organisation has a dose group).
+  void qc.prefetchQuery(getListBranchDoseStopsQueryOptions({ branch_id: branchId }));
   for (const channel of PRICING_CHANNELS) {
     void qc.prefetchQuery(getListChannelAddonOverridesQueryOptions({ branch_id: branchId, channel }));
   }

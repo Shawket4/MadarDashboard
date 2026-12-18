@@ -192,6 +192,12 @@ export interface AmountView {
      */
     unit?: string | null;
     /**
+     * The unit's Arabic word ("معلقة"), where the shop gave one: an Arabic
+     * line reads it in place of [`Self::unit`]; without one, [`Self::unit`]
+     * is read in every language, as before.
+     */
+    unit_ar?: string;
+    /**
      * Where the dial starts when the size names no amount of its own.
      */
     default?: number;
@@ -203,6 +209,23 @@ export interface AmountView {
      * How many decimal places an amount has: 0 (whole) or 1 (to a tenth).
      */
     decimals?: number;
+    /**
+     * The dose is OPTIONAL (sugar in a Turkish coffee): a line that says
+     * nothing about it sells NONE, not the default (the default is only
+     * where the dial opens), and a line that dials an amount sells it, zero
+     * included, so an asked-for "none" is on the chit. False for every dose
+     * made before it existed: nothing said is the default, zero is no line.
+     */
+    optional?: boolean;
+    /**
+     * Named amounts on the dial ("Mazboot", 1 tsp), least first: chips that
+     * jump the wheel, and the name a sold amount is written with. The
+     * effective list for the branch and the item: the server resolves the
+     * drink's own, else the branch's, else the group's; the till and the
+     * storefront read it as it comes. Every stop is inside the range and on
+     * the step ([`crate::dose::fits`]).
+     */
+    stops?: DoseStop[];
 }
 
 /**
@@ -921,6 +944,25 @@ export interface ItemView {
      * than v0.4.0, which did not send it.
      */
     groups?: GroupView[];
+}
+
+/**
+ * One named amount on a dose dial.
+ */
+export interface DoseStop {
+    /**
+     * What the stop is called ("Mazboot"): English, and every language
+     * without a word of its own.
+     */
+    label: string;
+    /**
+     * Its Arabic name ("مظبوط"), where the shop gave one.
+     */
+    label_ar?: string;
+    /**
+     * The amount, in the rule's ticks like every number of it.
+     */
+    amount: number;
 }
 
 /**
