@@ -35,6 +35,7 @@ import { usePop, useShake } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 import { SERVE_PICKS, servePickHint, servePickLabel } from "./util";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 const schema = z.object({ serve_pick: z.enum(["off", "at_charge", "at_handover"]) });
 type Values = z.infer<typeof schema>;
@@ -147,7 +148,7 @@ export function WhoServingPane() {
           <ul className="divide-y divide-border rounded-xl border">
             {overrides.map((b) => (
               <li key={b.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
-                <span className="min-w-0 truncate font-medium">{b.name}</span>
+                <OverflowText className="min-w-0 font-medium">{b.name}</OverflowText>
                 <span className="shrink-0 text-muted-foreground">{servePickLabel(t, b.serve_pick!)}</span>
               </li>
             ))}

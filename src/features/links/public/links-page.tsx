@@ -62,6 +62,7 @@ import { PageNotice, PageSkeleton, usePageColor } from "@/features/loyalty/publi
 import { SocialLinks } from "@/features/loyalty/public/social-links";
 import { readableOn } from "@/features/loyalty/shared/brand";
 import { DISTANCE, recipes, Stagger } from "@/lib/motion";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 type Glyph = ComponentType<{ className?: string; style?: CSSProperties; "aria-hidden"?: boolean }>;
 
@@ -378,7 +379,7 @@ function LinkRow({
         <Icon className={custom ? "size-5 text-muted-foreground" : "size-5"} aria-hidden />
       </span>
       <span className={`flex min-w-0 flex-1 flex-col ${card ? "@3xl:flex-none" : ""}`}>
-        <span className="truncate text-base font-semibold leading-6 @3xl:text-[17px]">{title}</span>
+        <OverflowText className="text-base font-semibold leading-6 @3xl:text-[17px]">{title}</OverflowText>
         {hint ? (
           <span className="line-clamp-2 text-[13px] leading-5 text-muted-foreground @3xl:text-sm">{hint}</span>
         ) : null}

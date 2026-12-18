@@ -22,6 +22,7 @@ import { exportFile, type ExcelColumn, toastExportError } from "@/lib/excel";
 import { useExportLogo } from "@/hooks/use-export-logo";
 import { useOrgId } from "@/hooks/use-org-id";
 import { usePageSearch } from "@/data/scope/use-page-search";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 export function BranchesPage() {
   const { t } = useTranslation();
@@ -60,7 +61,7 @@ export function BranchesPage() {
                 {row.original.name}
                 {row.original.kind === "warehouse" ? <StatusPill tone="info" size="sm">{t("branches.kindWarehouse", "Warehouse")}</StatusPill> : null}
               </p>
-              {row.original.address ? <p className="flex items-center gap-1 truncate text-xs text-muted-foreground"><MapPin className="size-3 shrink-0" /> {row.original.address}</p> : null}
+              {row.original.address ? <OverflowText as="p" className="flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="size-3 shrink-0" /> {row.original.address}</OverflowText> : null}
             </div>
           </div>
         ),

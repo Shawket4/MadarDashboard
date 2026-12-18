@@ -27,6 +27,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/app/empty-state";
 import { Pager, pagerShows } from "@/components/app/pager";
+import { OverflowText } from "@/components/ui/overflow-text";
 import { getErrorMessage } from "@/data/api/errors";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { usePaging, type Paging } from "@/hooks/use-paging";
@@ -330,9 +331,16 @@ export function DataTable<TData, TValue>({
                   <dt className="text-xs text-muted-foreground">
                     {meta.label ?? (typeof header === "string" ? header : cell.column.id)}
                   </dt>
-                  <dd className={cn("mt-0.5 min-w-0 truncate", meta.numeric && "font-mono tabular-nums")}>
-                    <bdi>{flexRender(cell.column.columnDef.cell, cell.getContext())}</bdi>
-                  </dd>
+                  {meta.numeric ? (
+                    // Numbers (money among them) are never truncated: they wrap.
+                    <dd className="mt-0.5 min-w-0 font-mono tabular-nums break-words">
+                      <bdi>{flexRender(cell.column.columnDef.cell, cell.getContext())}</bdi>
+                    </dd>
+                  ) : (
+                    <OverflowText as="dd" className="mt-0.5 min-w-0">
+                      <bdi>{flexRender(cell.column.columnDef.cell, cell.getContext())}</bdi>
+                    </OverflowText>
+                  )}
                 </div>
               );
             })}

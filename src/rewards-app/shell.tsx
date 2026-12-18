@@ -30,6 +30,7 @@ import { cn } from "@/lib/utils";
 
 import { RewardsLockup } from "./brand";
 import { INTERNAL } from "./paths";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 /** The four places on a phone's bar; the rest are under More. */
 const PHONE_BAR = [INTERNAL, `${INTERNAL}/members`, `${INTERNAL}/notifications`, `${INTERNAL}/card`];
@@ -152,7 +153,7 @@ export function RewardsShell() {
                     <span className={cn("grid h-7 w-12 place-items-center rounded-full transition-colors", active && "bg-muted")}>
                       <l.icon className="size-5" aria-hidden />
                     </span>
-                    <span className="max-w-full truncate">{t(key, fallback)}</span>
+                    <OverflowText className="max-w-full">{t(key, fallback)}</OverflowText>
                   </Link>
                 </li>
               );
@@ -171,7 +172,7 @@ export function RewardsShell() {
                 <span className={cn("grid h-7 w-12 place-items-center rounded-full", rest.some((l) => isActive(l.to)) && "bg-muted")}>
                   <LayoutGrid className="size-5" aria-hidden />
                 </span>
-                <span className="max-w-full truncate">{t("rewardsApp.nav.more", "More")}</span>
+                <OverflowText className="max-w-full">{t("rewardsApp.nav.more", "More")}</OverflowText>
               </button>
             </li>
           </ul>

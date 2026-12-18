@@ -41,6 +41,7 @@ import { RepricingTab } from "./repricing-tab";
 import { FlagChip } from "./flag-chip";
 import { TargetEditor } from "./target-editor";
 import { invalidateInsights, TINT } from "./util";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 type CostBasis = "snapshot" | "current";
 /** How the ledger tab is read: row by row, or as the profit/popularity quadrant. */
@@ -484,7 +485,7 @@ function ItemCell({ r }: { r: MarginLedgerRow }) {
   const { t } = useTranslation();
   return (
     <div className="flex min-w-0 items-center gap-2">
-      <span className="max-w-56 truncate font-medium">{r.item_name}</span>
+      <OverflowText className="max-w-56 font-medium">{r.item_name}</OverflowText>
       {r.size_label !== "one_size" ? <Badge variant="outline" className="shrink-0">{r.size_label}</Badge> : null}
       <ClassChip r={r} />
       {!r.on_menu ? (

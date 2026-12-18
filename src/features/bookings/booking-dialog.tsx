@@ -38,6 +38,7 @@ import {
 } from "./util";
 import { availabilityParams } from "./queries";
 import { Spinner } from "@/components/ui/spinner";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 interface Props {
   branchId: string;
@@ -322,7 +323,7 @@ export function BookingDialog({ branchId, date, booking, open, onOpenChange, set
                 return (
                   <label key={x.id} className={cn("flex cursor-pointer items-center gap-2 rounded-md border px-2 py-1.5 text-sm", on && "border-primary bg-primary/5")}>
                     <Checkbox checked={on} onCheckedChange={(c) => setTableIds(c ? [...tableIds, x.id] : tableIds.filter((id) => id !== x.id))} />
-                    <span className="truncate">{x.label}</span>
+                    <OverflowText>{x.label}</OverflowText>
                     <span className="ms-auto text-xs text-muted-foreground">{x.seats}</span>
                   </label>
                 );

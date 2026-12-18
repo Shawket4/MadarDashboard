@@ -40,6 +40,7 @@ import { attendanceSearch } from "./search";
 import {
   ATTENDANCE_STATUS_TONE, coveredBy, fmtHours, fmtMinutes, isoDaysFromToday, todayIso,
 } from "./util";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 const ALL = "__all__";
 
@@ -171,7 +172,7 @@ export function AttendancePage() {
         meta: { label: t("staff.name", "Name"), phone: "title" },
         cell: ({ row }) => (
           <div className="min-w-0">
-            <div className="truncate font-medium">{row.original.employee_name ?? "—"}</div>
+            <OverflowText as="div" className="font-medium">{row.original.employee_name ?? "—"}</OverflowText>
             <div className="truncate text-xs text-muted-foreground">
               {row.original.work_shift_name ?? t("staff.unscheduled", "Unscheduled")}
             </div>

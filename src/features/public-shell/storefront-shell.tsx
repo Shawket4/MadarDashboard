@@ -14,6 +14,7 @@ import { hostSlug } from "./use-brand";
 import { useShopFavicon } from "./use-favicon";
 import { useBrandSkin } from "./use-brand-skin";
 import { usePublicTheme } from "./use-public-theme";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 /**
  * The identity a shop may put on a public page.
@@ -120,7 +121,7 @@ export function BrandMark({
           draggable={false}
         />
       ) : (
-        <span className="min-w-0 flex-1 truncate text-sm font-semibold">{brand.orgName}</span>
+        <OverflowText className="min-w-0 flex-1 text-sm font-semibold">{brand.orgName}</OverflowText>
       )}
     </div>
   );

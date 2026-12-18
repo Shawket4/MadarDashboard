@@ -13,6 +13,7 @@ import {
 import type { UserPublic } from "@/data/api/generated/models";
 import { getErrorMessage } from "@/data/api/errors";
 import { invalidateUsers } from "./util";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 interface Props {
   user: UserPublic;
@@ -59,8 +60,8 @@ export function BranchAssignDialog({ user, open, onOpenChange }: Props) {
               return (
                 <div key={b.id} className="flex items-center justify-between rounded-lg border p-3 transition-colors hover:bg-muted/50">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{b.name}</p>
-                    {b.address ? <p className="truncate text-xs text-muted-foreground">{b.address}</p> : null}
+                    <OverflowText as="p" className="text-sm font-medium">{b.name}</OverflowText>
+                    {b.address ? <OverflowText as="p" className="text-xs text-muted-foreground">{b.address}</OverflowText> : null}
                   </div>
                   <Switch checked={isAssigned} onCheckedChange={() => void toggle(b.id, isAssigned)} />
                 </div>

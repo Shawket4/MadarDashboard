@@ -22,6 +22,7 @@ import { getErrorMessage } from "@/data/api/errors";
 import { costPiastresToEgpText, egpTextToCostPiastres, fmtUnit } from "@/lib/format";
 import { UNITS, invalidateInventory, unitsForFamily } from "./lib";
 import { archivedNameHolder, unarchiveIngredient } from "./archive";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 interface Props {
   orgId: string;
@@ -294,7 +295,7 @@ export function ItemDialog({ orgId, open, onOpenChange, item, branches }: Props)
               </div>
               {branches.map((b) => (
                 <div key={b.id} className="grid grid-cols-[1fr_auto_auto] items-center gap-2">
-                  <span className="truncate text-sm">{b.name}</span>
+                  <OverflowText className="text-sm">{b.name}</OverflowText>
                   <Input type="number" min="0" step="0.0001" placeholder="—" value={pars[b.id]?.parMin ?? ""} onChange={(e) => setPar(b.id, { parMin: e.target.value })} className="h-8 w-24 tabular" />
                   <Input type="number" min="0" step="0.0001" placeholder="—" value={pars[b.id]?.parMax ?? ""} onChange={(e) => setPar(b.id, { parMax: e.target.value })} className="h-8 w-24 tabular" />
                 </div>

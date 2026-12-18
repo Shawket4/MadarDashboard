@@ -39,6 +39,7 @@ import {
   saveSound,
 } from "./session";
 import { useOnline } from "./use-online";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 export function RewardsApp() {
   const { t } = useTranslation();
@@ -83,8 +84,8 @@ export function RewardsApp() {
             <img src="/tile-ink.svg" alt="" className="size-9 shrink-0 dark:hidden" />
             <img src="/tile-paper.svg" alt="" className="hidden size-9 shrink-0 dark:block" />
             <div className="min-w-0 leading-tight">
-              <p className="truncate text-sm font-semibold">{productName}</p>
-              {setup ? <p className="truncate text-sm text-muted-foreground">{setup.branchName}</p> : null}
+              <OverflowText as="p" className="text-sm font-semibold">{productName}</OverflowText>
+              {setup ? <OverflowText as="p" className="text-sm text-muted-foreground">{setup.branchName}</OverflowText> : null}
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">

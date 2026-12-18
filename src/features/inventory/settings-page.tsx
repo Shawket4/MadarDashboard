@@ -28,6 +28,7 @@ import { useOrgId } from "@/hooks/use-org-id";
 import { getErrorMessage } from "@/data/api/errors";
 import { useFlip, usePop, useShake } from "@/lib/motion";
 import { invalidateInventory } from "./lib";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 /** Inventory ▸ Settings — org-wide rules: variance tolerance and categories. */
 export function SettingsPage() {
@@ -207,7 +208,7 @@ export function SettingsPage() {
                   ) : (
                     <>
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium">{c.name}</p>
+                        <OverflowText as="p" className="text-sm font-medium">{c.name}</OverflowText>
                         <p className="text-xs text-muted-foreground">
                           <code className="font-mono">{c.slug}</code> · {t("inventory.settings.ingredientCount", { count: c.ingredient_count, defaultValue: `${c.ingredient_count} ingredients` })}
                         </p>

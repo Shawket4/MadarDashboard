@@ -27,6 +27,7 @@ import { Stagger, useFlip } from "@/lib/motion";
 
 import type { ConversationSummary } from "./types";
 import { intent } from "@/lib/prefetch/intent";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 export function ConversationList({
   conversations,
@@ -98,7 +99,7 @@ export function ConversationList({
                           : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
                       )}
                     >
-                      <span className="block truncate text-[13px] font-medium">{c.title}</span>
+                      <OverflowText className="block text-[13px] font-medium">{c.title}</OverflowText>
                       <span className="mt-0.5 block truncate text-[11px] text-muted-foreground/80">
                         {t("basira.turnCount", "{{count}} questions", { count: c.turn_count })}
                         {c.last_turn_at ? ` · ${fmtDate(c.last_turn_at)}` : ""}

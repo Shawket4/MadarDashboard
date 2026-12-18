@@ -3,6 +3,7 @@ import { ChevronRight, Minus, Plus, type LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { intent } from "@/lib/prefetch/intent";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 /**
  * One list row (POS SPEC §7) — 56 min height, inset 16/20, hairline between
@@ -92,7 +93,7 @@ export function ListRow({
       {selected ? <span aria-hidden className="absolute inset-y-0 start-0 w-1 bg-primary" /> : null}
       {lead}
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold">{title}</span>
+        <OverflowText className="block text-sm font-semibold">{title}</OverflowText>
         {meta ? <span className={cn("mt-0.5 block text-[13px] text-muted-foreground", wrapMeta ? "break-words" : "truncate")}>{meta}</span> : null}
       </span>
       {value !== undefined && value !== null ? (

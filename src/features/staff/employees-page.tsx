@@ -40,6 +40,7 @@ import { EmployeeDialog } from "./employee-dialog";
 import { employeesListParams } from "./queries";
 import { employeesSearch } from "./search";
 import { EMPLOYMENT_STATUS_TONE, invalidateDepartments, invalidateEmployees } from "./util";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 const ALL = "__all__";
 
@@ -133,7 +134,7 @@ export function EmployeesPage() {
         meta: { label: t("staff.name", "Name"), phone: "title" },
         cell: ({ row }) => (
           <div className="min-w-0">
-            <div className="truncate font-medium">{row.original.name}</div>
+            <OverflowText as="div" className="font-medium">{row.original.name}</OverflowText>
             <div className="truncate text-xs text-muted-foreground">
               {row.original.job_title ?? t("staff.noJobTitle", "No job title")}
             </div>
@@ -184,7 +185,7 @@ export function EmployeesPage() {
         cell: ({ row }) =>
           row.original.device_model ? (
             <div className="min-w-0">
-              <div className="truncate">{row.original.device_model}</div>
+              <OverflowText as="div">{row.original.device_model}</OverflowText>
               <div className="truncate text-xs text-muted-foreground">
                 {t("staff.deviceSince", { date: fmtDate(row.original.device_since), defaultValue: `since ${fmtDate(row.original.device_since)}` })}
               </div>

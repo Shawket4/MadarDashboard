@@ -36,6 +36,7 @@ import {
   type ClientSeen,
   type Device,
 } from "./api";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 type View = "devices" | "clients";
 const DAY_OPTIONS = [7, 14, 30, 90] as const;
@@ -329,7 +330,7 @@ export function ClientVersionsTable({
               <p className="truncate font-semibold">
                 {c.device_code ? <span className="font-mono">{c.device_code}</span> : t("devices.clients.unregistered", "Unregistered client")}
               </p>
-              <p dir="ltr" className="max-w-xs truncate text-left rtl:text-right text-xs text-muted-foreground" title={c.client ?? undefined}>{c.client ?? "—"}</p>
+              <OverflowText as="p" dir="ltr" className="max-w-xs text-left rtl:text-right text-xs text-muted-foreground" title={c.client ?? undefined}>{c.client ?? "—"}</OverflowText>
             </div>
           );
         },

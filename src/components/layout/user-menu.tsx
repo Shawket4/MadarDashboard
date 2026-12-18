@@ -16,6 +16,7 @@ import {
 import { endServerSession } from "@/data/api/server-session";
 import { useAuthStore } from "@/data/stores/auth.store";
 import { initials } from "@/lib/format";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 /** `children`: more items above Sign out (Rewards by Madar adds its links). */
 export function UserMenu({ children }: { children?: ReactNode }) {
@@ -45,8 +46,8 @@ export function UserMenu({ children }: { children?: ReactNode }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuLabel className="flex flex-col gap-0.5">
-          <span className="truncate font-medium">{user?.name}</span>
-          {user?.email ? <span className="truncate text-xs font-normal text-muted-foreground">{user.email}</span> : null}
+          <OverflowText className="font-medium">{user?.name}</OverflowText>
+          {user?.email ? <OverflowText className="text-xs font-normal text-muted-foreground">{user.email}</OverflowText> : null}
           {user?.role ? (
             <span className="mt-1 text-xs font-normal text-muted-foreground">{t(`roles.${user.role}`, user.role)}</span>
           ) : null}

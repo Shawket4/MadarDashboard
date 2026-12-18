@@ -40,6 +40,7 @@ import {
 } from "./form-schema";
 import { PoolEditor } from "./pool-editor";
 import { dealRuleText } from "./util";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 /**
  * One opening's record of what its save already WROTE: the deal it created and
@@ -343,7 +344,7 @@ export function DealDialog({
                         const state = ((field.value ?? {}) as Record<string, BranchState>)[b.id] ?? "inherit";
                         return (
                           <li key={b.id} className="flex items-center justify-between gap-3 px-3 py-2">
-                            <span className="min-w-0 truncate text-sm">{b.name}</span>
+                            <OverflowText className="min-w-0 text-sm">{b.name}</OverflowText>
                             <Select
                               value={state}
                               onValueChange={(s) => field.onChange({ ...(field.value ?? {}), [b.id]: s as BranchState })}

@@ -49,6 +49,7 @@ import { dawamQuery, failedEmpty } from "@/features/dawam/live";
 import { DawamRefreshButton } from "@/features/dawam/refresh-button";
 import { RejectDialog } from "@/features/dawam/money-dialogs";
 import { invalidateStaff, REQUEST_STATUS_TONE, todayIso } from "./util";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 const ALL = "__all__";
 
@@ -314,7 +315,7 @@ export function RequestsInboxPage() {
                   icon={meta.icon}
                   title={
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className="truncate">{r.employee_name}</span>
+                      <OverflowText>{r.employee_name}</OverflowText>
                       <Badge variant="secondary">{t(meta.labelKey, meta.fallback)}</Badge>
                       <RequestBadges r={r} mine={mine} />
                     </span>

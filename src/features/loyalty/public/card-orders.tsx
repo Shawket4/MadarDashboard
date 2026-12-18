@@ -20,6 +20,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { fmtDateTime, fmtMoney } from "@/lib/format";
 
 import { Panel, Section } from "./page-shell";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 /**
  * Newest first, decided here rather than trusted from the wire.
@@ -68,7 +69,7 @@ function PastVisit({ order }: { order: PastOrder }) {
   return (
     <li className="flex flex-col gap-1 px-5 py-3.5">
       <div className="flex items-baseline gap-3">
-        <span className="min-w-0 flex-1 truncate text-[15px] font-medium">{order.branch_name}</span>
+        <OverflowText className="min-w-0 flex-1 text-[15px] font-medium">{order.branch_name}</OverflowText>
         {/* Money in the mono cut, so a column of receipts lines up on the point. */}
         <span className="shrink-0 font-mono text-[15px] tabular-nums">{fmtMoney(order.total)}</span>
       </div>

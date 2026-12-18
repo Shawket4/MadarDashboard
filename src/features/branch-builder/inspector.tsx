@@ -41,6 +41,7 @@ import {
 } from "./vocabulary";
 import { Spinner } from "@/components/ui/spinner";
 import { keepScope } from "@/data/scope/list-search";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 export interface InspectorProps {
   branchId: string;
@@ -92,7 +93,7 @@ function Heading({ title, kind }: { title: string; kind: string }) {
   return (
     <div className="space-y-0.5">
       <p className="text-xs font-medium text-muted-foreground">{kind}</p>
-      <h2 className="truncate text-base font-semibold">{title || "—"}</h2>
+      <OverflowText as="h2" className="text-base font-semibold">{title || "—"}</OverflowText>
     </div>
   );
 }
@@ -164,7 +165,7 @@ function CheckRow({
       )}
     >
       <Checkbox id={id} checked={checked} disabled={disabled} onCheckedChange={(v) => onChange(v === true)} />
-      <span className="min-w-0 flex-1 truncate">{children}</span>
+      <OverflowText className="min-w-0 flex-1">{children}</OverflowText>
       {hint ? <span className="shrink-0 text-xs text-muted-foreground">{hint}</span> : null}
     </label>
   );

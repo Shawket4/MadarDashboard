@@ -21,6 +21,7 @@ import { fmtMoney, fmtNumber } from "@/lib/format";
 import { currencyLabel } from "../../shared/util";
 import type { ProgramScope } from "../use-program";
 import { programParams } from "../queries";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 export function OverviewPane({ scope }: { scope: ProgramScope }) {
   const { t } = useTranslation();
@@ -121,7 +122,7 @@ export function OverviewPane({ scope }: { scope: ProgramScope }) {
                 {a.top_rewards.map((r) => (
                   <li key={r.menu_item_id} className="flex items-center justify-between gap-3 py-2">
                     <div className="min-w-0">
-                      <p className="truncate font-medium">{r.name}</p>
+                      <OverflowText as="p" className="font-medium">{r.name}</OverflowText>
                       <p className="text-xs text-muted-foreground">
                         {t("loyalty.topRewardsTimes", {
                           defaultValue: "{{count}} redemptions · {{units}} items",
