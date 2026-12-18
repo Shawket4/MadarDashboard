@@ -16,7 +16,6 @@ import { emptyAmount, type ChoiceDoc, type Problem, type TemplateOffer } from ".
 
 Element.prototype.scrollIntoView ??= () => {};
 vi.mock("@/components/app/confirm-dialog", () => ({ useConfirm: () => vi.fn().mockResolvedValue(true) }));
-vi.mock("@/components/ui/toast", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 const MILK: ChoiceDoc = {
   id: "ch-milk",
@@ -170,8 +169,8 @@ describe("a new choice", () => {
     const user = userEvent.setup();
     mount();
     await user.click(screen.getByRole("radio", { name: /An amount on a dial/ }));
-    // A template that does not fit is greyed, with its reason.
-    expect(screen.queryByText("Milk types")).toBeNull();
+    // Both kinds' templates stay on screen, each under its kind (design §4 step 1); one that does not fit is greyed.
+    expect(screen.getByRole("button", { name: "Milk types" })).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "Sugar levels" }));
     expect(screen.getByLabelText("Name")).toHaveValue("Sugar");
     await waitEnabled(next);
