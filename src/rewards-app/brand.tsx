@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 /**
  * The present on its tile (the Rewards by Madar design system, public-rewards/):
@@ -21,8 +22,8 @@ export function RewardsLockup({ className }: { className?: string }) {
     <span className={cn("flex min-w-0 items-center gap-2.5", className)}>
       <RewardsTile />
       <span className="min-w-0 leading-tight">
-        <span className="block truncate text-[15px] font-semibold tracking-tight">{t("rewardsApp.wordmark", "Rewards")}</span>
-        <span className="block truncate text-xs text-muted-foreground">{t("rewardsApp.byMadar", "by Madar")}</span>
+        <OverflowText className="block text-[15px] font-semibold tracking-tight">{t("rewardsApp.wordmark", "Rewards")}</OverflowText>
+        <OverflowText className="block text-xs text-muted-foreground">{t("rewardsApp.byMadar", "by Madar")}</OverflowText>
       </span>
     </span>
   );

@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { signalReason } from "./signals";
 import { TINT } from "./util";
 import { keepScope } from "@/data/scope/list-search";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 /**
  * Dashboard "Margin watch" card: the period's gross margin with its trend, the
@@ -172,7 +173,7 @@ function WatchList({
                   <span className="shrink-0 font-mono tabular">{fmtMoney(r.margin)}</span>
                 </div>
                 {r.flags[0] ? (
-                  <p className="truncate text-xs text-muted-foreground">{signalReason(t, r.flags[0])}</p>
+                  <OverflowText as="p" className="text-xs text-muted-foreground">{signalReason(t, r.flags[0])}</OverflowText>
                 ) : r.quantity_sold > 0 ? (
                   <p className="truncate text-xs text-muted-foreground">
                     {t("insights.watch.sold", { count: r.quantity_sold, defaultValue: "{{count}} sold" })}

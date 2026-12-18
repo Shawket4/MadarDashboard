@@ -54,6 +54,7 @@ import { GroupUsageDialog } from "./group-usage-dialog";
 import { isSwapType, selectionToPickRule, SWAP_SLUGS, SWAP_TYPES } from "./group-model";
 import { useGroupUsage } from "./use-group-usage";
 import { intent } from "@/lib/prefetch/intent";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 /** An item's private "Options" set is edited in that item's editor, not here.
  * The server says which groups those are (`is_item_options`). This used to be
@@ -330,7 +331,7 @@ function GroupRow({
       ) : null}
 
       <button type="button" onClick={onEdit} className="min-w-40 flex-1 text-start">
-        <span className="block truncate text-sm font-medium">{group.name}</span>
+        <OverflowText className="block text-sm font-medium">{group.name}</OverflowText>
         {ar ? (
           <span dir="rtl" className="block truncate text-xs text-muted-foreground">
             {ar}

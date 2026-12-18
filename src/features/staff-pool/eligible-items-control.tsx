@@ -29,6 +29,7 @@ import {
 import { useListMenuItems } from "@/data/api/generated/api";
 import { useInMenuOrder } from "@/features/menu/use-in-menu-order";
 import { useOrgId } from "@/hooks/use-org-id";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 export function EligibleItemsControl({
   value,
@@ -106,7 +107,7 @@ export function EligibleItemsControl({
                 {options.map((o) => (
                   <CommandItem key={o.value} value={o.value} onSelect={() => toggle(o.value)}>
                     <Check className={cn("size-4", value.includes(o.value) ? "opacity-100" : "opacity-0")} />
-                    <span className="flex-1 truncate">{o.label}</span>
+                    <OverflowText className="flex-1">{o.label}</OverflowText>
                   </CommandItem>
                 ))}
               </CommandGroup>
@@ -128,7 +129,7 @@ export function EligibleItemsControl({
         <div className="flex flex-wrap gap-1.5">
           {value.map((id) => (
             <Badge key={id} variant="outline" className="gap-1 ps-2 pe-1">
-              <span className="truncate">{labelOf(id)}</span>
+              <OverflowText>{labelOf(id)}</OverflowText>
               <button
                 type="button"
                 disabled={disabled}

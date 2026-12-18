@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 
 import type { LoyaltyCardMember } from "./loyalty-card";
 import { StripSvg } from "./strip-svg";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 export interface DesignedCardProps {
   rules: CardRules;
@@ -125,7 +126,7 @@ export function DesignedCard({ rules, card, balances, arabic, name, logoUrl, pho
         {logoUrl ? (
           <img src={logoUrl} alt="" className="h-8 max-w-28 object-contain" />
         ) : (
-          <span className="truncate text-sm font-semibold">{name}</span>
+          <OverflowText className="text-sm font-semibold">{name}</OverflowText>
         )}
         <div className="flex gap-3 text-end">{(design.apple.header ?? []).map((f, i) => field(f, i))}</div>
       </div>

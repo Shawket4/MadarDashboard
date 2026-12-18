@@ -8,6 +8,7 @@ import { SkeletonSwap } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { fmtPercent } from "@/lib/format";
 import { StatValue, type StatFormat } from "@/components/app/stat-value";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 export type StatAccent = "neutral" | "brand" | "primary" | "success" | "warning" | "info" | "destructive";
 
@@ -80,9 +81,9 @@ export function StatCard({
   const valueNode = isNumeric ? (
     <StatValue value={value} formatType={formatType} label={label} sizes={dense ? SIZES_DENSE : SIZES} />
   ) : isNode ? (
-    <div className="truncate font-mono text-2xl leading-none font-semibold tracking-tight tabular">{value as ReactNode}</div>
+    <div className="font-mono text-2xl leading-none font-semibold tracking-tight break-words tabular">{value as ReactNode}</div>
   ) : (
-    <div className={cn("truncate font-mono leading-none font-semibold tracking-tight tabular", dense ? "text-lg" : "text-2xl")}>
+    <div className={cn("font-mono leading-none font-semibold tracking-tight break-words tabular", dense ? "text-lg" : "text-2xl")}>
       {value as string}
     </div>
   );
@@ -120,7 +121,7 @@ export function StatCard({
         <div className="flex min-h-5 items-center justify-between gap-2">
           <p className="flex min-w-0 items-center gap-1.5 text-[13px] font-medium text-muted-foreground">
             {Icon ? <Icon aria-hidden className={cn(iconSize, "shrink-0", accentClasses[accent])} /> : null}
-            <span className="truncate">{label}</span>
+            <OverflowText>{label}</OverflowText>
           </p>
           {action ? <span className="flex shrink-0 items-center gap-1">{action}</span> : null}
         </div>
@@ -140,7 +141,7 @@ export function StatCard({
                 {fmtPercent(Math.abs(trend!))}
               </span>
             ) : null}
-            {hint ? <span className="truncate text-muted-foreground">{hint}</span> : null}
+            {hint ? <OverflowText className="text-muted-foreground">{hint}</OverflowText> : null}
           </div>
         ) : null}
       </Card>

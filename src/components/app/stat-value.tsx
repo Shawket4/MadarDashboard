@@ -112,7 +112,7 @@ export function StatValue({ value, formatType, label, sizes }: StatValueProps) {
         ref={valueRef}
         aria-hidden={shortened || undefined}
         className={cn(
-          "block truncate font-mono leading-none font-semibold tracking-tight tabular",
+          "block font-mono leading-none font-semibold tracking-tight break-words tabular",
           shortened &&
             "underline decoration-dotted decoration-muted-foreground/40 underline-offset-[5px] transition-colors group-hover/stat:decoration-muted-foreground/70",
         )}

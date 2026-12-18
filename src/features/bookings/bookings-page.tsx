@@ -66,6 +66,7 @@ import {
   serviceToday, timelineSpan, type BookingStatus,
 } from "./util";
 import { intent } from "@/lib/prefetch/intent";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 type View = "list" | "timeline";
 type Filter = "active" | "all" | BookingStatus;
@@ -267,7 +268,7 @@ export function BookingsPage() {
               <div className="flex items-center gap-1 text-xs text-muted-foreground">
                 <Phone aria-hidden className="size-3" />
                 <bdi dir="ltr" className="font-mono tabular-nums">{formatPhoneDisplay(b.guest_phone)}</bdi>
-                {b.notes ? <span className="ms-2 max-w-64 truncate" title={b.notes}>· {b.notes}</span> : null}
+                {b.notes ? <OverflowText className="ms-2 max-w-64" title={b.notes}>· {b.notes}</OverflowText> : null}
               </div>
             </div>
           );
@@ -526,7 +527,7 @@ function Timeline({
         </div>
         {rows.map((row) => (
           <div key={row.key} className="flex border-b last:border-b-0">
-            <div className="w-32 shrink-0 truncate border-e px-2 py-2 text-sm font-medium">{row.label}</div>
+            <OverflowText as="div" className="w-32 shrink-0 border-e px-2 py-2 text-sm font-medium">{row.label}</OverflowText>
             <div className="relative h-11 flex-1">
               {ticks.map((tk) => (
                 <span key={tk.label} aria-hidden className="absolute inset-y-0 border-s border-border/40" style={{ insetInlineStart: `${tk.left}%` }} />

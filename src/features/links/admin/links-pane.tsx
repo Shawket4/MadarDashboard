@@ -68,6 +68,7 @@ import { LinksPage } from "@/features/links/public/links-page";
 import { Spinner } from "@/components/ui/spinner";
 import { PaidFeatureLock } from "@/components/app/paid-feature-lock";
 import { useHasFeature } from "@/hooks/use-plan";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 const MAX_TAGLINE = 160;
 const MAX_TITLE = 60;
@@ -475,7 +476,7 @@ function LinksEditor({
                             </Button>
                           </div>
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-medium">{title(it)}</p>
+                            <OverflowText as="p" className="text-sm font-medium">{title(it)}</OverflowText>
                             <p className="truncate text-xs text-muted-foreground">
                               {it.kind === "custom"
                                 ? it.url || t("links.editor.customHint", "Your own link")

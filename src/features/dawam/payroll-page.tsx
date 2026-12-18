@@ -65,6 +65,7 @@ import {
   ReviewAdvanceDialog, StopDialog, UnwaiveDialog, WaiveDialog, AdvanceCapNote, RejectDialog, CorrectExpenseTagDialog,
 } from "./money-dialogs";
 import { keepScope } from "@/data/scope/list-search";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 type Slip = ComputedPayslip | Payslip;
 type Row = Slip & { employee_name: string; paid_method: string | null };
@@ -700,7 +701,7 @@ function PayLinesTab({ canAdjust, owner, onAdd }: { canAdjust: boolean; owner: b
                 key={`${a.kind}|${a.id}`}
                 title={
                   <span className="flex flex-wrap items-center gap-2">
-                    <span className="truncate">{a.employee_name}</span>
+                    <OverflowText>{a.employee_name}</OverflowText>
                     <Badge variant="secondary">{a.kind === "bonus" ? t("dawam.bonus", "Bonus") : t("dawam.deduction", "Deduction")}</Badge>
                     {/* Made by a rule, not by hand: waived on the payslip, never deleted (AD-7, M30). */}
                     {RULE_SOURCE[a.source] ? <Badge variant="outline">{t(RULE_SOURCE[a.source][0], RULE_SOURCE[a.source][1])}</Badge> : null}

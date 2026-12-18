@@ -65,6 +65,7 @@ import { unitPrice } from "./unit-price";
 import { invalidatePricingOverrides } from "./util";
 import { intent } from "@/lib/prefetch/intent";
 import { BranchDoseStopsPanel, useBranchDoseStops } from "./branch-dose-stops";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 // ── Scope columns ─────────────────────────────────────────────────────────────
 
@@ -701,7 +702,7 @@ function ItemRow({
               )}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-medium">{itemName}</span>
+              <OverflowText className="block text-sm font-medium">{itemName}</OverflowText>
               <span className="block text-xs text-muted-foreground">
                 {open
                   ? t("menu.pricing.collapseHint", "Collapse")
@@ -790,7 +791,7 @@ function AddonRow({
           <span className="grid size-9 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground">
             <Tag className="size-4" />
           </span>
-          <span className="min-w-0 flex-1 truncate text-sm font-medium">{addonName}</span>
+          <OverflowText className="min-w-0 flex-1 text-sm font-medium">{addonName}</OverflowText>
           {dirtyHere ? <span className="size-2 shrink-0 rounded-full bg-primary" aria-hidden="true" /> : null}
         </span>
       </th>
@@ -930,7 +931,7 @@ function AddonCard({
         <span className="grid size-9 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground">
           <Tag className="size-4" />
         </span>
-        <span className="min-w-0 flex-1 truncate text-sm font-medium">{addonName}</span>
+        <OverflowText className="min-w-0 flex-1 text-sm font-medium">{addonName}</OverflowText>
         {dirtyHere ? <span className="size-2 shrink-0 rounded-full bg-primary" aria-hidden="true" /> : null}
       </div>
       <TargetScopeList target={target} dirty={dirty} currencyLabel={currencyLabel} />
@@ -984,7 +985,7 @@ function ItemCard({
           )}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium">{itemName}</span>
+          <OverflowText className="block text-sm font-medium">{itemName}</OverflowText>
           <span className="block text-xs text-muted-foreground">
             {open
               ? t("menu.pricing.collapseHint", "Collapse")

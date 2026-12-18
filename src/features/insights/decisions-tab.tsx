@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { SIGNAL_TONE, signalLabel } from "./signals";
 import { TINT } from "./util";
 import { decisionsParams } from "./queries";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 /** Read a numeric field out of the baseline/impact JSON aggregates. */
 const num = (o: unknown, key: string): number | null => {
@@ -56,7 +57,7 @@ export function DecisionsTab({ orgId, branchId }: { orgId: string; branchId: str
       meta: { label: t("insights.columns.item", "Item"), phone: "title" },
       cell: ({ row: { original: d } }) => (
         <div className="flex min-w-0 items-center gap-2">
-          <span className="truncate font-medium">{d.item_name}</span>
+          <OverflowText className="font-medium">{d.item_name}</OverflowText>
           {d.size_label !== "one_size" ? <Badge variant="outline" className="shrink-0">{d.size_label}</Badge> : null}
         </div>
       ),
@@ -86,7 +87,7 @@ export function DecisionsTab({ orgId, branchId }: { orgId: string; branchId: str
         return (
           <div className="space-y-0.5">
             <p className="whitespace-nowrap font-mono text-sm tabular">{fmtDateTime(d.created_at)}</p>
-            {who ? <p className="truncate text-xs text-muted-foreground">{who}</p> : null}
+            {who ? <OverflowText as="p" className="text-xs text-muted-foreground">{who}</OverflowText> : null}
           </div>
         );
       },

@@ -45,6 +45,7 @@ import { OrderStatusBadge } from "./order-status-badge";
 import { addonNormalTotal, orderStaffComp, staffDrinkLine } from "./staff-drink-lines";
 import { ONE_SIZE } from "@/features/menu/util";
 import { ArchivedBadge } from "@/features/inventory/archive";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 interface Deduction {
   ingredient_name: string;
@@ -245,7 +246,7 @@ export function OrderDetailSheet({ orderId, open, onOpenChange, onVoid, onSwitch
                         className="h-auto min-w-0 p-0 text-end"
                         onClick={() => setOpenMember(rewards.memberId)}
                       >
-                        <span dir="auto" className="truncate">{rewards.memberName}</span>
+                        <OverflowText dir="auto">{rewards.memberName}</OverflowText>
                       </Button>
                     </div>
                   ) : rewards.memberId ? (

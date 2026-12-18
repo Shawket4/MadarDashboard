@@ -29,6 +29,7 @@ import { CombinedPicture } from "./combined-picture";
 import { invalidateCombined } from "./queries";
 import { inTillOrder, tillCombined } from "./rule";
 import { SortableList, SortableRow } from "./sortable";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 /** The server's own limit (`COMBINED_CATEGORY_NAME`). */
 const NAME_MAX = 80;
@@ -253,7 +254,7 @@ export function CombinedDialog({ orgId, branchId, combined, open, onOpenChange, 
                           >
                             <span className="min-w-0 flex-1">
                               <span className="flex flex-wrap items-center gap-x-2">
-                                <span className="truncate text-sm font-medium">{label}</span>
+                                <OverflowText className="text-sm font-medium">{label}</OverflowText>
                                 {category && !category.is_active ? (
                                   <Badge variant="outline" className="font-normal">
                                     {t("common.inactive", "Inactive")}
@@ -353,7 +354,7 @@ export function CombinedDialog({ orgId, branchId, combined, open, onOpenChange, 
                   <ol className="space-y-1">
                     {preview.sections.map((s) => (
                       <li key={s.category_id} className="flex items-baseline justify-between gap-3 text-sm" data-testid={`combined-preview-section-${s.category_id}`}>
-                        <span className="min-w-0 truncate">{s.name}</span>
+                        <OverflowText className="min-w-0">{s.name}</OverflowText>
                         <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{itemCount(s.item_ids.length)}</span>
                       </li>
                     ))}

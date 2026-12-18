@@ -10,6 +10,7 @@ import { useAppStore } from "@/data/stores/app.store";
 import { cairoParts, fmtDate } from "@/lib/format";
 import { dayBoundaryISO } from "@/data/scope/presets";
 import { MonthNav, useMonthView, WeekdayHeader } from "@/components/app/month-grid";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 type DayParts = { y: number; m: number; d: number };
 
@@ -109,7 +110,7 @@ export function DateRangePicker({ preset, from, to, presets, onSelectPreset, onA
       <PopoverTrigger asChild>
         <Button variant="outline" size="sm" className={cn("h-8 gap-2", triggerClassName)}>
           <CalendarIcon className="size-4 text-muted-foreground" />
-          <span className="truncate">{activeLabel}</span>
+          <OverflowText>{activeLabel}</OverflowText>
         </Button>
       </PopoverTrigger>
       <PopoverContent align={align} className="w-auto max-w-[min(20rem,calc(100vw-2rem))]">

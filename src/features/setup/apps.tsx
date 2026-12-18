@@ -13,6 +13,7 @@ import appStoreEn from "@shared/apps/stores/app-store-en.svg?url";
 import appStoreAr from "@shared/apps/stores/app-store-ar.svg?url";
 import playEn from "@shared/apps/stores/google-play-en.png?url";
 import playAr from "@shared/apps/stores/google-play-ar.png?url";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 /*
  * The Madar apps, in the dashboard: the same list, icons, store badges and
@@ -167,8 +168,8 @@ export function AppTile({ app, size = "sm", lead, className }: { app: AppKey; si
             <img src={APP_ICON[app]} alt="" width={44} height={44} className="size-11 shrink-0 rounded-[22%] shadow-sm" />
             <span className="min-w-0 flex-1">
               {lead ? <span className="block text-xs font-medium text-primary">{lead}</span> : null}
-              <span className="block truncate text-sm font-semibold">{name}</span>
-              <span className="block truncate text-xs text-muted-foreground">{line}</span>
+              <OverflowText className="block text-sm font-semibold">{name}</OverflowText>
+              <OverflowText className="block text-xs text-muted-foreground">{line}</OverflowText>
             </span>
           </button>
         )}

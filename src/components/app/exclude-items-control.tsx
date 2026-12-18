@@ -17,6 +17,7 @@ import {
 import { useListMenuItems } from "@/data/api/generated/api";
 import { useInMenuOrder } from "@/features/menu/use-in-menu-order";
 import { useOrgId } from "@/hooks/use-org-id";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 const storageKey = (orgId: string) => `madar.excluded-line-items.${orgId}`;
 
@@ -135,7 +136,7 @@ export function ExcludeItemsControl({
               {options.map((o) => (
                 <CommandItem key={o.value} value={o.value} onSelect={() => toggle(o.value)}>
                   <Check className={cn("size-4", excluded.includes(o.value) ? "opacity-100" : "opacity-0")} />
-                  <span className="flex-1 truncate">{o.label}</span>
+                  <OverflowText className="flex-1">{o.label}</OverflowText>
                 </CommandItem>
               ))}
             </CommandGroup>

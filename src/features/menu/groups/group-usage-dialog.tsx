@@ -19,6 +19,7 @@ import type { GroupOut, GroupUsageItem } from "@/data/api/generated/models";
 import { getErrorMessage } from "@/data/api/errors";
 import { queryClient } from "@/data/api/query";
 import { invalidateCatalog } from "../util";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 interface Props {
   orgId: string;
@@ -130,7 +131,7 @@ export function GroupUsageDialog({ orgId, group, uses, open, onOpenChange, readO
               <li key={item.id}>
                 <label className="flex items-center gap-3 px-3 py-2 text-sm">
                   <Checkbox disabled={readOnly} checked={picked.has(item.id)} onCheckedChange={() => toggle(item.id)} />
-                  <span className="min-w-0 flex-1 truncate">{item.name}</span>
+                  <OverflowText className="min-w-0 flex-1">{item.name}</OverflowText>
                   {!item.is_active ? (
                     <Badge variant="outline" className="font-normal">
                       {t("common.inactive", "Inactive")}

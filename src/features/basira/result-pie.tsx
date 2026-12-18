@@ -22,6 +22,7 @@ import { ChartEntrance, useChartMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { formatCell } from "./result-format";
 import type { Column, ResultBlock } from "./types";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 export interface PieSlice {
   label: string;
@@ -176,7 +177,7 @@ export function PieView({
         {focus ? (
           <>
             <span className="size-2.5 shrink-0 rounded-full" style={{ background: focus.color }} />
-            <span className="min-w-0 flex-1 truncate font-medium text-foreground">{focus.label}</span>
+            <OverflowText className="min-w-0 flex-1 font-medium text-foreground">{focus.label}</OverflowText>
             <span className="flex shrink-0 flex-col items-end leading-tight">
               <span className="font-mono font-semibold tabular-nums text-foreground">{focus.value}</span>
               <span className="text-[11px] text-muted-foreground tabular-nums">
@@ -216,7 +217,7 @@ export function PieView({
               )}
             >
               <span className="size-2 shrink-0 rounded-full" style={{ background: s.color }} />
-              <span className="max-w-40 truncate">{s.label}</span>
+              <OverflowText className="max-w-40">{s.label}</OverflowText>
             </button>
           </li>
         ))}

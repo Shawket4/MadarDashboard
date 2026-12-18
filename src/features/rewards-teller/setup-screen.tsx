@@ -20,6 +20,7 @@ import type { Branch } from "@/data/api/generated/models";
 import { getErrorMessage } from "@/data/api/errors";
 
 import { type Session, type Setup, saveSession } from "./session";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 const schema = z.object({
   email: z.string().trim().email(),
@@ -84,7 +85,7 @@ export function SetupScreen({ onDone }: { onDone: (setup: Setup, owner: Session)
                   onClick={() => onDone({ orgId: pick.orgId, branchId: b.id, branchName: b.name }, pick.owner)}
                 >
                   <MapPin className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-                  <span className="min-w-0 flex-1 truncate">{b.name}</span>
+                  <OverflowText className="min-w-0 flex-1">{b.name}</OverflowText>
                   <ChevronRight className="size-5 shrink-0 text-muted-foreground rtl:rotate-180" aria-hidden />
                 </button>
               </li>

@@ -7,6 +7,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 interface BranchSelectorProps {
   branches: PublicBranch[];
@@ -30,7 +31,7 @@ export function BranchSelector({ branches, currentId, onSelect, align = "start" 
           className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-border/70 bg-card px-3 py-1.5 text-sm transition-colors hover:bg-muted"
         >
           <MapPin className="size-4 shrink-0 text-brand" />
-          <span className="max-w-[10rem] truncate font-medium">{current?.name ?? ""}</span>
+          <OverflowText className="max-w-[10rem] font-medium">{current?.name ?? ""}</OverflowText>
           <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
         </button>
       </DropdownMenuTrigger>
@@ -38,7 +39,7 @@ export function BranchSelector({ branches, currentId, onSelect, align = "start" 
         {branches.map((b) => (
           <DropdownMenuItem key={b.id} onSelect={() => onSelect(b)} className="gap-2">
             <MapPin className="size-4 shrink-0 text-brand" />
-            <span className="min-w-0 flex-1 truncate">{b.name}</span>
+            <OverflowText className="min-w-0 flex-1">{b.name}</OverflowText>
             {b.id === currentId && <Check className="size-4 shrink-0 text-brand" />}
           </DropdownMenuItem>
         ))}

@@ -47,6 +47,7 @@ import {
   type SortState,
   type SortValue,
 } from "./ranked-table-util";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 export interface RankedColumn<T> {
   id: string;
@@ -327,8 +328,8 @@ export function RankedTable<T>({
           <span className="flex items-center gap-2.5 sm:gap-3">
             {item.thumb ? <Thumb src={item.thumb(r)} name={name} /> : null}
             <span className="min-w-0">
-              <span className="block max-w-32 truncate text-[13px] font-medium sm:max-w-64 sm:text-sm" title={name}>{name}</span>
-              {sub ? <span className="block max-w-32 truncate text-xs text-muted-foreground sm:max-w-64">{sub}</span> : null}
+              <OverflowText className="block max-w-32 text-[13px] font-medium sm:max-w-64 sm:text-sm" title={name}>{name}</OverflowText>
+              {sub ? <OverflowText className="block max-w-32 text-xs text-muted-foreground sm:max-w-64">{sub}</OverflowText> : null}
             </span>
           </span>
         </th>

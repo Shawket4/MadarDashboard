@@ -72,6 +72,7 @@ import { EASE_NAME, useTimeline } from "@/lib/motion";
 
 import { resolveBrand, type ResolvedBrand } from "@/components/loyalty-card/card-brand";
 import { Panel } from "./page-shell";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 /**
  * The shop this link belongs to, from the only clues a root-level page has.
@@ -217,7 +218,7 @@ function GestureDemo({
           {/* Lit at rest (the reduced-motion lesson); the loop fades it in on the tap. */}
           <span className="ios-demo__lit absolute -inset-0.5 rounded-lg border-2 border-primary bg-[color-mix(in_oklab,var(--primary)_12%,var(--card))]" />
           <RowIcon className="relative size-4 shrink-0 text-primary" />
-          <span className="relative truncate">{label}</span>
+          <OverflowText className="relative">{label}</OverflowText>
         </span>
       </div>
 

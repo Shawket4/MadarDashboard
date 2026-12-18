@@ -30,6 +30,7 @@ import { getErrorMessage } from "@/data/api/errors";
 import { useFlip } from "@/lib/motion";
 import { getTranslatedName } from "@/lib/translation";
 import { invalidateCatalog } from "./util";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 interface Props {
   orgId: string;
@@ -172,7 +173,7 @@ function SortableCategoryRow({
         )}
       </span>
 
-      <span className="min-w-0 flex-1 truncate text-sm font-medium">{name}</span>
+      <OverflowText className="min-w-0 flex-1 text-sm font-medium">{name}</OverflowText>
 
       <div className="flex shrink-0 items-center gap-0.5">
         <Button

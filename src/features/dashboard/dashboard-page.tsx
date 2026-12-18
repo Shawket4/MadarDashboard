@@ -42,6 +42,7 @@ import {
   useOrgBranchComparison,
 } from "@/data/api/generated/api";
 import { dashboardParams } from "./queries";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 type MethodMap = Record<string, number>;
 
@@ -309,7 +310,7 @@ export function DashboardPage() {
                         className="size-2.5 shrink-0 rounded-full"
                         style={{ background: PAYMENT_COLORS[d.method as PaymentMethod] ?? chartColor(i) }}
                       />
-                      <dt className="truncate text-muted-foreground">{t(`payments.${d.method}`, d.method)}</dt>
+                      <OverflowText as="dt" className="text-muted-foreground">{t(`payments.${d.method}`, d.method)}</OverflowText>
                       <dd className="ms-auto shrink-0 font-mono font-medium tabular-nums">{fmtMoney(d.value)}</dd>
                       <dd className="w-10 shrink-0 text-end font-mono text-xs text-muted-foreground tabular-nums">
                         {fmtShare(d.value, paymentTotal)}
@@ -341,7 +342,7 @@ export function DashboardPage() {
                   </span>
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex items-center justify-between gap-2 text-sm">
-                      <span className="truncate font-medium">{b.branch_name}</span>
+                      <OverflowText className="font-medium">{b.branch_name}</OverflowText>
                       <span className="shrink-0 text-muted-foreground">
                         <bdi className="font-mono tabular-nums">{fmtNumber(b.total_orders)}</bdi>{" "}
                         {t("dashboard.ordersWord", "orders")}

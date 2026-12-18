@@ -20,6 +20,7 @@ import { fmtElapsedMs, fmtMoney, fmtNumber } from "@/lib/format";
 import { CountUp, Reveal, recipes } from "@/lib/motion";
 import { StatusPill } from "@/components/app/status-pill";
 import { CustomerLink, type CustomerLinkControl } from "@/features/customers/customer-link";
+import { OverflowText } from "@/components/ui/overflow-text";
 
 /** A stay, not a timestamp — the shared elapsed shape (`42m` · `1h 05m`). */
 const stay = (minutes: number): string => (minutes < 1 ? "—" : fmtElapsedMs(minutes * 60_000));
@@ -54,7 +55,7 @@ function SittingRow({ s, customers }: { s: TableSitting; customers?: CustomerLin
         {name && customers ? (
           <CustomerLink name={name} customerId={s.customer_id} control={customers} className="block truncate text-sm" />
         ) : (
-          <p className="truncate text-sm">{who}</p>
+          <OverflowText as="p" className="text-sm">{who}</OverflowText>
         )}
         <p className="text-xs text-muted-foreground">
           {[
