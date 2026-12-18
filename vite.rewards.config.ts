@@ -71,6 +71,9 @@ export default defineConfig({
     outDir: "dist-rewards",
     emptyOutDir: true,
     sourcemap: false,
+    // Size budget in kB: owner-*.js is 1,029.37 kB today; 1050 rounded up to the next 50, plus 10%.
+    // Growing past it fails the strict build in CI (scripts/build-strict.mjs): raise it on purpose or split.
+    chunkSizeWarningLimit: 1155,
     rollupOptions: {
       input: path.resolve(import.meta.dirname, "rewards.html"),
     },

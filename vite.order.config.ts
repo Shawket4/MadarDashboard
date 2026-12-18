@@ -78,6 +78,9 @@ export default defineConfig({
     outDir: mount === "/" ? "dist-order" : "dist-order-shop",
     emptyOutDir: true,
     sourcemap: false,
+    // Size budget in kB: order-*.js is 1,099.65 kB today; 1100 rounded up to the next 50, plus 10%.
+    // Growing past it fails the strict build in CI (scripts/build-strict.mjs): raise it on purpose or split.
+    chunkSizeWarningLimit: 1210,
     rollupOptions: {
       input: path.resolve(import.meta.dirname, "order.html"),
     },

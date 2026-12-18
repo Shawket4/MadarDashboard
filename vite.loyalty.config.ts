@@ -63,6 +63,9 @@ export default defineConfig({
     outDir: "dist-loyalty",
     emptyOutDir: true,
     sourcemap: false,
+    // Size budget in kB: the largest chunk is 923.80 kB today; 950 rounded up to the next 50, plus 10%.
+    // Growing past it fails the strict build in CI (scripts/build-strict.mjs): raise it on purpose or split.
+    chunkSizeWarningLimit: 1045,
     rollupOptions: {
       input: path.resolve(import.meta.dirname, "loyalty.html"),
     },

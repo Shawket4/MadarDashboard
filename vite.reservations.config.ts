@@ -80,6 +80,9 @@ export default defineConfig({
     outDir: mount === "/" ? "dist-reservations" : "dist-reservations-shop",
     emptyOutDir: true,
     sourcemap: false,
+    // Size budget in kB: the largest chunk is 687.82 kB today; 700 rounded up to the next 50, plus 10%.
+    // Growing past it fails the strict build in CI (scripts/build-strict.mjs): raise it on purpose or split.
+    chunkSizeWarningLimit: 770,
     rollupOptions: {
       input: path.resolve(import.meta.dirname, "reservations.html"),
     },
