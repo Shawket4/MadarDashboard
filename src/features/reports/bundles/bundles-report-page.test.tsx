@@ -10,7 +10,21 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { BundlesReport, ComboMix } from "@/data/api/generated/models";
 import { fmtMoney, fmtNumber, fmtPercent } from "@/lib/format";
 import { toast } from "@/components/ui/toast";
-import { exportVia } from "@/test/export-panel";
+import { openExportPanel } from "@/test/export-panel";
+
+// Same as the shared `exportVia`, but Download is pressed inside an awaited act: the table queues a page reset as a
+// microtask when the press re-renders it, and that update has to land inside the act scope.
+const exportVia = async ({ format, file, sheet }: { format?: string; file?: string; sheet?: string } = {}) => {
+  const panel = await openExportPanel();
+  const choose = (group: string, name: string) =>
+    fireEvent.click(within(within(panel).getByRole("radiogroup", { name: group })).getByRole("radio", { name }));
+  if (file) choose("File", file);
+  if (format) choose("Format", format);
+  if (sheet) choose("Sheet", sheet);
+  await act(async () => {
+    fireEvent.click(within(panel).getByRole("button", { name: /^Download/ }));
+  });
+};
 
 vi.mock("@tanstack/react-router", async (importOriginal) => ({
   ...(await importOriginal<object>()),

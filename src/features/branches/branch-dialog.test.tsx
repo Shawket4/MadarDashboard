@@ -78,9 +78,14 @@ beforeEach(() => {
 
 describe("BranchDialog: who's serving", () => {
   const select = () => screen.getByRole("combobox", { name: LABEL });
+  // Radix Select moves focus in timers after it opens and after it closes; let those run inside an act.
+  const flushTimers = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
   const pick = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
-    await user.click(select());
+    await act(async () => {
+      await user.click(select());
+    });
     await user.click(await screen.findByRole("option", { name }));
+    await flushTimers();
   };
 
   it("a branch that follows the business loads as \"Same as the business\", naming the business's rule, with that rule's hint", () => {

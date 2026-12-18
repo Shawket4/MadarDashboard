@@ -229,7 +229,9 @@ describe("Rules page for the owner", () => {
     await user.click(screen.getByRole("button", { name: /Save/ }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Advance cap (% of salary) must be from 0 to 100."));
     put.mockRejectedValueOnce(refusal({ field: "overtime_mode", allowed: ["off", "automatic", "approval"] }));
-    await i18n.changeLanguage("ar");
+    await act(async () => {
+      await i18n.changeLanguage("ar");
+    });
     try {
       await user.click(screen.getByRole("button", { name: /حفظ/ }));
       await waitFor(() => expect(toast.error).toHaveBeenLastCalledWith("الوقت الإضافي: هذه القيمة ليست من الخيارات المسموحة."));
