@@ -57,6 +57,10 @@ globalThis.ResizeObserver ??= class {
   disconnect() {}
 } as unknown as typeof ResizeObserver;
 
+// jsdom does not implement window.scrollTo (it logs "Not implemented" for every call); a real
+// function, so a test can still spy on it.
+window.scrollTo = (() => {}) as typeof window.scrollTo;
+
 // URL-bound list filters (useListFilters) read a module-level search object in
 // tests that mock the router; start every test from an empty URL.
 afterEach(() => urlSearch.reset());
