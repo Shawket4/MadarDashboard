@@ -65,9 +65,10 @@ beforeEach(() => {
   held = ["org.settings.read", "org.settings.edit"];
   org = { id: "org-1", name: "Madar Coffee", till_close_report: "show" };
   branches = [
-    { id: "b1", name: "Branch A – Zamalek", till_close_report: "hide", till_close_report_effective: "hide" },
-    { id: "b2", name: "Branch B – Heliopolis", till_close_report: null, till_close_report_effective: "show" },
+    { id: "b1", name: "Branch A – Zamalek", kind: "branch", till_close_report: "hide", till_close_report_effective: "hide" },
+    { id: "b2", name: "Branch B – Heliopolis", kind: "branch", till_close_report: null, till_close_report_effective: "show" },
     { id: "w1", name: "Central warehouse", kind: "warehouse", till_close_report: null, till_close_report_effective: "show" },
+    { id: "f1", name: "Nitcha factory", kind: "factory", till_close_report: null, till_close_report_effective: "show" },
   ];
   users = [
     { id: "u1", name: "Hala Samir", branch_id: "b1", till_close_report: "show" },
@@ -116,6 +117,7 @@ describe("Settings › Tills", () => {
     expect(within(b).getByText("Follow the business: show")).toBeInTheDocument();
     expect(within(b).getByText("The report and the Print button")).toBeInTheDocument();
     expect(t.queryByText("Central warehouse")).toBeNull();
+    expect(t.queryByText("Nitcha factory")).toBeNull();
     expect(t.getByText("Hala Samir · Branch A – Zamalek")).toBeInTheDocument();
     expect(t.queryByText(/Sara Nabil/)).toBeNull();
   });

@@ -548,7 +548,15 @@
     "toBranchHint": "Its stock stays. Set up its menu, tills and devices to start selling.",
     "warehouseName": "Warehouse name",
     "newWarehouse": "New warehouse",
-    "warehouses": "Warehouses"
+    "warehouses": "Warehouses",
+    "kindFactory": "Factory",
+    "kindFactoryHint": "Makes products with production orders and sends them on. It never sells: no tills, devices or menu.",
+    "factoryName": "Factory name",
+    "newFactory": "New factory",
+    "newFactoryTitle": "New factory",
+    "editFactoryTitle": "Edit factory",
+    "factoryCreatedToast": "Factory created",
+    "factories": "Factories"
   },
   "users": {
     "title": "Users",
@@ -3518,7 +3526,6 @@
       "PRODUCTION_BAD_QTY": "Enter a quantity greater than zero.",
       "PRODUCTION_NOTE_REQUIRED": "Write why.",
       "PRODUCTION_NOT_A_FACTORY": "This location is not a factory.",
-      "PRODUCTION_NOT_A_WAREHOUSE": "Only a warehouse can be a factory.",
       "PRODUCTION_NO_ACTIVE_BOM": "This product has no active recipe.",
       "PRODUCTION_OPEN_ORDERS": "Finish or cancel the open production orders first.",
       "PRODUCTION_OUTPUT_GONE": "The output has already left the factory, so this order can no longer be voided.",
@@ -4108,7 +4115,8 @@
     "pickOrg": "Select a shop",
     "searchOrgs": "Search shops…",
     "noOrgs": "No shops found",
-    "warehouses": "Warehouses"
+    "warehouses": "Warehouses",
+    "factories": "Factories"
   },
   "menuEngineering": {
     "title": "Menu Engineering",
@@ -10085,9 +10093,7 @@
     "location": {
       "title": "Factory locations",
       "noneTitle": "No factory yet",
-      "noneBody": "Pick the warehouse where products are made. It keeps its stock, counts and purchasing, and gains production orders.",
-      "switch": "This warehouse is the factory",
-      "switchHint": "Production orders are made here. A factory never sells.",
+      "noneBody": "Add a factory in Branches: a location of the kind Factory. It keeps its own stock, counts and purchasing, makes products with production orders, and never sells.",
       "pick": "Factory",
       "openOrders": "Finish or cancel this location's open production orders first."
     },
