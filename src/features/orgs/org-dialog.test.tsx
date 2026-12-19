@@ -89,6 +89,16 @@ describe("OrgDialog modules", () => {
     await waitFor(() => expect(updateOrg).toHaveBeenCalledWith("o1", expect.objectContaining({ modules: ["pos", "factory"] })));
   });
 
+  it("a super admin switches Suppliers and payables on: PATCH /orgs/{id} with modules", async () => {
+    as("super_admin");
+    const user = userEvent.setup();
+    wrap(<OrgDialog org={ORG} open onOpenChange={vi.fn()} />);
+    expect(screen.getByRole("checkbox", { name: "Suppliers and payables" })).not.toBeChecked();
+    await user.click(screen.getByRole("checkbox", { name: "Suppliers and payables" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(updateOrg).toHaveBeenCalledWith("o1", expect.objectContaining({ modules: ["pos", "payables"] })));
+  });
+
   it("Release D: a super admin sets the factory limit; empty lifts it; untouched sends nothing", async () => {
     as("super_admin");
     const user = userEvent.setup();

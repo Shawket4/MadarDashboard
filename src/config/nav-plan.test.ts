@@ -29,6 +29,18 @@ describe("nav features", () => {
     expect(shown("free")).not.toContain("/factory/today");
   });
 
+  it("the payables pages need the payables module and the paid inventory feature", () => {
+    for (const to of ["/inventory/payables", "/reports/purchasing"]) {
+      const l = leaves.find((x) => x.to === to);
+      expect([l?.module, l?.feature], to).toEqual(["payables", "inventory"]);
+      expect(moduleOfPath(to), to).toBe("payables");
+      expect(featureOfPath(to), to).toBe("inventory");
+    }
+    const reports = leaves.map((l) => l.to);
+    expect(reports.indexOf("/inventory/payables")).toBe(reports.indexOf("/inventory/purchasing") + 1);
+    expect(reports.indexOf("/reports/purchasing")).toBe(reports.indexOf("/reports/inventory") + 1);
+  });
+
   it("a Free org loses bookings, inventory, loyalty, Basira, kitchen setup and Dawam", () => {
     const free = shown("free");
     for (const p of ["/bookings", "/inventory/today", "/inventory/ingredients", "/reports/loyalty", "/rewards", "/rewards/card", "/rewards/notifications", "/basira", "/branch-setup", "/staff/employees", "/menu/bases"]) {

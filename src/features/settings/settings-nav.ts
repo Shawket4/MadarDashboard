@@ -22,6 +22,7 @@ import {
   Palette,
   Plug,
   Printer,
+  ShoppingCart,
   ReceiptText,
   QrCode,
   Truck,
@@ -253,6 +254,25 @@ export const SETTINGS_NAV: SettingsGroup[] = [
         descKey: "settings.routingDesc",
         desc: "Which items print or show where.",
         icon: Layers,
+      },
+    ],
+  },
+  {
+    // Stock rules that are not the till's or the kitchen's: purchasing approval
+    // and supplier bill rules (Release D S8), owner-only like the other business rules.
+    labelKey: "settings.groupStock",
+    fallback: "Stock and suppliers",
+    items: [
+      {
+        to: "/settings/purchasing",
+        module: "payables",
+        feature: "inventory",
+        labelKey: "nav.settingsPurchasing",
+        fallback: "Purchasing",
+        descKey: "nav.settingsPurchasingDesc",
+        desc: "Order approval and supplier bill rules.",
+        icon: ShoppingCart,
+        caps: [Cap.orgSettingsEdit, Cap.purchasingOrdersRead],
       },
     ],
   },
