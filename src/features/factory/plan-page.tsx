@@ -86,7 +86,6 @@ export function PlanPage() {
           : t("factory.plan.enough", "Enough"),
       },
     ],
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [t, ticked, canCreate],
   );
 
