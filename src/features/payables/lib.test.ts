@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import i18n from "@/i18n";
 import {
-  allocationsPayload, autoAllocate, bpToPercentText, daysBetween, fmtBp, lineSentences, percentTextToBp, postMode,
+  allocationsPayload, autoAllocate, bpToPercentText, daysBetween, fmtBp, lineSentences, linesWithCurrent, percentTextToBp, postMode,
   selectedCash, statementTotals, warningSentence, withEdits, type OpenLine,
 } from "./lib";
 
@@ -87,5 +87,16 @@ describe("basis points", () => {
     expect(percentTextToBp("101")).toBeNull();
     expect(percentTextToBp("abc")).toBeNull();
     expect(fmtBp(270)).toBe("2.7%");
+  });
+});
+
+describe("linesWithCurrent (re-allocation)", () => {
+  const open = [{ installment_id: "i1", doc_id: "d1", ref: "BL-118", due_date: "2026-12-18", residual: 350_000 }];
+  const current = [{ installment_id: "i1", to_ref: "BL-118", amount: 1_000_000, released_on: null }];
+  it("adds a posted payment's own allocation back to what is open", () => {
+    expect(linesWithCurrent(open, current)[0].residual).toBe(1_350_000);
+  });
+  it("leaves a draft's plan out: the server never counted it", () => {
+    expect(linesWithCurrent(open, current, false)[0].residual).toBe(350_000);
   });
 });

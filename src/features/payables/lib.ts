@@ -247,14 +247,21 @@ export const prefillEdits = (all: CurrentAllocation[]): Record<string, number> =
  * The lines the dialog lists: what is open now, plus what this document already
  * holds (its own allocation is not "open" any more, but is free to move), and
  * installments it holds that are fully paid and so absent from the open list.
+ *
+ * `counted` = the server already subtracts these allocations from the open
+ * amounts: true for a POSTED payment or credit. A DRAFT payment's allocations
+ * are only a plan the server does not count, so nothing is added back.
  */
-export function linesWithCurrent(open: OpenLine[], all: CurrentAllocation[]): OpenLine[] {
+export function linesWithCurrent(open: OpenLine[], all: CurrentAllocation[], counted = true): OpenLine[] {
   const live = liveAllocations(all);
   const byId = new Map(open.map((l) => [l.installment_id, { ...l }]));
   for (const a of live) {
     const l = byId.get(a.installment_id);
-    if (l) l.residual += a.amount;
-    else byId.set(a.installment_id, { installment_id: a.installment_id, doc_id: "", ref: a.to_ref, due_date: "", residual: a.amount });
+    if (l) {
+      if (counted) l.residual += a.amount;
+    } else if (counted) {
+      byId.set(a.installment_id, { installment_id: a.installment_id, doc_id: "", ref: a.to_ref, due_date: "", residual: a.amount });
+    }
   }
   return [...byId.values()];
 }

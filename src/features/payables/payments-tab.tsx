@@ -117,6 +117,7 @@ export function PaymentsTab() {
           supplierId={editing.supplier_id}
           capacity={editing.amount}
           current={editing.allocations}
+          counted={editing.status !== "draft"}
           save={(allocations) => putPaymentAllocations(editing.id, { allocations })}
         />
       ) : null}

@@ -19,7 +19,7 @@ import { allocationsPayload, invalidatePayables, linesWithCurrent, prefillEdits,
 import { openLinesOf } from "./open-lines";
 
 export function AllocationsDialog({
-  open, onOpenChange, title, supplierId, capacity, current, save,
+  open, onOpenChange, title, supplierId, capacity, current, counted = true, save,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -28,12 +28,14 @@ export function AllocationsDialog({
   /** The payment amount, or the credit's size. */
   capacity: number;
   current: CurrentAllocation[];
+  /** False for a DRAFT payment: the server does not count its plan in the open amounts. */
+  counted?: boolean;
   save: (allocations: { installment_id: string; amount: number }[]) => Promise<unknown>;
 }) {
   const { t } = useTranslation();
   const orgId = useOrgId() ?? "";
   const due = useGetPayablesDue(orgId, { supplier_id: supplierId, until: "2099-12-31" } as never, { query: { enabled: open && !!orgId } });
-  const lines = useMemo(() => linesWithCurrent(openLinesOf(due.data), current), [due.data, current]);
+  const lines = useMemo(() => linesWithCurrent(openLinesOf(due.data), current, counted), [due.data, current, counted]);
   const [edits, setEdits] = useState<Record<string, number>>({});
   const [busy, setBusy] = useState(false);
   useEffect(() => { if (open) setEdits(prefillEdits(current)); }, [open, current]);
