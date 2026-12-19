@@ -156,4 +156,9 @@ describe("PersonAccessSheet — the reason is optional", () => {
       limits: expect.objectContaining({ max_amount: 30000 }),
     })));
   });
+
+  it("renders the permission search box", async () => {
+    renderSheet();
+    expect(await screen.findByPlaceholderText("Search permissions")).toBeInTheDocument();
+  });
 });
