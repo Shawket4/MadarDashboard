@@ -361,7 +361,7 @@ export function PurchaseOrderDialog({ branchId, prefillBranchId, open, onOpenCha
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label>{t("inventory.purchasing.supplier", "Supplier")}</Label>
-              <Combobox options={supplierOptions} value={supplierId} onChange={setSupplierId} placeholder={t("inventory.purchasing.pickSupplier", "Select a supplier")} />
+              <Combobox options={supplierOptions} value={supplierId} onChange={setSupplierId} placeholder={t("inventory.purchasing.pickSupplier", "Select a supplier")} aria-label={t("inventory.purchasing.supplier", "Supplier")} />
             </div>
             <div className="space-y-1.5">
               <Label>{t("inventory.purchasing.expectedAt", "Expected")}</Label>

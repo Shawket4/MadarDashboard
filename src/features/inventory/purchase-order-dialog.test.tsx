@@ -122,7 +122,7 @@ describe("PurchaseOrderDialog: the last price is the default", () => {
     expect(screen.getByDisplayValue("70")).toBeInTheDocument();
 
     // Switch the supplier to Beta.
-    fireEvent.click(screen.getAllByRole("combobox")[0]);
+    fireEvent.click(screen.getByRole("combobox", { name: "Supplier" }));
     fireEvent.click(await screen.findByText("Beta"));
 
     // Flour (untouched) follows: Beta never sold it, so Gamma's 5 piastres a
