@@ -164,6 +164,15 @@ export const routes: RoutePrefetchMap = {
     if (!orgId || !can(qc, Cap.orgSettingsRead, Cap.orgSettingsEdit)) return;
     void qc.prefetchQuery(getGetOrgQueryOptions(orgId));
   },
+  // The till report after close (Release D, A1): the organisation's rule, its
+  // branches (own or follow) and the people with their own rule, as the pane
+  // reads them.
+  "/settings/tills": (qc, { orgId }) => {
+    if (!orgId || !can(qc, Cap.orgSettingsRead, Cap.orgSettingsEdit)) return;
+    void qc.prefetchQuery(getGetOrgQueryOptions(orgId));
+    void qc.prefetchQuery(getListBranchesQueryOptions({ org_id: orgId }));
+    void qc.prefetchQuery(getListUsersQueryOptions({ org_id: orgId }));
+  },
   // Polled every 2.5 s while open, for the platform only.
   "/settings/whatsapp": (qc) => {
     if (superAdmin()) void qc.prefetchQuery(getWhatsappStatusQueryOptions());
