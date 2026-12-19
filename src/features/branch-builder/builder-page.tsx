@@ -674,6 +674,7 @@ function BranchBuilder({ branchId }: { branchId: string | null }) {
           openItems={openItems}
           saving={saving}
           onConfirm={() => void save()}
+          orgTillCloseRule={orgTillCloseRuleOf(view)}
         />
       ) : null}
     </Page>
