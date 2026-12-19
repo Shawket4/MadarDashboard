@@ -13,7 +13,7 @@ const match = {
     ordered_qty: 14, received_qty: 14, returned_qty: 0, billed_qty: 14, to_bill_qty: 0,
     po_unit_price: 150_000, receipt_unit_price: 150_000, bill_unit_price: 154_000,
     po_line_total: 2_100_000, receipt_line_total: 2_100_000, bill_line_total: 2_156_000,
-    warnings: [{ kind: "price_off", against: "order", diff_bp: 270, tolerance_bp: 200, amount: 56_000 }],
+    warnings: [{ kind: "price_off", against: "order", diff_bp: 267, tolerance_bp: 200, amount: 56_000 }],
   }],
 };
 

@@ -38,7 +38,8 @@ describe("payment allocation preview", () => {
 describe("match sentences (BL-124)", () => {
   it("reads 2.7% above the order, tolerance 2%, difference 560.00", async () => {
     await i18n.changeLanguage("en");
-    const s = warningSentence({ kind: "price_off", against: "order", diff_bp: 270, tolerance_bp: 200, amount: 56_000 });
+    // The server sends 267 bp for 1,540.00 vs 1,500.00 (madar-payables vectors).
+    const s = warningSentence({ kind: "price_off", against: "order", diff_bp: 267, tolerance_bp: 200, amount: 56_000 });
     const text = i18n.t(s.key, s.fallback, s.params);
     expect(text).toContain("Price 2.7% above the order.");
     expect(text).toContain("Your tolerance is 2%.");

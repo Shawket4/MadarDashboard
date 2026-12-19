@@ -15,8 +15,8 @@ import type { StatusTone } from "@/components/app/status-pill";
 
 // ── Basis points ─────────────────────────────────────────────────────────────
 
-/** 270 bp -> "2.7%" (up to two decimals, none when whole). */
-export const fmtBp = (bp: number): string => `${fmtNumber(bp / 100, { maximumFractionDigits: 2 })}%`;
+/** 250 bp -> "2.5%" (up to `digits` decimals, two by default, none when whole). */
+export const fmtBp = (bp: number, digits = 2): string => `${fmtNumber(bp / 100, { maximumFractionDigits: digits })}%`;
 
 /** The percent text a person types ("2.5") as bp, or null when it is not a percent in 0..100. */
 export const percentTextToBp = (text: string): number | null => {
@@ -149,7 +149,8 @@ export function warningSentence(w: MatchWarning, supplierName = ""): Sentence {
     return {
       key: `payables.match.${key}`,
       fallback: PRICE_FALLBACK[key],
-      params: { pct: fmtBp(Math.abs(w.diff_bp)), tol: fmtBp(w.tolerance_bp), amount: fmtMoney(Math.abs(w.amount)) },
+      // A price difference reads at one decimal ("2.7%", as the approved visual; Flutter the same).
+      params: { pct: fmtBp(Math.abs(w.diff_bp), 1), tol: fmtBp(w.tolerance_bp), amount: fmtMoney(Math.abs(w.amount)) },
       tone: "warn",
     };
   }
