@@ -83,7 +83,7 @@ export function PaymentsTab() {
         urlState={tableStateFrom(filters)}
         rowActions={(p) => (
           <div className="flex justify-end gap-1">
-            {p.status === "draft" && canPost ? <Button size="sm" variant="outline" onClick={() => void act(() => postSupplierPayment(p.id, { paid_on: businessDate() }), t("payables.toast.posted", "Posted."))}>{t("payables.action.postPayment", "Post payment")}</Button> : null}
+            {p.status === "draft" && canPost ? <Button size="sm" variant="outline" onClick={() => void act(() => postSupplierPayment(p.id, {}), t("payables.toast.posted", "Posted."))}>{t("payables.action.postPayment", "Post payment")}</Button> : null}
             {p.status === "draft" && canCreate ? <Button size="sm" variant="ghost" onClick={async () => { if (await confirm({ title: t("payables.confirm.cancelDraft", "Cancel this draft? It stays in the list as cancelled."), destructive: true, confirmLabel: t("payables.action.cancelDraft", "Cancel draft") })) void act(() => cancelSupplierPayment(p.id), t("payables.toast.saved", "Saved.")); }}>{t("payables.action.cancelDraft", "Cancel draft")}</Button> : null}
             {(p.status === "draft" ? canCreate : p.status === "posted" && canPost) ? <Button size="sm" variant="ghost" onClick={() => setEditing(p)}>{t("payables.action.editAllocations", "Change what it is set against")}</Button> : null}
             {p.status === "posted" && canPost ? <Button size="sm" variant="ghost" onClick={() => setReversing(p)}>{t("payables.action.reverse", "Reverse")}</Button> : null}

@@ -172,7 +172,8 @@ export function BillDrawer({
               {draft && canPost ? (
                 <Button
                   loading={busy}
-                  disabled={isBill && mode === "blocked"}
+                  // Never post before the match says whether it needs an approver.
+                  disabled={isBill && (mode === "blocked" || matchQ.isLoading)}
                   onClick={() => void run(() => postSupplierDoc(doc.id, mode === "approve" ? { approve: true } : {}), t("payables.toast.posted", "Posted."))}
                 >
                   {mode === "approve" ? t("payables.action.approveAndPost", "Approve and post") : t("payables.action.post", "Post")}
