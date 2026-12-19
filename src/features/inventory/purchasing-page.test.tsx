@@ -14,6 +14,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Cap, type Capability } from "@/generated/capabilities";
 
 let held: Capability[] = [];
+let modules: string[] = [];
+let ordersData: unknown[] = [];
+const api = {
+  approvePurchaseOrder: vi.fn(async () => ({})),
+  rejectPurchaseOrder: vi.fn(async () => ({})),
+  submitPurchaseOrder: vi.fn(async () => ({ status: "ordered" })),
+  closePurchaseOrderShort: vi.fn(async () => ({})),
+  cancelPurchaseOrder: vi.fn(async () => ({})),
+};
+const toastSuccess = vi.fn();
 let reorderData: unknown[] = [{ supplier_id: "s-1", supplier_name: "Test Supplies", lines: [] }];
 let dialogProps: Record<string, unknown> | null = null;
 let scope = { branchId: "b-1" as string | null, scopeBranchId: "b-1", isAllBranches: false };
@@ -27,12 +37,17 @@ const supplier = { id: "s-1", name: "Test Supplies", contact_name: null, email: 
 
 vi.mock("@tanstack/react-router", async () => (await import("@/test/url-search-mock")).routerMock({ Link: (p: { children: ReactNode }) => <a>{p.children}</a> }));
 vi.mock("@/data/api/generated/api", () => ({
-  cancelPurchaseOrder: vi.fn(),
+  approvePurchaseOrder: (...a: unknown[]) => (api.approvePurchaseOrder as (...x: unknown[]) => unknown)(...a),
+  rejectPurchaseOrder: (...a: unknown[]) => (api.rejectPurchaseOrder as (...x: unknown[]) => unknown)(...a),
+  submitPurchaseOrder: (...a: unknown[]) => (api.submitPurchaseOrder as (...x: unknown[]) => unknown)(...a),
+  closePurchaseOrderShort: (...a: unknown[]) => (api.closePurchaseOrderShort as (...x: unknown[]) => unknown)(...a),
+  cancelPurchaseOrder: (...a: unknown[]) => (api.cancelPurchaseOrder as (...x: unknown[]) => unknown)(...a),
+  sendPurchaseOrder: vi.fn(),
+  getPurchaseOrder: vi.fn(),
   deleteSupplier: vi.fn(),
-  submitPurchaseOrder: vi.fn(),
   getGetPurchaseOrderQueryOptions: () => ({ queryKey: ["po"], queryFn: async () => po }),
   useListCatalog: () => ({ data: [] }),
-  useListPurchaseOrders: () => ({ data: [po, ordered], isLoading: false, error: null, refetch: vi.fn() }),
+  useListPurchaseOrders: () => ({ data: ordersData, isLoading: false, error: null, refetch: vi.fn() }),
   useListSuppliers: () => ({ data: [supplier], isLoading: false, error: null, refetch: vi.fn() }),
   useReorderSuggestions: () => ({ data: reorderData, isLoading: false, isError: false }),
   useListBranches: () => ({ data: [] }),
@@ -45,6 +60,11 @@ vi.mock("@/data/authz/use-authz", async () => {
   };
 });
 vi.mock("@/hooks/use-org-id", () => ({ useOrgId: () => "org-1" }));
+vi.mock("@/hooks/use-org-modules", () => ({ useOrgModules: () => modules, useCurrentOrg: () => ({ name: "Acme" }) }));
+vi.mock("@/components/ui/toast", () => ({ toast: { success: (m: string) => toastSuccess(m), error: vi.fn(), info: vi.fn() } }));
+vi.mock("./po-detail-sheet", () => ({ PoDetailSheet: () => null }));
+vi.mock("./purchasing-price-lists-tab", () => ({ PurchasingPriceListsTab: () => <div>price lists tab</div> }));
+vi.mock("./purchasing-returns-tab", () => ({ PurchasingReturnsTab: () => <div>returns tab</div> }));
 vi.mock("@/hooks/use-export-logo", () => ({ useExportLogo: () => null }));
 vi.mock("@/data/scope/use-scope", () => ({ useScope: () => scope }));
 vi.mock("@/components/app/confirm-dialog", () => ({ useConfirm: () => vi.fn() }));
@@ -84,6 +104,10 @@ async function rowMenu(name: string): Promise<string[]> {
 
 beforeEach(() => {
   held = [];
+  modules = [];
+  ordersData = [po, ordered];
+  Object.values(api).forEach((f) => f.mockClear());
+  toastSuccess.mockClear();
   reorderData = [{ supplier_id: "s-1", supplier_name: "Test Supplies", lines: [] }];
   dialogProps = null;
   scope = { branchId: "b-1", scopeBranchId: "b-1", isAllBranches: false };
@@ -180,5 +204,97 @@ describe("PurchasingPage — reorder netting", () => {
     mount();
     expect(screen.getAllByText("Place").length).toBeGreaterThan(0);
     expect(screen.getByText("Factory · Delta Mills")).toBeInTheDocument();
+  });
+});
+
+describe("PurchasingPage: payables (approval, send, close short)", () => {
+  const toApprove = { ...po, id: "po-3", reference: "PO-300", status: "to_approve", total: 250000, is_late: false };
+  const partial = { ...po, id: "po-4", reference: "PO-400", status: "partially_received", total: 1000, is_late: true };
+
+  it("payables off: today's page, no Waiting for you, Price lists, Returns or Total", () => {
+    held = [Cap.purchasingOrdersRead, Cap.purchasingOrdersEdit, Cap.purchasingOrdersApprove, Cap.purchasingPricesRead];
+    ordersData = [{ ...toApprove, status: "draft" }];
+    mount();
+    expect(screen.queryByTestId("po-waiting")).toBeNull();
+    expect(screen.queryByRole("tab", { name: /Price lists/ })).toBeNull();
+    expect(screen.queryByRole("tab", { name: /Returns/ })).toBeNull();
+    expect(screen.queryByText("Total")).toBeNull();
+    expect(screen.queryByText("Late")).toBeNull();
+  });
+
+  it("payables on: an approver sees Waiting for you, and Approve calls the server", async () => {
+    modules = ["payables"];
+    held = [Cap.purchasingOrdersRead, Cap.purchasingOrdersEdit, Cap.purchasingOrdersApprove];
+    ordersData = [toApprove];
+    mount();
+    const waiting = screen.getByTestId("po-waiting");
+    expect(within(waiting).getByText("Waiting for you")).toBeInTheDocument();
+    await userEvent.click(within(waiting).getByRole("button", { name: "Approve" }));
+    expect(api.approvePurchaseOrder).toHaveBeenCalledWith("po-3", {});
+    await vi.waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("Approved and ordered"));
+  });
+
+  it("someone who cannot approve sees no Waiting for you and no Approve", () => {
+    modules = ["payables"];
+    held = [Cap.purchasingOrdersRead, Cap.purchasingOrdersEdit];
+    ordersData = [toApprove];
+    mount();
+    expect(screen.queryByTestId("po-waiting")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+  });
+
+  it("Send back asks for a note and posts it", async () => {
+    modules = ["payables"];
+    held = [Cap.purchasingOrdersRead, Cap.purchasingOrdersEdit, Cap.purchasingOrdersApprove];
+    ordersData = [toApprove];
+    mount();
+    await userEvent.click(within(screen.getByTestId("po-waiting")).getByRole("button", { name: "Send back with a note" }));
+    const dialog = await screen.findByRole("dialog");
+    const confirm = within(dialog).getByRole("button", { name: "Send back with a note" });
+    expect(confirm).toBeDisabled();
+    await userEvent.type(within(dialog).getByRole("textbox"), "Price too high");
+    await userEvent.click(confirm);
+    expect(api.rejectPurchaseOrder).toHaveBeenCalledWith("po-3", { note: "Price too high" });
+  });
+
+  it("submitting that lands in to_approve says Sent for approval", async () => {
+    modules = ["payables"];
+    held = [Cap.purchasingOrdersRead, Cap.purchasingOrdersEdit];
+    api.submitPurchaseOrder.mockResolvedValueOnce({ status: "to_approve" });
+    mount();
+    const row = screen.getAllByText("Test Supplies")[0].closest("tr") as HTMLElement;
+    await userEvent.click(within(row).getByRole("button", { name: "Place order" }));
+    await vi.waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("Sent for approval"));
+  });
+
+  it("a partly received order offers Close short, which needs a reason; a late order wears the Late pill", async () => {
+    modules = ["payables"];
+    held = [Cap.purchasingOrdersRead, Cap.purchasingOrdersEdit];
+    ordersData = [partial];
+    mount();
+    expect(screen.getByText("Late")).toBeInTheDocument();
+    const row = screen.getByText("PO-400").closest("tr") as HTMLElement;
+    await userEvent.click(within(row).getByRole("button", { name: "More actions" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Close short" }));
+    const dialog = await screen.findByRole("dialog");
+    const confirm = within(dialog).getByRole("button", { name: "Close short" });
+    expect(confirm).toBeDisabled();
+    await userEvent.type(within(dialog).getByRole("textbox"), "Supplier ran out");
+    await userEvent.click(confirm);
+    expect(api.closePurchaseOrderShort).toHaveBeenCalledWith("po-4", { reason: "Supplier ran out" });
+  });
+
+  it("cancel with payables on takes an optional note", async () => {
+    modules = ["payables"];
+    held = [Cap.purchasingOrdersRead, Cap.purchasingOrdersEdit];
+    ordersData = [{ ...po, id: "po-5", reference: "PO-500", status: "ordered" }];
+    mount();
+    const row = screen.getByText("PO-500").closest("tr") as HTMLElement;
+    await userEvent.click(within(row).getByRole("button", { name: "More actions" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Cancel order" }));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.type(within(dialog).getByRole("textbox"), "Wrong item");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel order" }));
+    expect(api.cancelPurchaseOrder).toHaveBeenCalledWith("po-5", { note: "Wrong item" });
   });
 });

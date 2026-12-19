@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { Check, Copy, PackageCheck, Pencil, Scale, SendHorizonal, Undo2, Warehouse, X, XCircle } from "lucide-react";
+import { Check, Copy, Factory, PackageCheck, Pencil, Scale, SendHorizonal, Undo2, Warehouse, X, XCircle } from "lucide-react";
 
 import {
   Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle,
@@ -16,10 +16,11 @@ import { StatusPill } from "@/components/app/status-pill";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
-import { useGetPurchaseOrder, useListPoReceipts } from "@/data/api/generated/api";
+import { useGetPurchaseOrder, useListBranches, useListPoReceipts } from "@/data/api/generated/api";
 import type { GoodsReceipt, PurchaseOrderFull } from "@/data/api/generated/models";
 import { useAuthz } from "@/data/authz/use-authz";
 import { Cap } from "@/generated/capabilities";
+import { useOrgId } from "@/hooks/use-org-id";
 import { fmtDate, fmtDateTime, fmtMoney, fmtNumber } from "@/lib/format";
 import { PO_STATUS_TONES, poActions, poLineBackorder, type PoAction } from "./lib";
 import { poRef, isRfq } from "./po-send";
@@ -79,10 +80,13 @@ export function PoDetailSheet({ poId, onOpenChange, onAction, busy }: Props) {
   const canCreate = authz.can(Cap.purchasingOrdersCreate);
   const q = useGetPurchaseOrder(poId ?? "", { query: { enabled: !!poId } });
   const receiptsQ = useListPoReceipts(poId ?? "", { query: { enabled: !!poId } });
+  const orgId = useOrgId();
+  const branchesQ = useListBranches({ org_id: orgId ?? "" }, { query: { enabled: !!poId && !!orgId } });
   const [returnOpen, setReturnOpen] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
 
   const po = q.data;
+  const placeKind = (Array.isArray(branchesQ.data) ? branchesQ.data : []).find((b) => b.id === po?.branch_id)?.kind as string | undefined;
   const receipts = useMemo(() => (Array.isArray(receiptsQ.data) ? receiptsQ.data : []), [receiptsQ.data]);
   const timeline = useMemo(() => (po ? poTimeline(t, po, receipts) : []), [t, po, receipts]);
   const actions = po ? poActions(po, { payables: true, canEdit, canApprove }) : [];
@@ -117,7 +121,8 @@ export function PoDetailSheet({ poId, onOpenChange, onAction, busy }: Props) {
               {po?.branch_name ? (
                 <span className="inline-flex items-center gap-1">
                   {t("inventory.purchasing.deliversTo", "Delivers to")}:
-                  <Warehouse className="size-3.5" aria-hidden />
+                  {placeKind === "factory" ? <Factory className="size-3.5" aria-hidden /> : null}
+                  {placeKind === "warehouse" ? <Warehouse className="size-3.5" aria-hidden /> : null}
                   {po.branch_name}
                 </span>
               ) : null}
