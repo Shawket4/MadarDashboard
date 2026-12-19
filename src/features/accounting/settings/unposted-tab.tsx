@@ -29,7 +29,7 @@ export function missingTarget(d: Pick<UnpostedDocument, "reason_code" | "reason_
 export function reasonWords(d: UnpostedDocument, mapping: MappingRow[], t: TFunction): string {
   const target = missingTarget(d);
   if (target) {
-    const row = mapping.find((m) => m.role === target.role && m.ref === target.ref);
+    const row = mapping.find((m) => m.role === target.role && (m.ref ?? "") === target.ref);
     const ref = target.ref === "" ? "" : refText({ role: target.role, ref: target.ref, ref_label: row?.ref_label }, t);
     const role = t(`accounting.roles.${target.role}`, target.role);
     return t("accounting.unposted.mappingMissing", "No account is mapped for {{what}}.", { what: ref ? `${role} · ${ref}` : role });
