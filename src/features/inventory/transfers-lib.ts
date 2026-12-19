@@ -40,6 +40,21 @@ export interface TransferLike {
 export type TransferActionV2 = TransferAction | "close" | "resolve";
 const ACTIONS_V2: TransferActionV2[] = ["edit", "accept", "decline", "dispatch", "receive", "cancel", "close", "resolve"];
 
+// ── Tabs ─────────────────────────────────────────────────────────────────────
+
+export type TransferTab = "requested" | "draft" | "dispatched" | "differences" | "received" | "all" | "charges" | "cancelled";
+
+/**
+ * The tab bar, in order: the Release D screens' Requests · Being prepared · In transit · Differences ·
+ * Received · All, Internal charges under cost-plus, and Cancelled last (decision 16b: current clients
+ * use it today).
+ */
+export const transferTabValues = (pricing?: string | null): TransferTab[] => [
+  "requested", "draft", "dispatched", "differences", "received", "all",
+  ...(pricing === "cost_plus" ? (["charges"] as const) : []),
+  "cancelled",
+];
+
 export const isRequestAccept = (s?: TransferSettings | null) => s?.transfer_rule === "request_accept";
 
 /** Draft lines are fixed (a note only) under request_accept (transfer::lines_fixed). */

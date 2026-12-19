@@ -67,7 +67,7 @@ export function MoveRecipeDialog({ open, onOpenChange, orgId, excludeIds }: Prop
     setBusy(true);
     try {
       const act = { orgId, size: size.id, batch: n, picker };
-      const product = await resolvePicker(orgId, picker, catalog.data ?? [], keys.keyFor({ ...act, step: "item" }));
+      const product = await resolvePicker(orgId, picker, catalog.data ?? [], keys, { ...act, step: "item" });
       await createProductionBom(orgId, {
         output_item_id: product.id, output_qty: n, extra_cost_per_batch: 0,
         lines: lines.map((l) => ({ org_ingredient_id: l.org_ingredient_id, quantity: l.quantity, unit: l.unit })),

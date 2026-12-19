@@ -72,8 +72,6 @@ const ALLOW: Array<[string, string, string]> = [
   [TODO, "src/features/insights/margin-watch-card.tsx", "<p className=\"truncate text-xs text-muted-foreground\">"],
   [TODO, "src/features/integrations/integrations-page.tsx", "<p className=\"truncate text-sm font-semibold\">"],
   [TODO, "src/features/integrations/integrations-page.tsx", "className=\"truncate font-mono text-xs text-muted-foreground\""],
-  [TODO, "src/features/inventory/transfer-drawer.tsx", "<p className=\"flex items-center gap-2 text-sm font-medium\"><span class"],
-  [TODO, "src/features/inventory/transfers-page.tsx", "cell: ({ row }) => <span className=\"line-clamp-1 max-w-72 text-sm\">{li"],
   [TODO, "src/features/links/admin/links-pane.tsx", "<p className=\"truncate text-xs text-muted-foreground\">"],
   [TODO, "src/features/links/public/links-page.tsx", "<span className=\"line-clamp-2 text-[13px] leading-5 text-muted-foregro"],
   [TODO, "src/features/loyalty/admin/members/google-object-dialog.tsx", "<DialogTitle className=\"truncate\">"],

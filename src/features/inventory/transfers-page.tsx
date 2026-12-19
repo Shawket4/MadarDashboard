@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowLeftRight, PackageSearch, PlusCircle } from "lucide-react";
 
@@ -27,7 +27,7 @@ import { exportFile, type ExcelColumn, toastExportError } from "@/lib/excel";
 import { EXPORT_REQUEST, fetchAllPages } from "@/lib/export-all";
 import { TransferDialog } from "./transfer-dialog";
 import { TransferDrawer } from "./transfer-drawer";
-import { transferPillLabel, groupRequests, isStockLocation } from "./transfers-lib";
+import { transferPillLabel, groupRequests, isStockLocation, transferTabValues, type TransferTab } from "./transfers-lib";
 import { useTransferSettings } from "./transfers-settings";
 import { listColumns } from "./transfers-columns";
 import { TransfersRequestsTab, TransfersPreparingTab } from "./transfers-requests-tab";
@@ -99,6 +99,17 @@ export function TransfersPage() {
   const drawerTransfer = opened ?? (openedSnapshot?.id === openId ? openedSnapshot : null);
 
   const columns = useMemo(() => listColumns(t), [t]);
+
+  const tabLabels: Record<TransferTab, ReactNode> = {
+    requested: <TabLabel text={t("inventory.transfers.tabRequests", "Requests")} count={waiting} />,
+    draft: t("inventory.transfers.tabPreparing", "Being prepared"),
+    dispatched: t("inventory.transfers.tabInTransit", "In transit"),
+    differences: <TabLabel text={t("inventory.transfers.differences", "Differences")} count={review ? (openDiffs.data?.length ?? 0) : 0} />,
+    received: t("inventory.transfers.tabReceived", "Received"),
+    all: t("inventory.transfers.tabAll", "All"),
+    charges: t("inventory.transfers.internalCharges", "Internal charges"),
+    cancelled: t("inventory.transfers.status.cancelled", "Cancelled"),
+  };
 
   // A row of the in-transit report may sit outside the loaded window: fetch it by id.
   const openById = async (id: string) => {
@@ -174,15 +185,7 @@ export function TransfersPage() {
               onChange={setTab}
               prefetch="tab"
               aria-label={t("common.status", "Status")}
-              options={[
-                { value: "requested", label: <TabLabel text={t("inventory.transfers.tabRequests", "Requests")} count={waiting} /> },
-                { value: "draft", label: t("inventory.transfers.tabPreparing", "Being prepared") },
-                { value: "dispatched", label: t("inventory.transfers.tabInTransit", "In transit") },
-                { value: "differences", label: <TabLabel text={t("inventory.transfers.differences", "Differences")} count={review ? (openDiffs.data?.length ?? 0) : 0} /> },
-                { value: "received", label: t("inventory.transfers.tabReceived", "Received") },
-                { value: "all", label: t("inventory.transfers.tabAll", "All") },
-                ...(settings.transfer_pricing === "cost_plus" ? [{ value: "charges" as const, label: t("inventory.transfers.internalCharges", "Internal charges") }] : []),
-              ]}
+              options={transferTabValues(settings.transfer_pricing).map((value) => ({ value, label: tabLabels[value] }))}
             />
             {listTab && tab !== "dispatched" ? (
               <SegmentedControl<Direction>
