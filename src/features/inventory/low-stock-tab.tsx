@@ -49,8 +49,8 @@ export function LowStockTab({ orgId, branchId }: { orgId: string; branchId: stri
     { id: "par", header: t("inventory.today.reorderPoint", "Reorder point"), meta: { label: t("inventory.today.reorderPoint", "Reorder point"), numeric: true }, cell: ({ row: { original: r } }) => `${fmtNumber(r.par_min)} ${fmtUnit(r.unit)}` },
     { id: "onOrder", header: t("inventory.today.onOrder", "On order"), meta: { label: t("inventory.today.onOrder", "On order"), numeric: true }, cell: ({ row: { original: r } }) => (
       <span>
-        {fmtNumber(r.on_order)} {fmtUnit(r.unit)}
-        {r.in_transit > 0 ? <span className="block text-xs text-muted-foreground">{t("inventory.purchasing.inTransit", "On the way")}: {fmtNumber(r.in_transit)} {fmtUnit(r.unit)}</span> : null}
+        {fmtNumber(r.on_order ?? 0)} {fmtUnit(r.unit)}
+        {(r.in_transit ?? 0) > 0 ? <span className="block text-xs text-muted-foreground">{t("inventory.purchasing.inTransit", "On the way")}: {fmtNumber(r.in_transit ?? 0)} {fmtUnit(r.unit)}</span> : null}
       </span>
     ) },
     { id: "suggested", header: t("inventory.today.suggested", "Order"), meta: { label: t("inventory.today.suggested", "Order"), numeric: true }, cell: ({ row: { original: r } }) => `${fmtNumber(r.suggested_qty)} ${fmtUnit(r.unit)}` },
@@ -72,7 +72,7 @@ export function LowStockTab({ orgId, branchId }: { orgId: string; branchId: stri
     ];
     const data: Row[] = rows.map((r) => ({
       name: r.ingredient_name, branch: r.branch_name, onHand: r.on_hand, parMin: r.par_min,
-      onOrder: r.on_order, inTransit: r.in_transit, suggested: r.suggested_qty, unit: fmtUnit(r.unit), supplier: r.supplier_name ?? "",
+      onOrder: r.on_order ?? 0, inTransit: r.in_transit ?? 0, suggested: r.suggested_qty, unit: fmtUnit(r.unit), supplier: r.supplier_name ?? "",
     }));
     const title = t("reports.operations.tabs.lowStock", "Low stock");
     return { title, rows: data as Record<string, unknown>[], columns: cols as unknown as ExcelColumn<Record<string, unknown>>[] };
