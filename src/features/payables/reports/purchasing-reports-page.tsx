@@ -36,7 +36,8 @@ interface Spec<R> {
   retry: () => void;
   title: string;
   columns: { key: string; header: string; cell: (r: R) => ReactNode; plain: (r: R) => string | number | null; type?: "text" | "money" | "number" | "integer"; numeric?: boolean }[];
-  rowId: (r: R, i: number) => string;
+  /** A stable key per row (DataTable's getRowId takes the row only). */
+  rowId: (r: R) => string;
 }
 
 function ReportTable<R>({ spec, logoUrl }: { spec: Spec<R>; logoUrl?: string }) {
@@ -89,7 +90,8 @@ export function PurchasingReportsPage() {
 
   const bySupplier: Spec<NonNullable<typeof purchases.data>[number]> = {
     rows: purchases.data, loading: purchases.isLoading, error: purchases.error, retry: () => void purchases.refetch(), title: L("payables.reports.bySupplier", "Purchases"),
-    rowId: (r, i) => `${r.month}-${r.supplier_id}-${r.org_ingredient_id}-${r.branch_id}-${i}`,
+    // The server groups by month, supplier, branch and item: unique.
+    rowId: (r) => `${r.month}-${r.supplier_id}-${r.org_ingredient_id}-${r.branch_id}`,
     columns: [
       { key: "month", header: L("payables.col.month", "Month"), cell: (r) => r.month, plain: (r) => r.month },
       { ...supplierCol, cell: (r) => r.supplier_name ?? "—", plain: (r) => r.supplier_name ?? "" },
@@ -126,7 +128,7 @@ export function PurchasingReportsPage() {
   };
   const ppvSpec: Spec<NonNullable<typeof ppv.data>[number]> = {
     rows: ppv.data, loading: ppv.isLoading, error: ppv.error, retry: () => void ppv.refetch(), title: L("payables.reports.ppv", "Price differences"),
-    rowId: (r, i) => `${r.doc_id}-${r.purchase_order_line_id}-${i}`,
+    rowId: (r) => `${r.doc_id}-${r.purchase_order_line_id}-${r.quantity}-${r.bill_unit_price}`,
     columns: [
       { key: "ref", header: L("payables.col.ref", "Ref"), cell: (r) => <bdi>{r.ref}</bdi>, plain: (r) => r.ref },
       { ...supplierCol, cell: (r) => r.supplier_name, plain: (r) => r.supplier_name },
@@ -155,7 +157,8 @@ export function PurchasingReportsPage() {
   };
   const vatSpec: Spec<NonNullable<typeof vat.data>[number]> = {
     rows: vat.data, loading: vat.isLoading, error: vat.error, retry: () => void vat.refetch(), title: L("payables.reports.inputVat", "Input VAT"),
-    rowId: (r, i) => `${r.month}-${r.branch_id}-${i}`,
+    // Grouped by month and branch: unique.
+    rowId: (r) => `${r.month}-${r.branch_id}`,
     columns: [
       { key: "month", header: L("payables.col.month", "Month"), cell: (r) => r.month, plain: (r) => r.month },
       { key: "branch", header: L("payables.col.place", "Place"), cell: (r) => r.branch_name ?? L("payables.central", "Central"), plain: (r) => r.branch_name ?? "" },
