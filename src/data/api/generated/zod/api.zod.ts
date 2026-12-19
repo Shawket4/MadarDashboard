@@ -8040,6 +8040,7 @@ export const ListTransfersResponseItem = zod.object({
   "differences": zod.array(zod.object({
   "charged_to": zod.union([zod.enum(['source', 'destination', 'carrier']).describe('Who bears a transit loss.'),zod.null()]).optional(),
   "closed_at": zod.iso.datetime({"offset":true}).describe('When the transfer was closed.'),
+  "closed_by_name": zod.string().nullish().describe('Who closed the transfer (the early close, else the final receive).'),
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
   "difference": zod.number().describe('received − sent; negative = short.'),
@@ -8663,6 +8664,7 @@ export const ListTransferDifferenceReviewsQueryParams = zod.object({
 export const ListTransferDifferenceReviewsResponseItem = zod.object({
   "charged_to": zod.union([zod.enum(['source', 'destination', 'carrier']).describe('Who bears a transit loss.'),zod.null()]).optional(),
   "closed_at": zod.iso.datetime({"offset":true}).describe('When the transfer was closed.'),
+  "closed_by_name": zod.string().nullish().describe('Who closed the transfer (the early close, else the final receive).'),
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
   "difference": zod.number().describe('received − sent; negative = short.'),
@@ -8755,6 +8757,7 @@ export const ResolveTransferDifferenceBody = zod.object({
 export const ResolveTransferDifferenceResponse = zod.object({
   "charged_to": zod.union([zod.enum(['source', 'destination', 'carrier']).describe('Who bears a transit loss.'),zod.null()]).optional(),
   "closed_at": zod.iso.datetime({"offset":true}).describe('When the transfer was closed.'),
+  "closed_by_name": zod.string().nullish().describe('Who closed the transfer (the early close, else the final receive).'),
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
   "difference": zod.number().describe('received − sent; negative = short.'),
@@ -8830,6 +8833,7 @@ export const CreateTransferResponse = zod.object({
   "differences": zod.array(zod.object({
   "charged_to": zod.union([zod.enum(['source', 'destination', 'carrier']).describe('Who bears a transit loss.'),zod.null()]).optional(),
   "closed_at": zod.iso.datetime({"offset":true}).describe('When the transfer was closed.'),
+  "closed_by_name": zod.string().nullish().describe('Who closed the transfer (the early close, else the final receive).'),
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
   "difference": zod.number().describe('received − sent; negative = short.'),
@@ -8947,6 +8951,7 @@ export const GetTransferResponse = zod.object({
   "differences": zod.array(zod.object({
   "charged_to": zod.union([zod.enum(['source', 'destination', 'carrier']).describe('Who bears a transit loss.'),zod.null()]).optional(),
   "closed_at": zod.iso.datetime({"offset":true}).describe('When the transfer was closed.'),
+  "closed_by_name": zod.string().nullish().describe('Who closed the transfer (the early close, else the final receive).'),
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
   "difference": zod.number().describe('received − sent; negative = short.'),
@@ -9073,6 +9078,7 @@ export const UpdateTransferResponse = zod.object({
   "differences": zod.array(zod.object({
   "charged_to": zod.union([zod.enum(['source', 'destination', 'carrier']).describe('Who bears a transit loss.'),zod.null()]).optional(),
   "closed_at": zod.iso.datetime({"offset":true}).describe('When the transfer was closed.'),
+  "closed_by_name": zod.string().nullish().describe('Who closed the transfer (the early close, else the final receive).'),
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
   "difference": zod.number().describe('received − sent; negative = short.'),
@@ -9198,6 +9204,7 @@ export const AcceptTransferResponse = zod.object({
   "differences": zod.array(zod.object({
   "charged_to": zod.union([zod.enum(['source', 'destination', 'carrier']).describe('Who bears a transit loss.'),zod.null()]).optional(),
   "closed_at": zod.iso.datetime({"offset":true}).describe('When the transfer was closed.'),
+  "closed_by_name": zod.string().nullish().describe('Who closed the transfer (the early close, else the final receive).'),
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
   "difference": zod.number().describe('received − sent; negative = short.'),
@@ -9319,6 +9326,7 @@ export const CancelStockTransferResponse = zod.object({
   "differences": zod.array(zod.object({
   "charged_to": zod.union([zod.enum(['source', 'destination', 'carrier']).describe('Who bears a transit loss.'),zod.null()]).optional(),
   "closed_at": zod.iso.datetime({"offset":true}).describe('When the transfer was closed.'),
+  "closed_by_name": zod.string().nullish().describe('Who closed the transfer (the early close, else the final receive).'),
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
   "difference": zod.number().describe('received − sent; negative = short.'),
@@ -9440,6 +9448,7 @@ export const CloseTransferResponse = zod.object({
   "differences": zod.array(zod.object({
   "charged_to": zod.union([zod.enum(['source', 'destination', 'carrier']).describe('Who bears a transit loss.'),zod.null()]).optional(),
   "closed_at": zod.iso.datetime({"offset":true}).describe('When the transfer was closed.'),
+  "closed_by_name": zod.string().nullish().describe('Who closed the transfer (the early close, else the final receive).'),
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
   "difference": zod.number().describe('received − sent; negative = short.'),
@@ -9561,6 +9570,7 @@ export const DeclineTransferResponse = zod.object({
   "differences": zod.array(zod.object({
   "charged_to": zod.union([zod.enum(['source', 'destination', 'carrier']).describe('Who bears a transit loss.'),zod.null()]).optional(),
   "closed_at": zod.iso.datetime({"offset":true}).describe('When the transfer was closed.'),
+  "closed_by_name": zod.string().nullish().describe('Who closed the transfer (the early close, else the final receive).'),
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
   "difference": zod.number().describe('received − sent; negative = short.'),
@@ -9688,6 +9698,7 @@ export const DispatchTransferResponse = zod.object({
   "differences": zod.array(zod.object({
   "charged_to": zod.union([zod.enum(['source', 'destination', 'carrier']).describe('Who bears a transit loss.'),zod.null()]).optional(),
   "closed_at": zod.iso.datetime({"offset":true}).describe('When the transfer was closed.'),
+  "closed_by_name": zod.string().nullish().describe('Who closed the transfer (the early close, else the final receive).'),
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
   "difference": zod.number().describe('received − sent; negative = short.'),
@@ -9816,6 +9827,7 @@ export const ReceiveTransferResponse = zod.object({
   "differences": zod.array(zod.object({
   "charged_to": zod.union([zod.enum(['source', 'destination', 'carrier']).describe('Who bears a transit loss.'),zod.null()]).optional(),
   "closed_at": zod.iso.datetime({"offset":true}).describe('When the transfer was closed.'),
+  "closed_by_name": zod.string().nullish().describe('Who closed the transfer (the early close, else the final receive).'),
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
   "difference": zod.number().describe('received − sent; negative = short.'),
