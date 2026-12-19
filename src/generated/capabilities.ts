@@ -2,7 +2,7 @@
 /* eslint-disable */
 
 export const SPEC_VERSION = 2;
-export const SPEC_HASH = "8e129b182140abfd";
+export const SPEC_HASH = "1d7457f6930a3c23";
 
 export type RoleKind = 'org_admin' | 'branch_manager' | 'teller' | 'waiter' | 'kitchen';
 export type CapabilityTier = 'core' | 'configurable' | 'advanced' | 'legacy';
@@ -181,6 +181,17 @@ export type Capability =
   | "production.boms.read"
   | "production.boms.edit"
   | "inventory.transfers.approve"
+  | "purchasing.orders.approve"
+  | "purchasing.prices.read"
+  | "purchasing.prices.edit"
+  | "purchasing.bills.read"
+  | "purchasing.bills.create"
+  | "purchasing.bills.post"
+  | "purchasing.bills.approve"
+  | "purchasing.payments.read"
+  | "purchasing.payments.create"
+  | "purchasing.payments.post"
+  | "purchasing.statements.read"
   | "pos.sign_in"
   | "till.force_close"
   | "till.read.branch"
@@ -395,6 +406,17 @@ export const Cap = {
   productionBomsRead: "production.boms.read" as Capability,
   productionBomsEdit: "production.boms.edit" as Capability,
   inventoryTransfersApprove: "inventory.transfers.approve" as Capability,
+  purchasingOrdersApprove: "purchasing.orders.approve" as Capability,
+  purchasingPricesRead: "purchasing.prices.read" as Capability,
+  purchasingPricesEdit: "purchasing.prices.edit" as Capability,
+  purchasingBillsRead: "purchasing.bills.read" as Capability,
+  purchasingBillsCreate: "purchasing.bills.create" as Capability,
+  purchasingBillsPost: "purchasing.bills.post" as Capability,
+  purchasingBillsApprove: "purchasing.bills.approve" as Capability,
+  purchasingPaymentsRead: "purchasing.payments.read" as Capability,
+  purchasingPaymentsCreate: "purchasing.payments.create" as Capability,
+  purchasingPaymentsPost: "purchasing.payments.post" as Capability,
+  purchasingStatementsRead: "purchasing.statements.read" as Capability,
   posSignIn: "pos.sign_in" as Capability,
   tillForceClose: "till.force_close" as Capability,
   tillReadBranch: "till.read.branch" as Capability,
@@ -519,7 +541,7 @@ export const CAPABILITIES: readonly CapabilityMeta[] = [
   { id: 56, key: "purchasing.suppliers.delete", legacy: "suppliers:delete", group: "purchasing", tier: "advanced", risk: "normal", defaults: ["org_admin"], core: [], approval: false, limits: [], pos: false, protected: false, en: "Delete suppliers", ar: "حذف موردين", hintEn: null, hintAr: null },
   { id: 57, key: "purchasing.orders.create", legacy: "purchase_orders:create", group: "purchasing", tier: "configurable", risk: "money", defaults: ["org_admin", "branch_manager"], core: [], approval: false, limits: [], pos: false, protected: false, en: "Create purchase orders", ar: "إنشاء أوامر شراء", hintEn: null, hintAr: null },
   { id: 58, key: "purchasing.orders.read", legacy: "purchase_orders:read", group: "purchasing", tier: "configurable", risk: "money", defaults: ["org_admin", "branch_manager"], core: [], approval: false, limits: [], pos: false, protected: false, en: "See purchase orders", ar: "عرض أوامر الشراء", hintEn: null, hintAr: null },
-  { id: 59, key: "purchasing.orders.edit", legacy: "purchase_orders:update", group: "purchasing", tier: "configurable", risk: "money", defaults: ["org_admin", "branch_manager"], core: [], approval: false, limits: [], pos: false, protected: false, en: "Approve and receive purchase orders", ar: "اعتماد واستلام أوامر الشراء", hintEn: null, hintAr: null },
+  { id: 59, key: "purchasing.orders.edit", legacy: "purchase_orders:update", group: "purchasing", tier: "configurable", risk: "money", defaults: ["org_admin", "branch_manager"], core: [], approval: false, limits: [], pos: false, protected: false, en: "Place and receive purchase orders", ar: "تقديم واستلام أوامر الشراء", hintEn: null, hintAr: null },
   { id: 60, key: "legacy.purchase_orders.delete", legacy: "purchase_orders:delete", group: "purchasing", tier: "legacy", risk: "normal", defaults: ["org_admin"], core: [], approval: false, limits: [], pos: false, protected: false, en: "Purchase orders: delete (legacy)", ar: "أوامر الشراء: حذف (قديم)", hintEn: null, hintAr: null },
   { id: 61, key: "orders.create", legacy: "orders:create", group: "selling", tier: "configurable", risk: "money", defaults: ["org_admin", "branch_manager", "teller"], core: [], approval: false, limits: [], pos: true, protected: false, en: "Ring up sales", ar: "تسجيل المبيعات", hintEn: null, hintAr: null },
   { id: 62, key: "orders.read", legacy: "orders:read", group: "selling", tier: "core", risk: "normal", defaults: ["org_admin", "branch_manager", "teller"], core: ["branch_manager", "teller"], approval: false, limits: [], pos: true, protected: false, en: "See orders", ar: "عرض الطلبات", hintEn: null, hintAr: null },
@@ -627,6 +649,17 @@ export const CAPABILITIES: readonly CapabilityMeta[] = [
   { id: 164, key: "production.boms.read", legacy: null, group: "inventory", tier: "configurable", risk: "normal", defaults: ["org_admin", "branch_manager"], core: [], approval: false, limits: [], pos: false, protected: false, en: "See products and bills of materials", ar: "عرض المنتجات وقوائم المواد", hintEn: null, hintAr: null },
   { id: 165, key: "production.boms.edit", legacy: null, group: "inventory", tier: "configurable", risk: "normal", defaults: ["org_admin", "branch_manager"], core: [], approval: false, limits: [], pos: false, protected: false, en: "Edit products, bills of materials and factory locations", ar: "تعديل المنتجات وقوائم المواد ومواقع المصنع", hintEn: null, hintAr: null },
   { id: 166, key: "inventory.transfers.approve", legacy: null, group: "inventory", tier: "configurable", risk: "money", defaults: ["org_admin"], core: [], approval: false, limits: [], pos: false, protected: false, en: "Approve stock transfers over the value limit and settle transfer differences", ar: "اعتماد التحويلات فوق حد القيمة وتسوية فروقات التحويلات", hintEn: null, hintAr: null },
+  { id: 170, key: "purchasing.orders.approve", legacy: null, group: "purchasing", tier: "configurable", risk: "money", defaults: ["org_admin"], core: [], approval: false, limits: [], pos: false, protected: false, en: "Approve purchase orders over the approval line", ar: "اعتماد أوامر الشراء التي تتجاوز حد الموافقة", hintEn: null, hintAr: null },
+  { id: 171, key: "purchasing.prices.read", legacy: null, group: "purchasing", tier: "configurable", risk: "normal", defaults: ["org_admin", "branch_manager"], core: [], approval: false, limits: [], pos: false, protected: false, en: "See supplier price lists", ar: "عرض قوائم أسعار الموردين", hintEn: null, hintAr: null },
+  { id: 172, key: "purchasing.prices.edit", legacy: null, group: "purchasing", tier: "configurable", risk: "normal", defaults: ["org_admin", "branch_manager"], core: [], approval: false, limits: [], pos: false, protected: false, en: "Edit supplier price lists", ar: "تعديل قوائم أسعار الموردين", hintEn: null, hintAr: null },
+  { id: 173, key: "purchasing.bills.read", legacy: null, group: "purchasing", tier: "configurable", risk: "normal", defaults: ["org_admin", "branch_manager"], core: [], approval: false, limits: [], pos: false, protected: false, en: "See supplier bills and debit notes", ar: "عرض فواتير الموردين والإشعارات المدينة", hintEn: null, hintAr: null },
+  { id: 174, key: "purchasing.bills.create", legacy: null, group: "purchasing", tier: "configurable", risk: "money", defaults: ["org_admin", "branch_manager"], core: [], approval: false, limits: [], pos: false, protected: false, en: "Enter supplier bills and debit notes", ar: "إدخال فواتير الموردين والإشعارات المدينة", hintEn: null, hintAr: null },
+  { id: 175, key: "purchasing.bills.post", legacy: null, group: "purchasing", tier: "configurable", risk: "money", defaults: ["org_admin"], core: [], approval: false, limits: [], pos: false, protected: false, en: "Post supplier bills", ar: "ترحيل فواتير الموردين", hintEn: null, hintAr: null },
+  { id: 176, key: "purchasing.bills.approve", legacy: null, group: "purchasing", tier: "configurable", risk: "money", defaults: ["org_admin"], core: [], approval: false, limits: [], pos: false, protected: false, en: "Approve bills outside the price tolerance", ar: "اعتماد الفواتير خارج حد السعر المسموح", hintEn: null, hintAr: null },
+  { id: 177, key: "purchasing.payments.read", legacy: null, group: "purchasing", tier: "configurable", risk: "normal", defaults: ["org_admin", "branch_manager"], core: [], approval: false, limits: [], pos: false, protected: false, en: "See supplier payments", ar: "عرض مدفوعات الموردين", hintEn: null, hintAr: null },
+  { id: 178, key: "purchasing.payments.create", legacy: null, group: "purchasing", tier: "configurable", risk: "money", defaults: ["org_admin", "branch_manager"], core: [], approval: false, limits: [], pos: false, protected: false, en: "Record supplier payments", ar: "تسجيل مدفوعات الموردين", hintEn: null, hintAr: null },
+  { id: 179, key: "purchasing.payments.post", legacy: null, group: "purchasing", tier: "configurable", risk: "money", defaults: ["org_admin"], core: [], approval: false, limits: [], pos: false, protected: false, en: "Post supplier payments", ar: "ترحيل مدفوعات الموردين", hintEn: null, hintAr: null },
+  { id: 180, key: "purchasing.statements.read", legacy: null, group: "purchasing", tier: "configurable", risk: "normal", defaults: ["org_admin", "branch_manager"], core: [], approval: false, limits: [], pos: false, protected: false, en: "See supplier statements, balances and aging", ar: "عرض كشوف حساب الموردين وأرصدتهم وأعمار الديون", hintEn: null, hintAr: null },
   { id: 200, key: "pos.sign_in", legacy: null, group: "till", tier: "core", risk: "normal", defaults: ["org_admin", "branch_manager", "teller", "waiter", "kitchen"], core: ["teller", "waiter"], approval: false, limits: [], pos: true, protected: false, en: "Sign in at a till with a PIN", ar: "تسجيل الدخول على نقطة البيع برقم سري", hintEn: null, hintAr: null },
   { id: 201, key: "till.force_close", legacy: null, group: "till", tier: "configurable", risk: "money", defaults: ["org_admin", "branch_manager"], core: [], approval: false, limits: [], pos: true, protected: false, en: "Force-close someone else's till", ar: "إغلاق درج موظف آخر إجباريًا", hintEn: null, hintAr: null },
   { id: 202, key: "till.read.branch", legacy: null, group: "till", tier: "configurable", risk: "money", defaults: ["org_admin", "branch_manager"], core: [], approval: false, limits: [], pos: true, protected: false, en: "See every till at the branch", ar: "عرض كل أدراج الفرع", hintEn: null, hintAr: null },

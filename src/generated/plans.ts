@@ -4,7 +4,7 @@
 import type { Capability } from './capabilities';
 
 export const PLANS_SPEC_VERSION = 1;
-export const PLANS_SPEC_HASH = "c4b03ce323e34eb9";
+export const PLANS_SPEC_HASH = "4c7e35cf18d5df27";
 
 export type Plan = 'free' | 'paid';
 export type Feature =
@@ -159,6 +159,17 @@ export const FEATURE_CAPABILITIES: Record<Feature, readonly Capability[]> = {
     "production.boms.read",
     "production.boms.edit",
     "inventory.transfers.approve",
+    "purchasing.orders.approve",
+    "purchasing.prices.read",
+    "purchasing.prices.edit",
+    "purchasing.bills.read",
+    "purchasing.bills.create",
+    "purchasing.bills.post",
+    "purchasing.bills.approve",
+    "purchasing.payments.read",
+    "purchasing.payments.create",
+    "purchasing.payments.post",
+    "purchasing.statements.read",
     "menu.packaging_rules.apply",
   ],
   kitchen: [
