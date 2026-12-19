@@ -85,7 +85,8 @@ export function BalanceSheetTable({ bs }: { bs: BalanceSheet }) {
             </Fragment>
             <Fragment>
               {head("equity", "Equity")}
-              {rows(bs.equity)}
+              {/* The server also lists the two earnings lines in `equity` (no account); they are shown below, translated. */}
+              {rows(bs.equity.filter((r) => r.account_id != null))}
               <tr className="border-t" data-testid="bs-current-earnings"><td className="p-2 ps-6">{t("accounting.bs.currentYearEarnings", "Current year earnings")}</td><td className="p-2 text-end">{fmtMoney(bs.current_year_earnings)}</td></tr>
               <tr className="border-t" data-testid="bs-prior-earnings"><td className="p-2 ps-6">{t("accounting.bs.priorYearsEarnings", "Prior years' earnings")}</td><td className="p-2 text-end">{fmtMoney(bs.prior_years_earnings)}</td></tr>
               {total(t("accounting.bs.totalEquity", "Total equity"), bs.total_equity, "bs-total-equity")}
