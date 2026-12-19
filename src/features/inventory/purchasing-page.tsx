@@ -298,6 +298,8 @@ export function PurchasingPage() {
     },
     {
       id: "actions",
+      // The empty label the shared table expects: the phone card names no "actions".
+      header: "",
       enableHiding: false,
       cell: ({ row }) => {
         const po = row.original;
@@ -398,6 +400,8 @@ export function PurchasingPage() {
     },
     {
       id: "actions",
+      // The empty label the shared table expects: the phone card names no "actions".
+      header: "",
       enableHiding: false,
       cell: ({ row }) =>
         canEditSupplier || canDeleteSupplier ? (

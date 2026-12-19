@@ -154,6 +154,8 @@ export function PurchasingPriceListsTab({ orgId }: { orgId: string }) {
     },
     {
       id: "actions",
+      // The empty label the shared table expects: the phone card names no "actions".
+      header: "",
       enableHiding: false,
       cell: ({ row }) =>
         canEdit ? (
