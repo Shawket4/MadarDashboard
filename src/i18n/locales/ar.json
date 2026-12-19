@@ -10731,8 +10731,8 @@
       "batchMakes": "الدفعة الواحدة تنتج",
       "extraCostLong": "التكلفة الإضافية للدفعة (غاز وعمالة)",
       "shelfLife": "مدة الصلاحية",
-      "shelfLifeDays": "{{count}} يوم",
-      "shelfLifeDays_other": "{{count}} أيام",
+      "shelfLifeDays": "يوم واحد",
+      "shelfLifeDays_other": "{{count}} يوم",
       "noShelfLife": "بلا",
       "ingredient": "المكوّن",
       "perBatch": "لكل دفعة",
@@ -10751,7 +10751,12 @@
       "makeActive": "تفعيل",
       "versionNote": "تحتفظ الأوامر المفتوحة بالإصدار الذي أُنشئت به.",
       "stopProducing": "إيقاف إنتاج هذا المنتج",
-      "saved": "حُفظت قائمة المواد"
+      "saved": "حُفظت قائمة المواد",
+      "shelfLifeDays_zero": "{{count}} يوم",
+      "shelfLifeDays_one": "يوم واحد",
+      "shelfLifeDays_two": "يومان",
+      "shelfLifeDays_few": "{{count}} أيام",
+      "shelfLifeDays_many": "{{count}} يومًا"
     },
     "sell": {
       "title": "بيع هذا المنتج",
