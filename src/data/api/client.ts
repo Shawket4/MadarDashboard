@@ -186,13 +186,14 @@ export const apiClient: AxiosInstance = axios.create({
 });
 
 /**
- * The dashboard knows warehouses. GET /branches lists them only when asked, so
- * POS builds released before warehouses never offer one as a branch; every
- * read here asks (an explicit `include_warehouses` or `kind` still wins).
+ * The dashboard knows warehouses and factories. GET /branches lists them only
+ * when asked, so POS builds and dashboards released before them never see one;
+ * every read here asks (an explicit `include_warehouses`, `include_factories` or
+ * `kind` still wins). Selling pages then filter with `isSelling`.
  */
 export function askForWarehouses(config: InternalAxiosRequestConfig): InternalAxiosRequestConfig {
   if ((config.method ?? "get").toLowerCase() === "get" && config.url === "/branches") {
-    config.params = { include_warehouses: true, ...config.params };
+    config.params = { include_warehouses: true, include_factories: true, ...config.params };
   }
   return config;
 }
