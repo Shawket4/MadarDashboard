@@ -41,6 +41,17 @@ describe("nav features", () => {
     expect(reports.indexOf("/reports/purchasing")).toBe(reports.indexOf("/reports/inventory") + 1);
   });
 
+  it("the accounting pages need the accounting module and the paid inventory feature", () => {
+    const acc = leaves.filter((l) => l.to.startsWith("/accounting"));
+    expect(acc.map((l) => l.to)).toEqual(["/accounting/journal", "/accounting/ledger", "/accounting/statements", "/accounting/accounts"]);
+    for (const l of acc) expect([l.module, l.feature], l.to).toEqual(["accounting", "inventory"]);
+    for (const to of ["/accounting/journal", "/settings/accounting"]) {
+      expect(moduleOfPath(to), to).toBe("accounting");
+      expect(featureOfPath(to), to).toBe("inventory");
+    }
+    expect(shown("paid")).not.toContain("/accounting/journal");
+  });
+
   it("a Free org loses bookings, inventory, loyalty, Basira, kitchen setup and Dawam", () => {
     const free = shown("free");
     for (const p of ["/bookings", "/inventory/today", "/inventory/ingredients", "/reports/loyalty", "/rewards", "/rewards/card", "/rewards/notifications", "/basira", "/branch-setup", "/staff/employees", "/menu/bases"]) {

@@ -32,6 +32,10 @@ import {
   Receipt,
   Sandwich,
   Scale,
+  Landmark,
+  BookOpen,
+  BookText,
+  ListTree,
   Settings,
   Settings2,
   SlidersHorizontal,
@@ -84,9 +88,10 @@ export interface NavLeaf {
 /**
  * `pos` = selling, catalog, stock and their reports; `dawam` = attendance, roster, payroll;
  * `factory` = the factory back office (production orders, bills of materials; Release D S1);
- * `payables` = suppliers and payables (supplier bills, payments, statements; Release D S8).
+ * `payables` = suppliers and payables (supplier bills, payments, statements; Release D S8);
+ * `accounting` = the double-entry ledger (journal, general ledger, statements; Release D3 S15).
  */
-export type OrgModule = "pos" | "dawam" | "factory" | "payables";
+export type OrgModule = "pos" | "dawam" | "factory" | "payables" | "accounting";
 
 export interface NavParent {
   labelKey: string;
@@ -273,6 +278,26 @@ export const NAV: NavGroup[] = [
     ],
   },
   {
+    // The accounting ledger (Release D3 S15): its own module, paid with stock
+    // and purchasing (feature "inventory"), after the factory.
+    labelKey: "nav.accounting",
+    fallback: "Accounting",
+    entries: [
+      {
+        labelKey: "nav.accounting",
+        fallback: "Accounting",
+        icon: Landmark,
+        basePath: "/accounting",
+        children: [
+          { caps: [Cap.accountingRead], module: "accounting", feature: "inventory", to: "/accounting/journal", labelKey: "nav.accJournal", fallback: "Journal", icon: BookOpen },
+          { caps: [Cap.accountingReportsRead], module: "accounting", feature: "inventory", to: "/accounting/ledger", labelKey: "nav.accLedger", fallback: "General ledger", icon: BookText },
+          { caps: [Cap.accountingReportsRead], module: "accounting", feature: "inventory", to: "/accounting/statements", labelKey: "nav.accStatements", fallback: "Financial statements", icon: Scale },
+          { caps: [Cap.accountingRead], module: "accounting", feature: "inventory", to: "/accounting/accounts", labelKey: "nav.accAccounts", fallback: "Chart of accounts", icon: ListTree },
+        ],
+      },
+    ],
+  },
+  {
     // Configuration is a PLACE now, not a pile scattered across the sidebar.
     // Delivery, bookings, loyalty, QR, payment methods, kitchen routing,
     // integrations and WhatsApp all live under Settings, each on its own route.
@@ -371,6 +396,8 @@ const EXTRA_MODULE_ROUTES: Array<[string, OrgModule]> = [
   ["/inventory/payables", "payables"],
   ["/reports/purchasing", "payables"],
   ["/settings/purchasing", "payables"],
+  ["/accounting", "accounting"],
+  ["/settings/accounting", "accounting"],
   ["/menu", "pos"],
   ["/delivery", "pos"],
   ["/kitchen", "pos"],
@@ -431,6 +458,8 @@ const EXTRA_FEATURE_ROUTES: Array<[string, Feature]> = [
   ["/inventory/payables", "inventory"],
   ["/reports/purchasing", "inventory"],
   ["/settings/purchasing", "inventory"],
+  ["/accounting", "inventory"],
+  ["/settings/accounting", "inventory"],
   ["/insights/inventory-reports", "inventory"],
   ["/menu/recipes", "inventory"],
   ["/delivery", "online"],
