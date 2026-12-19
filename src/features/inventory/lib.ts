@@ -41,7 +41,7 @@ export const VARIANCE_REASONS = [
   "other",
 ] as const;
 export const WASTE_REASONS = ["expired", "spoiled", "damaged", "overproduction", "theft", "other"] as const;
-export const PO_STATUSES = ["draft", "ordered", "partially_received", "received", "cancelled"] as const;
+export const PO_STATUSES = ["draft", "to_approve", "ordered", "partially_received", "received", "cancelled"] as const;
 /** Stock units the catalog supports. */
 export const UNITS = ["g", "kg", "ml", "l", "pcs"] as const;
 
@@ -203,6 +203,7 @@ export function countsDue(rows: Pick<BranchStockRow, "last_counted_at">[], now =
 
 export const PO_STATUS_TONES: Record<string, StatusTone> = {
   draft: "neutral",
+  to_approve: "warning",
   ordered: "accent",
   partially_received: "warning",
   received: "success",
@@ -356,3 +357,43 @@ export function reorderPrefillLines(
         : { org_ingredient_id: l.org_ingredient_id, quantity_ordered: l.suggested_qty },
     );
 }
+
+// ── Purchase orders: what each status allows (the rows' and the sheet's one list) ──
+
+export type PoAction = "edit" | "submit" | "approve" | "reject" | "send" | "receive" | "close_short" | "cancel" | "return";
+
+/**
+ * The steps open to this person on this order, in display order. With the
+ * `payables` module off it is today's screen exactly: Place order, Receive,
+ * Cancel. With it on: Edit, Submit, Approve / Send back, Send, Close short,
+ * Return too. Mirrors madar-shared's PO status step table (the server decides).
+ */
+export function poActions(
+  po: { status: string },
+  o: { payables: boolean; canEdit: boolean; canApprove: boolean },
+): PoAction[] {
+  const s = po.status;
+  const out: PoAction[] = [];
+  if (!o.payables) {
+    if (!o.canEdit) return out;
+    if (s === "draft") out.push("submit");
+    if (s === "ordered" || s === "partially_received" || s === "draft") out.push("receive");
+    if (s === "draft" || s === "ordered") out.push("cancel");
+    return out;
+  }
+  if (s === "to_approve" && o.canApprove) out.push("approve", "reject");
+  if (o.canEdit) {
+    if (s === "draft" || s === "to_approve") out.push("edit");
+    if (s === "draft") out.push("submit");
+    if (s !== "received" && s !== "cancelled") out.push("send");
+    if (s === "ordered" || s === "partially_received" || s === "draft" || (s === "to_approve" && o.canApprove)) out.push("receive");
+    if (s === "partially_received") out.push("close_short");
+    if (s === "received" || s === "partially_received") out.push("return");
+    if (s === "draft" || s === "to_approve" || s === "ordered") out.push("cancel");
+  }
+  return out;
+}
+
+/** What is still to arrive on a line: ordered, plus what was sent back for replacement, minus what arrived. */
+export const poLineBackorder = (l: { quantity_ordered: number; quantity_received: number; quantity_to_replace?: number | null }): number =>
+  Math.max(l.quantity_ordered + (l.quantity_to_replace ?? 0) - l.quantity_received, 0);
