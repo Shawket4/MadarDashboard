@@ -38,6 +38,7 @@ import { Route as AppMenuRouteRouteImport } from './routes/_app/menu/route'
 import { Route as AppInventoryRouteRouteImport } from './routes/_app/inventory/route'
 import { Route as AppFactoryRouteRouteImport } from './routes/_app/factory/route'
 import { Route as AppDeliveryRouteRouteImport } from './routes/_app/delivery/route'
+import { Route as AppAccountingRouteRouteImport } from './routes/_app/accounting/route'
 import { Route as AppAccessRouteRouteImport } from './routes/_app/access/route'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/index'
 import { Route as AppRewardsIndexRouteImport } from './routes/_app/rewards/index'
@@ -45,6 +46,7 @@ import { Route as AppMenuIndexRouteImport } from './routes/_app/menu/index'
 import { Route as AppInventoryIndexRouteImport } from './routes/_app/inventory/index'
 import { Route as AppFactoryIndexRouteImport } from './routes/_app/factory/index'
 import { Route as AppDeliveryIndexRouteImport } from './routes/_app/delivery/index'
+import { Route as AppAccountingIndexRouteImport } from './routes/_app/accounting/index'
 import { Route as AppAccessIndexRouteImport } from './routes/_app/access/index'
 import { Route as AppStaffTeamRouteImport } from './routes/_app/staff/team'
 import { Route as AppStaffShiftsRouteImport } from './routes/_app/staff/shifts'
@@ -77,6 +79,7 @@ import { Route as AppSettingsDeliveryRouteImport } from './routes/_app/settings/
 import { Route as AppSettingsCombosRouteImport } from './routes/_app/settings/combos'
 import { Route as AppSettingsBrandRouteImport } from './routes/_app/settings/brand'
 import { Route as AppSettingsBookingsRouteImport } from './routes/_app/settings/bookings'
+import { Route as AppSettingsAccountingRouteImport } from './routes/_app/settings/accounting'
 import { Route as AppRewardsProgrammeRouteImport } from './routes/_app/rewards/programme'
 import { Route as AppRewardsNotificationsRouteImport } from './routes/_app/rewards/notifications'
 import { Route as AppRewardsMembersRouteImport } from './routes/_app/rewards/members'
@@ -128,6 +131,10 @@ import { Route as AppFactoryOrdersRouteImport } from './routes/_app/factory/orde
 import { Route as AppDeliveryZonesRouteImport } from './routes/_app/delivery/zones'
 import { Route as AppDeliverySettingsRouteImport } from './routes/_app/delivery/settings'
 import { Route as AppDeliveryChannelsRouteImport } from './routes/_app/delivery/channels'
+import { Route as AppAccountingStatementsRouteImport } from './routes/_app/accounting/statements'
+import { Route as AppAccountingLedgerRouteImport } from './routes/_app/accounting/ledger'
+import { Route as AppAccountingJournalRouteImport } from './routes/_app/accounting/journal'
+import { Route as AppAccountingAccountsRouteImport } from './routes/_app/accounting/accounts'
 import { Route as AppAccessUsersRouteImport } from './routes/_app/access/users'
 import { Route as AppAccessRolesRouteImport } from './routes/_app/access/roles'
 import { Route as AppAccessReviewRouteImport } from './routes/_app/access/review'
@@ -282,6 +289,11 @@ const AppDeliveryRouteRoute = AppDeliveryRouteRouteImport.update({
   path: '/delivery',
   getParentRoute: () => AppRouteRoute,
 } as any)
+const AppAccountingRouteRoute = AppAccountingRouteRouteImport.update({
+  id: '/accounting',
+  path: '/accounting',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const AppAccessRouteRoute = AppAccessRouteRouteImport.update({
   id: '/access',
   path: '/access',
@@ -316,6 +328,11 @@ const AppDeliveryIndexRoute = AppDeliveryIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AppDeliveryRouteRoute,
+} as any)
+const AppAccountingIndexRoute = AppAccountingIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppAccountingRouteRoute,
 } as any)
 const AppAccessIndexRoute = AppAccessIndexRouteImport.update({
   id: '/',
@@ -479,6 +496,11 @@ const AppSettingsBrandRoute = AppSettingsBrandRouteImport.update({
 const AppSettingsBookingsRoute = AppSettingsBookingsRouteImport.update({
   id: '/bookings',
   path: '/bookings',
+  getParentRoute: () => AppSettingsRouteRoute,
+} as any)
+const AppSettingsAccountingRoute = AppSettingsAccountingRouteImport.update({
+  id: '/accounting',
+  path: '/accounting',
   getParentRoute: () => AppSettingsRouteRoute,
 } as any)
 const AppRewardsProgrammeRoute = AppRewardsProgrammeRouteImport.update({
@@ -738,6 +760,26 @@ const AppDeliveryChannelsRoute = AppDeliveryChannelsRouteImport.update({
   path: '/channels',
   getParentRoute: () => AppDeliveryRouteRoute,
 } as any)
+const AppAccountingStatementsRoute = AppAccountingStatementsRouteImport.update({
+  id: '/statements',
+  path: '/statements',
+  getParentRoute: () => AppAccountingRouteRoute,
+} as any)
+const AppAccountingLedgerRoute = AppAccountingLedgerRouteImport.update({
+  id: '/ledger',
+  path: '/ledger',
+  getParentRoute: () => AppAccountingRouteRoute,
+} as any)
+const AppAccountingJournalRoute = AppAccountingJournalRouteImport.update({
+  id: '/journal',
+  path: '/journal',
+  getParentRoute: () => AppAccountingRouteRoute,
+} as any)
+const AppAccountingAccountsRoute = AppAccountingAccountsRouteImport.update({
+  id: '/accounts',
+  path: '/accounts',
+  getParentRoute: () => AppAccountingRouteRoute,
+} as any)
 const AppAccessUsersRoute = AppAccessUsersRouteImport.update({
   id: '/users',
   path: '/users',
@@ -794,6 +836,7 @@ export interface FileRoutesByFullPath {
   '/onboarding': typeof OnboardingRoute
   '/signup': typeof SignupRoute
   '/access': typeof AppAccessRouteRouteWithChildren
+  '/accounting': typeof AppAccountingRouteRouteWithChildren
   '/delivery': typeof AppDeliveryRouteRouteWithChildren
   '/factory': typeof AppFactoryRouteRouteWithChildren
   '/inventory': typeof AppInventoryRouteRouteWithChildren
@@ -821,6 +864,10 @@ export interface FileRoutesByFullPath {
   '/access/review': typeof AppAccessReviewRoute
   '/access/roles': typeof AppAccessRolesRoute
   '/access/users': typeof AppAccessUsersRoute
+  '/accounting/accounts': typeof AppAccountingAccountsRoute
+  '/accounting/journal': typeof AppAccountingJournalRoute
+  '/accounting/ledger': typeof AppAccountingLedgerRoute
+  '/accounting/statements': typeof AppAccountingStatementsRoute
   '/delivery/channels': typeof AppDeliveryChannelsRoute
   '/delivery/settings': typeof AppDeliverySettingsRoute
   '/delivery/zones': typeof AppDeliveryZonesRoute
@@ -872,6 +919,7 @@ export interface FileRoutesByFullPath {
   '/rewards/members': typeof AppRewardsMembersRoute
   '/rewards/notifications': typeof AppRewardsNotificationsRoute
   '/rewards/programme': typeof AppRewardsProgrammeRoute
+  '/settings/accounting': typeof AppSettingsAccountingRoute
   '/settings/bookings': typeof AppSettingsBookingsRoute
   '/settings/brand': typeof AppSettingsBrandRoute
   '/settings/combos': typeof AppSettingsCombosRoute
@@ -904,6 +952,7 @@ export interface FileRoutesByFullPath {
   '/staff/shifts': typeof AppStaffShiftsRoute
   '/staff/team': typeof AppStaffTeamRoute
   '/access/': typeof AppAccessIndexRoute
+  '/accounting/': typeof AppAccountingIndexRoute
   '/delivery/': typeof AppDeliveryIndexRoute
   '/factory/': typeof AppFactoryIndexRoute
   '/inventory/': typeof AppInventoryIndexRoute
@@ -943,6 +992,10 @@ export interface FileRoutesByTo {
   '/access/review': typeof AppAccessReviewRoute
   '/access/roles': typeof AppAccessRolesRoute
   '/access/users': typeof AppAccessUsersRoute
+  '/accounting/accounts': typeof AppAccountingAccountsRoute
+  '/accounting/journal': typeof AppAccountingJournalRoute
+  '/accounting/ledger': typeof AppAccountingLedgerRoute
+  '/accounting/statements': typeof AppAccountingStatementsRoute
   '/delivery/channels': typeof AppDeliveryChannelsRoute
   '/delivery/settings': typeof AppDeliverySettingsRoute
   '/delivery/zones': typeof AppDeliveryZonesRoute
@@ -994,6 +1047,7 @@ export interface FileRoutesByTo {
   '/rewards/members': typeof AppRewardsMembersRoute
   '/rewards/notifications': typeof AppRewardsNotificationsRoute
   '/rewards/programme': typeof AppRewardsProgrammeRoute
+  '/settings/accounting': typeof AppSettingsAccountingRoute
   '/settings/bookings': typeof AppSettingsBookingsRoute
   '/settings/brand': typeof AppSettingsBrandRoute
   '/settings/combos': typeof AppSettingsCombosRoute
@@ -1026,6 +1080,7 @@ export interface FileRoutesByTo {
   '/staff/shifts': typeof AppStaffShiftsRoute
   '/staff/team': typeof AppStaffTeamRoute
   '/access': typeof AppAccessIndexRoute
+  '/accounting': typeof AppAccountingIndexRoute
   '/delivery': typeof AppDeliveryIndexRoute
   '/factory': typeof AppFactoryIndexRoute
   '/inventory': typeof AppInventoryIndexRoute
@@ -1046,6 +1101,7 @@ export interface FileRoutesById {
   '/onboarding': typeof OnboardingRoute
   '/signup': typeof SignupRoute
   '/_app/access': typeof AppAccessRouteRouteWithChildren
+  '/_app/accounting': typeof AppAccountingRouteRouteWithChildren
   '/_app/delivery': typeof AppDeliveryRouteRouteWithChildren
   '/_app/factory': typeof AppFactoryRouteRouteWithChildren
   '/_app/inventory': typeof AppInventoryRouteRouteWithChildren
@@ -1074,6 +1130,10 @@ export interface FileRoutesById {
   '/_app/access/review': typeof AppAccessReviewRoute
   '/_app/access/roles': typeof AppAccessRolesRoute
   '/_app/access/users': typeof AppAccessUsersRoute
+  '/_app/accounting/accounts': typeof AppAccountingAccountsRoute
+  '/_app/accounting/journal': typeof AppAccountingJournalRoute
+  '/_app/accounting/ledger': typeof AppAccountingLedgerRoute
+  '/_app/accounting/statements': typeof AppAccountingStatementsRoute
   '/_app/delivery/channels': typeof AppDeliveryChannelsRoute
   '/_app/delivery/settings': typeof AppDeliverySettingsRoute
   '/_app/delivery/zones': typeof AppDeliveryZonesRoute
@@ -1125,6 +1185,7 @@ export interface FileRoutesById {
   '/_app/rewards/members': typeof AppRewardsMembersRoute
   '/_app/rewards/notifications': typeof AppRewardsNotificationsRoute
   '/_app/rewards/programme': typeof AppRewardsProgrammeRoute
+  '/_app/settings/accounting': typeof AppSettingsAccountingRoute
   '/_app/settings/bookings': typeof AppSettingsBookingsRoute
   '/_app/settings/brand': typeof AppSettingsBrandRoute
   '/_app/settings/combos': typeof AppSettingsCombosRoute
@@ -1157,6 +1218,7 @@ export interface FileRoutesById {
   '/_app/staff/shifts': typeof AppStaffShiftsRoute
   '/_app/staff/team': typeof AppStaffTeamRoute
   '/_app/access/': typeof AppAccessIndexRoute
+  '/_app/accounting/': typeof AppAccountingIndexRoute
   '/_app/delivery/': typeof AppDeliveryIndexRoute
   '/_app/factory/': typeof AppFactoryIndexRoute
   '/_app/inventory/': typeof AppInventoryIndexRoute
@@ -1178,6 +1240,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/signup'
     | '/access'
+    | '/accounting'
     | '/delivery'
     | '/factory'
     | '/inventory'
@@ -1205,6 +1268,10 @@ export interface FileRouteTypes {
     | '/access/review'
     | '/access/roles'
     | '/access/users'
+    | '/accounting/accounts'
+    | '/accounting/journal'
+    | '/accounting/ledger'
+    | '/accounting/statements'
     | '/delivery/channels'
     | '/delivery/settings'
     | '/delivery/zones'
@@ -1256,6 +1323,7 @@ export interface FileRouteTypes {
     | '/rewards/members'
     | '/rewards/notifications'
     | '/rewards/programme'
+    | '/settings/accounting'
     | '/settings/bookings'
     | '/settings/brand'
     | '/settings/combos'
@@ -1288,6 +1356,7 @@ export interface FileRouteTypes {
     | '/staff/shifts'
     | '/staff/team'
     | '/access/'
+    | '/accounting/'
     | '/delivery/'
     | '/factory/'
     | '/inventory/'
@@ -1327,6 +1396,10 @@ export interface FileRouteTypes {
     | '/access/review'
     | '/access/roles'
     | '/access/users'
+    | '/accounting/accounts'
+    | '/accounting/journal'
+    | '/accounting/ledger'
+    | '/accounting/statements'
     | '/delivery/channels'
     | '/delivery/settings'
     | '/delivery/zones'
@@ -1378,6 +1451,7 @@ export interface FileRouteTypes {
     | '/rewards/members'
     | '/rewards/notifications'
     | '/rewards/programme'
+    | '/settings/accounting'
     | '/settings/bookings'
     | '/settings/brand'
     | '/settings/combos'
@@ -1410,6 +1484,7 @@ export interface FileRouteTypes {
     | '/staff/shifts'
     | '/staff/team'
     | '/access'
+    | '/accounting'
     | '/delivery'
     | '/factory'
     | '/inventory'
@@ -1429,6 +1504,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/signup'
     | '/_app/access'
+    | '/_app/accounting'
     | '/_app/delivery'
     | '/_app/factory'
     | '/_app/inventory'
@@ -1457,6 +1533,10 @@ export interface FileRouteTypes {
     | '/_app/access/review'
     | '/_app/access/roles'
     | '/_app/access/users'
+    | '/_app/accounting/accounts'
+    | '/_app/accounting/journal'
+    | '/_app/accounting/ledger'
+    | '/_app/accounting/statements'
     | '/_app/delivery/channels'
     | '/_app/delivery/settings'
     | '/_app/delivery/zones'
@@ -1508,6 +1588,7 @@ export interface FileRouteTypes {
     | '/_app/rewards/members'
     | '/_app/rewards/notifications'
     | '/_app/rewards/programme'
+    | '/_app/settings/accounting'
     | '/_app/settings/bookings'
     | '/_app/settings/brand'
     | '/_app/settings/combos'
@@ -1540,6 +1621,7 @@ export interface FileRouteTypes {
     | '/_app/staff/shifts'
     | '/_app/staff/team'
     | '/_app/access/'
+    | '/_app/accounting/'
     | '/_app/delivery/'
     | '/_app/factory/'
     | '/_app/inventory/'
@@ -1766,6 +1848,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDeliveryRouteRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    '/_app/accounting': {
+      id: '/_app/accounting'
+      path: '/accounting'
+      fullPath: '/accounting'
+      preLoaderRoute: typeof AppAccountingRouteRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/_app/access': {
       id: '/_app/access'
       path: '/access'
@@ -1814,6 +1903,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/delivery/'
       preLoaderRoute: typeof AppDeliveryIndexRouteImport
       parentRoute: typeof AppDeliveryRouteRoute
+    }
+    '/_app/accounting/': {
+      id: '/_app/accounting/'
+      path: '/'
+      fullPath: '/accounting/'
+      preLoaderRoute: typeof AppAccountingIndexRouteImport
+      parentRoute: typeof AppAccountingRouteRoute
     }
     '/_app/access/': {
       id: '/_app/access/'
@@ -2037,6 +2133,13 @@ declare module '@tanstack/react-router' {
       path: '/bookings'
       fullPath: '/settings/bookings'
       preLoaderRoute: typeof AppSettingsBookingsRouteImport
+      parentRoute: typeof AppSettingsRouteRoute
+    }
+    '/_app/settings/accounting': {
+      id: '/_app/settings/accounting'
+      path: '/accounting'
+      fullPath: '/settings/accounting'
+      preLoaderRoute: typeof AppSettingsAccountingRouteImport
       parentRoute: typeof AppSettingsRouteRoute
     }
     '/_app/rewards/programme': {
@@ -2396,6 +2499,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDeliveryChannelsRouteImport
       parentRoute: typeof AppDeliveryRouteRoute
     }
+    '/_app/accounting/statements': {
+      id: '/_app/accounting/statements'
+      path: '/statements'
+      fullPath: '/accounting/statements'
+      preLoaderRoute: typeof AppAccountingStatementsRouteImport
+      parentRoute: typeof AppAccountingRouteRoute
+    }
+    '/_app/accounting/ledger': {
+      id: '/_app/accounting/ledger'
+      path: '/ledger'
+      fullPath: '/accounting/ledger'
+      preLoaderRoute: typeof AppAccountingLedgerRouteImport
+      parentRoute: typeof AppAccountingRouteRoute
+    }
+    '/_app/accounting/journal': {
+      id: '/_app/accounting/journal'
+      path: '/journal'
+      fullPath: '/accounting/journal'
+      preLoaderRoute: typeof AppAccountingJournalRouteImport
+      parentRoute: typeof AppAccountingRouteRoute
+    }
+    '/_app/accounting/accounts': {
+      id: '/_app/accounting/accounts'
+      path: '/accounts'
+      fullPath: '/accounting/accounts'
+      preLoaderRoute: typeof AppAccountingAccountsRouteImport
+      parentRoute: typeof AppAccountingRouteRoute
+    }
     '/_app/access/users': {
       id: '/_app/access/users'
       path: '/users'
@@ -2479,6 +2610,25 @@ const AppAccessRouteRouteChildren: AppAccessRouteRouteChildren = {
 const AppAccessRouteRouteWithChildren = AppAccessRouteRoute._addFileChildren(
   AppAccessRouteRouteChildren,
 )
+
+interface AppAccountingRouteRouteChildren {
+  AppAccountingAccountsRoute: typeof AppAccountingAccountsRoute
+  AppAccountingJournalRoute: typeof AppAccountingJournalRoute
+  AppAccountingLedgerRoute: typeof AppAccountingLedgerRoute
+  AppAccountingStatementsRoute: typeof AppAccountingStatementsRoute
+  AppAccountingIndexRoute: typeof AppAccountingIndexRoute
+}
+
+const AppAccountingRouteRouteChildren: AppAccountingRouteRouteChildren = {
+  AppAccountingAccountsRoute: AppAccountingAccountsRoute,
+  AppAccountingJournalRoute: AppAccountingJournalRoute,
+  AppAccountingLedgerRoute: AppAccountingLedgerRoute,
+  AppAccountingStatementsRoute: AppAccountingStatementsRoute,
+  AppAccountingIndexRoute: AppAccountingIndexRoute,
+}
+
+const AppAccountingRouteRouteWithChildren =
+  AppAccountingRouteRoute._addFileChildren(AppAccountingRouteRouteChildren)
 
 interface AppDeliveryRouteRouteChildren {
   AppDeliveryChannelsRoute: typeof AppDeliveryChannelsRoute
@@ -2611,6 +2761,7 @@ const AppRewardsRouteRouteWithChildren = AppRewardsRouteRoute._addFileChildren(
 )
 
 interface AppSettingsRouteRouteChildren {
+  AppSettingsAccountingRoute: typeof AppSettingsAccountingRoute
   AppSettingsBookingsRoute: typeof AppSettingsBookingsRoute
   AppSettingsBrandRoute: typeof AppSettingsBrandRoute
   AppSettingsCombosRoute: typeof AppSettingsCombosRoute
@@ -2635,6 +2786,7 @@ interface AppSettingsRouteRouteChildren {
 }
 
 const AppSettingsRouteRouteChildren: AppSettingsRouteRouteChildren = {
+  AppSettingsAccountingRoute: AppSettingsAccountingRoute,
   AppSettingsBookingsRoute: AppSettingsBookingsRoute,
   AppSettingsBrandRoute: AppSettingsBrandRoute,
   AppSettingsCombosRoute: AppSettingsCombosRoute,
@@ -2663,6 +2815,7 @@ const AppSettingsRouteRouteWithChildren =
 
 interface AppRouteRouteChildren {
   AppAccessRouteRoute: typeof AppAccessRouteRouteWithChildren
+  AppAccountingRouteRoute: typeof AppAccountingRouteRouteWithChildren
   AppDeliveryRouteRoute: typeof AppDeliveryRouteRouteWithChildren
   AppFactoryRouteRoute: typeof AppFactoryRouteRouteWithChildren
   AppInventoryRouteRoute: typeof AppInventoryRouteRouteWithChildren
@@ -2724,6 +2877,7 @@ interface AppRouteRouteChildren {
 
 const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppAccessRouteRoute: AppAccessRouteRouteWithChildren,
+  AppAccountingRouteRoute: AppAccountingRouteRouteWithChildren,
   AppDeliveryRouteRoute: AppDeliveryRouteRouteWithChildren,
   AppFactoryRouteRoute: AppFactoryRouteRouteWithChildren,
   AppInventoryRouteRoute: AppInventoryRouteRouteWithChildren,
