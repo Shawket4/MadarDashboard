@@ -16,6 +16,8 @@ import {
   getOrgWasteReportQueryOptions,
   getReorderSuggestionsQueryOptions,
   getTransferDifferencesQueryOptions,
+  // Transfers v2 (generated names guessed from the op ids; regenerated at integration).
+  getInTransitQueryOptions,
 } from "@/data/api/generated/api";
 import type {
   ListMovementsParams, ListPurchaseLastPricesParams, ListPurchaseOrdersParams, ListTransfersParams, ListWasteParams,
@@ -93,10 +95,13 @@ export const TRANSFERS_WINDOW_MAX = 500;
 
 export const transfersListParams = (f: TransfersValues, limit: number = TRANSFERS_WINDOW): ListTransfersParams => ({
   direction: f.dir === "all" ? undefined : f.dir,
-  status: f.tab === "all" || f.tab === "differences" ? undefined : f.tab,
+  status: f.tab === "all" || f.tab === "differences" || f.tab === "charges" ? undefined : f.tab,
   limit,
   offset: 0,
 });
+
+/** The internal-charges tab's range: ISO instants from the scope period (the server reads them by receipt time). */
+export const internalChargesParams = ({ from, to }: { from: string | null; to: string | null }) => periodParams({ from, to });
 
 // ── Waste ────────────────────────────────────────────────────────────────────
 
@@ -117,7 +122,9 @@ export function prefetchTransfers(qc: QueryClient, { orgId, branchId, from, to, 
   const f = transfersSearch.entryValues(branchId, search);
   void qc.prefetchQuery(getListBranchesQueryOptions({ org_id: orgId }));
   // Transfer locations load only with the create capability, which the prefetch can't see.
-  if (f.tab === "differences") void qc.prefetchQuery(getTransferDifferencesQueryOptions(orgId, periodParams({ from, to })));
+  if (f.tab === "dispatched") void qc.prefetchQuery(getInTransitQueryOptions(orgId));
+  else if (f.tab === "charges") return;
+  else if (f.tab === "differences") void qc.prefetchQuery(getTransferDifferencesQueryOptions(orgId, periodParams({ from, to })));
   else void qc.prefetchQuery(getListTransfersQueryOptions(branchId ?? ALL_BRANCHES_ID, transfersListParams(f)));
 }
 

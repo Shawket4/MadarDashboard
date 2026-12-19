@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { Branch, TransferLineInput, TransferLocation } from "@/data/api/generated/models";
 import { useReplenishment } from "@/data/api/generated/api";
 import { fmtNumber, fmtUnit } from "@/lib/format";
+import { LocationSelectItems } from "./transfer-location-items";
 
 interface Props {
   open: boolean;
@@ -77,7 +78,7 @@ export function ReplenishDialog({ open, onOpenChange, warehouse, branches, onPic
             <Label>{t("inventory.transfers.to", "To")}</Label>
             <Select value={branchId} onValueChange={setBranchId}>
               <SelectTrigger><SelectValue placeholder={t("inventory.transfers.pickBranch", "Pick a branch")} /></SelectTrigger>
-              <SelectContent>{branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}</SelectContent>
+              <SelectContent><LocationSelectItems locations={branches} /></SelectContent>
             </Select>
           </div>
 
