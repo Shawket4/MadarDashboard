@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Boxes, Factory, MoreHorizontal, MinusCircle, PackageCheck, PlusCircle, SendHorizonal, Truck, TrendingDown, Users, Warehouse, XCircle } from "lucide-react";
+import { Boxes, Check, Factory, MoreHorizontal, MinusCircle, PackageCheck, PlusCircle, SendHorizonal, Tags, Truck, TrendingDown, Undo2, Users, Warehouse, XCircle } from "lucide-react";
 import { toast } from "@/components/ui/toast";
 
 import { Page, PageHeader } from "@/components/app/page";
@@ -20,9 +20,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import type { PurchaseOrder, ReorderSuggestion, Supplier } from "@/data/api/generated/models";
+import type { PurchaseOrder, PurchaseOrderFull, ReorderSuggestion, Supplier } from "@/data/api/generated/models";
 import {
-  cancelPurchaseOrder, deleteSupplier, getGetPurchaseOrderQueryOptions, submitPurchaseOrder,
+  approvePurchaseOrder, cancelPurchaseOrder, closePurchaseOrderShort, deleteSupplier, getGetPurchaseOrderQueryOptions,
+  getPurchaseOrder, rejectPurchaseOrder, sendPurchaseOrder, submitPurchaseOrder,
   useListBranches, useListCatalog, useListPurchaseOrders, useListSuppliers, useReorderSuggestions,
 } from "@/data/api/generated/api";
 import { getErrorMessage } from "@/data/api/errors";
@@ -31,16 +32,24 @@ import { Cap } from "@/generated/capabilities";
 import { queryClient } from "@/data/api/query";
 import { useExportLogo } from "@/hooks/use-export-logo";
 import { useOrgId } from "@/hooks/use-org-id";
+import { useCurrentOrg, useOrgModules } from "@/hooks/use-org-modules";
 import { useScope } from "@/data/scope/use-scope";
 import { useListFilters, tableStateFrom } from "@/data/scope/use-list-filters";
 import { purchasingSearch } from "./search";
 import { purchaseOrdersParams, purchasingTab, reorderParams } from "./queries";
-import { fmtDate, fmtNumber, fmtUnit } from "@/lib/format";
+import { fmtDate, fmtDateTime, fmtMoney, fmtNumber, fmtUnit } from "@/lib/format";
 import { exportFile, type ExcelColumn, toastExportError } from "@/lib/excel";
-import { PO_STATUS_TONES, PO_STATUSES, invalidateInventory, reorderPrefillLines } from "./lib";
+import { PO_STATUS_TONES, PO_STATUSES, invalidateInventory, poActions, reorderPrefillLines, type PoAction } from "./lib";
 import { PurchaseOrderDialog, type POPrefillLine } from "./purchase-order-dialog";
 import { ReceiveDialog } from "./receive-dialog";
 import { SupplierDialog } from "./supplier-dialog";
+import { PoDetailSheet, type PoSheetAction } from "./po-detail-sheet";
+import { PoRejectDialog } from "./po-reject-dialog";
+import { PoCloseShortDialog } from "./po-close-short-dialog";
+import { PoNoteDialog } from "./po-note-dialog";
+import { downloadPoPdf, poMessage, poRef, whatsappUrl } from "./po-send";
+import { PurchasingPriceListsTab } from "./purchasing-price-lists-tab";
+import { PurchasingReturnsTab } from "./purchasing-returns-tab";
 
 type ReorderLine = ReorderSuggestion["lines"][number];
 
@@ -70,10 +79,17 @@ export function PurchasingPage() {
   const canCreateSupplier = authz.can(Cap.purchasingSuppliersCreate);
   const canEditSupplier = authz.can(Cap.purchasingSuppliersEdit);
   const canDeleteSupplier = authz.can(Cap.purchasingSuppliersDelete);
+  // Every D2 screen belongs to the payables module; with it off this page is today's.
+  const payables = useOrgModules().includes("payables");
+  const canApprove = authz.can(Cap.purchasingOrdersApprove);
+  const canReadPrices = authz.can(Cap.purchasingPricesRead);
+  const orgName = useCurrentOrg()?.name ?? "";
   // Tab, status filter, sort/page and supplier search live in the URL (./search.ts).
   const filters = useListFilters(purchasingSearch);
   // Reorder works under "All branches" too (one group per place and supplier).
-  const tab = purchasingTab(filters.values, branchId);
+  const rawTab = purchasingTab(filters.values, branchId);
+  // Price lists and Returns exist only with payables on (and the price caps for the lists).
+  const tab = (rawTab === "prices" && !(payables && canReadPrices)) || (rawTab === "returns" && !payables) ? "orders" : rawTab;
   const setTab = (v: string) => filters.set({ tab: v as typeof filters.values.tab });
 
   // Orders state
@@ -83,6 +99,13 @@ export function PurchasingPage() {
   const [receivePoId, setReceivePoId] = useState<string | null>(null);
   const [submittingId, setSubmittingId] = useState<string | null>(null);
   const [reorderPrefill, setReorderPrefill] = useState<{ supplierId: string | null; branchId: string; lines: POPrefillLine[] } | null>(null);
+  // D2: the order sheet, the steps that ask for a note, edit and alternative quotes.
+  const [detailId, setDetailId] = useState<string | null>(null);
+  const [rejectPo, setRejectPo] = useState<PurchaseOrder | null>(null);
+  const [closeShortPo, setCloseShortPo] = useState<PurchaseOrder | null>(null);
+  const [cancelPo, setCancelPo] = useState<PurchaseOrder | null>(null);
+  const [editPo, setEditPo] = useState<PurchaseOrderFull | null>(null);
+  const [alternativeOf, setAlternativeOf] = useState<{ id: string; ref: string } | null>(null);
 
   // Suppliers state
   const [supplierDialogOpen, setSupplierDialogOpen] = useState(false);
@@ -92,6 +115,11 @@ export function PurchasingPage() {
   const catalog = useListCatalog(orgId ?? "", undefined, { query: { enabled: !!orgId } });
   // Same params as the sidebar prefetch (./queries.ts).
   const orders = useListPurchaseOrders(scopeBranchId, purchaseOrdersParams(filters.values), { query: { enabled: !!scopeBranchId } });
+  // Orders over the approval line that wait for this person (an approver); the same rows sit in the table too.
+  const waiting = useMemo(
+    () => (payables && canApprove ? (orders.data ?? []).filter((po) => po.status === "to_approve") : []),
+    [payables, canApprove, orders.data],
+  );
   const reorder = useReorderSuggestions(scopeBranchId, reorderParams, { query: { enabled: tab === "reorder" && !!scopeBranchId } });
   // Each location's kind (branch, warehouse, factory), for the "Delivers to" icon.
   const branchList = useListBranches({ org_id: orgId ?? "" }, { query: { enabled: !!orgId && isAllBranches } });
@@ -108,9 +136,13 @@ export function PurchasingPage() {
   const onSubmitPo = async (po: PurchaseOrder) => {
     setSubmittingId(po.id);
     try {
-      await submitPurchaseOrder(po.id);
+      const answer = await submitPurchaseOrder(po.id);
       await invalidateInventory();
-      toast.success(t("inventory.purchasing.orderPlaced", "Order placed"));
+      toast.success(
+        answer?.status === "to_approve"
+          ? t("inventory.purchasing.sentForApproval", "Sent for approval")
+          : t("inventory.purchasing.orderPlaced", "Order placed"),
+      );
     } catch (e) {
       toast.error(getErrorMessage(e));
     } finally {
@@ -142,6 +174,51 @@ export function PurchasingPage() {
     }
   };
 
+  /** The step each action runs; the sheet and the row ask the same way. */
+  const runAction = async (a: PoSheetAction | PoAction, po: PurchaseOrder | PurchaseOrderFull) => {
+    try {
+      switch (a) {
+        case "submit": return await onSubmitPo(po);
+        case "approve":
+          await approvePurchaseOrder(po.id, {});
+          await invalidateInventory();
+          toast.success(t("inventory.purchasing.approvedOrdered", "Approved and ordered"));
+          return;
+        case "reject": return setRejectPo(po);
+        case "close_short": return setCloseShortPo(po);
+        case "cancel": return payables ? setCancelPo(po) : await onCancelPo(po);
+        case "receive": return setReceivePoId(po.id);
+        case "edit":
+        case "alternative": {
+          const full = "lines" in po ? po : await getPurchaseOrder(po.id);
+          if (a === "edit") setEditPo(full);
+          else setAlternativeOf({ id: full.id, ref: poRef(full) });
+          setReorderPrefill(a === "alternative"
+            ? { supplierId: null, branchId: full.branch_id, lines: full.lines.map((l) => ({ org_ingredient_id: l.org_ingredient_id, quantity_ordered: l.quantity_ordered, purchase_unit: l.purchase_unit })) }
+            : null);
+          setPoDialogOpen(true);
+          return;
+        }
+        case "send_pdf":
+        case "send_whatsapp": {
+          const full = "lines" in po ? po : await getPurchaseOrder(po.id);
+          if (a === "send_pdf") {
+            await downloadPoPdf(t, full, orgName, logoUrl);
+          } else {
+            const supplier = (suppliers.data ?? []).find((s) => s.id === full.supplier_id);
+            window.open(whatsappUrl(supplier, poMessage(t, full, orgName)), "_blank", "noopener");
+          }
+          await sendPurchaseOrder(po.id, { channel: a === "send_pdf" ? "pdf" : "whatsapp" });
+          await invalidateInventory();
+          return;
+        }
+        default: return;
+      }
+    } catch (e) {
+      toast.error(getErrorMessage(e));
+    }
+  };
+
   const onDeleteSupplier = async (s: Supplier) => {
     if (await confirm({
       title: t("inventory.purchasing.deleteSupplierConfirm", { name: s.name, defaultValue: `Delete supplier "${s.name}"?` }),
@@ -162,7 +239,12 @@ export function PurchasingPage() {
       accessorKey: "reference",
       header: t("inventory.purchasing.reference", "Reference"),
       meta: { label: t("inventory.purchasing.reference", "Reference"), phone: "title" },
-      cell: ({ row }) => <bdi className="font-medium">{row.original.reference || `#${row.original.id.slice(0, 8)}`}</bdi>,
+      cell: ({ row }) => (
+        <span className="inline-flex items-center gap-2">
+          <bdi className="font-medium">{row.original.reference || `#${row.original.id.slice(0, 8)}`}</bdi>
+          {payables && row.original.is_late ? <StatusPill tone="danger" size="sm">{t("inventory.purchasing.late", "Late")}</StatusPill> : null}
+        </span>
+      ),
     },
     ...(isAllBranches
       ? ([{
@@ -194,6 +276,14 @@ export function PurchasingPage() {
         </StatusPill>
       ),
     },
+    ...(payables
+      ? ([{
+          accessorKey: "total",
+          header: t("inventory.purchasing.grandTotal", "Total"),
+          meta: { label: t("inventory.purchasing.grandTotal", "Total"), numeric: true },
+          cell: ({ row }) => <bdi className="font-mono">{fmtMoney(row.original.total ?? 0)}</bdi>,
+        }] as ColumnDef<PurchaseOrder>[])
+      : []),
     {
       accessorKey: "expected_at",
       header: t("inventory.purchasing.expectedAt", "Expected"),
@@ -211,12 +301,18 @@ export function PurchasingPage() {
       enableHiding: false,
       cell: ({ row }) => {
         const po = row.original;
-        const canSubmit = canEditPo && po.status === "draft";
-        const canReceive = canEditPo && (po.status === "ordered" || po.status === "partially_received" || po.status === "draft");
-        // Partially-received POs cannot be cancelled (backend 409) — must reverse first.
-        const canCancel = canEditPo && (po.status === "draft" || po.status === "ordered");
+        const acts = poActions(po, { payables, canEdit: canEditPo, canApprove });
+        const canSubmit = acts.includes("submit");
+        const canReceive = acts.includes("receive");
+        const canCancel = acts.includes("cancel");
         return (
           <div className="flex items-center justify-end gap-1">
+            {acts.includes("approve") ? (
+              <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); void runAction("approve", po); }}>
+                <Check className="size-4" />
+                {t("inventory.purchasing.approve", "Approve")}
+              </Button>
+            ) : null}
             {canSubmit ? (
               <Button
                 variant="outline" size="sm"
@@ -240,9 +336,24 @@ export function PurchasingPage() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-                <DropdownMenuItem onClick={() => setReceivePoId(po.id)}>{t("inventory.purchasing.viewOrder", "View order")}</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => (payables ? setDetailId(po.id) : setReceivePoId(po.id))}>{t("inventory.purchasing.viewOrder", "View order")}</DropdownMenuItem>
+                {acts.includes("edit") ? (
+                  <DropdownMenuItem onClick={() => void runAction("edit", po)}>{t("inventory.purchasing.editOrder", "Edit order")}</DropdownMenuItem>
+                ) : null}
+                {acts.includes("send") ? (
+                  <>
+                    <DropdownMenuItem onClick={() => void runAction("send_pdf", po)}>{t("inventory.purchasing.sendPdf", "Download PDF")}</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => void runAction("send_whatsapp", po)}>{t("inventory.purchasing.sendWhatsapp", "Share on WhatsApp")}</DropdownMenuItem>
+                  </>
+                ) : null}
+                {acts.includes("reject") ? (
+                  <DropdownMenuItem onClick={() => void runAction("reject", po)}>{t("inventory.purchasing.reject", "Send back with a note")}</DropdownMenuItem>
+                ) : null}
+                {acts.includes("close_short") ? (
+                  <DropdownMenuItem onClick={() => void runAction("close_short", po)}>{t("inventory.purchasing.closeShort", "Close short")}</DropdownMenuItem>
+                ) : null}
                 {canCancel ? (
-                  <DropdownMenuItem variant="destructive" onClick={() => void onCancelPo(po)}>
+                  <DropdownMenuItem variant="destructive" onClick={() => void runAction("cancel", po)}>
                     <XCircle className="size-4" />
                     {t("inventory.purchasing.cancel", "Cancel order")}
                   </DropdownMenuItem>
@@ -254,7 +365,7 @@ export function PurchasingPage() {
       },
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  ], [t, isAllBranches, canEditPo, kindById]);
+  ], [t, isAllBranches, canEditPo, canApprove, payables, kindById, submittingId]);
 
   const supplierColumns = useMemo<ColumnDef<Supplier>[]>(() => [
     { accessorKey: "name", header: t("inventory.purchasing.supplier", "Supplier"), meta: { label: t("inventory.purchasing.supplier", "Supplier"), phone: "title" }, cell: ({ row }) => <span className="font-medium">{row.original.name}</span> },
@@ -462,7 +573,9 @@ export function PurchasingPage() {
         title={t("inventory.purchasing.title", "Purchasing")}
         actions={
           <>
-            <ExportButton onExport={handleExport} rowCount={exportCount} loading={exporting} disabled={!exportCount} />
+            {tab === "prices" || tab === "returns" ? null : (
+              <ExportButton onExport={handleExport} rowCount={exportCount} loading={exporting} disabled={!exportCount} />
+            )}
             {tab === "orders" && canCreatePo ? (
               <Button onClick={() => setPoDialogOpen(true)}>
                 <PlusCircle className="size-4" />
@@ -480,12 +593,42 @@ export function PurchasingPage() {
           <PageTabsList prefetch="tab">
             <PageTabsTrigger value="orders" className="first:ps-0"><Truck className="size-4" /> {t("inventory.purchasing.orders", "Purchase orders")}</PageTabsTrigger>
             <PageTabsTrigger value="suppliers"><Users className="size-4" /> {t("inventory.purchasing.suppliers", "Suppliers")}</PageTabsTrigger>
+            {payables && canReadPrices ? (
+              <PageTabsTrigger value="prices"><Tags className="size-4" /> {t("inventory.purchasing.priceLists", "Price lists")}</PageTabsTrigger>
+            ) : null}
+            {payables ? (
+              <PageTabsTrigger value="returns"><Undo2 className="size-4" /> {t("inventory.purchasing.returns", "Returns")}</PageTabsTrigger>
+            ) : null}
             <PageTabsTrigger value="reorder"><TrendingDown className="size-4" /> {t("inventory.purchasing.reorder", "Reorder")}</PageTabsTrigger>
           </PageTabsList>
         }
       />
 
         <TabsContent value="orders">
+          {waiting.length > 0 ? (
+            <section className="mb-6 space-y-2" data-testid="po-waiting">
+              <SectionHeader title={t("inventory.purchasing.waitingForYou", "Waiting for you")} count={waiting.length} />
+              <ul className="divide-y rounded-lg border">
+                {waiting.map((po) => (
+                  <li key={po.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
+                    <button type="button" className="min-w-0 text-start" onClick={() => setDetailId(po.id)}>
+                      <bdi className="font-medium">{poRef(po)}</bdi>
+                      <span className="text-muted-foreground"> · {po.supplier_name ?? "—"} · <bdi>{fmtMoney(po.total ?? 0)}</bdi></span>
+                      {po.submitted_by_name ? (
+                        <span className="block text-xs text-muted-foreground">
+                          {t("inventory.purchasing.submittedBy", "Submitted by {{name}} · {{when}}", { name: po.submitted_by_name, when: fmtDateTime(po.submitted_at) })}
+                        </span>
+                      ) : null}
+                    </button>
+                    <span className="flex items-center gap-1">
+                      <Button size="sm" variant="outline" onClick={() => void runAction("reject", po)}>{t("inventory.purchasing.reject", "Send back with a note")}</Button>
+                      <Button size="sm" onClick={() => void runAction("approve", po)}><Check className="size-4" />{t("inventory.purchasing.approve", "Approve")}</Button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
           <DataTable
             columns={orderColumns}
             data={orders.data ?? []}
@@ -493,7 +636,7 @@ export function PurchasingPage() {
             error={orders.error}
             onRetry={() => void orders.refetch()}
             getRowId={(po) => po.id}
-            onRowClick={(po) => setReceivePoId(po.id)}
+            onRowClick={(po) => (payables ? setDetailId(po.id) : setReceivePoId(po.id))}
             onRowPrefetch={(po) => void queryClient.prefetchQuery(getGetPurchaseOrderQueryOptions(po.id))}
             urlState={tableStateFrom(filters)}
             toolbar={
@@ -522,6 +665,18 @@ export function PurchasingPage() {
             emptyState={<EmptyState icon={Users} title={t("inventory.purchasing.noSuppliers", "No suppliers yet")} />}
           />
         </TabsContent>
+
+        {payables && canReadPrices ? (
+          <TabsContent value="prices">
+            <PurchasingPriceListsTab orgId={orgId} />
+          </TabsContent>
+        ) : null}
+
+        {payables ? (
+          <TabsContent value="returns">
+            <PurchasingReturnsTab orgId={orgId} branchId={branchId} scopeBranchId={scopeBranchId} isAllBranches={isAllBranches} />
+          </TabsContent>
+        ) : null}
 
         <TabsContent value="reorder">
           {reorder.isError ? (
@@ -572,12 +727,63 @@ export function PurchasingPage() {
         branchId={branchId}
         prefillBranchId={reorderPrefill?.branchId}
         open={poDialogOpen}
-        onOpenChange={(o) => { setPoDialogOpen(o); if (!o) setReorderPrefill(null); }}
+        onOpenChange={(o) => { setPoDialogOpen(o); if (!o) { setReorderPrefill(null); setEditPo(null); setAlternativeOf(null); } }}
+        editPo={editPo}
+        alternativeOf={alternativeOf}
         suppliers={suppliers.data ?? []}
         catalog={catalog.data ?? []}
         prefillSupplierId={reorderPrefill?.supplierId}
         prefillLines={reorderPrefill?.lines}
         />
+      {payables ? (
+        <>
+          <PoDetailSheet
+            poId={detailId}
+            onOpenChange={(o) => !o && setDetailId(null)}
+            onAction={(a, po) => void runAction(a, po)}
+          />
+          <PoRejectDialog
+            open={!!rejectPo}
+            onOpenChange={(o) => !o && setRejectPo(null)}
+            reference={rejectPo ? poRef(rejectPo) : ""}
+            onConfirm={async (note) => {
+              try {
+                await rejectPurchaseOrder(rejectPo!.id, { note });
+                await invalidateInventory();
+                toast.success(t("inventory.purchasing.sentBack", "Sent back"));
+              } catch (e) { toast.error(getErrorMessage(e)); throw e; }
+            }}
+          />
+          <PoCloseShortDialog
+            open={!!closeShortPo}
+            onOpenChange={(o) => !o && setCloseShortPo(null)}
+            reference={closeShortPo ? poRef(closeShortPo) : ""}
+            onConfirm={async (reason) => {
+              try {
+                await closePurchaseOrderShort(closeShortPo!.id, { reason });
+                await invalidateInventory();
+                toast.success(t("common.done", "Done"));
+              } catch (e) { toast.error(getErrorMessage(e)); throw e; }
+            }}
+          />
+          <PoNoteDialog
+            open={!!cancelPo}
+            onOpenChange={(o) => !o && setCancelPo(null)}
+            title={t("inventory.purchasing.cancelTitle", { ref: cancelPo ? poRef(cancelPo) : "", defaultValue: `Cancel purchase order ${cancelPo ? poRef(cancelPo) : ""}?` })}
+            description={t("inventory.purchasing.cancelConsequence", "The supplier order is voided and nothing more can be received against it.")}
+            label={t("inventory.purchasing.cancelNote", "Note (optional)")}
+            confirmLabel={t("inventory.purchasing.cancel", "Cancel order")}
+            destructive
+            onConfirm={async (note) => {
+              try {
+                await cancelPurchaseOrder(cancelPo!.id, note ? { note } : undefined);
+                await invalidateInventory();
+                toast.success(t("common.done", "Done"));
+              } catch (e) { toast.error(getErrorMessage(e)); throw e; }
+            }}
+          />
+        </>
+      ) : null}
       <ReceiveDialog poId={receivePoId} open={!!receivePoId} onOpenChange={(o) => !o && setReceivePoId(null)} />
       <SupplierDialog orgId={orgId} open={supplierDialogOpen} onOpenChange={setSupplierDialogOpen} supplier={editSupplier} />
     </Page>

@@ -22,9 +22,13 @@ import { Cap } from "@/generated/capabilities";
 import { egpToPiastres, fmtDateTime, fmtMoney, fmtNumber, piastresToEgp } from "@/lib/format";
 import type { GoodsReceipt } from "@/data/api/generated/models";
 import { useStagger } from "@/lib/motion";
-import { deliveryCost, formatUnitCost, invalidateInventory } from "./lib";
+import { deliveryCost, formatUnitCost, invalidateInventory, poLineBackorder } from "./lib";
 import { ArchivedBadge, useArchivedIngredientIds } from "./archive";
 import { useOrgId } from "@/hooks/use-org-id";
+import { useOrgModules } from "@/hooks/use-org-modules";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 
 interface Props {
   poId: string | null;
@@ -52,9 +56,18 @@ export function ReceiveDialog({ poId, open, onOpenChange }: Props) {
   const [loadingReceipts, setLoadingReceipts] = useState(false);
   const [activeTab, setActiveTab] = useState("receive");
   const [busy, setBusy] = useState(false);
+  // Payables on: the supplier's delivery note, and (an approver only) accepting more than was ordered.
+  const payables = useOrgModules().includes("payables");
+  const canApprove = authz.can(Cap.purchasingOrdersApprove);
+  const [deliveryNote, setDeliveryNote] = useState("");
+  const [acceptOver, setAcceptOver] = useState<Record<string, boolean>>({});
+  const [overNote, setOverNote] = useState("");
 
   useEffect(() => {
     if (open && po.data) {
+      setDeliveryNote("");
+      setAcceptOver({});
+      setOverNote("");
       const init: Record<string, string> = {};
       for (const l of po.data.lines) {
         const remaining = l.quantity_ordered - l.quantity_received;
@@ -76,8 +89,19 @@ export function ReceiveDialog({ poId, open, onOpenChange }: Props) {
     }
   }, [open, activeTab, poId]);
 
+  /** Typed more than is left on the line. */
+  const isOver = (l: { id: string; quantity_ordered: number; quantity_received: number; quantity_to_replace?: number | null }) => {
+    const qty = parseFloat(receiving[l.id] ?? "");
+    return Number.isFinite(qty) && qty > poLineBackorder(l) + 1e-9;
+  };
+  const overLines = payables ? (po.data?.lines ?? []).filter(isOver) : [];
+  // Without the approve cap (or payables) an over-receipt is what it always was: the server decides.
+  const overHeld = payables && canApprove && overLines.some((l) => !acceptOver[l.id]);
+  const overNeedsNote = overLines.some((l) => acceptOver[l.id]) && !overNote.trim();
+
   const submit = async () => {
     if (!poId || !po.data) return;
+    if (overHeld || overNeedsNote) return;
     const lines = po.data.lines
       .map((l) => {
         const qty = parseFloat(receiving[l.id] ?? "");
@@ -85,14 +109,23 @@ export function ReceiveDialog({ poId, open, onOpenChange }: Props) {
         const raw = lineTotals[l.id]?.trim();
         const egp = raw ? parseFloat(raw) : Number.NaN;
         const line_cost = Number.isFinite(egp) && egp >= 0 ? egpToPiastres(egp) : null;
-        return { line_id: l.id, quantity_received: qty, line_cost, unit_cost: null };
+        return {
+          line_id: l.id, quantity_received: qty, line_cost, unit_cost: null,
+          ...(payables && acceptOver[l.id] ? { accept_over: true } : {}),
+        };
       })
       .filter((l): l is NonNullable<typeof l> => l !== null);
     if (lines.length === 0) return;
     setBusy(true);
     try {
-      await receivePurchaseOrder(poId, { lines, client_ref: keys.keyFor({ poId, lines }) });
-      keys.settle({ poId, lines });
+      const extra = payables
+        ? {
+            ...(deliveryNote.trim() ? { delivery_note_ref: deliveryNote.trim() } : {}),
+            ...(lines.some((l) => "accept_over" in l) ? { over_note: overNote.trim() } : {}),
+          }
+        : {};
+      await receivePurchaseOrder(poId, { lines, ...extra, client_ref: keys.keyFor({ poId, lines, extra }) });
+      keys.settle({ poId, lines, extra });
       await invalidateInventory();
       toast.success(t("inventory.purchasing.receive", "Receive"));
       onOpenChange(false);
@@ -124,6 +157,13 @@ export function ReceiveDialog({ poId, open, onOpenChange }: Props) {
           </TabsList>
 
           <TabsContent value="receive">
+            {payables && !cannotReceive ? (
+              <div className="mb-3 space-y-1.5">
+                <p className="text-sm text-muted-foreground">{t("inventory.purchasing.countTruck", "Count what the truck brought.")}</p>
+                <Label htmlFor="po-delivery-note">{t("inventory.purchasing.deliveryNote", "Delivery note")}</Label>
+                <Input id="po-delivery-note" value={deliveryNote} onChange={(e) => setDeliveryNote(e.target.value)} className="h-8" />
+              </div>
+            ) : null}
             <div className="overflow-x-auto rounded-lg border">
               <Table>
                 <TableHeader>
@@ -164,6 +204,23 @@ export function ReceiveDialog({ poId, open, onOpenChange }: Props) {
                             disabled={remaining <= 0 || cannotReceive}
                             className="ms-auto h-8 w-24 tabular"
                           />
+                          {payables && Number.isFinite(arriving) && arriving > 0 && arriving < remaining ? (
+                            <p className="mt-1 text-xs text-muted-foreground" data-testid="po-arrived-of">
+                              {t("inventory.purchasing.arrivedOf", "{{received}} of {{ordered}} arrived · {{left}} stay on backorder", {
+                                received: fmtNumber(arriving), ordered: fmtNumber(remaining), left: fmtNumber(remaining - arriving),
+                              })}
+                            </p>
+                          ) : null}
+                          {payables && canApprove && isOver(l) ? (
+                            <label className="mt-1 flex items-center justify-end gap-2 text-xs">
+                              <Switch
+                                checked={!!acceptOver[l.id]}
+                                onCheckedChange={(v) => setAcceptOver((prev) => ({ ...prev, [l.id]: v }))}
+                                aria-label={t("inventory.purchasing.acceptOver", "Accept the extra")}
+                              />
+                              {t("inventory.purchasing.acceptOver", "Accept the extra")}
+                            </label>
+                          ) : null}
                         </TableCell>
                         <TableCell className="text-end">
                           <Input
@@ -181,6 +238,17 @@ export function ReceiveDialog({ poId, open, onOpenChange }: Props) {
                 </TableBody>
               </Table>
             </div>
+            {overLines.length > 0 ? (
+              <div className="mt-3 space-y-1.5">
+                <p className="text-sm text-muted-foreground">{t("inventory.purchasing.acceptOverHint", "More arrived than was ordered. An approver can accept it with a note.")}</p>
+                {canApprove && overLines.some((l) => acceptOver[l.id]) ? (
+                  <>
+                    <Label htmlFor="po-over-note">{t("inventory.purchasing.overNote", "Why accept the extra?")}</Label>
+                    <Textarea id="po-over-note" rows={2} value={overNote} onChange={(e) => setOverNote(e.target.value)} />
+                  </>
+                ) : null}
+              </div>
+            ) : null}
           </TabsContent>
 
           <TabsContent value="history">
@@ -201,6 +269,7 @@ export function ReceiveDialog({ poId, open, onOpenChange }: Props) {
                       <div className="flex items-center gap-2">
                         <bdi className="tabular font-medium">{fmtDateTime(r.received_at)}</bdi>
                         {r.is_return ? <StatusPill tone="danger" size="sm">{t("inventory.purchasing.return", "Return")}</StatusPill> : null}
+                        {r.delivery_note_ref ? <span className="text-xs text-muted-foreground">{t("inventory.purchasing.deliveryNote", "Delivery note")}: {r.delivery_note_ref}</span> : null}
                       </div>
                       <span className="text-muted-foreground">{r.received_by_name ?? r.received_by}</span>
                     </div>
@@ -232,7 +301,7 @@ export function ReceiveDialog({ poId, open, onOpenChange }: Props) {
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>{t("common.cancel", "Cancel")}</Button>
           {!cannotReceive ? (
-            <Button loading={busy} disabled={po.isLoading} onClick={() => void submit()}>{t("inventory.purchasing.receive", "Receive")}</Button>
+            <Button loading={busy} disabled={po.isLoading || overHeld || overNeedsNote} onClick={() => void submit()}>{t("inventory.purchasing.receive", "Receive")}</Button>
           ) : null}
         </DialogFooter>
       </DialogContent>
