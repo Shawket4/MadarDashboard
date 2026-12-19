@@ -225,3 +225,40 @@ export const invalidatePayables = () =>
       return typeof k === "string" && (k.startsWith("/purchasing") || k.startsWith("/tills") || k.startsWith("/reports"));
     },
   });
+
+// ── Changing what a payment or credit is set against ─────────────────────────
+
+/** The part of an allocation a person edits. */
+export interface CurrentAllocation {
+  installment_id: string;
+  to_ref: string;
+  amount: number;
+  released_on?: string | null;
+}
+
+/** Only live allocations count; the server replaces the whole set. */
+export const liveAllocations = <A extends { released_on?: string | null }>(all: A[]): A[] => all.filter((a) => !a.released_on);
+
+/** Current amounts by installment, the dialog's starting edits. */
+export const prefillEdits = (all: CurrentAllocation[]): Record<string, number> =>
+  Object.fromEntries(liveAllocations(all).map((a) => [a.installment_id, a.amount]));
+
+/**
+ * The lines the dialog lists: what is open now, plus what this document already
+ * holds (its own allocation is not "open" any more, but is free to move), and
+ * installments it holds that are fully paid and so absent from the open list.
+ */
+export function linesWithCurrent(open: OpenLine[], all: CurrentAllocation[]): OpenLine[] {
+  const live = liveAllocations(all);
+  const byId = new Map(open.map((l) => [l.installment_id, { ...l }]));
+  for (const a of live) {
+    const l = byId.get(a.installment_id);
+    if (l) l.residual += a.amount;
+    else byId.set(a.installment_id, { installment_id: a.installment_id, doc_id: "", ref: a.to_ref, due_date: "", residual: a.amount });
+  }
+  return [...byId.values()];
+}
+
+/** The dialog's preview: every line at its edit (prefilled), capped by its own capacity. */
+export const reallocationPreview = (lines: OpenLine[], capacity: number, edits: Record<string, number>) =>
+  withEdits(autoAllocate(lines, 0), capacity, edits);

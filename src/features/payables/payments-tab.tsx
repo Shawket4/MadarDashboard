@@ -10,7 +10,7 @@ import { useConfirm } from "@/components/app/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/components/ui/toast";
-import { cancelSupplierPayment, postSupplierPayment, reverseSupplierPayment, useListSupplierPayments } from "@/data/api/generated/api";
+import { cancelSupplierPayment, postSupplierPayment, putPaymentAllocations, reverseSupplierPayment, useListSupplierPayments } from "@/data/api/generated/api";
 import type { SupplierPayment } from "@/data/api/generated/models";
 import { getErrorMessage } from "@/data/api/errors";
 import { useAuthz } from "@/data/authz/use-authz";
@@ -21,6 +21,7 @@ import { useOrgId } from "@/hooks/use-org-id";
 import { businessDate, fmtDate, fmtMoney } from "@/lib/format";
 import { invalidatePayables } from "./lib";
 import { PaymentStatusPill, useSupplierOptions } from "./parts";
+import { AllocationsDialog } from "./allocations-dialog";
 import { ReasonDialog } from "./reason-dialog";
 import { payablesSearch } from "./search";
 
@@ -43,6 +44,7 @@ export function PaymentsTab() {
   const suppliers = useSupplierOptions();
   const q = useListSupplierPayments(orgId, { ...(f.status !== "all" ? { status: f.status } : {}), ...(f.supplier ? { supplier_id: f.supplier } : {}), ...(branchId ? { branch_id: branchId } : {}), limit: 500 } as never, { query: { enabled: !!orgId } });
   const [reversing, setReversing] = useState<SupplierPayment | null>(null);
+  const [editing, setEditing] = useState<SupplierPayment | null>(null);
 
   const act = async (fn: () => Promise<unknown>, done: string) => {
     try { await fn(); await invalidatePayables(); toast.success(done); } catch (e) { toast.error(getErrorMessage(e)); }
@@ -83,6 +85,7 @@ export function PaymentsTab() {
           <div className="flex justify-end gap-1">
             {p.status === "draft" && canPost ? <Button size="sm" variant="outline" onClick={() => void act(() => postSupplierPayment(p.id, { paid_on: businessDate() }), t("payables.toast.posted", "Posted."))}>{t("payables.action.postPayment", "Post payment")}</Button> : null}
             {p.status === "draft" && canCreate ? <Button size="sm" variant="ghost" onClick={async () => { if (await confirm({ title: t("payables.confirm.cancelDraft", "Cancel this draft? It stays in the list as cancelled."), destructive: true, confirmLabel: t("payables.action.cancelDraft", "Cancel draft") })) void act(() => cancelSupplierPayment(p.id), t("payables.toast.saved", "Saved.")); }}>{t("payables.action.cancelDraft", "Cancel draft")}</Button> : null}
+            {(p.status === "draft" ? canCreate : p.status === "posted" && canPost) ? <Button size="sm" variant="ghost" onClick={() => setEditing(p)}>{t("payables.action.editAllocations", "Change what it is set against")}</Button> : null}
             {p.status === "posted" && canPost ? <Button size="sm" variant="ghost" onClick={() => setReversing(p)}>{t("payables.action.reverse", "Reverse")}</Button> : null}
           </div>
         )}
@@ -106,6 +109,17 @@ export function PaymentsTab() {
         }
         emptyState={<EmptyState icon={Banknote} title={t("payables.empty.payments", "No payments yet.")} />}
       />
+      {editing ? (
+        <AllocationsDialog
+          open
+          onOpenChange={(o) => !o && setEditing(null)}
+          title={editing.ref}
+          supplierId={editing.supplier_id}
+          capacity={editing.amount}
+          current={editing.allocations}
+          save={(allocations) => putPaymentAllocations(editing.id, { allocations })}
+        />
+      ) : null}
       {reversing ? (
         <ReasonDialog
           open

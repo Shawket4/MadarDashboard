@@ -13,7 +13,7 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import {
-  cancelSupplierDoc, holdSupplierDoc, postSupplierDoc, reverseSupplierDoc, useGetDocMatch, useGetSupplierDoc,
+  cancelSupplierDoc, holdSupplierDoc, postSupplierDoc, putDocAllocations, reverseSupplierDoc, useGetDocMatch, useGetSupplierDoc,
 } from "@/data/api/generated/api";
 import type { SupplierDocFull } from "@/data/api/generated/models";
 import { getErrorMessage } from "@/data/api/errors";
@@ -23,6 +23,7 @@ import { businessDate, fmtDate, fmtMoney, fmtNumber } from "@/lib/format";
 import { useConfirm } from "@/components/app/confirm-dialog";
 import { daysBetween, invalidatePayables, postMode } from "./lib";
 import { MatchPanel } from "./match-panel";
+import { AllocationsDialog } from "./allocations-dialog";
 import { DocStatusPill } from "./parts";
 import { ReasonDialog } from "./reason-dialog";
 
@@ -48,6 +49,7 @@ export function BillDrawer({
   const [busy, setBusy] = useState(false);
   const [reversing, setReversing] = useState(false);
   const [holding, setHolding] = useState(false);
+  const [editingAlloc, setEditingAlloc] = useState(false);
 
   const run = async (fn: () => Promise<unknown>, done: string) => {
     setBusy(true);
@@ -162,6 +164,9 @@ export function BillDrawer({
                   {doc.on_hold ? t("payables.action.releaseHold", "Take off hold") : t("payables.action.putOnHold", "Put on hold")}
                 </Button>
               ) : null}
+              {posted && canPost && (doc.kind === "debit_note" || (doc.kind === "opening" && doc.total < 0)) && doc.residual > 0 ? (
+                <Button variant="outline" onClick={() => setEditingAlloc(true)}>{t("payables.action.editAllocations", "Change what it is set against")}</Button>
+              ) : null}
               {posted && canPost ? <Button variant="outline" onClick={() => setReversing(true)}>{t("payables.action.reverse", "Reverse")}</Button> : null}
               {posted && canCreate && doc.kind === "bill" ? <Button variant="outline" onClick={() => onDebitNote(doc)}>{t("payables.action.addDebitNote", "Add debit note")}</Button> : null}
               {draft && canPost ? (
@@ -180,6 +185,15 @@ export function BillDrawer({
 
       {doc ? (
         <>
+          <AllocationsDialog
+            open={editingAlloc}
+            onOpenChange={setEditingAlloc}
+            title={doc.ref}
+            supplierId={doc.supplier_id}
+            capacity={Math.abs(doc.total)}
+            current={doc.allocations}
+            save={(allocations) => putDocAllocations(doc.id, { allocations })}
+          />
           <ReasonDialog
             open={reversing}
             onOpenChange={setReversing}
