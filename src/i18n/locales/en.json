@@ -260,7 +260,11 @@
     "factoryOrders": "Production orders",
     "factoryProducts": "Products and BOMs",
     "factoryPlan": "Plan",
-    "factoryReports": "Reports"
+    "factoryReports": "Reports",
+    "invPayables": "Payables",
+    "reportsPurchasing": "Purchasing",
+    "settingsPurchasing": "Purchasing",
+    "settingsPurchasingDesc": "Order approval and supplier bill rules."
   },
   "auth": {
     "welcome": "Welcome back",
@@ -3400,7 +3404,20 @@
     "contactMessage": {
       "field": "Hello Madar, I would like to change a setting on my shop that only Madar can change.",
       "currency": "Hello Madar, I would like to change my shop's currency."
-    }
+    },
+    "MODULE_OFF": "This needs a module your business hasn't switched on. Ask Madar support to switch it on.",
+    "DOC_NOT_DRAFT": "Only a draft can be changed. Reload to see where it stands.",
+    "DOC_NOT_POSTED": "Only a posted document can do that. Reload to see where it stands.",
+    "DOC_EMPTY": "Add at least one line with an amount.",
+    "BILL_NEEDS_APPROVAL": "This bill has match warnings. An approver must post it.",
+    "BILL_ON_HOLD": "That bill is on hold. Take it off hold first.",
+    "BILL_MIXED_SUPPLIERS": "One bill covers one supplier. Pick orders from the same supplier.",
+    "NOTHING_TO_BILL": "Nothing is left to bill on those orders.",
+    "PAYMENT_NOT_DRAFT": "Only a draft payment can be changed. Reload to see where it stands.",
+    "PAYMENT_NOT_POSTED": "Only a posted payment can be reversed.",
+    "ALLOCATION_TOO_LARGE": "That is more than is open. At most {{available}} can be set against it.",
+    "ALLOCATION_NOT_OPEN": "That bill is not open for this supplier any more. Reload.",
+    "TILL_REQUIRED": "Pick the till the cash comes from."
   },
   "theme": {
     "light": "Light",
@@ -3533,7 +3550,8 @@
       "description": "When on, online orders and your public menu charge the price you set for each channel on the Pricing page. A branch's own prices still come first (its price for that channel, then its in-store price). When off, those channel prices are not charged online. The till is never affected.",
       "saved": "Saved",
       "pricingHint": "Channel prices are charged online only when \"Charge channel prices online\" is on."
-    }
+    },
+    "groupStock": "Stock and suppliers"
   },
   "meta": {
     "publication": "Capability Portfolio",
@@ -9858,7 +9876,9 @@
   },
   "org": {
     "moduleFactory": "Factory",
-    "moduleFactoryOff": "The factory is switched off for this business. Ask Madar to switch it on."
+    "moduleFactoryOff": "The factory is switched off for this business. Ask Madar to switch it on.",
+    "modulePayables": "Suppliers and payables",
+    "modulePayablesOff": "Suppliers and payables is switched off for this business. Ask Madar to switch it on."
   },
   "tillClose": {
     "title": "Till report after close",
@@ -10232,5 +10252,310 @@
       "PRODUCTION_OUTPUT_GONE": "The output has already left the factory, so this order can no longer be voided.",
       "NOTE_REQUIRED": "Write why."
     }
+  },
+  "payables": {
+    "title": "Payables",
+    "central": "Central",
+    "onHold": "On hold",
+    "tabs": {
+      "bills": "Bills",
+      "debitNotes": "Debit notes",
+      "payments": "Payments",
+      "schedule": "Payment schedule",
+      "balances": "Balances",
+      "statement": "Statement",
+      "aging": "Aging",
+      "terms": "Payment terms"
+    },
+    "col": {
+      "ref": "Ref",
+      "supplier": "Supplier",
+      "invoice": "Invoice",
+      "due": "Due",
+      "total": "Total",
+      "open": "Open",
+      "status": "Status",
+      "method": "Method",
+      "date": "Date",
+      "amount": "Amount",
+      "document": "Document",
+      "deliveredTo": "Delivered to",
+      "debit": "Debit",
+      "debitHint": "we owe less",
+      "credit": "Credit",
+      "creditHint": "we owe more",
+      "balance": "Balance",
+      "balanceHint": "we owe",
+      "weOwe": "We owe",
+      "overdue": "Overdue",
+      "lastPayment": "Last payment",
+      "onAccount": "On account",
+      "setAgainst": "Set against",
+      "openAfter": "Open after",
+      "bill": "Bill",
+      "cashNeeded": "Cash needed",
+      "whatIsDue": "What is due",
+      "place": "Place",
+      "item": "Item",
+      "month": "Month"
+    },
+    "status": {
+      "draft": "Draft",
+      "posted": "Posted",
+      "reversed": "Reversed",
+      "cancelled": "Cancelled"
+    },
+    "payState": {
+      "not_paid": "Not paid",
+      "partial": "Part paid",
+      "paid": "Paid"
+    },
+    "kind": {
+      "bill": "Bill",
+      "debit_note": "Debit note",
+      "opening": "Opening balance",
+      "payment": "Payment",
+      "payment_reversal": "Payment reversed"
+    },
+    "method": {
+      "till_cash": "Cash from a till",
+      "safe_cash": "Cash from the safe",
+      "bank_transfer": "Bank transfer",
+      "instapay": "InstaPay",
+      "cheque": "Cheque",
+      "wallet": "Wallet",
+      "tillOf": "Cash from {{name}}'s till"
+    },
+    "action": {
+      "createBill": "Create bill",
+      "billFromOrders": "Bill from orders…",
+      "newDebitNote": "New debit note",
+      "addDebitNote": "Add debit note",
+      "openingBalance": "Opening balance",
+      "saveDraft": "Save draft",
+      "post": "Post",
+      "approveAndPost": "Approve and post",
+      "putOnHold": "Put on hold",
+      "releaseHold": "Take off hold",
+      "reverse": "Reverse",
+      "cancelDraft": "Cancel draft",
+      "newPayment": "New payment",
+      "postPayment": "Post payment",
+      "recordPayment": "Record payment",
+      "schedulePayments": "Schedule payments…",
+      "export": "Export",
+      "exportExcel": "Export Excel",
+      "exportPdf": "Export PDF (Arabic)",
+      "sendToSupplier": "Send to supplier",
+      "exportLedger": "Ledger export for the accountant",
+      "newTerm": "New payment term",
+      "addLine": "Add line",
+      "removeLine": "Remove line",
+      "editAllocations": "Change what it is set against",
+      "viewStatement": "Statement"
+    },
+    "field": {
+      "billDate": "Bill date",
+      "docDate": "Date",
+      "dueDate": "Due",
+      "supplierNumber": "Supplier's invoice number",
+      "branch": "Branch tag",
+      "central": "Central (no branch)",
+      "paymentTerm": "Payment terms",
+      "noTerm": "Due in one payment",
+      "item": "Item",
+      "expenseCategory": "Category",
+      "description": "Description",
+      "quantity": "Quantity",
+      "unit": "Unit",
+      "unitPrice": "Unit price",
+      "lineTotal": "Line total",
+      "vat": "VAT",
+      "vatRate": "VAT rate",
+      "subtotal": "Total before VAT",
+      "billTotal": "Bill total",
+      "docTotal": "Total",
+      "etaUuid": "E-invoice ID (ETA)",
+      "note": "Note",
+      "reason": "Reason",
+      "appliesTo": "Against bill",
+      "method": "Method",
+      "amount": "Amount",
+      "till": "Till",
+      "paidOn": "Paid on",
+      "scheduledFor": "Scheduled for",
+      "reference": "Reference (bank or cheque)",
+      "asOf": "As of",
+      "from": "From",
+      "to": "To",
+      "until": "Until",
+      "orders": "Purchase orders",
+      "openingAmount": "Opening balance (we owe)",
+      "openingHint": "A negative figure means the supplier owes you."
+    },
+    "category": {
+      "goods": "Goods",
+      "freight": "Freight",
+      "service": "Service",
+      "other": "Other"
+    },
+    "match": {
+      "title": "Three-way match",
+      "ordered": "Ordered",
+      "received": "Received",
+      "billed": "Billed",
+      "toBill": "To bill",
+      "quantity": "Quantity",
+      "pricePer": "Price per {{unit}}",
+      "lineTotal": "Line total",
+      "priceAboveOrder": "Price {{pct}} above the order. Your tolerance is {{tol}}. Price difference: {{amount}}.",
+      "priceBelowOrder": "Price {{pct}} below the order. Your tolerance is {{tol}}. Price difference: {{amount}}.",
+      "priceAboveReceipt": "Price {{pct}} above the receipt. Your tolerance is {{tol}}. Price difference: {{amount}}.",
+      "priceBelowReceipt": "Price {{pct}} below the receipt. Your tolerance is {{tol}}. Price difference: {{amount}}.",
+      "qtyOverReceived": "{{over}} billed, not received. {{billed}} billed, {{base}} received.",
+      "qtyOverOrdered": "{{over}} billed beyond the order. {{billed}} billed, {{base}} ordered.",
+      "qtyOk": "Quantity matches. {{ordered}} ordered, {{received}} received, {{billed}} billed.",
+      "duplicate": "Invoice {{number}} was already posted for {{supplier}} on {{ref}}.",
+      "numberUnused": "Invoice {{number}} not used before for {{supplier}}.",
+      "needsApproval": "This bill has warnings. Posting it needs an approver.",
+      "advisory": "Warnings never block unless you switch on \"a bill with a warning needs an approver\".",
+      "noPoLines": "No purchase order lines on this bill, so there is nothing to match."
+    },
+    "pay": {
+      "autoHint": "Set against the oldest due bill first. You can change it.",
+      "nothingOnAccount": "Nothing is left on account.",
+      "leftOnAccount": "{{amount}} stays on account.",
+      "derivedStatus": "The bill's status is worked out from what is set against it.",
+      "tillPostsNow": "Cash from a till posts at once and writes a pay-out on that till. The till must be open.",
+      "recordOnly": "You can record this payment. The owner or an admin posts it.",
+      "setAgainstRef": "Set against {{refs}}",
+      "setAgainstOpening": "Set against the opening balance",
+      "onAccountOnly": "On account",
+      "overAmount": "The lines set against bills add up to more than the payment."
+    },
+    "schedule": {
+      "overdue": "Overdue",
+      "thisWeek": "This week",
+      "nextWeek": "Next week",
+      "later": "Later",
+      "nothingDue": "Nothing due",
+      "selectedCash": "Cash needed for the selected lines",
+      "scheduledAsDrafts": "Scheduled as draft payments",
+      "installmentOf": "instalment {{seq}} of {{count}}",
+      "alreadyScheduled": "{{amount}} already scheduled",
+      "heldLeftOut": "Bills on hold are left out.",
+      "pickDate": "Pay on"
+    },
+    "statement": {
+      "pickSupplier": "Pick a supplier",
+      "title": "Supplier statement",
+      "openingRow": "Opening balance",
+      "totalsRow": "Totals and closing balance",
+      "formula": "Closing balance = opening + credits − debits: {{opening}} + {{credit}} − {{debit}} = {{closing}}. Worked out from the documents, never typed in.",
+      "allPlaces": "All delivery places",
+      "supplierInvoice": "invoice {{number}}",
+      "reversalOf": "reverses {{ref}}",
+      "fromReturn": "return {{ref}}",
+      "taxId": "Tax registration number"
+    },
+    "aging": {
+      "notDue": "Not due",
+      "d1_30": "1–30 days",
+      "d31_60": "31–60",
+      "d61_90": "61–90",
+      "d90_plus": "90+",
+      "pastDateHint": "For a past date, only payments made up to that date count. Money not set against a bill shows as on account."
+    },
+    "balances": {
+      "total": "Total"
+    },
+    "terms": {
+      "name": "Name",
+      "lines": "Instalments",
+      "kind": {
+        "percent": "Percent",
+        "fixed": "Fixed amount"
+      },
+      "dueMode": "When due",
+      "due": {
+        "days_after": "{{days}} days after the bill date",
+        "end_of_month_plus": "End of month + {{days}} days",
+        "day_of_next_month": "Day {{day}} of next month"
+      },
+      "mode": {
+        "days_after": "Days after the bill date",
+        "end_of_month_plus": "End of month plus days",
+        "day_of_next_month": "A day of next month"
+      },
+      "rest": "The rest",
+      "lastTakesRest": "The last line always takes whatever is left, so the parts add up exactly to the bill.",
+      "empty": "No payment terms yet.",
+      "days": "Days",
+      "dayOfMonth": "Day of month",
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "settings": {
+      "title": "Purchasing",
+      "desc": "Approval and bill rules for suppliers and payables.",
+      "poApproveOver": "Orders above this total need approval",
+      "poApproveNone": "No limit",
+      "billControl": "Bill what was",
+      "billControlReceived": "Received",
+      "billControlOrdered": "Ordered",
+      "tolerance": "Price tolerance on bills",
+      "matchBlocks": "A bill with a warning needs an approver to post",
+      "readOnly": "Only the owner can change this."
+    },
+    "reports": {
+      "title": "Purchasing reports",
+      "bySupplier": "Purchases",
+      "openPos": "Open orders and backorders",
+      "performance": "Supplier performance",
+      "ppv": "Price differences",
+      "matchExceptions": "Match exceptions",
+      "inputVat": "Input VAT",
+      "payables": "Payables",
+      "groupBy": "Group by",
+      "netOfReturns": "Receipts net of returns.",
+      "received": "Received",
+      "returned": "Returned",
+      "net": "Net",
+      "onTimeRate": "On-time rate",
+      "fillRate": "Fill rate",
+      "avgLeadDays": "Average lead time (days)",
+      "orders": "Orders",
+      "late": "Late",
+      "remaining": "Remaining",
+      "expected": "Expected",
+      "receivedNotBilled": "Received, not billed",
+      "billedNotReceived": "Billed, not received",
+      "billsWithWarnings": "Bills with warnings",
+      "variance": "Difference",
+      "bills": "Bills"
+    },
+    "empty": {
+      "bills": "No bills yet.",
+      "debitNotes": "No debit notes yet.",
+      "payments": "No payments yet.",
+      "due": "Nothing is due.",
+      "rows": "Nothing for this period."
+    },
+    "confirm": {
+      "reverseTitle": "Reverse {{ref}}?",
+      "reverseDoc": "A matching document is posted today and this one reads Reversed. Payments set against it go back on account.",
+      "reversePayment": "Its bills open up again, and the reversal shows on the statement on the day it happened.",
+      "cancelDraft": "Cancel this draft? It stays in the list as cancelled."
+    },
+    "postedFinal": "A posted bill is never edited. Fix it with a debit note, or reverse it.",
+    "toast": {
+      "posted": "Posted.",
+      "saved": "Saved.",
+      "reversed": "Reversed.",
+      "scheduled": "Draft payments scheduled: {{count}}."
+    },
+    "daysCount": "({{count}} days)",
+    "fromOrders": "from {{refs}}",
+    "ordersCount": "{{count}} orders"
   }
 }

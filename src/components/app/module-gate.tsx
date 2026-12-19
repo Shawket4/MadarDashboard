@@ -71,7 +71,9 @@ export function ModuleGate({ children }: { children: ReactNode }) {
               ? t("dawam.moduleDawamOff", "Dawam by Madar is switched off for this business. Ask Madar to switch it on.")
               : needs === "factory"
                 ? t("org.moduleFactoryOff", "The factory is switched off for this business. Ask Madar to switch it on.")
-                : t("dawam.modulePosOff", "Madar POS is switched off for this business. Ask Madar to switch it on.")
+                : needs === "payables"
+                  ? t("org.modulePayablesOff", "Suppliers and payables is switched off for this business. Ask Madar to switch it on.")
+                  : t("dawam.modulePosOff", "Madar POS is switched off for this business. Ask Madar to switch it on.")
           }
         />
       </div>

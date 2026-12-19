@@ -76,7 +76,7 @@ export function OrgDialog({ org, open, onOpenChange }: Props) {
         is_active: z.boolean(),
         custom_branding: z.boolean(),
         // PS-2 / SA-5: at least one; switching one off hides it, keeps every record.
-        modules: z.array(z.enum(["pos", "dawam", "factory"])).min(1, t("dawam.modulesAtLeastOne", "Pick at least one module")),
+        modules: z.array(z.enum(["pos", "dawam", "factory", "payables"])).min(1, t("dawam.modulesAtLeastOne", "Pick at least one module")),
         // The org's plan (madar-plan): Madar's call, a super admin's alone.
         plan: z.enum(["free", "paid"]),
         tax_inclusive: z.boolean(),
@@ -113,7 +113,7 @@ export function OrgDialog({ org, open, onOpenChange }: Props) {
         is_active: org?.is_active ?? true,
         custom_branding: org?.custom_branding ?? false,
         plan: org?.plan === "free" ? "free" : "paid",
-        modules: (org?.modules ?? ["pos"]).filter((m): m is "pos" | "dawam" | "factory" => m === "pos" || m === "dawam" || m === "factory"),
+        modules: (org?.modules ?? ["pos"]).filter((m): m is "pos" | "dawam" | "factory" | "payables" => m === "pos" || m === "dawam" || m === "factory" || m === "payables"),
         tax_inclusive: org?.tax_inclusive ?? false,
         service_charge_rate: fractionToPercent(org?.service_charge_rate),
         service_charge_taxable: org?.service_charge_taxable ?? true,
@@ -345,7 +345,7 @@ export function OrgDialog({ org, open, onOpenChange }: Props) {
                 <FormItem className="rounded-lg bg-muted p-3">
                   <FormLabel>{t("dawam.modules", "Modules")}</FormLabel>
                   <div className="flex flex-wrap gap-4">
-                    {(["pos", "dawam", "factory"] as const).map((m) => (
+                    {(["pos", "dawam", "factory", "payables"] as const).map((m) => (
                       <label key={m} className="flex items-center gap-2 text-sm">
                         <Checkbox
                           checked={field.value.includes(m)}
@@ -355,7 +355,9 @@ export function OrgDialog({ org, open, onOpenChange }: Props) {
                           ? t("dawam.modulePos", "Madar POS")
                           : m === "dawam"
                             ? t("dawam.moduleDawam", "Dawam by Madar")
-                            : t("org.moduleFactory", "Factory")}
+                            : m === "factory"
+                              ? t("org.moduleFactory", "Factory")
+                              : t("org.modulePayables", "Suppliers and payables")}
                       </label>
                     ))}
                   </div>
