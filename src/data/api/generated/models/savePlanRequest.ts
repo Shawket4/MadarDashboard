@@ -2,6 +2,7 @@
 // @ts-nocheck
 import type { BranchPlan } from './branchPlan';
 import type { KitchenChitPrint } from './kitchenChitPrint';
+import type { TillCloseReport } from './tillCloseReport';
 
 export interface SavePlanRequest {
   branch_id: string;
@@ -13,4 +14,5 @@ export interface SavePlanRequest {
   expected_version: number;
   kitchen_chit_print?: KitchenChitPrint | null;
   plan: BranchPlan;
+  till_close_report?: TillCloseReport | null;
 }

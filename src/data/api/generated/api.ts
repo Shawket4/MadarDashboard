@@ -123,6 +123,7 @@ import type {
   CampaignEffectiveness,
   CancelBookingRequest,
   CancelInput,
+  CancelProductionRequest,
   CardDesignView,
   CardPreferences,
   CardPreviewRequest,
@@ -166,11 +167,14 @@ import type {
   ComboSettings,
   ComboSettingsWrite,
   ComboWrite,
+  CompleteProductionRequest,
   ComputedPayslip,
+  ConsumptionReportRow,
   ConsumptionRow,
   ConversationDetail,
   ConversationList,
   CorrectRecordRequest,
+  CostTrendReportRow,
   CounterGiftRequest,
   CounterGiftResult,
   CounterRedeemRequest,
@@ -183,6 +187,8 @@ import type {
   CreateAddonSlotRequest,
   CreateAdvanceRequest,
   CreateAssignmentRequest,
+  CreateBomRequest,
+  CreateBomVersionRequest,
   CreateBookingRequest,
   CreateBranchRequest,
   CreateCatalogItemRequest,
@@ -210,6 +216,7 @@ import type {
   CreatePackagingRuleRequest,
   CreatePaymentMethodRequest,
   CreatePeriodRequest,
+  CreateProductionOrderRequest,
   CreatePurchaseOrderRequest,
   CreateRecipeBaseRequest,
   CreateRefundRequest,
@@ -278,6 +285,7 @@ import type {
   DisciplineReportParams,
   Discount,
   DiscountsAuditParams,
+  DispatchTransferRequest,
   DosePreset,
   DoseStopsInput,
   DrinkRecipe,
@@ -290,6 +298,7 @@ import type {
   ExportOrdersParams,
   ExportPeriodCsvParams,
   ExportResponse,
+  FactoryToday,
   FairnessAudit,
   FairnessParams,
   FairnessView,
@@ -331,6 +340,8 @@ import type {
   GetMenuLintParams,
   GetMyAuthzParams,
   GetPlanParams,
+  GetProductionBomParams,
+  GetProductionLabelsParams,
   GetRecipeBookParams,
   GetRoutingModeParams,
   GetScheduledDayParams,
@@ -349,8 +360,11 @@ import type {
   HoldTableRequest,
   HolidayDecision,
   HolidayView,
+  InTransitReport,
   IngredientCategory,
   IngredientUsage,
+  InternalChargeRow,
+  InternalChargesParams,
   InventoryValuationReport,
   ItemDose,
   ItemDoseInput,
@@ -426,6 +440,9 @@ import type {
   ListOrdersParams,
   ListOrgPurchaseOrdersParams,
   ListOrgsParams,
+  ListProductionBomsParams,
+  ListProductionOrdersParams,
+  ListProductionProductsParams,
   ListPurchaseLastPricesParams,
   ListPurchaseOrdersParams,
   ListRequestsParams,
@@ -439,6 +456,7 @@ import type {
   ListSwapsParams,
   ListTargetsParams,
   ListTillsParams,
+  ListTransferDifferenceReviewsParams,
   ListTransfersParams,
   ListUsersParams,
   ListVersionsParams,
@@ -534,6 +552,7 @@ import type {
   OtpRequestResponse,
   OtpVerifyInput,
   OtpVerifyResponse,
+  OutputReportRow,
   OverrideDeductionRequest,
   PackagingRuleOut,
   PaginatedAddonItems,
@@ -585,6 +604,18 @@ import type {
   PriceOverridesParams,
   PrintDoc,
   PrivacyAccepted,
+  ProductionBom,
+  ProductionCompleted,
+  ProductionLocation,
+  ProductionOrder,
+  ProductionPlanRow,
+  ProductionPreview,
+  ProductionProduct,
+  ProductionReportConsumptionParams,
+  ProductionReportCostTrendParams,
+  ProductionReportOutputParams,
+  ProductionReportVarianceParams,
+  ProductionReportYieldParams,
   ProvisionOrgRequest,
   ProvisionedOrg,
   PublicBookingBranch,
@@ -671,6 +702,7 @@ import type {
   ReorderCategoriesRequest,
   ReorderCombinedCategoriesRequest,
   ReorderSuggestion,
+  ReorderSuggestionsParams,
   ReplaceIdentityRequest,
   ReplaceIdentityResponse,
   ReplayBatchRequest,
@@ -683,6 +715,7 @@ import type {
   ResetDayParams,
   ResolveBranchRequest,
   ResolveBranchResponse,
+  ResolveDifferenceRequest,
   ResolveFlag,
   ResolvedShift,
   ReviewAdvance,
@@ -749,6 +782,7 @@ import type {
   StartUpload,
   StationRoutes,
   StatusInput,
+  StockAgeRow,
   StockMovement,
   StockTransfer,
   Stocktake,
@@ -791,14 +825,17 @@ import type {
   TimeseriesPoint,
   TopUpRequest,
   TracksView,
+  TransferDifference,
   TransferDifferenceRow,
   TransferDifferencesParams,
   TransferLocation,
+  TransferLocationsParams,
   TransferView,
   TransfersSyncResponse,
   UnregisterPushDevice,
   UpdateAddonItemRequest,
   UpdateAddonSlotRequest,
+  UpdateBomRequest,
   UpdateBookingRequest,
   UpdateBranchRequest,
   UpdateCatalogItemRequest,
@@ -814,6 +851,8 @@ import type {
   UpdateOptionalFieldRequest,
   UpdateOrgRequest,
   UpdatePaymentMethodRequest,
+  UpdateProductionItemRequest,
+  UpdateProductionOrderRequest,
   UpdateSectionRequest,
   UpdateStationRequest,
   UpdateSupplierRequest,
@@ -840,8 +879,10 @@ import type {
   UserBranch,
   UserPublic,
   VarianceReport,
+  VarianceReportRow,
   VoidOpenTicketRequest,
   VoidOrderRequest,
+  VoidProductionRequest,
   VoidsAuditParams,
   WaiterStatsReport,
   WaiveDeductionRequest,
@@ -851,6 +892,7 @@ import type {
   WasteReportRow,
   WhatsappStatus,
   WorkShift,
+  YieldReportRow,
   ZoneInput
 } from './models';
 
@@ -17798,6 +17840,226 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getUpdateIngredientCategoryMutationOptions(options), queryClient);
     }
 
+/**
+ * @summary Stock that has left a location and not yet arrived, line by line, oldest
+dispatch first.
+ */
+export const inTransit = (
+    orgId: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<InTransitReport>(
+      {url: `/inventory/orgs/${orgId}/in-transit`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getInTransitQueryKey = (orgId: string,) => {
+    return [
+    `/inventory/orgs/${orgId}/in-transit`
+    ] as const;
+    }
+
+
+export const getInTransitQueryOptions = <TData = Awaited<ReturnType<typeof inTransit>>, TError = ErrorBody>(orgId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inTransit>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getInTransitQueryKey(orgId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof inTransit>>> = ({ signal }) => inTransit(orgId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof inTransit>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type InTransitQueryResult = NonNullable<Awaited<ReturnType<typeof inTransit>>>
+export type InTransitQueryError = ErrorBody
+
+
+/**
+ * @summary Stock that has left a location and not yet arrived, line by line, oldest
+dispatch first.
+ */
+export function useInTransit<TData = Awaited<ReturnType<typeof inTransit>>, TError = ErrorBody>(
+ orgId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof inTransit>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inTransit>>,
+          TError,
+          Awaited<ReturnType<typeof inTransit>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Stock that has left a location and not yet arrived, line by line, oldest
+dispatch first.
+ */
+export function useInTransit<TData = Awaited<ReturnType<typeof inTransit>>, TError = ErrorBody>(
+ orgId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inTransit>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inTransit>>,
+          TError,
+          Awaited<ReturnType<typeof inTransit>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Stock that has left a location and not yet arrived, line by line, oldest
+dispatch first.
+ */
+export function useInTransit<TData = Awaited<ReturnType<typeof inTransit>>, TError = ErrorBody>(
+ orgId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inTransit>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Stock that has left a location and not yet arrived, line by line, oldest
+dispatch first.
+ */
+export function useInTransit<TData = Awaited<ReturnType<typeof inTransit>>, TError = ErrorBody>(
+ orgId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inTransit>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getInTransitQueryOptions(orgId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+/**
+ * @summary What each location charged each other under cost-plus pricing, for what was
+received in the range.
+ */
+export const internalCharges = (
+    orgId: string,
+    params?: InternalChargesParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<InternalChargeRow[]>(
+      {url: `/inventory/orgs/${orgId}/internal-charges`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getInternalChargesQueryKey = (orgId: string,
+    params?: InternalChargesParams,) => {
+    return [
+    `/inventory/orgs/${orgId}/internal-charges`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getInternalChargesQueryOptions = <TData = Awaited<ReturnType<typeof internalCharges>>, TError = ErrorBody>(orgId: string,
+    params?: InternalChargesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof internalCharges>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getInternalChargesQueryKey(orgId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof internalCharges>>> = ({ signal }) => internalCharges(orgId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof internalCharges>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type InternalChargesQueryResult = NonNullable<Awaited<ReturnType<typeof internalCharges>>>
+export type InternalChargesQueryError = ErrorBody
+
+
+/**
+ * @summary What each location charged each other under cost-plus pricing, for what was
+received in the range.
+ */
+export function useInternalCharges<TData = Awaited<ReturnType<typeof internalCharges>>, TError = ErrorBody>(
+ orgId: string,
+    params: undefined |  InternalChargesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof internalCharges>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof internalCharges>>,
+          TError,
+          Awaited<ReturnType<typeof internalCharges>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary What each location charged each other under cost-plus pricing, for what was
+received in the range.
+ */
+export function useInternalCharges<TData = Awaited<ReturnType<typeof internalCharges>>, TError = ErrorBody>(
+ orgId: string,
+    params?: InternalChargesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof internalCharges>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof internalCharges>>,
+          TError,
+          Awaited<ReturnType<typeof internalCharges>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary What each location charged each other under cost-plus pricing, for what was
+received in the range.
+ */
+export function useInternalCharges<TData = Awaited<ReturnType<typeof internalCharges>>, TError = ErrorBody>(
+ orgId: string,
+    params?: InternalChargesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof internalCharges>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary What each location charged each other under cost-plus pricing, for what was
+received in the range.
+ */
+export function useInternalCharges<TData = Awaited<ReturnType<typeof internalCharges>>, TError = ErrorBody>(
+ orgId: string,
+    params?: InternalChargesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof internalCharges>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getInternalChargesQueryOptions(orgId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export const getInventorySettings = (
     orgId: string,
  options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
@@ -17947,6 +18209,100 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getUpdateInventorySettingsMutationOptions(options), queryClient);
     }
 
+export const listTransferDifferenceReviews = (
+    orgId: string,
+    params?: ListTransferDifferenceReviewsParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<TransferDifference[]>(
+      {url: `/inventory/orgs/${orgId}/transfer-difference-reviews`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getListTransferDifferenceReviewsQueryKey = (orgId: string,
+    params?: ListTransferDifferenceReviewsParams,) => {
+    return [
+    `/inventory/orgs/${orgId}/transfer-difference-reviews`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListTransferDifferenceReviewsQueryOptions = <TData = Awaited<ReturnType<typeof listTransferDifferenceReviews>>, TError = ErrorBody>(orgId: string,
+    params?: ListTransferDifferenceReviewsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTransferDifferenceReviews>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListTransferDifferenceReviewsQueryKey(orgId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listTransferDifferenceReviews>>> = ({ signal }) => listTransferDifferenceReviews(orgId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listTransferDifferenceReviews>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListTransferDifferenceReviewsQueryResult = NonNullable<Awaited<ReturnType<typeof listTransferDifferenceReviews>>>
+export type ListTransferDifferenceReviewsQueryError = ErrorBody
+
+
+export function useListTransferDifferenceReviews<TData = Awaited<ReturnType<typeof listTransferDifferenceReviews>>, TError = ErrorBody>(
+ orgId: string,
+    params: undefined |  ListTransferDifferenceReviewsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTransferDifferenceReviews>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTransferDifferenceReviews>>,
+          TError,
+          Awaited<ReturnType<typeof listTransferDifferenceReviews>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListTransferDifferenceReviews<TData = Awaited<ReturnType<typeof listTransferDifferenceReviews>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ListTransferDifferenceReviewsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTransferDifferenceReviews>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTransferDifferenceReviews>>,
+          TError,
+          Awaited<ReturnType<typeof listTransferDifferenceReviews>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListTransferDifferenceReviews<TData = Awaited<ReturnType<typeof listTransferDifferenceReviews>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ListTransferDifferenceReviewsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTransferDifferenceReviews>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListTransferDifferenceReviews<TData = Awaited<ReturnType<typeof listTransferDifferenceReviews>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ListTransferDifferenceReviewsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTransferDifferenceReviews>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListTransferDifferenceReviewsQueryOptions(orgId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export const transferDifferences = (
     orgId: string,
     params?: TransferDifferencesParams,
@@ -18048,12 +18404,14 @@ who works at one shop still sends to, and requests from, the rest; `GET
  */
 export const transferLocations = (
     orgId: string,
+    params?: TransferLocationsParams,
  options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
 ) => {
 
 
       return customInstance<TransferLocation[]>(
-      {url: `/inventory/orgs/${orgId}/transfer-locations`, method: 'GET', signal
+      {url: `/inventory/orgs/${orgId}/transfer-locations`, method: 'GET',
+        params, signal
     },
       options);
     }
@@ -18061,23 +18419,25 @@ export const transferLocations = (
 
 
 
-export const getTransferLocationsQueryKey = (orgId: string,) => {
+export const getTransferLocationsQueryKey = (orgId: string,
+    params?: TransferLocationsParams,) => {
     return [
-    `/inventory/orgs/${orgId}/transfer-locations`
+    `/inventory/orgs/${orgId}/transfer-locations`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getTransferLocationsQueryOptions = <TData = Awaited<ReturnType<typeof transferLocations>>, TError = ErrorBody>(orgId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof transferLocations>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+export const getTransferLocationsQueryOptions = <TData = Awaited<ReturnType<typeof transferLocations>>, TError = ErrorBody>(orgId: string,
+    params?: TransferLocationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof transferLocations>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getTransferLocationsQueryKey(orgId);
+  const queryKey =  queryOptions?.queryKey ?? getTransferLocationsQueryKey(orgId,params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof transferLocations>>> = ({ signal }) => transferLocations(orgId, requestOptions, signal);
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof transferLocations>>> = ({ signal }) => transferLocations(orgId,params, requestOptions, signal);
 
 
 
@@ -18096,7 +18456,8 @@ who works at one shop still sends to, and requests from, the rest; `GET
 /branches` lists only where the caller works.
  */
 export function useTransferLocations<TData = Awaited<ReturnType<typeof transferLocations>>, TError = ErrorBody>(
- orgId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof transferLocations>>, TError, TData>> & Pick<
+ orgId: string,
+    params: undefined |  TransferLocationsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof transferLocations>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof transferLocations>>,
           TError,
@@ -18111,7 +18472,8 @@ who works at one shop still sends to, and requests from, the rest; `GET
 /branches` lists only where the caller works.
  */
 export function useTransferLocations<TData = Awaited<ReturnType<typeof transferLocations>>, TError = ErrorBody>(
- orgId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof transferLocations>>, TError, TData>> & Pick<
+ orgId: string,
+    params?: TransferLocationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof transferLocations>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof transferLocations>>,
           TError,
@@ -18126,7 +18488,8 @@ who works at one shop still sends to, and requests from, the rest; `GET
 /branches` lists only where the caller works.
  */
 export function useTransferLocations<TData = Awaited<ReturnType<typeof transferLocations>>, TError = ErrorBody>(
- orgId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof transferLocations>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ orgId: string,
+    params?: TransferLocationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof transferLocations>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -18135,11 +18498,12 @@ who works at one shop still sends to, and requests from, the rest; `GET
 /branches` lists only where the caller works.
  */
 export function useTransferLocations<TData = Awaited<ReturnType<typeof transferLocations>>, TError = ErrorBody>(
- orgId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof transferLocations>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ orgId: string,
+    params?: TransferLocationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof transferLocations>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getTransferLocationsQueryOptions(orgId,options)
+  const queryOptions = getTransferLocationsQueryOptions(orgId,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -18151,6 +18515,69 @@ export function useTransferLocations<TData = Awaited<ReturnType<typeof transferL
 
 
 
+
+export const resolveTransferDifference = (
+    lineId: string,
+    resolveDifferenceRequest: ResolveDifferenceRequest,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<TransferDifference>(
+      {url: `/inventory/transfer-lines/${lineId}/resolve`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: resolveDifferenceRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getResolveTransferDifferenceMutationKey = () => ['resolveTransferDifference'] as const;
+
+export const getResolveTransferDifferenceMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolveTransferDifference>>, TError,ResolveTransferDifferenceMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof resolveTransferDifference>>, TError,ResolveTransferDifferenceMutationVariables, TContext> => {
+
+const mutationKey = getResolveTransferDifferenceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resolveTransferDifference>>, ResolveTransferDifferenceMutationVariables> = (props) => {
+          const {lineId,data} = props ?? {};
+
+          return  resolveTransferDifference(lineId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResolveTransferDifferenceMutationResult = NonNullable<Awaited<ReturnType<typeof resolveTransferDifference>>>
+    export type ResolveTransferDifferenceMutationBody = ResolveDifferenceRequest
+    export type ResolveTransferDifferenceMutationError = ErrorBody
+    export type ResolveTransferDifferenceMutationVariables = {lineId: string;data: ResolveDifferenceRequest}
+
+    export const useResolveTransferDifference = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolveTransferDifference>>, TError,ResolveTransferDifferenceMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof resolveTransferDifference>>,
+        TError,
+        ResolveTransferDifferenceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getResolveTransferDifferenceMutationOptions(options), queryClient);
+    }
 
 export const createTransfer = (
     createTransferRequest: CreateTransferRequest,
@@ -18489,6 +18916,69 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getCancelStockTransferMutationOptions(options), queryClient);
     }
 
+export const closeTransfer = (
+    id: string,
+    closeTransferRequest: CloseTransferRequest,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<StockTransfer>(
+      {url: `/inventory/transfers/${id}/close`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: closeTransferRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getCloseTransferMutationKey = () => ['closeTransfer'] as const;
+
+export const getCloseTransferMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof closeTransfer>>, TError,CloseTransferMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof closeTransfer>>, TError,CloseTransferMutationVariables, TContext> => {
+
+const mutationKey = getCloseTransferMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof closeTransfer>>, CloseTransferMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  closeTransfer(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CloseTransferMutationResult = NonNullable<Awaited<ReturnType<typeof closeTransfer>>>
+    export type CloseTransferMutationBody = CloseTransferRequest
+    export type CloseTransferMutationError = ErrorBody
+    export type CloseTransferMutationVariables = {id: string;data: CloseTransferRequest}
+
+    export const useCloseTransfer = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof closeTransfer>>, TError,CloseTransferMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof closeTransfer>>,
+        TError,
+        CloseTransferMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCloseTransferMutationOptions(options), queryClient);
+    }
+
 export const declineTransfer = (
     id: string,
     closeTransferRequest: CloseTransferRequest,
@@ -18554,12 +19044,15 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 export const dispatchTransfer = (
     id: string,
+    dispatchTransferRequestNull?: DispatchTransferRequest | null,
  options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
 ) => {
 
 
       return customInstance<StockTransfer>(
-      {url: `/inventory/transfers/${id}/dispatch`, method: 'POST', signal
+      {url: `/inventory/transfers/${id}/dispatch`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: dispatchTransferRequestNull, signal
     },
       options);
     }
@@ -18584,9 +19077,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof dispatchTransfer>>, DispatchTransferMutationVariables> = (props) => {
-          const {id} = props ?? {};
+          const {id,data} = props ?? {};
 
-          return  dispatchTransfer(id,requestOptions)
+          return  dispatchTransfer(id,data,requestOptions)
         }
 
 
@@ -18597,9 +19090,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type DispatchTransferMutationResult = NonNullable<Awaited<ReturnType<typeof dispatchTransfer>>>
-
+    export type DispatchTransferMutationBody = DispatchTransferRequest | null | undefined
     export type DispatchTransferMutationError = ErrorBody
-    export type DispatchTransferMutationVariables = {id: string}
+    export type DispatchTransferMutationVariables = {id: string;data?: DispatchTransferRequest | null}
 
     export const useDispatchTransfer = <TError = ErrorBody,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof dispatchTransfer>>, TError,DispatchTransferMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
@@ -32599,6 +33092,2143 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getDeleteUserPermissionMutationOptions(options), queryClient);
     }
 
+export const getProductionBom = (
+    id: string,
+    params?: GetProductionBomParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<ProductionBom>(
+      {url: `/production/boms/${id}`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getGetProductionBomQueryKey = (id: string,
+    params?: GetProductionBomParams,) => {
+    return [
+    `/production/boms/${id}`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetProductionBomQueryOptions = <TData = Awaited<ReturnType<typeof getProductionBom>>, TError = ErrorBody>(id: string,
+    params?: GetProductionBomParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductionBom>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetProductionBomQueryKey(id,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getProductionBom>>> = ({ signal }) => getProductionBom(id,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getProductionBom>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetProductionBomQueryResult = NonNullable<Awaited<ReturnType<typeof getProductionBom>>>
+export type GetProductionBomQueryError = ErrorBody
+
+
+export function useGetProductionBom<TData = Awaited<ReturnType<typeof getProductionBom>>, TError = ErrorBody>(
+ id: string,
+    params: undefined |  GetProductionBomParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductionBom>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProductionBom>>,
+          TError,
+          Awaited<ReturnType<typeof getProductionBom>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetProductionBom<TData = Awaited<ReturnType<typeof getProductionBom>>, TError = ErrorBody>(
+ id: string,
+    params?: GetProductionBomParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductionBom>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProductionBom>>,
+          TError,
+          Awaited<ReturnType<typeof getProductionBom>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetProductionBom<TData = Awaited<ReturnType<typeof getProductionBom>>, TError = ErrorBody>(
+ id: string,
+    params?: GetProductionBomParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductionBom>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetProductionBom<TData = Awaited<ReturnType<typeof getProductionBom>>, TError = ErrorBody>(
+ id: string,
+    params?: GetProductionBomParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductionBom>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetProductionBomQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const updateProductionBom = (
+    id: string,
+    updateBomRequest: UpdateBomRequest,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<ProductionBom>(
+      {url: `/production/boms/${id}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: updateBomRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getUpdateProductionBomMutationKey = () => ['updateProductionBom'] as const;
+
+export const getUpdateProductionBomMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateProductionBom>>, TError,UpdateProductionBomMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateProductionBom>>, TError,UpdateProductionBomMutationVariables, TContext> => {
+
+const mutationKey = getUpdateProductionBomMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateProductionBom>>, UpdateProductionBomMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateProductionBom(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateProductionBomMutationResult = NonNullable<Awaited<ReturnType<typeof updateProductionBom>>>
+    export type UpdateProductionBomMutationBody = UpdateBomRequest
+    export type UpdateProductionBomMutationError = ErrorBody
+    export type UpdateProductionBomMutationVariables = {id: string;data: UpdateBomRequest}
+
+    export const useUpdateProductionBom = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateProductionBom>>, TError,UpdateProductionBomMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateProductionBom>>,
+        TError,
+        UpdateProductionBomMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateProductionBomMutationOptions(options), queryClient);
+    }
+
+export const createProductionBomVersion = (
+    id: string,
+    createBomVersionRequest: CreateBomVersionRequest,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<ProductionBom>(
+      {url: `/production/boms/${id}/versions`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: createBomVersionRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getCreateProductionBomVersionMutationKey = () => ['createProductionBomVersion'] as const;
+
+export const getCreateProductionBomVersionMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createProductionBomVersion>>, TError,CreateProductionBomVersionMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof createProductionBomVersion>>, TError,CreateProductionBomVersionMutationVariables, TContext> => {
+
+const mutationKey = getCreateProductionBomVersionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createProductionBomVersion>>, CreateProductionBomVersionMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  createProductionBomVersion(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateProductionBomVersionMutationResult = NonNullable<Awaited<ReturnType<typeof createProductionBomVersion>>>
+    export type CreateProductionBomVersionMutationBody = CreateBomVersionRequest
+    export type CreateProductionBomVersionMutationError = ErrorBody
+    export type CreateProductionBomVersionMutationVariables = {id: string;data: CreateBomVersionRequest}
+
+    export const useCreateProductionBomVersion = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createProductionBomVersion>>, TError,CreateProductionBomVersionMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createProductionBomVersion>>,
+        TError,
+        CreateProductionBomVersionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateProductionBomVersionMutationOptions(options), queryClient);
+    }
+
+export const listProductionOrders = (
+    branchId: string,
+    params?: ListProductionOrdersParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<ProductionOrder[]>(
+      {url: `/production/branches/${branchId}/orders`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getListProductionOrdersQueryKey = (branchId: string,
+    params?: ListProductionOrdersParams,) => {
+    return [
+    `/production/branches/${branchId}/orders`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListProductionOrdersQueryOptions = <TData = Awaited<ReturnType<typeof listProductionOrders>>, TError = ErrorBody>(branchId: string,
+    params?: ListProductionOrdersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductionOrders>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListProductionOrdersQueryKey(branchId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listProductionOrders>>> = ({ signal }) => listProductionOrders(branchId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: branchId !== null && branchId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listProductionOrders>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListProductionOrdersQueryResult = NonNullable<Awaited<ReturnType<typeof listProductionOrders>>>
+export type ListProductionOrdersQueryError = ErrorBody
+
+
+export function useListProductionOrders<TData = Awaited<ReturnType<typeof listProductionOrders>>, TError = ErrorBody>(
+ branchId: string,
+    params: undefined |  ListProductionOrdersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductionOrders>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listProductionOrders>>,
+          TError,
+          Awaited<ReturnType<typeof listProductionOrders>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListProductionOrders<TData = Awaited<ReturnType<typeof listProductionOrders>>, TError = ErrorBody>(
+ branchId: string,
+    params?: ListProductionOrdersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductionOrders>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listProductionOrders>>,
+          TError,
+          Awaited<ReturnType<typeof listProductionOrders>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListProductionOrders<TData = Awaited<ReturnType<typeof listProductionOrders>>, TError = ErrorBody>(
+ branchId: string,
+    params?: ListProductionOrdersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductionOrders>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListProductionOrders<TData = Awaited<ReturnType<typeof listProductionOrders>>, TError = ErrorBody>(
+ branchId: string,
+    params?: ListProductionOrdersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductionOrders>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListProductionOrdersQueryOptions(branchId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const createProductionOrder = (
+    branchId: string,
+    createProductionOrderRequest: CreateProductionOrderRequest,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<ProductionOrder>(
+      {url: `/production/branches/${branchId}/orders`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: createProductionOrderRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getCreateProductionOrderMutationKey = () => ['createProductionOrder'] as const;
+
+export const getCreateProductionOrderMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createProductionOrder>>, TError,CreateProductionOrderMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof createProductionOrder>>, TError,CreateProductionOrderMutationVariables, TContext> => {
+
+const mutationKey = getCreateProductionOrderMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createProductionOrder>>, CreateProductionOrderMutationVariables> = (props) => {
+          const {branchId,data} = props ?? {};
+
+          return  createProductionOrder(branchId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateProductionOrderMutationResult = NonNullable<Awaited<ReturnType<typeof createProductionOrder>>>
+    export type CreateProductionOrderMutationBody = CreateProductionOrderRequest
+    export type CreateProductionOrderMutationError = ErrorBody
+    export type CreateProductionOrderMutationVariables = {branchId: string;data: CreateProductionOrderRequest}
+
+    export const useCreateProductionOrder = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createProductionOrder>>, TError,CreateProductionOrderMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createProductionOrder>>,
+        TError,
+        CreateProductionOrderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateProductionOrderMutationOptions(options), queryClient);
+    }
+
+/**
+ * @summary `GET /production/branches/{branch_id}/plan`: what to make, a list only.
+ */
+export const getProductionPlan = (
+    branchId: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<ProductionPlanRow[]>(
+      {url: `/production/branches/${branchId}/plan`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getGetProductionPlanQueryKey = (branchId: string,) => {
+    return [
+    `/production/branches/${branchId}/plan`
+    ] as const;
+    }
+
+
+export const getGetProductionPlanQueryOptions = <TData = Awaited<ReturnType<typeof getProductionPlan>>, TError = ErrorBody>(branchId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductionPlan>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetProductionPlanQueryKey(branchId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getProductionPlan>>> = ({ signal }) => getProductionPlan(branchId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: branchId !== null && branchId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getProductionPlan>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetProductionPlanQueryResult = NonNullable<Awaited<ReturnType<typeof getProductionPlan>>>
+export type GetProductionPlanQueryError = ErrorBody
+
+
+/** @summary `GET /production/branches/{branch_id}/plan`: what to make, a list only. */
+export function useGetProductionPlan<TData = Awaited<ReturnType<typeof getProductionPlan>>, TError = ErrorBody>(
+ branchId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductionPlan>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProductionPlan>>,
+          TError,
+          Awaited<ReturnType<typeof getProductionPlan>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary `GET /production/branches/{branch_id}/plan`: what to make, a list only. */
+export function useGetProductionPlan<TData = Awaited<ReturnType<typeof getProductionPlan>>, TError = ErrorBody>(
+ branchId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductionPlan>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProductionPlan>>,
+          TError,
+          Awaited<ReturnType<typeof getProductionPlan>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary `GET /production/branches/{branch_id}/plan`: what to make, a list only. */
+export function useGetProductionPlan<TData = Awaited<ReturnType<typeof getProductionPlan>>, TError = ErrorBody>(
+ branchId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductionPlan>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary `GET /production/branches/{branch_id}/plan`: what to make, a list only. */
+export function useGetProductionPlan<TData = Awaited<ReturnType<typeof getProductionPlan>>, TError = ErrorBody>(
+ branchId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductionPlan>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetProductionPlanQueryOptions(branchId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+/**
+ * @summary `GET /production/branches/{branch_id}/stock-age`: how old each shelf-life
+item's stock is at any location.
+ */
+export const getStockAge = (
+    branchId: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<StockAgeRow[]>(
+      {url: `/production/branches/${branchId}/stock-age`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getGetStockAgeQueryKey = (branchId: string,) => {
+    return [
+    `/production/branches/${branchId}/stock-age`
+    ] as const;
+    }
+
+
+export const getGetStockAgeQueryOptions = <TData = Awaited<ReturnType<typeof getStockAge>>, TError = ErrorBody>(branchId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStockAge>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetStockAgeQueryKey(branchId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getStockAge>>> = ({ signal }) => getStockAge(branchId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: branchId !== null && branchId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getStockAge>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetStockAgeQueryResult = NonNullable<Awaited<ReturnType<typeof getStockAge>>>
+export type GetStockAgeQueryError = ErrorBody
+
+
+/**
+ * @summary `GET /production/branches/{branch_id}/stock-age`: how old each shelf-life
+item's stock is at any location.
+ */
+export function useGetStockAge<TData = Awaited<ReturnType<typeof getStockAge>>, TError = ErrorBody>(
+ branchId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStockAge>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStockAge>>,
+          TError,
+          Awaited<ReturnType<typeof getStockAge>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary `GET /production/branches/{branch_id}/stock-age`: how old each shelf-life
+item's stock is at any location.
+ */
+export function useGetStockAge<TData = Awaited<ReturnType<typeof getStockAge>>, TError = ErrorBody>(
+ branchId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStockAge>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStockAge>>,
+          TError,
+          Awaited<ReturnType<typeof getStockAge>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary `GET /production/branches/{branch_id}/stock-age`: how old each shelf-life
+item's stock is at any location.
+ */
+export function useGetStockAge<TData = Awaited<ReturnType<typeof getStockAge>>, TError = ErrorBody>(
+ branchId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStockAge>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary `GET /production/branches/{branch_id}/stock-age`: how old each shelf-life
+item's stock is at any location.
+ */
+export function useGetStockAge<TData = Awaited<ReturnType<typeof getStockAge>>, TError = ErrorBody>(
+ branchId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStockAge>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetStockAgeQueryOptions(branchId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+/**
+ * @summary `GET /production/branches/{branch_id}/today`: the factory's day.
+ */
+export const getFactoryToday = (
+    branchId: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<FactoryToday>(
+      {url: `/production/branches/${branchId}/today`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getGetFactoryTodayQueryKey = (branchId: string,) => {
+    return [
+    `/production/branches/${branchId}/today`
+    ] as const;
+    }
+
+
+export const getGetFactoryTodayQueryOptions = <TData = Awaited<ReturnType<typeof getFactoryToday>>, TError = ErrorBody>(branchId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFactoryToday>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetFactoryTodayQueryKey(branchId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getFactoryToday>>> = ({ signal }) => getFactoryToday(branchId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: branchId !== null && branchId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFactoryToday>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetFactoryTodayQueryResult = NonNullable<Awaited<ReturnType<typeof getFactoryToday>>>
+export type GetFactoryTodayQueryError = ErrorBody
+
+
+/** @summary `GET /production/branches/{branch_id}/today`: the factory's day. */
+export function useGetFactoryToday<TData = Awaited<ReturnType<typeof getFactoryToday>>, TError = ErrorBody>(
+ branchId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFactoryToday>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFactoryToday>>,
+          TError,
+          Awaited<ReturnType<typeof getFactoryToday>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary `GET /production/branches/{branch_id}/today`: the factory's day. */
+export function useGetFactoryToday<TData = Awaited<ReturnType<typeof getFactoryToday>>, TError = ErrorBody>(
+ branchId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFactoryToday>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFactoryToday>>,
+          TError,
+          Awaited<ReturnType<typeof getFactoryToday>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary `GET /production/branches/{branch_id}/today`: the factory's day. */
+export function useGetFactoryToday<TData = Awaited<ReturnType<typeof getFactoryToday>>, TError = ErrorBody>(
+ branchId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFactoryToday>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary `GET /production/branches/{branch_id}/today`: the factory's day. */
+export function useGetFactoryToday<TData = Awaited<ReturnType<typeof getFactoryToday>>, TError = ErrorBody>(
+ branchId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFactoryToday>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetFactoryTodayQueryOptions(branchId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const updateProductionItem = (
+    orgIngredientId: string,
+    updateProductionItemRequest: UpdateProductionItemRequest,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<ProductionProduct>(
+      {url: `/production/items/${orgIngredientId}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: updateProductionItemRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getUpdateProductionItemMutationKey = () => ['updateProductionItem'] as const;
+
+export const getUpdateProductionItemMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateProductionItem>>, TError,UpdateProductionItemMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateProductionItem>>, TError,UpdateProductionItemMutationVariables, TContext> => {
+
+const mutationKey = getUpdateProductionItemMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateProductionItem>>, UpdateProductionItemMutationVariables> = (props) => {
+          const {orgIngredientId,data} = props ?? {};
+
+          return  updateProductionItem(orgIngredientId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateProductionItemMutationResult = NonNullable<Awaited<ReturnType<typeof updateProductionItem>>>
+    export type UpdateProductionItemMutationBody = UpdateProductionItemRequest
+    export type UpdateProductionItemMutationError = ErrorBody
+    export type UpdateProductionItemMutationVariables = {orgIngredientId: string;data: UpdateProductionItemRequest}
+
+    export const useUpdateProductionItem = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateProductionItem>>, TError,UpdateProductionItemMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateProductionItem>>,
+        TError,
+        UpdateProductionItemMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateProductionItemMutationOptions(options), queryClient);
+    }
+
+export const getProductionOrder = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<ProductionOrder>(
+      {url: `/production/orders/${id}`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getGetProductionOrderQueryKey = (id: string,) => {
+    return [
+    `/production/orders/${id}`
+    ] as const;
+    }
+
+
+export const getGetProductionOrderQueryOptions = <TData = Awaited<ReturnType<typeof getProductionOrder>>, TError = ErrorBody>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductionOrder>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetProductionOrderQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getProductionOrder>>> = ({ signal }) => getProductionOrder(id, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getProductionOrder>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetProductionOrderQueryResult = NonNullable<Awaited<ReturnType<typeof getProductionOrder>>>
+export type GetProductionOrderQueryError = ErrorBody
+
+
+export function useGetProductionOrder<TData = Awaited<ReturnType<typeof getProductionOrder>>, TError = ErrorBody>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductionOrder>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProductionOrder>>,
+          TError,
+          Awaited<ReturnType<typeof getProductionOrder>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetProductionOrder<TData = Awaited<ReturnType<typeof getProductionOrder>>, TError = ErrorBody>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductionOrder>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProductionOrder>>,
+          TError,
+          Awaited<ReturnType<typeof getProductionOrder>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetProductionOrder<TData = Awaited<ReturnType<typeof getProductionOrder>>, TError = ErrorBody>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductionOrder>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetProductionOrder<TData = Awaited<ReturnType<typeof getProductionOrder>>, TError = ErrorBody>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductionOrder>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetProductionOrderQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const updateProductionOrder = (
+    id: string,
+    updateProductionOrderRequest: UpdateProductionOrderRequest,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<ProductionOrder>(
+      {url: `/production/orders/${id}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: updateProductionOrderRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getUpdateProductionOrderMutationKey = () => ['updateProductionOrder'] as const;
+
+export const getUpdateProductionOrderMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateProductionOrder>>, TError,UpdateProductionOrderMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateProductionOrder>>, TError,UpdateProductionOrderMutationVariables, TContext> => {
+
+const mutationKey = getUpdateProductionOrderMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateProductionOrder>>, UpdateProductionOrderMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateProductionOrder(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateProductionOrderMutationResult = NonNullable<Awaited<ReturnType<typeof updateProductionOrder>>>
+    export type UpdateProductionOrderMutationBody = UpdateProductionOrderRequest
+    export type UpdateProductionOrderMutationError = ErrorBody
+    export type UpdateProductionOrderMutationVariables = {id: string;data: UpdateProductionOrderRequest}
+
+    export const useUpdateProductionOrder = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateProductionOrder>>, TError,UpdateProductionOrderMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateProductionOrder>>,
+        TError,
+        UpdateProductionOrderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateProductionOrderMutationOptions(options), queryClient);
+    }
+
+export const cancelProductionOrder = (
+    id: string,
+    cancelProductionRequest: CancelProductionRequest,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<ProductionOrder>(
+      {url: `/production/orders/${id}/cancel`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: cancelProductionRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getCancelProductionOrderMutationKey = () => ['cancelProductionOrder'] as const;
+
+export const getCancelProductionOrderMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelProductionOrder>>, TError,CancelProductionOrderMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelProductionOrder>>, TError,CancelProductionOrderMutationVariables, TContext> => {
+
+const mutationKey = getCancelProductionOrderMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelProductionOrder>>, CancelProductionOrderMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  cancelProductionOrder(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelProductionOrderMutationResult = NonNullable<Awaited<ReturnType<typeof cancelProductionOrder>>>
+    export type CancelProductionOrderMutationBody = CancelProductionRequest
+    export type CancelProductionOrderMutationError = ErrorBody
+    export type CancelProductionOrderMutationVariables = {id: string;data: CancelProductionRequest}
+
+    export const useCancelProductionOrder = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelProductionOrder>>, TError,CancelProductionOrderMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cancelProductionOrder>>,
+        TError,
+        CancelProductionOrderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCancelProductionOrderMutationOptions(options), queryClient);
+    }
+
+export const completeProductionOrder = (
+    id: string,
+    completeProductionRequest: CompleteProductionRequest,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<ProductionCompleted>(
+      {url: `/production/orders/${id}/complete`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: completeProductionRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getCompleteProductionOrderMutationKey = () => ['completeProductionOrder'] as const;
+
+export const getCompleteProductionOrderMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeProductionOrder>>, TError,CompleteProductionOrderMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof completeProductionOrder>>, TError,CompleteProductionOrderMutationVariables, TContext> => {
+
+const mutationKey = getCompleteProductionOrderMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof completeProductionOrder>>, CompleteProductionOrderMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  completeProductionOrder(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CompleteProductionOrderMutationResult = NonNullable<Awaited<ReturnType<typeof completeProductionOrder>>>
+    export type CompleteProductionOrderMutationBody = CompleteProductionRequest
+    export type CompleteProductionOrderMutationError = ErrorBody
+    export type CompleteProductionOrderMutationVariables = {id: string;data: CompleteProductionRequest}
+
+    export const useCompleteProductionOrder = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeProductionOrder>>, TError,CompleteProductionOrderMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof completeProductionOrder>>,
+        TError,
+        CompleteProductionOrderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCompleteProductionOrderMutationOptions(options), queryClient);
+    }
+
+/**
+ * @summary `GET /production/orders/{id}/labels?lang=en|ar&copies=`: the batch's labels.
+ */
+export const getProductionLabels = (
+    id: string,
+    params?: GetProductionLabelsParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<Blob>(
+      {url: `/production/orders/${id}/labels`, method: 'GET',
+        params,
+        responseType: 'blob', signal
+    },
+      options);
+    }
+
+
+
+
+export const getGetProductionLabelsQueryKey = (id: string,
+    params?: GetProductionLabelsParams,) => {
+    return [
+    `/production/orders/${id}/labels`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetProductionLabelsQueryOptions = <TData = Awaited<ReturnType<typeof getProductionLabels>>, TError = ErrorBody>(id: string,
+    params?: GetProductionLabelsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductionLabels>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetProductionLabelsQueryKey(id,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getProductionLabels>>> = ({ signal }) => getProductionLabels(id,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getProductionLabels>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetProductionLabelsQueryResult = NonNullable<Awaited<ReturnType<typeof getProductionLabels>>>
+export type GetProductionLabelsQueryError = ErrorBody
+
+
+/** @summary `GET /production/orders/{id}/labels?lang=en|ar&copies=`: the batch's labels. */
+export function useGetProductionLabels<TData = Awaited<ReturnType<typeof getProductionLabels>>, TError = ErrorBody>(
+ id: string,
+    params: undefined |  GetProductionLabelsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductionLabels>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProductionLabels>>,
+          TError,
+          Awaited<ReturnType<typeof getProductionLabels>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary `GET /production/orders/{id}/labels?lang=en|ar&copies=`: the batch's labels. */
+export function useGetProductionLabels<TData = Awaited<ReturnType<typeof getProductionLabels>>, TError = ErrorBody>(
+ id: string,
+    params?: GetProductionLabelsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductionLabels>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProductionLabels>>,
+          TError,
+          Awaited<ReturnType<typeof getProductionLabels>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary `GET /production/orders/{id}/labels?lang=en|ar&copies=`: the batch's labels. */
+export function useGetProductionLabels<TData = Awaited<ReturnType<typeof getProductionLabels>>, TError = ErrorBody>(
+ id: string,
+    params?: GetProductionLabelsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductionLabels>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary `GET /production/orders/{id}/labels?lang=en|ar&copies=`: the batch's labels. */
+export function useGetProductionLabels<TData = Awaited<ReturnType<typeof getProductionLabels>>, TError = ErrorBody>(
+ id: string,
+    params?: GetProductionLabelsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductionLabels>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetProductionLabelsQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const previewProductionOrder = (
+    id: string,
+    completeProductionRequest: CompleteProductionRequest,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<ProductionPreview>(
+      {url: `/production/orders/${id}/preview`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: completeProductionRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getPreviewProductionOrderMutationKey = () => ['previewProductionOrder'] as const;
+
+export const getPreviewProductionOrderMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewProductionOrder>>, TError,PreviewProductionOrderMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof previewProductionOrder>>, TError,PreviewProductionOrderMutationVariables, TContext> => {
+
+const mutationKey = getPreviewProductionOrderMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof previewProductionOrder>>, PreviewProductionOrderMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  previewProductionOrder(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PreviewProductionOrderMutationResult = NonNullable<Awaited<ReturnType<typeof previewProductionOrder>>>
+    export type PreviewProductionOrderMutationBody = CompleteProductionRequest
+    export type PreviewProductionOrderMutationError = ErrorBody
+    export type PreviewProductionOrderMutationVariables = {id: string;data: CompleteProductionRequest}
+
+    export const usePreviewProductionOrder = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewProductionOrder>>, TError,PreviewProductionOrderMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof previewProductionOrder>>,
+        TError,
+        PreviewProductionOrderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPreviewProductionOrderMutationOptions(options), queryClient);
+    }
+
+export const startProductionOrder = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<ProductionOrder>(
+      {url: `/production/orders/${id}/start`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getStartProductionOrderMutationKey = () => ['startProductionOrder'] as const;
+
+export const getStartProductionOrderMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startProductionOrder>>, TError,StartProductionOrderMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof startProductionOrder>>, TError,StartProductionOrderMutationVariables, TContext> => {
+
+const mutationKey = getStartProductionOrderMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startProductionOrder>>, StartProductionOrderMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  startProductionOrder(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StartProductionOrderMutationResult = NonNullable<Awaited<ReturnType<typeof startProductionOrder>>>
+
+    export type StartProductionOrderMutationError = ErrorBody
+    export type StartProductionOrderMutationVariables = {id: string}
+
+    export const useStartProductionOrder = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startProductionOrder>>, TError,StartProductionOrderMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof startProductionOrder>>,
+        TError,
+        StartProductionOrderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getStartProductionOrderMutationOptions(options), queryClient);
+    }
+
+export const voidProductionOrder = (
+    id: string,
+    voidProductionRequest: VoidProductionRequest,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<ProductionOrder>(
+      {url: `/production/orders/${id}/void`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: voidProductionRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getVoidProductionOrderMutationKey = () => ['voidProductionOrder'] as const;
+
+export const getVoidProductionOrderMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof voidProductionOrder>>, TError,VoidProductionOrderMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof voidProductionOrder>>, TError,VoidProductionOrderMutationVariables, TContext> => {
+
+const mutationKey = getVoidProductionOrderMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof voidProductionOrder>>, VoidProductionOrderMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  voidProductionOrder(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type VoidProductionOrderMutationResult = NonNullable<Awaited<ReturnType<typeof voidProductionOrder>>>
+    export type VoidProductionOrderMutationBody = VoidProductionRequest
+    export type VoidProductionOrderMutationError = ErrorBody
+    export type VoidProductionOrderMutationVariables = {id: string;data: VoidProductionRequest}
+
+    export const useVoidProductionOrder = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof voidProductionOrder>>, TError,VoidProductionOrderMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof voidProductionOrder>>,
+        TError,
+        VoidProductionOrderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getVoidProductionOrderMutationOptions(options), queryClient);
+    }
+
+export const listProductionBoms = (
+    orgId: string,
+    params?: ListProductionBomsParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<ProductionBom[]>(
+      {url: `/production/orgs/${orgId}/boms`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getListProductionBomsQueryKey = (orgId: string,
+    params?: ListProductionBomsParams,) => {
+    return [
+    `/production/orgs/${orgId}/boms`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListProductionBomsQueryOptions = <TData = Awaited<ReturnType<typeof listProductionBoms>>, TError = ErrorBody>(orgId: string,
+    params?: ListProductionBomsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductionBoms>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListProductionBomsQueryKey(orgId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listProductionBoms>>> = ({ signal }) => listProductionBoms(orgId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listProductionBoms>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListProductionBomsQueryResult = NonNullable<Awaited<ReturnType<typeof listProductionBoms>>>
+export type ListProductionBomsQueryError = ErrorBody
+
+
+export function useListProductionBoms<TData = Awaited<ReturnType<typeof listProductionBoms>>, TError = ErrorBody>(
+ orgId: string,
+    params: undefined |  ListProductionBomsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductionBoms>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listProductionBoms>>,
+          TError,
+          Awaited<ReturnType<typeof listProductionBoms>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListProductionBoms<TData = Awaited<ReturnType<typeof listProductionBoms>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ListProductionBomsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductionBoms>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listProductionBoms>>,
+          TError,
+          Awaited<ReturnType<typeof listProductionBoms>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListProductionBoms<TData = Awaited<ReturnType<typeof listProductionBoms>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ListProductionBomsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductionBoms>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListProductionBoms<TData = Awaited<ReturnType<typeof listProductionBoms>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ListProductionBomsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductionBoms>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListProductionBomsQueryOptions(orgId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const createProductionBom = (
+    orgId: string,
+    createBomRequest: CreateBomRequest,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<ProductionBom>(
+      {url: `/production/orgs/${orgId}/boms`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: createBomRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getCreateProductionBomMutationKey = () => ['createProductionBom'] as const;
+
+export const getCreateProductionBomMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createProductionBom>>, TError,CreateProductionBomMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof createProductionBom>>, TError,CreateProductionBomMutationVariables, TContext> => {
+
+const mutationKey = getCreateProductionBomMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createProductionBom>>, CreateProductionBomMutationVariables> = (props) => {
+          const {orgId,data} = props ?? {};
+
+          return  createProductionBom(orgId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateProductionBomMutationResult = NonNullable<Awaited<ReturnType<typeof createProductionBom>>>
+    export type CreateProductionBomMutationBody = CreateBomRequest
+    export type CreateProductionBomMutationError = ErrorBody
+    export type CreateProductionBomMutationVariables = {orgId: string;data: CreateBomRequest}
+
+    export const useCreateProductionBom = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createProductionBom>>, TError,CreateProductionBomMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createProductionBom>>,
+        TError,
+        CreateProductionBomMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateProductionBomMutationOptions(options), queryClient);
+    }
+
+export const listProductionLocations = (
+    orgId: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<ProductionLocation[]>(
+      {url: `/production/orgs/${orgId}/locations`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getListProductionLocationsQueryKey = (orgId: string,) => {
+    return [
+    `/production/orgs/${orgId}/locations`
+    ] as const;
+    }
+
+
+export const getListProductionLocationsQueryOptions = <TData = Awaited<ReturnType<typeof listProductionLocations>>, TError = ErrorBody>(orgId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductionLocations>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListProductionLocationsQueryKey(orgId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listProductionLocations>>> = ({ signal }) => listProductionLocations(orgId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listProductionLocations>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListProductionLocationsQueryResult = NonNullable<Awaited<ReturnType<typeof listProductionLocations>>>
+export type ListProductionLocationsQueryError = ErrorBody
+
+
+export function useListProductionLocations<TData = Awaited<ReturnType<typeof listProductionLocations>>, TError = ErrorBody>(
+ orgId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductionLocations>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listProductionLocations>>,
+          TError,
+          Awaited<ReturnType<typeof listProductionLocations>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListProductionLocations<TData = Awaited<ReturnType<typeof listProductionLocations>>, TError = ErrorBody>(
+ orgId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductionLocations>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listProductionLocations>>,
+          TError,
+          Awaited<ReturnType<typeof listProductionLocations>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListProductionLocations<TData = Awaited<ReturnType<typeof listProductionLocations>>, TError = ErrorBody>(
+ orgId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductionLocations>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListProductionLocations<TData = Awaited<ReturnType<typeof listProductionLocations>>, TError = ErrorBody>(
+ orgId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductionLocations>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListProductionLocationsQueryOptions(orgId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const listProductionProducts = (
+    orgId: string,
+    params?: ListProductionProductsParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<ProductionProduct[]>(
+      {url: `/production/orgs/${orgId}/products`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getListProductionProductsQueryKey = (orgId: string,
+    params?: ListProductionProductsParams,) => {
+    return [
+    `/production/orgs/${orgId}/products`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListProductionProductsQueryOptions = <TData = Awaited<ReturnType<typeof listProductionProducts>>, TError = ErrorBody>(orgId: string,
+    params?: ListProductionProductsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductionProducts>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListProductionProductsQueryKey(orgId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listProductionProducts>>> = ({ signal }) => listProductionProducts(orgId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listProductionProducts>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListProductionProductsQueryResult = NonNullable<Awaited<ReturnType<typeof listProductionProducts>>>
+export type ListProductionProductsQueryError = ErrorBody
+
+
+export function useListProductionProducts<TData = Awaited<ReturnType<typeof listProductionProducts>>, TError = ErrorBody>(
+ orgId: string,
+    params: undefined |  ListProductionProductsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductionProducts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listProductionProducts>>,
+          TError,
+          Awaited<ReturnType<typeof listProductionProducts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListProductionProducts<TData = Awaited<ReturnType<typeof listProductionProducts>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ListProductionProductsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductionProducts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listProductionProducts>>,
+          TError,
+          Awaited<ReturnType<typeof listProductionProducts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListProductionProducts<TData = Awaited<ReturnType<typeof listProductionProducts>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ListProductionProductsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductionProducts>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListProductionProducts<TData = Awaited<ReturnType<typeof listProductionProducts>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ListProductionProductsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProductionProducts>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListProductionProductsQueryOptions(orgId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+/**
+ * @summary `GET /production/orgs/{org_id}/reports/consumption`: what production used, by ingredient.
+ */
+export const productionReportConsumption = (
+    orgId: string,
+    params?: ProductionReportConsumptionParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<ConsumptionReportRow[]>(
+      {url: `/production/orgs/${orgId}/reports/consumption`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getProductionReportConsumptionQueryKey = (orgId: string,
+    params?: ProductionReportConsumptionParams,) => {
+    return [
+    `/production/orgs/${orgId}/reports/consumption`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getProductionReportConsumptionQueryOptions = <TData = Awaited<ReturnType<typeof productionReportConsumption>>, TError = ErrorBody>(orgId: string,
+    params?: ProductionReportConsumptionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productionReportConsumption>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getProductionReportConsumptionQueryKey(orgId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof productionReportConsumption>>> = ({ signal }) => productionReportConsumption(orgId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof productionReportConsumption>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ProductionReportConsumptionQueryResult = NonNullable<Awaited<ReturnType<typeof productionReportConsumption>>>
+export type ProductionReportConsumptionQueryError = ErrorBody
+
+
+/** @summary `GET /production/orgs/{org_id}/reports/consumption`: what production used, by ingredient. */
+export function useProductionReportConsumption<TData = Awaited<ReturnType<typeof productionReportConsumption>>, TError = ErrorBody>(
+ orgId: string,
+    params: undefined |  ProductionReportConsumptionParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof productionReportConsumption>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof productionReportConsumption>>,
+          TError,
+          Awaited<ReturnType<typeof productionReportConsumption>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary `GET /production/orgs/{org_id}/reports/consumption`: what production used, by ingredient. */
+export function useProductionReportConsumption<TData = Awaited<ReturnType<typeof productionReportConsumption>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ProductionReportConsumptionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productionReportConsumption>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof productionReportConsumption>>,
+          TError,
+          Awaited<ReturnType<typeof productionReportConsumption>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary `GET /production/orgs/{org_id}/reports/consumption`: what production used, by ingredient. */
+export function useProductionReportConsumption<TData = Awaited<ReturnType<typeof productionReportConsumption>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ProductionReportConsumptionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productionReportConsumption>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary `GET /production/orgs/{org_id}/reports/consumption`: what production used, by ingredient. */
+export function useProductionReportConsumption<TData = Awaited<ReturnType<typeof productionReportConsumption>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ProductionReportConsumptionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productionReportConsumption>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getProductionReportConsumptionQueryOptions(orgId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+/**
+ * @summary `GET /production/orgs/{org_id}/reports/cost-trend`: each done order's unit cost over time.
+ */
+export const productionReportCostTrend = (
+    orgId: string,
+    params?: ProductionReportCostTrendParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<CostTrendReportRow[]>(
+      {url: `/production/orgs/${orgId}/reports/cost-trend`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getProductionReportCostTrendQueryKey = (orgId: string,
+    params?: ProductionReportCostTrendParams,) => {
+    return [
+    `/production/orgs/${orgId}/reports/cost-trend`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getProductionReportCostTrendQueryOptions = <TData = Awaited<ReturnType<typeof productionReportCostTrend>>, TError = ErrorBody>(orgId: string,
+    params?: ProductionReportCostTrendParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productionReportCostTrend>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getProductionReportCostTrendQueryKey(orgId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof productionReportCostTrend>>> = ({ signal }) => productionReportCostTrend(orgId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof productionReportCostTrend>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ProductionReportCostTrendQueryResult = NonNullable<Awaited<ReturnType<typeof productionReportCostTrend>>>
+export type ProductionReportCostTrendQueryError = ErrorBody
+
+
+/** @summary `GET /production/orgs/{org_id}/reports/cost-trend`: each done order's unit cost over time. */
+export function useProductionReportCostTrend<TData = Awaited<ReturnType<typeof productionReportCostTrend>>, TError = ErrorBody>(
+ orgId: string,
+    params: undefined |  ProductionReportCostTrendParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof productionReportCostTrend>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof productionReportCostTrend>>,
+          TError,
+          Awaited<ReturnType<typeof productionReportCostTrend>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary `GET /production/orgs/{org_id}/reports/cost-trend`: each done order's unit cost over time. */
+export function useProductionReportCostTrend<TData = Awaited<ReturnType<typeof productionReportCostTrend>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ProductionReportCostTrendParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productionReportCostTrend>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof productionReportCostTrend>>,
+          TError,
+          Awaited<ReturnType<typeof productionReportCostTrend>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary `GET /production/orgs/{org_id}/reports/cost-trend`: each done order's unit cost over time. */
+export function useProductionReportCostTrend<TData = Awaited<ReturnType<typeof productionReportCostTrend>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ProductionReportCostTrendParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productionReportCostTrend>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary `GET /production/orgs/{org_id}/reports/cost-trend`: each done order's unit cost over time. */
+export function useProductionReportCostTrend<TData = Awaited<ReturnType<typeof productionReportCostTrend>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ProductionReportCostTrendParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productionReportCostTrend>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getProductionReportCostTrendQueryOptions(orgId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+/**
+ * @summary `GET /production/orgs/{org_id}/reports/output`: what was made, by product and day.
+ */
+export const productionReportOutput = (
+    orgId: string,
+    params?: ProductionReportOutputParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<OutputReportRow[]>(
+      {url: `/production/orgs/${orgId}/reports/output`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getProductionReportOutputQueryKey = (orgId: string,
+    params?: ProductionReportOutputParams,) => {
+    return [
+    `/production/orgs/${orgId}/reports/output`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getProductionReportOutputQueryOptions = <TData = Awaited<ReturnType<typeof productionReportOutput>>, TError = ErrorBody>(orgId: string,
+    params?: ProductionReportOutputParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productionReportOutput>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getProductionReportOutputQueryKey(orgId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof productionReportOutput>>> = ({ signal }) => productionReportOutput(orgId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof productionReportOutput>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ProductionReportOutputQueryResult = NonNullable<Awaited<ReturnType<typeof productionReportOutput>>>
+export type ProductionReportOutputQueryError = ErrorBody
+
+
+/** @summary `GET /production/orgs/{org_id}/reports/output`: what was made, by product and day. */
+export function useProductionReportOutput<TData = Awaited<ReturnType<typeof productionReportOutput>>, TError = ErrorBody>(
+ orgId: string,
+    params: undefined |  ProductionReportOutputParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof productionReportOutput>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof productionReportOutput>>,
+          TError,
+          Awaited<ReturnType<typeof productionReportOutput>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary `GET /production/orgs/{org_id}/reports/output`: what was made, by product and day. */
+export function useProductionReportOutput<TData = Awaited<ReturnType<typeof productionReportOutput>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ProductionReportOutputParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productionReportOutput>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof productionReportOutput>>,
+          TError,
+          Awaited<ReturnType<typeof productionReportOutput>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary `GET /production/orgs/{org_id}/reports/output`: what was made, by product and day. */
+export function useProductionReportOutput<TData = Awaited<ReturnType<typeof productionReportOutput>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ProductionReportOutputParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productionReportOutput>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary `GET /production/orgs/{org_id}/reports/output`: what was made, by product and day. */
+export function useProductionReportOutput<TData = Awaited<ReturnType<typeof productionReportOutput>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ProductionReportOutputParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productionReportOutput>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getProductionReportOutputQueryOptions(orgId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+/**
+ * @summary `GET /production/orgs/{org_id}/reports/variance`: expected against actual use, by product and ingredient.
+ */
+export const productionReportVariance = (
+    orgId: string,
+    params?: ProductionReportVarianceParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<VarianceReportRow[]>(
+      {url: `/production/orgs/${orgId}/reports/variance`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getProductionReportVarianceQueryKey = (orgId: string,
+    params?: ProductionReportVarianceParams,) => {
+    return [
+    `/production/orgs/${orgId}/reports/variance`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getProductionReportVarianceQueryOptions = <TData = Awaited<ReturnType<typeof productionReportVariance>>, TError = ErrorBody>(orgId: string,
+    params?: ProductionReportVarianceParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productionReportVariance>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getProductionReportVarianceQueryKey(orgId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof productionReportVariance>>> = ({ signal }) => productionReportVariance(orgId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof productionReportVariance>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ProductionReportVarianceQueryResult = NonNullable<Awaited<ReturnType<typeof productionReportVariance>>>
+export type ProductionReportVarianceQueryError = ErrorBody
+
+
+/** @summary `GET /production/orgs/{org_id}/reports/variance`: expected against actual use, by product and ingredient. */
+export function useProductionReportVariance<TData = Awaited<ReturnType<typeof productionReportVariance>>, TError = ErrorBody>(
+ orgId: string,
+    params: undefined |  ProductionReportVarianceParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof productionReportVariance>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof productionReportVariance>>,
+          TError,
+          Awaited<ReturnType<typeof productionReportVariance>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary `GET /production/orgs/{org_id}/reports/variance`: expected against actual use, by product and ingredient. */
+export function useProductionReportVariance<TData = Awaited<ReturnType<typeof productionReportVariance>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ProductionReportVarianceParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productionReportVariance>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof productionReportVariance>>,
+          TError,
+          Awaited<ReturnType<typeof productionReportVariance>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary `GET /production/orgs/{org_id}/reports/variance`: expected against actual use, by product and ingredient. */
+export function useProductionReportVariance<TData = Awaited<ReturnType<typeof productionReportVariance>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ProductionReportVarianceParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productionReportVariance>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary `GET /production/orgs/{org_id}/reports/variance`: expected against actual use, by product and ingredient. */
+export function useProductionReportVariance<TData = Awaited<ReturnType<typeof productionReportVariance>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ProductionReportVarianceParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productionReportVariance>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getProductionReportVarianceQueryOptions(orgId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+/**
+ * @summary `GET /production/orgs/{org_id}/reports/yield`: planned against good and scrap, by product.
+ */
+export const productionReportYield = (
+    orgId: string,
+    params?: ProductionReportYieldParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<YieldReportRow[]>(
+      {url: `/production/orgs/${orgId}/reports/yield`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getProductionReportYieldQueryKey = (orgId: string,
+    params?: ProductionReportYieldParams,) => {
+    return [
+    `/production/orgs/${orgId}/reports/yield`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getProductionReportYieldQueryOptions = <TData = Awaited<ReturnType<typeof productionReportYield>>, TError = ErrorBody>(orgId: string,
+    params?: ProductionReportYieldParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productionReportYield>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getProductionReportYieldQueryKey(orgId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof productionReportYield>>> = ({ signal }) => productionReportYield(orgId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof productionReportYield>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ProductionReportYieldQueryResult = NonNullable<Awaited<ReturnType<typeof productionReportYield>>>
+export type ProductionReportYieldQueryError = ErrorBody
+
+
+/** @summary `GET /production/orgs/{org_id}/reports/yield`: planned against good and scrap, by product. */
+export function useProductionReportYield<TData = Awaited<ReturnType<typeof productionReportYield>>, TError = ErrorBody>(
+ orgId: string,
+    params: undefined |  ProductionReportYieldParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof productionReportYield>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof productionReportYield>>,
+          TError,
+          Awaited<ReturnType<typeof productionReportYield>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary `GET /production/orgs/{org_id}/reports/yield`: planned against good and scrap, by product. */
+export function useProductionReportYield<TData = Awaited<ReturnType<typeof productionReportYield>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ProductionReportYieldParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productionReportYield>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof productionReportYield>>,
+          TError,
+          Awaited<ReturnType<typeof productionReportYield>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary `GET /production/orgs/{org_id}/reports/yield`: planned against good and scrap, by product. */
+export function useProductionReportYield<TData = Awaited<ReturnType<typeof productionReportYield>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ProductionReportYieldParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productionReportYield>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary `GET /production/orgs/{org_id}/reports/yield`: planned against good and scrap, by product. */
+export function useProductionReportYield<TData = Awaited<ReturnType<typeof productionReportYield>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ProductionReportYieldParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof productionReportYield>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getProductionReportYieldQueryOptions(orgId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 /**
  * `org_id` names the shop. Only active branches with booking switched on are listed.
  * @summary A shop's branches that take table bookings online.
@@ -37334,18 +39964,22 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     }
 
 /**
- * @summary Ingredients at/below their reorder point (par_min, else reorder_threshold),
-with the quantity to reach the order-up-to level (par_max), grouped by the
-ingredient's default supplier — the basis for one-click "create PO".
+ * @summary Ingredients at/below their reorder point (`par_min`), with the quantity to
+reach the order-up-to level (`par_max`) after what is already on order or on
+the way, rounded up to whole packs, grouped by location and the
+ingredient's default supplier: the basis for one-click "create PO". The nil
+UUID means every location the caller may read.
  */
 export const reorderSuggestions = (
     branchId: string,
+    params?: ReorderSuggestionsParams,
  options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
 ) => {
 
 
       return customInstance<ReorderSuggestion[]>(
-      {url: `/purchasing/branches/${branchId}/reorder-suggestions`, method: 'GET', signal
+      {url: `/purchasing/branches/${branchId}/reorder-suggestions`, method: 'GET',
+        params, signal
     },
       options);
     }
@@ -37353,23 +39987,25 @@ export const reorderSuggestions = (
 
 
 
-export const getReorderSuggestionsQueryKey = (branchId: string,) => {
+export const getReorderSuggestionsQueryKey = (branchId: string,
+    params?: ReorderSuggestionsParams,) => {
     return [
-    `/purchasing/branches/${branchId}/reorder-suggestions`
+    `/purchasing/branches/${branchId}/reorder-suggestions`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getReorderSuggestionsQueryOptions = <TData = Awaited<ReturnType<typeof reorderSuggestions>>, TError = ErrorBody>(branchId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reorderSuggestions>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+export const getReorderSuggestionsQueryOptions = <TData = Awaited<ReturnType<typeof reorderSuggestions>>, TError = ErrorBody>(branchId: string,
+    params?: ReorderSuggestionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reorderSuggestions>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getReorderSuggestionsQueryKey(branchId);
+  const queryKey =  queryOptions?.queryKey ?? getReorderSuggestionsQueryKey(branchId,params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof reorderSuggestions>>> = ({ signal }) => reorderSuggestions(branchId, requestOptions, signal);
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof reorderSuggestions>>> = ({ signal }) => reorderSuggestions(branchId,params, requestOptions, signal);
 
 
 
@@ -37383,12 +40019,15 @@ export type ReorderSuggestionsQueryError = ErrorBody
 
 
 /**
- * @summary Ingredients at/below their reorder point (par_min, else reorder_threshold),
-with the quantity to reach the order-up-to level (par_max), grouped by the
-ingredient's default supplier — the basis for one-click "create PO".
+ * @summary Ingredients at/below their reorder point (`par_min`), with the quantity to
+reach the order-up-to level (`par_max`) after what is already on order or on
+the way, rounded up to whole packs, grouped by location and the
+ingredient's default supplier: the basis for one-click "create PO". The nil
+UUID means every location the caller may read.
  */
 export function useReorderSuggestions<TData = Awaited<ReturnType<typeof reorderSuggestions>>, TError = ErrorBody>(
- branchId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof reorderSuggestions>>, TError, TData>> & Pick<
+ branchId: string,
+    params: undefined |  ReorderSuggestionsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof reorderSuggestions>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof reorderSuggestions>>,
           TError,
@@ -37398,12 +40037,15 @@ export function useReorderSuggestions<TData = Awaited<ReturnType<typeof reorderS
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Ingredients at/below their reorder point (par_min, else reorder_threshold),
-with the quantity to reach the order-up-to level (par_max), grouped by the
-ingredient's default supplier — the basis for one-click "create PO".
+ * @summary Ingredients at/below their reorder point (`par_min`), with the quantity to
+reach the order-up-to level (`par_max`) after what is already on order or on
+the way, rounded up to whole packs, grouped by location and the
+ingredient's default supplier: the basis for one-click "create PO". The nil
+UUID means every location the caller may read.
  */
 export function useReorderSuggestions<TData = Awaited<ReturnType<typeof reorderSuggestions>>, TError = ErrorBody>(
- branchId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reorderSuggestions>>, TError, TData>> & Pick<
+ branchId: string,
+    params?: ReorderSuggestionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reorderSuggestions>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof reorderSuggestions>>,
           TError,
@@ -37413,25 +40055,31 @@ export function useReorderSuggestions<TData = Awaited<ReturnType<typeof reorderS
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Ingredients at/below their reorder point (par_min, else reorder_threshold),
-with the quantity to reach the order-up-to level (par_max), grouped by the
-ingredient's default supplier — the basis for one-click "create PO".
+ * @summary Ingredients at/below their reorder point (`par_min`), with the quantity to
+reach the order-up-to level (`par_max`) after what is already on order or on
+the way, rounded up to whole packs, grouped by location and the
+ingredient's default supplier: the basis for one-click "create PO". The nil
+UUID means every location the caller may read.
  */
 export function useReorderSuggestions<TData = Awaited<ReturnType<typeof reorderSuggestions>>, TError = ErrorBody>(
- branchId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reorderSuggestions>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ branchId: string,
+    params?: ReorderSuggestionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reorderSuggestions>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Ingredients at/below their reorder point (par_min, else reorder_threshold),
-with the quantity to reach the order-up-to level (par_max), grouped by the
-ingredient's default supplier — the basis for one-click "create PO".
+ * @summary Ingredients at/below their reorder point (`par_min`), with the quantity to
+reach the order-up-to level (`par_max`) after what is already on order or on
+the way, rounded up to whole packs, grouped by location and the
+ingredient's default supplier: the basis for one-click "create PO". The nil
+UUID means every location the caller may read.
  */
 export function useReorderSuggestions<TData = Awaited<ReturnType<typeof reorderSuggestions>>, TError = ErrorBody>(
- branchId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reorderSuggestions>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ branchId: string,
+    params?: ReorderSuggestionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reorderSuggestions>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getReorderSuggestionsQueryOptions(branchId,options)
+  const queryOptions = getReorderSuggestionsQueryOptions(branchId,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
