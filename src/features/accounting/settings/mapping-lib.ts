@@ -31,24 +31,29 @@ export function groupOf(role: string): GroupKey {
   return ROLE_GROUPS.find((g) => (g.roles as readonly string[]).includes(role))?.key ?? "other";
 }
 
+/** A mapping row as the server sends it: `ref` may be absent, which means the org default (""). */
 export interface RowLike {
   role: string;
-  ref: string;
+  ref?: string | null;
   ref_label?: string | null;
 }
 
-export const rowKey = (r: { role: string; ref: string }) => `${r.role}|${r.ref}`;
+/** A row's ref with "absent" read as the org default (""). */
+export const refOf = (r: { ref?: string | null }): string => r.ref ?? "";
+
+export const rowKey = (r: { role: string; ref?: string | null }) => `${r.role}|${refOf(r)}`;
 
 /** What a row's ref reads as: a method label, a branch, a pay-out type or pay method in words, a category. */
 export function refText(r: RowLike, t: TFunction): string {
-  if (r.ref === "") {
+  const ref = refOf(r);
+  if (ref === "") {
     if (["till_cash", "safe_cash", "inventory"].includes(r.role)) return t("accounting.common.allBranches", "All branches");
     if (r.role === "expense") return t("accounting.mapping.noCategory", "No category");
     return t("accounting.mapping.refDefault", "All");
   }
-  if (r.role === "payout") return t(`tills.payoutType.${r.ref}`, r.ref_label || r.ref);
-  if (r.role === "pay_method") return t(`accounting.payMethods.${r.ref}`, r.ref_label || r.ref);
-  return r.ref_label || r.ref;
+  if (r.role === "payout") return t(`tills.payoutType.${ref}`, r.ref_label || ref);
+  if (r.role === "pay_method") return t(`accounting.payMethods.${ref}`, r.ref_label || ref);
+  return r.ref_label || ref;
 }
 
 /** The accounts a row accepts: its allowed kinds (none listed = any), active only, plus the one it already holds. */

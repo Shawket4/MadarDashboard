@@ -21,7 +21,7 @@ import { getErrorMessage } from "@/data/api/errors";
 import { useOrgId } from "@/hooks/use-org-id";
 import { cn } from "@/lib/utils";
 import { accErrorMessage, accountName, invalidateAccounting } from "../accounts/lib";
-import { GROUP_FALLBACK, ROLE_GROUPS, accountsFor, groupOf, refText, rowKey, type GroupKey } from "./mapping-lib";
+import { GROUP_FALLBACK, ROLE_GROUPS, accountsFor, groupOf, refOf, refText, rowKey, type GroupKey } from "./mapping-lib";
 
 const DEFAULT = "__default";
 
@@ -38,14 +38,14 @@ export function MappingTab({ canEdit, focus }: { canEdit: boolean; focus: Mappin
   const [busy, setBusy] = useState(false);
   const focusRef = useRef<HTMLDivElement | null>(null);
 
-  const accounts = accountsQ.data ?? [];
+  const accounts = useMemo(() => accountsQ.data ?? [], [accountsQ.data]);
   const byId = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts]);
   const accountLabel = (id: string | null | undefined) => {
     const a = id ? byId.get(id) : undefined;
     return a ? `${a.code} · ${accountName(a, lang)}` : "";
   };
 
-  const rows = q.data?.rows ?? [];
+  const rows = useMemo(() => q.data?.rows ?? [], [q.data]);
   const groups = useMemo(() => {
     const out = new Map<GroupKey, MappingRow[]>();
     for (const r of rows) {
@@ -75,7 +75,7 @@ export function MappingTab({ canEdit, focus }: { canEdit: boolean; focus: Mappin
   const save = async () => {
     setBusy(true);
     try {
-      const body = { rows: rows.filter((r) => rowKey(r) in edits).map((r) => ({ role: r.role, ref: r.ref, account_id: edits[rowKey(r)] })) };
+      const body = { rows: rows.filter((r) => rowKey(r) in edits).map((r) => ({ role: r.role, ref: refOf(r), account_id: edits[rowKey(r)] })) };
       await putAccountMapping(orgId, body);
       await invalidateAccounting();
       setEdits({});
@@ -103,7 +103,7 @@ export function MappingTab({ canEdit, focus }: { canEdit: boolean; focus: Mappin
               const current = valueOf(r);
               const options = accountsFor(accounts, r.allowed, current);
               const missing = r.required && current === null && !r.default_account_id;
-              const isFocus = !!focus && focus.role === r.role && focus.ref === r.ref;
+              const isFocus = !!focus && focus.role === r.role && focus.ref === refOf(r);
               const label = `${t(`accounting.roles.${r.role}`, r.role)} · ${refText(r, t)}`;
               return (
                 <div
@@ -116,7 +116,7 @@ export function MappingTab({ canEdit, focus }: { canEdit: boolean; focus: Mappin
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-medium">{t(`accounting.roles.${r.role}`, r.role)}</span>
-                      {r.ref !== "" ? <span className="text-sm text-muted-foreground">{refText(r, t)}</span> : null}
+                      {refOf(r) !== "" ? <span className="text-sm text-muted-foreground">{refText(r, t)}</span> : null}
                       {missing ? <Badge variant="destructive">{t("accounting.mapping.required", "Required")}</Badge> : null}
                     </div>
                     {current === null && r.default_account_id ? (
@@ -153,5 +153,5 @@ export function MappingTab({ canEdit, focus }: { canEdit: boolean; focus: Mappin
 
 /** Rows in the group's role order, then by their ref. */
 function sortRows(rows: MappingRow[], order: readonly string[]): MappingRow[] {
-  return [...rows].sort((a, b) => order.indexOf(a.role) - order.indexOf(b.role) || a.ref.localeCompare(b.ref));
+  return [...rows].sort((a, b) => order.indexOf(a.role) - order.indexOf(b.role) || refOf(a).localeCompare(refOf(b)));
 }
