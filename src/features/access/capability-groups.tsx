@@ -8,6 +8,8 @@ import type { CapabilityMeta } from "@/generated/capabilities";
 import { cn } from "@/lib/utils";
 
 import { bilingual, capHint, capLabel, catalogGroups } from "./catalog";
+import { capabilityMatches, queryWords } from "./search";
+import { PermissionSearchBox, SearchCount, SearchEmpty } from "./search-box";
 
 /** "Always on" marker for a core capability: locked, never a toggle. */
 export function AlwaysOn() {
@@ -35,10 +37,17 @@ export function CapabilityGroups({
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [query, setQuery] = useState("");
+  const searching = queryWords(query).length > 0;
+  const keep = (g: { en: string; ar: string }) => (meta: CapabilityMeta) =>
+    (filter ? filter(meta) : true) && (!searching || capabilityMatches(meta, g, query));
   const groups = catalogGroups()
-    .map((g) => ({ ...g, main: g.main.filter(filter ?? (() => true)), advanced: g.advanced.filter(filter ?? (() => true)) }))
+    .map((g) => ({ ...g, main: g.main.filter(keep(g)), advanced: g.advanced.filter(keep(g)) }))
     .filter((g) => g.main.length + g.advanced.length > 0);
   const advancedCount = groups.reduce((n, g) => n + g.advanced.length, 0);
+  const total = groups.reduce((n, g) => n + g.main.length + g.advanced.length, 0);
+  // A search shows the advanced tier too, open; clearing restores the collapsed view.
+  const advancedOpen = searching || showAdvanced;
 
   const row = (meta: CapabilityMeta) => {
     const hint = capHint(meta, lang);
@@ -55,6 +64,8 @@ export function CapabilityGroups({
 
   return (
     <div className="space-y-4">
+      <PermissionSearchBox value={query} onChange={setQuery} />
+      {searching ? (total > 0 ? <SearchCount count={total} /> : <SearchEmpty query={query} />) : null}
       {groups.map((g) =>
         g.main.length > 0 ? (
           <section key={g.key} className="overflow-hidden rounded-xl border bg-card">
@@ -64,13 +75,13 @@ export function CapabilityGroups({
         ) : null,
       )}
       {advancedCount > 0 ? (
-        <Collapsible open={showAdvanced} onOpenChange={setShowAdvanced}>
+        <Collapsible open={advancedOpen} onOpenChange={(o) => !searching && setShowAdvanced(o)}>
           <CollapsibleTrigger className="flex w-full items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <span>
               {t("access.advanced", "Advanced")}{" "}
               <span className="font-normal text-muted-foreground">({advancedCount})</span>
             </span>
-            <ChevronDown className={cn("size-4 transition-transform", showAdvanced && "rotate-180")} aria-hidden />
+            <ChevronDown className={cn("size-4 transition-transform", advancedOpen && "rotate-180")} aria-hidden />
           </CollapsibleTrigger>
           <CollapsibleContent className="mt-4 space-y-4">
             {groups

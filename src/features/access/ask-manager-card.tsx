@@ -8,7 +8,9 @@ import { getGetPolicyQueryKey, setPolicy, useGetPolicy } from "@/data/api/genera
 import { getErrorMessage } from "@/data/api/errors";
 import { queryClient } from "@/data/api/query";
 
-import { approvalCapabilities, capLabel } from "./catalog";
+import { approvalCapabilities, capLabel, catalogGroups } from "./catalog";
+import { capabilityMatches, queryWords } from "./search";
+import { PermissionSearchBox, SearchEmpty } from "./search-box";
 
 type Mode = "hidden" | "ask";
 
@@ -21,9 +23,13 @@ export function AskManagerCard() {
   const { t, i18n } = useTranslation();
   const q = useGetPolicy();
   const [busy, setBusy] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
   const asks = new Set((q.data ?? []).filter((p) => p.ask_manager).map((p) => p.capability));
-  const caps = approvalCapabilities();
-  if (caps.length === 0) return null;
+  const allCaps = approvalCapabilities();
+  if (allCaps.length === 0) return null;
+  const searching = queryWords(query).length > 0;
+  const groupOf = new Map(catalogGroups().map((g) => [g.key, g]));
+  const caps = searching ? allCaps.filter((c) => capabilityMatches(c, groupOf.get(c.group), query)) : allCaps;
 
   const change = async (capability: string, mode: Mode) => {
     setBusy(capability);
@@ -45,7 +51,12 @@ export function AskManagerCard() {
           {t("access.askHint", "Hide the action, or let them ask a manager to approve it with their PIN.")}
         </p>
       </div>
-      {q.isLoading ? (
+      <div className="border-b p-3">
+        <PermissionSearchBox value={query} onChange={setQuery} />
+      </div>
+      {searching && caps.length === 0 ? (
+        <div className="p-3"><SearchEmpty query={query} /></div>
+      ) : q.isLoading ? (
         <div className="space-y-2 p-4">{caps.map((c) => <Skeleton key={c.key} className="h-10" />)}</div>
       ) : (
         <ul className="divide-y">
