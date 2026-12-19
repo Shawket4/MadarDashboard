@@ -2548,7 +2548,16 @@
         "partialOff": "الاستلام الجزئي غير مفعّل لهذه المؤسسة.",
         "differenceResolved": "سُوّي هذا الفرق من قبل.",
         "resolutionDoesntFit": "طريقة التسوية هذه لا تناسب هذا الفرق."
-      }
+      },
+      "kindFactory": "مصنع",
+      "group": {
+        "factories": "المصانع",
+        "warehouses": "المخازن",
+        "branches": "الفروع"
+      },
+      "dispatchConsequenceTo": "يخرج المخزون من {{from}} الآن، ويبقى في الطريق حتى يستلمه {{to}}.",
+      "and": "و",
+      "replenishFromHint": "الأصناف التي نقصت في الفرع، وما يمكن أن يرسله {{location}} لإعادتها إلى حدها الأعلى."
     },
     "today": {
       "title": "اليوم",
