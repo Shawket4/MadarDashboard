@@ -62,6 +62,7 @@ import { Route as AppSettingsWhatsappRouteImport } from './routes/_app/settings/
 import { Route as AppSettingsTillsRouteImport } from './routes/_app/settings/tills'
 import { Route as AppSettingsStaffPoolRouteImport } from './routes/_app/settings/staff-pool'
 import { Route as AppSettingsQrRouteImport } from './routes/_app/settings/qr'
+import { Route as AppSettingsPurchasingRouteImport } from './routes/_app/settings/purchasing'
 import { Route as AppSettingsPrintingRouteImport } from './routes/_app/settings/printing'
 import { Route as AppSettingsPlanRouteImport } from './routes/_app/settings/plan'
 import { Route as AppSettingsPaymentMethodsRouteImport } from './routes/_app/settings/payment-methods'
@@ -85,6 +86,7 @@ import { Route as AppReportsTillsRouteImport } from './routes/_app/reports/tills
 import { Route as AppReportsStaffPoolRouteImport } from './routes/_app/reports/staff-pool'
 import { Route as AppReportsStaffRouteImport } from './routes/_app/reports/staff'
 import { Route as AppReportsSalesRouteImport } from './routes/_app/reports/sales'
+import { Route as AppReportsPurchasingRouteImport } from './routes/_app/reports/purchasing'
 import { Route as AppReportsPayoutsRouteImport } from './routes/_app/reports/payouts'
 import { Route as AppReportsOrderFlowRouteImport } from './routes/_app/reports/order-flow'
 import { Route as AppReportsLoyaltyRouteImport } from './routes/_app/reports/loyalty'
@@ -110,6 +112,7 @@ import { Route as AppInventoryTodayRouteImport } from './routes/_app/inventory/t
 import { Route as AppInventorySettingsRouteImport } from './routes/_app/inventory/settings'
 import { Route as AppInventoryReportsRouteImport } from './routes/_app/inventory/reports'
 import { Route as AppInventoryPurchasingRouteImport } from './routes/_app/inventory/purchasing'
+import { Route as AppInventoryPayablesRouteImport } from './routes/_app/inventory/payables'
 import { Route as AppInventoryItemsRouteImport } from './routes/_app/inventory/items'
 import { Route as AppInventoryIngredientsRouteImport } from './routes/_app/inventory/ingredients'
 import { Route as AppInventoryCountsRouteImport } from './routes/_app/inventory/counts'
@@ -399,6 +402,11 @@ const AppSettingsQrRoute = AppSettingsQrRouteImport.update({
   path: '/qr',
   getParentRoute: () => AppSettingsRouteRoute,
 } as any)
+const AppSettingsPurchasingRoute = AppSettingsPurchasingRouteImport.update({
+  id: '/purchasing',
+  path: '/purchasing',
+  getParentRoute: () => AppSettingsRouteRoute,
+} as any)
 const AppSettingsPrintingRoute = AppSettingsPrintingRouteImport.update({
   id: '/printing',
   path: '/printing',
@@ -516,6 +524,11 @@ const AppReportsStaffRoute = AppReportsStaffRouteImport.update({
 const AppReportsSalesRoute = AppReportsSalesRouteImport.update({
   id: '/reports/sales',
   path: '/reports/sales',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppReportsPurchasingRoute = AppReportsPurchasingRouteImport.update({
+  id: '/reports/purchasing',
+  path: '/reports/purchasing',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppReportsPayoutsRoute = AppReportsPayoutsRouteImport.update({
@@ -641,6 +654,11 @@ const AppInventoryReportsRoute = AppInventoryReportsRouteImport.update({
 const AppInventoryPurchasingRoute = AppInventoryPurchasingRouteImport.update({
   id: '/purchasing',
   path: '/purchasing',
+  getParentRoute: () => AppInventoryRouteRoute,
+} as any)
+const AppInventoryPayablesRoute = AppInventoryPayablesRouteImport.update({
+  id: '/payables',
+  path: '/payables',
   getParentRoute: () => AppInventoryRouteRoute,
 } as any)
 const AppInventoryItemsRoute = AppInventoryItemsRouteImport.update({
@@ -818,6 +836,7 @@ export interface FileRoutesByFullPath {
   '/inventory/counts': typeof AppInventoryCountsRoute
   '/inventory/ingredients': typeof AppInventoryIngredientsRoute
   '/inventory/items': typeof AppInventoryItemsRoute
+  '/inventory/payables': typeof AppInventoryPayablesRoute
   '/inventory/purchasing': typeof AppInventoryPurchasingRoute
   '/inventory/reports': typeof AppInventoryReportsRoute
   '/inventory/settings': typeof AppInventorySettingsRoute
@@ -843,6 +862,7 @@ export interface FileRoutesByFullPath {
   '/reports/loyalty': typeof AppReportsLoyaltyRoute
   '/reports/order-flow': typeof AppReportsOrderFlowRoute
   '/reports/payouts': typeof AppReportsPayoutsRoute
+  '/reports/purchasing': typeof AppReportsPurchasingRoute
   '/reports/sales': typeof AppReportsSalesRoute
   '/reports/staff': typeof AppReportsStaffRoute
   '/reports/staff-pool': typeof AppReportsStaffPoolRoute
@@ -866,6 +886,7 @@ export interface FileRoutesByFullPath {
   '/settings/payment-methods': typeof AppSettingsPaymentMethodsRoute
   '/settings/plan': typeof AppSettingsPlanRoute
   '/settings/printing': typeof AppSettingsPrintingRoute
+  '/settings/purchasing': typeof AppSettingsPurchasingRoute
   '/settings/qr': typeof AppSettingsQrRoute
   '/settings/staff-pool': typeof AppSettingsStaffPoolRoute
   '/settings/tills': typeof AppSettingsTillsRoute
@@ -937,6 +958,7 @@ export interface FileRoutesByTo {
   '/inventory/counts': typeof AppInventoryCountsRoute
   '/inventory/ingredients': typeof AppInventoryIngredientsRoute
   '/inventory/items': typeof AppInventoryItemsRoute
+  '/inventory/payables': typeof AppInventoryPayablesRoute
   '/inventory/purchasing': typeof AppInventoryPurchasingRoute
   '/inventory/reports': typeof AppInventoryReportsRoute
   '/inventory/settings': typeof AppInventorySettingsRoute
@@ -962,6 +984,7 @@ export interface FileRoutesByTo {
   '/reports/loyalty': typeof AppReportsLoyaltyRoute
   '/reports/order-flow': typeof AppReportsOrderFlowRoute
   '/reports/payouts': typeof AppReportsPayoutsRoute
+  '/reports/purchasing': typeof AppReportsPurchasingRoute
   '/reports/sales': typeof AppReportsSalesRoute
   '/reports/staff': typeof AppReportsStaffRoute
   '/reports/staff-pool': typeof AppReportsStaffPoolRoute
@@ -985,6 +1008,7 @@ export interface FileRoutesByTo {
   '/settings/payment-methods': typeof AppSettingsPaymentMethodsRoute
   '/settings/plan': typeof AppSettingsPlanRoute
   '/settings/printing': typeof AppSettingsPrintingRoute
+  '/settings/purchasing': typeof AppSettingsPurchasingRoute
   '/settings/qr': typeof AppSettingsQrRoute
   '/settings/staff-pool': typeof AppSettingsStaffPoolRoute
   '/settings/tills': typeof AppSettingsTillsRoute
@@ -1065,6 +1089,7 @@ export interface FileRoutesById {
   '/_app/inventory/counts': typeof AppInventoryCountsRoute
   '/_app/inventory/ingredients': typeof AppInventoryIngredientsRoute
   '/_app/inventory/items': typeof AppInventoryItemsRoute
+  '/_app/inventory/payables': typeof AppInventoryPayablesRoute
   '/_app/inventory/purchasing': typeof AppInventoryPurchasingRoute
   '/_app/inventory/reports': typeof AppInventoryReportsRoute
   '/_app/inventory/settings': typeof AppInventorySettingsRoute
@@ -1090,6 +1115,7 @@ export interface FileRoutesById {
   '/_app/reports/loyalty': typeof AppReportsLoyaltyRoute
   '/_app/reports/order-flow': typeof AppReportsOrderFlowRoute
   '/_app/reports/payouts': typeof AppReportsPayoutsRoute
+  '/_app/reports/purchasing': typeof AppReportsPurchasingRoute
   '/_app/reports/sales': typeof AppReportsSalesRoute
   '/_app/reports/staff': typeof AppReportsStaffRoute
   '/_app/reports/staff-pool': typeof AppReportsStaffPoolRoute
@@ -1113,6 +1139,7 @@ export interface FileRoutesById {
   '/_app/settings/payment-methods': typeof AppSettingsPaymentMethodsRoute
   '/_app/settings/plan': typeof AppSettingsPlanRoute
   '/_app/settings/printing': typeof AppSettingsPrintingRoute
+  '/_app/settings/purchasing': typeof AppSettingsPurchasingRoute
   '/_app/settings/qr': typeof AppSettingsQrRoute
   '/_app/settings/staff-pool': typeof AppSettingsStaffPoolRoute
   '/_app/settings/tills': typeof AppSettingsTillsRoute
@@ -1193,6 +1220,7 @@ export interface FileRouteTypes {
     | '/inventory/counts'
     | '/inventory/ingredients'
     | '/inventory/items'
+    | '/inventory/payables'
     | '/inventory/purchasing'
     | '/inventory/reports'
     | '/inventory/settings'
@@ -1218,6 +1246,7 @@ export interface FileRouteTypes {
     | '/reports/loyalty'
     | '/reports/order-flow'
     | '/reports/payouts'
+    | '/reports/purchasing'
     | '/reports/sales'
     | '/reports/staff'
     | '/reports/staff-pool'
@@ -1241,6 +1270,7 @@ export interface FileRouteTypes {
     | '/settings/payment-methods'
     | '/settings/plan'
     | '/settings/printing'
+    | '/settings/purchasing'
     | '/settings/qr'
     | '/settings/staff-pool'
     | '/settings/tills'
@@ -1312,6 +1342,7 @@ export interface FileRouteTypes {
     | '/inventory/counts'
     | '/inventory/ingredients'
     | '/inventory/items'
+    | '/inventory/payables'
     | '/inventory/purchasing'
     | '/inventory/reports'
     | '/inventory/settings'
@@ -1337,6 +1368,7 @@ export interface FileRouteTypes {
     | '/reports/loyalty'
     | '/reports/order-flow'
     | '/reports/payouts'
+    | '/reports/purchasing'
     | '/reports/sales'
     | '/reports/staff'
     | '/reports/staff-pool'
@@ -1360,6 +1392,7 @@ export interface FileRouteTypes {
     | '/settings/payment-methods'
     | '/settings/plan'
     | '/settings/printing'
+    | '/settings/purchasing'
     | '/settings/qr'
     | '/settings/staff-pool'
     | '/settings/tills'
@@ -1439,6 +1472,7 @@ export interface FileRouteTypes {
     | '/_app/inventory/counts'
     | '/_app/inventory/ingredients'
     | '/_app/inventory/items'
+    | '/_app/inventory/payables'
     | '/_app/inventory/purchasing'
     | '/_app/inventory/reports'
     | '/_app/inventory/settings'
@@ -1464,6 +1498,7 @@ export interface FileRouteTypes {
     | '/_app/reports/loyalty'
     | '/_app/reports/order-flow'
     | '/_app/reports/payouts'
+    | '/_app/reports/purchasing'
     | '/_app/reports/sales'
     | '/_app/reports/staff'
     | '/_app/reports/staff-pool'
@@ -1487,6 +1522,7 @@ export interface FileRouteTypes {
     | '/_app/settings/payment-methods'
     | '/_app/settings/plan'
     | '/_app/settings/printing'
+    | '/_app/settings/purchasing'
     | '/_app/settings/qr'
     | '/_app/settings/staff-pool'
     | '/_app/settings/tills'
@@ -1898,6 +1934,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsQrRouteImport
       parentRoute: typeof AppSettingsRouteRoute
     }
+    '/_app/settings/purchasing': {
+      id: '/_app/settings/purchasing'
+      path: '/purchasing'
+      fullPath: '/settings/purchasing'
+      preLoaderRoute: typeof AppSettingsPurchasingRouteImport
+      parentRoute: typeof AppSettingsRouteRoute
+    }
     '/_app/settings/printing': {
       id: '/_app/settings/printing'
       path: '/printing'
@@ -2057,6 +2100,13 @@ declare module '@tanstack/react-router' {
       path: '/reports/sales'
       fullPath: '/reports/sales'
       preLoaderRoute: typeof AppReportsSalesRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/reports/purchasing': {
+      id: '/_app/reports/purchasing'
+      path: '/reports/purchasing'
+      fullPath: '/reports/purchasing'
+      preLoaderRoute: typeof AppReportsPurchasingRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/_app/reports/payouts': {
@@ -2232,6 +2282,13 @@ declare module '@tanstack/react-router' {
       path: '/purchasing'
       fullPath: '/inventory/purchasing'
       preLoaderRoute: typeof AppInventoryPurchasingRouteImport
+      parentRoute: typeof AppInventoryRouteRoute
+    }
+    '/_app/inventory/payables': {
+      id: '/_app/inventory/payables'
+      path: '/payables'
+      fullPath: '/inventory/payables'
+      preLoaderRoute: typeof AppInventoryPayablesRouteImport
       parentRoute: typeof AppInventoryRouteRoute
     }
     '/_app/inventory/items': {
@@ -2466,6 +2523,7 @@ interface AppInventoryRouteRouteChildren {
   AppInventoryCountsRoute: typeof AppInventoryCountsRoute
   AppInventoryIngredientsRoute: typeof AppInventoryIngredientsRoute
   AppInventoryItemsRoute: typeof AppInventoryItemsRoute
+  AppInventoryPayablesRoute: typeof AppInventoryPayablesRoute
   AppInventoryPurchasingRoute: typeof AppInventoryPurchasingRoute
   AppInventoryReportsRoute: typeof AppInventoryReportsRoute
   AppInventorySettingsRoute: typeof AppInventorySettingsRoute
@@ -2479,6 +2537,7 @@ const AppInventoryRouteRouteChildren: AppInventoryRouteRouteChildren = {
   AppInventoryCountsRoute: AppInventoryCountsRoute,
   AppInventoryIngredientsRoute: AppInventoryIngredientsRoute,
   AppInventoryItemsRoute: AppInventoryItemsRoute,
+  AppInventoryPayablesRoute: AppInventoryPayablesRoute,
   AppInventoryPurchasingRoute: AppInventoryPurchasingRoute,
   AppInventoryReportsRoute: AppInventoryReportsRoute,
   AppInventorySettingsRoute: AppInventorySettingsRoute,
@@ -2566,6 +2625,7 @@ interface AppSettingsRouteRouteChildren {
   AppSettingsPaymentMethodsRoute: typeof AppSettingsPaymentMethodsRoute
   AppSettingsPlanRoute: typeof AppSettingsPlanRoute
   AppSettingsPrintingRoute: typeof AppSettingsPrintingRoute
+  AppSettingsPurchasingRoute: typeof AppSettingsPurchasingRoute
   AppSettingsQrRoute: typeof AppSettingsQrRoute
   AppSettingsStaffPoolRoute: typeof AppSettingsStaffPoolRoute
   AppSettingsTillsRoute: typeof AppSettingsTillsRoute
@@ -2589,6 +2649,7 @@ const AppSettingsRouteRouteChildren: AppSettingsRouteRouteChildren = {
   AppSettingsPaymentMethodsRoute: AppSettingsPaymentMethodsRoute,
   AppSettingsPlanRoute: AppSettingsPlanRoute,
   AppSettingsPrintingRoute: AppSettingsPrintingRoute,
+  AppSettingsPurchasingRoute: AppSettingsPurchasingRoute,
   AppSettingsQrRoute: AppSettingsQrRoute,
   AppSettingsStaffPoolRoute: AppSettingsStaffPoolRoute,
   AppSettingsTillsRoute: AppSettingsTillsRoute,
@@ -2640,6 +2701,7 @@ interface AppRouteRouteChildren {
   AppReportsLoyaltyRoute: typeof AppReportsLoyaltyRoute
   AppReportsOrderFlowRoute: typeof AppReportsOrderFlowRoute
   AppReportsPayoutsRoute: typeof AppReportsPayoutsRoute
+  AppReportsPurchasingRoute: typeof AppReportsPurchasingRoute
   AppReportsSalesRoute: typeof AppReportsSalesRoute
   AppReportsStaffRoute: typeof AppReportsStaffRoute
   AppReportsStaffPoolRoute: typeof AppReportsStaffPoolRoute
@@ -2700,6 +2762,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppReportsLoyaltyRoute: AppReportsLoyaltyRoute,
   AppReportsOrderFlowRoute: AppReportsOrderFlowRoute,
   AppReportsPayoutsRoute: AppReportsPayoutsRoute,
+  AppReportsPurchasingRoute: AppReportsPurchasingRoute,
   AppReportsSalesRoute: AppReportsSalesRoute,
   AppReportsStaffRoute: AppReportsStaffRoute,
   AppReportsStaffPoolRoute: AppReportsStaffPoolRoute,
