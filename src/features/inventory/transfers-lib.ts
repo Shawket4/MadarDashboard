@@ -114,10 +114,19 @@ export function groupRequests<T extends TransferLike>(rows: T[], myBranches: Set
 
 // ── Age, open quantity ───────────────────────────────────────────────────────
 
-/** "40 m", "1 h 0 m", "26 h 30 m". */
-export function fmtAgeMinutes(minutes: number): string {
-  const m = Math.max(0, Math.floor(minutes));
-  return m < 60 ? `${m} m` : `${Math.floor(m / 60)} h ${m % 60} m`;
+/** Hours and minutes of an age; `mm` is the minutes zero-padded to 2 digits (the Arabic wording). */
+export function ageParts(minutes: number): { h: number; m: number; mm: string } {
+  const total = Math.max(0, Math.floor(minutes));
+  const m = total % 60;
+  return { h: Math.floor(total / 60), m, mm: String(m).padStart(2, "0") };
+}
+
+/** "40 m", "1 h 0 m", "26 h 30 m" (ar "40 د", "1 س 00 د"). */
+export function fmtAgeMinutes(t: TFunction, minutes: number): string {
+  const { h, m, mm } = ageParts(minutes);
+  return h === 0
+    ? t("inventory.transfers.ageM", { m, defaultValue: `${m} m` })
+    : t("inventory.transfers.ageHM", { h, m, mm, defaultValue: `${h} h ${m} m` });
 }
 
 /** What is still on the way for a line: sent minus received so far, never negative. */

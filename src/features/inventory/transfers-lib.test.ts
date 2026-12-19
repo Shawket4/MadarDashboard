@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { Cap } from "@/generated/capabilities";
 import { transferActions } from "./lib";
 import {
-  buildDispatchBody, buildSettingsPatch, buildTimeline, checkDispatchLine, fmtAgeMinutes, groupRequests, lineOpenQty,
+  buildDispatchBody, buildSettingsPatch, buildTimeline, checkDispatchLine, ageParts, fmtAgeMinutes, groupRequests, lineOpenQty,
   groupByKind, isStockLocation, resolutionsFor, settleValid, transferActionsV2, transferPill, type TransferSettingsForm,
 } from "./transfers-lib";
 
@@ -66,10 +66,17 @@ describe("pill, grouping, age", () => {
     expect(g.other).toEqual([theirs]);
   });
 
-  it("formats ages", () => {
-    expect(fmtAgeMinutes(40)).toBe("40 m");
-    expect(fmtAgeMinutes(60)).toBe("1 h 0 m");
-    expect(fmtAgeMinutes(26 * 60 + 30)).toBe("26 h 30 m");
+  it("splits ages", () => {
+    expect(ageParts(40)).toEqual({ h: 0, m: 40, mm: "40" });
+    expect(ageParts(60)).toEqual({ h: 1, m: 0, mm: "00" });
+    expect(ageParts(26 * 60 + 30)).toEqual({ h: 26, m: 30, mm: "30" });
+  });
+
+  it("words ages through t()", () => {
+    const t = ((k: string, o: { m: number; h?: number; defaultValue: string }) => o.defaultValue) as never;
+    expect(fmtAgeMinutes(t, 40)).toBe("40 m");
+    expect(fmtAgeMinutes(t, 60)).toBe("1 h 0 m");
+    expect(fmtAgeMinutes(t, 26 * 60 + 30)).toBe("26 h 30 m");
   });
 
   it("what is still open", () => {
