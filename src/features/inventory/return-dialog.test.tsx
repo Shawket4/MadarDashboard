@@ -31,7 +31,9 @@ function renderDialog() {
   );
 }
 
-beforeEach(() => customInstance.mockClear());
+beforeEach(() => {
+  customInstance.mockClear();
+});
 
 describe("ReturnDialog", () => {
   it("caps at received minus earlier returns and posts the receipt line and for_credit", async () => {

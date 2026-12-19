@@ -86,7 +86,7 @@ describe("SupplierDialog (D2 payables fields)", () => {
     fireEvent.change(screen.getByLabelText("Notes"), { target: { value: "Call first" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(writes()).toHaveLength(1));
-    expect((writes()[0][0] as { data: unknown }).data).toMatchObject({
+    expect((writes()[0][0] as unknown as { data: unknown }).data).toMatchObject({
       name: "Delta Mills",
       code: "DM-1",
       tax_id: "123-456",
@@ -105,7 +105,7 @@ describe("SupplierDialog (D2 payables fields)", () => {
     fireEvent.change(screen.getByLabelText("Tax registration number"), { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(writes()).toHaveLength(1));
-    const data = (writes()[0][0] as { data: Record<string, unknown> }).data;
+    const data = (writes()[0][0] as unknown as { data: Record<string, unknown> }).data;
     expect(data).toMatchObject({ code: "DM-2", tax_id: null });
     for (const k of ["address", "lead_days", "payment_term_id", "bank_details", "notes"]) expect(data).not.toHaveProperty(k);
   });
