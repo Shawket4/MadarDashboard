@@ -18,6 +18,7 @@ import {
   getTransferDifferencesQueryOptions,
   // Transfers v2 (generated names guessed from the op ids; regenerated at integration).
   getInTransitQueryOptions,
+  getGetInventorySettingsQueryOptions,
 } from "@/data/api/generated/api";
 import type {
   ListMovementsParams, ListPurchaseLastPricesParams, ListPurchaseOrdersParams, ListTransfersParams, ListWasteParams,
@@ -121,6 +122,8 @@ export function prefetchTransfers(qc: QueryClient, { orgId, branchId, from, to, 
   if (!orgId) return;
   const f = transfersSearch.entryValues(branchId, search);
   void qc.prefetchQuery(getListBranchesQueryOptions({ org_id: orgId }));
+  // The org's transfer switches (Release D): the tab bar, dialogs and drawer read them on open.
+  void qc.prefetchQuery(getGetInventorySettingsQueryOptions(orgId));
   // Transfer locations load only with the create capability, which the prefetch can't see.
   if (f.tab === "dispatched") void qc.prefetchQuery(getInTransitQueryOptions(orgId));
   else if (f.tab === "charges") return;

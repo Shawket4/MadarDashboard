@@ -10138,7 +10138,8 @@
     "outcomeShow": "The report and the Print button",
     "outcomeHide": "Till closed, own count only",
     "saved": "Saved.",
-    "readOnly": "Only the owner can change this."
+    "readOnly": "Only the owner can change this.",
+    "reviewLabel": "Till report"
   },
   "factory": {
     "title": "Factory",

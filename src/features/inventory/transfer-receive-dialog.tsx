@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "@/components/ui/toast";
 
@@ -13,6 +13,8 @@ import { receiveTransfer } from "@/data/api/generated/api";
 import { isStaleRefusal } from "@/data/api/errors";
 import { fmtNumber, fmtUnit } from "@/lib/format";
 import { useOrgId } from "@/hooks/use-org-id";
+import { OverflowText } from "@/components/ui/overflow-text";
+import { useAttemptKeys } from "@/lib/attempt-key";
 import { ArchivedBadge, useArchivedIngredientIds } from "./archive";
 import { invalidateInventory } from "./lib";
 import { checkReceiptLine, lineOpenQty } from "./transfers-lib";
@@ -36,15 +38,15 @@ export function TransferReceiveDialog({ transfer: tr, partialReceive, onClose, o
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [keepRest, setKeepRest] = useState(false);
   const [busy, setBusy] = useState(false);
-  // One client_ref per dialog open: a retry after a lost answer is the same receipt.
-  const clientRef = useRef<string>("");
+  // One key per receipt (this transfer, these quantities, close or keep): a retry after a lost
+  // answer carries the same key and is answered with the first receipt, never posted twice.
+  const keys = useAttemptKeys();
 
   useEffect(() => {
     if (!tr) return;
     setQty(Object.fromEntries(tr.lines.map((l) => [l.id, String(lineOpenQty(l))])));
     setNotes({});
     setKeepRest(false);
-    clientRef.current = crypto.randomUUID();
   }, [tr]);
   if (!tr) return null;
 
@@ -64,12 +66,15 @@ export function TransferReceiveDialog({ transfer: tr, partialReceive, onClose, o
 
   const submit = async () => {
     setBusy(true);
+    const lines = rows.map((r) => ({ line_id: r.l.id, qty_received: r.got, note: (notes[r.l.id] ?? "").trim() || null }));
+    const act = { transfer: tr.id, lines, close: !keepRest };
     try {
       const next = await receiveTransfer(tr.id, {
-        lines: rows.map((r) => ({ line_id: r.l.id, qty_received: r.got, note: (notes[r.l.id] ?? "").trim() || null })),
+        lines,
         ...(keepRest ? { close: false } : {}),
-        client_ref: clientRef.current,
+        client_ref: keys.keyFor(act),
       });
+      keys.settle(act);
       await invalidateInventory();
       toast.success(t("inventory.transfers.receivedToast", "Transfer received"));
       onDone(next);
@@ -97,7 +102,7 @@ export function TransferReceiveDialog({ transfer: tr, partialReceive, onClose, o
               <div key={l.id} className="space-y-1.5 rounded-lg border p-3">
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="flex items-center gap-2 text-sm font-medium"><span className="truncate">{l.ingredient_name}</span>{archivedIds.has(l.org_ingredient_id) ? <ArchivedBadge /> : null}</p>
+                    <p className="flex items-center gap-2 text-sm font-medium"><OverflowText>{l.ingredient_name}</OverflowText>{archivedIds.has(l.org_ingredient_id) ? <ArchivedBadge /> : null}</p>
                     <p className="text-xs text-muted-foreground">
                       {t("inventory.transfers.askedSent", {
                         asked: fmtNumber(l.qty_requested ?? l.qty_sent), sent: `${fmtNumber(l.qty_sent)} ${unit}`,
