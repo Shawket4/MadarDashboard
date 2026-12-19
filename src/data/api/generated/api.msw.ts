@@ -23,12 +23,14 @@ import {
   getAnalyticsOrdersResponseMock,
   getAnswerSwapResponseMock,
   getApplyRulesResponseMock,
+  getApprovePurchaseOrderResponseMock,
   getArchiveCatalogItemResponseMock,
   getAskSwapResponseMock,
   getAttendanceCorrectionsAuditResponseMock,
   getAttendanceSummaryResponseMock,
   getAuthApproverResponseMock,
   getAuthzKeysResponseMock,
+  getBillFromOrdersResponseMock,
   getBookingAvailabilityResponseMock,
   getBookingBranchesResponseMock,
   getBookingInfoResponseMock,
@@ -72,6 +74,8 @@ import {
   getCancelPurchaseOrderResponseMock,
   getCancelStockTransferResponseMock,
   getCancelStocktakeResponseMock,
+  getCancelSupplierDocResponseMock,
+  getCancelSupplierPaymentResponseMock,
   getCancelSwapResponseMock,
   getCancelTransferResponseMock,
   getCatalogSyncResponseMock,
@@ -81,6 +85,7 @@ import {
   getClaimOpenShiftResponseMock,
   getClearCategoryImageResponseMock,
   getClosePreviewResponseMock,
+  getClosePurchaseOrderShortResponseMock,
   getCloseRequestResponseMock,
   getCloseShiftResponseMock,
   getCloseTillResponseMock,
@@ -130,7 +135,9 @@ import {
   getCreateOrderResponseMock,
   getCreateOrgResponseMock,
   getCreatePaymentMethodResponseMock,
+  getCreatePaymentTermResponseMock,
   getCreatePeriodResponseMock,
+  getCreatePriceLineResponseMock,
   getCreateProductionBomResponseMock,
   getCreateProductionBomVersionResponseMock,
   getCreateProductionOrderResponseMock,
@@ -145,6 +152,8 @@ import {
   getCreateSpotViewResponseMock,
   getCreateStationResponseMock,
   getCreateStocktakeResponseMock,
+  getCreateSupplierDocResponseMock,
+  getCreateSupplierPaymentResponseMock,
   getCreateSupplierResponseMock,
   getCreateTableResponseMock,
   getCreateTransferResponseMock,
@@ -204,6 +213,7 @@ import {
   getGetCurrentTillResponseMock,
   getGetCustomerResponseMock,
   getGetDeliveryOrderResponseMock,
+  getGetDocMatchResponseMock,
   getGetEffectiveResponseMock,
   getGetEmployeeResponseMock,
   getGetFactoryTodayResponseMock,
@@ -242,6 +252,9 @@ import {
   getGetOrgModulesResponseMock,
   getGetOrgPlanResponseMock,
   getGetOrgResponseMock,
+  getGetPayablesAgingResponseMock,
+  getGetPayablesDueResponseMock,
+  getGetPayablesLedgerResponseMock,
   getGetPermissionMatrixResponseMock,
   getGetPlanResponseMock,
   getGetPolicyResponseMock,
@@ -251,6 +264,8 @@ import {
   getGetProductionPlanResponseMock,
   getGetPublicBookingResponseMock,
   getGetPurchaseOrderResponseMock,
+  getGetPurchasePriceResponseMock,
+  getGetPurchasingSettingsResponseMock,
   getGetReadinessResponseMock,
   getGetRecipeBookResponseMock,
   getGetRecipeLinkResponseMock,
@@ -267,6 +282,9 @@ import {
   getGetStockAgeResponseMock,
   getGetStocktakeResponseMock,
   getGetStudioResponseMock,
+  getGetSupplierDocResponseMock,
+  getGetSupplierPaymentResponseMock,
+  getGetSupplierStatementResponseMock,
   getGetTillReportResponseMock,
   getGetTillResponseMock,
   getGetTransferResponseMock,
@@ -275,6 +293,7 @@ import {
   getGuestOrderHistoryResponseMock,
   getGuestPastLocationsResponseMock,
   getHideCombinedCategoryResponseMock,
+  getHoldSupplierDocResponseMock,
   getIgnoreLoyaltyTapResponseMock,
   getInTransitResponseMock,
   getInternalChargesResponseMock,
@@ -353,15 +372,19 @@ import {
   getListOrgPurchaseOrdersResponseMock,
   getListOrgsResponseMock,
   getListPaymentMethodsResponseMock,
+  getListPaymentTermsResponseMock,
   getListPayslipsResponseMock,
   getListPeriodsResponseMock,
   getListPoReceiptsResponseMock,
+  getListPriceLinesResponseMock,
   getListProductionBomsResponseMock,
   getListProductionLocationsResponseMock,
   getListProductionOrdersResponseMock,
   getListProductionProductsResponseMock,
   getListPurchaseLastPricesResponseMock,
+  getListPurchaseOrderAlternativesResponseMock,
   getListPurchaseOrdersResponseMock,
+  getListPurchaseReturnsResponseMock,
   getListRecipeStepsResponseMock,
   getListReleasesResponseMock,
   getListRequestsResponseMock,
@@ -377,6 +400,9 @@ import {
   getListStationsResponseMock,
   getListStepPresetsResponseMock,
   getListStocktakesResponseMock,
+  getListSupplierBalancesResponseMock,
+  getListSupplierDocsResponseMock,
+  getListSupplierPaymentsResponseMock,
   getListSuppliersResponseMock,
   getListSwapsResponseMock,
   getListTablesResponseMock,
@@ -472,6 +498,8 @@ import {
   getPayrollHistoryResponseMock,
   getPingResponseMock,
   getPostOpenShiftResponseMock,
+  getPostSupplierDocResponseMock,
+  getPostSupplierPaymentResponseMock,
   getPreferenceLogResponseMock,
   getPreviewChoiceResponseMock,
   getPreviewLoyaltyBirthdayMessageResponseMock,
@@ -514,6 +542,7 @@ import {
   getPutChunkResponseMock,
   getPutDayResponseMock,
   getPutDeviceAvailabilityResponseMock,
+  getPutDocAllocationsResponseMock,
   getPutEmployeeResponseMock,
   getPutItemOptionsResponseMock,
   getPutLinksPageResponseMock,
@@ -533,7 +562,9 @@ import {
   getPutOptionRecipeResponseMock,
   getPutOrgAddonResponseMock,
   getPutOverrideResponseMock,
+  getPutPaymentAllocationsResponseMock,
   getPutPriceOverrideResponseMock,
+  getPutPurchasingSettingsResponseMock,
   getPutRecipeStepsResponseMock,
   getPutSettingsResponseMock,
   getPutSizeBaseResponseMock,
@@ -553,6 +584,7 @@ import {
   getRefundsAuditResponseMock,
   getRegisterDeviceResponseMock,
   getRegisterReleaseResponseMock,
+  getRejectPurchaseOrderResponseMock,
   getRenameRoleResponseMock,
   getRenderPdfResponseMock,
   getRenewLoyaltyTapStandResponseMock,
@@ -561,12 +593,20 @@ import {
   getReorderSuggestionsResponseMock,
   getReplayBatchResponseMock,
   getReplenishmentResponseMock,
+  getReportInputVatResponseMock,
+  getReportMatchExceptionsResponseMock,
+  getReportOpenPosResponseMock,
+  getReportPpvResponseMock,
+  getReportPurchasesResponseMock,
+  getReportSupplierPerformanceResponseMock,
   getRepricingResponseMock,
   getResetCredentialSeenResponseMock,
   getResetDayResponseMock,
   getResolveBranchResponseMock,
   getResolveFlagResponseMock,
   getResolveTransferDifferenceResponseMock,
+  getReverseSupplierDocResponseMock,
+  getReverseSupplierPaymentResponseMock,
   getReviewAdvanceResponseMock,
   getReviewFlagResponseMock,
   getRevokeCodeResponseMock,
@@ -579,9 +619,11 @@ import {
   getRunMetricsQueryResponseMock,
   getSaveLayoutResponseMock,
   getSavePlanResponseMock,
+  getScheduleSupplierPaymentsResponseMock,
   getSchemaResponseMock,
   getSeatBookingResponseMock,
   getSendCartResponseMock,
+  getSendPurchaseOrderResponseMock,
   getSetAcceptingResponseMock,
   getSetAssignmentsResponseMock,
   getSetCategoryImageResponseMock,
@@ -641,12 +683,16 @@ import {
   getUpdateMenuItemResponseMock,
   getUpdateOrgResponseMock,
   getUpdatePaymentMethodResponseMock,
+  getUpdatePaymentTermResponseMock,
+  getUpdatePriceLineResponseMock,
   getUpdateProductionBomResponseMock,
   getUpdateProductionItemResponseMock,
   getUpdateProductionOrderResponseMock,
   getUpdatePublicBookingResponseMock,
+  getUpdatePurchaseOrderResponseMock,
   getUpdateSectionResponseMock,
   getUpdateStationResponseMock,
+  getUpdateSupplierDocResponseMock,
   getUpdateSupplierResponseMock,
   getUpdateTransferResponseMock,
   getUpdateUserResponseMock,
@@ -694,11 +740,13 @@ import type {
   AdjustRequest,
   Adjustment,
   AdvancesReport,
+  AgingReport,
   AiChatRequest,
   AiChatResponse,
   AllowList,
   AnalyticsResponse,
   ApplyPackagingRulesResult,
+  ApprovePurchaseOrderRequest,
   ApproverRequest,
   ApproverResponse,
   ArchiveIngredientRequest,
@@ -718,6 +766,7 @@ import type {
   AvailabilityResponse,
   AwardRequest,
   AwardResult,
+  BillFromOrders,
   BirthdayPreview,
   BookingSettings,
   BookingStats,
@@ -749,6 +798,7 @@ import type {
   CancelBookingRequest,
   CancelInput,
   CancelProductionRequest,
+  CancelPurchaseOrderRequest,
   CardDesignView,
   CardPreferences,
   CardPreviewRequest,
@@ -775,6 +825,7 @@ import type {
   ClaimDecision,
   ClearTableRequest,
   ClientSeen,
+  ClosePurchaseOrderShortRequest,
   CloseShiftResponse,
   CloseTillPreview,
   CloseTillRequest,
@@ -837,6 +888,7 @@ import type {
   CreatePackagingRuleRequest,
   CreatePaymentMethodRequest,
   CreatePeriodRequest,
+  CreatePriceLineRequest,
   CreateProductionOrderRequest,
   CreatePurchaseOrderRequest,
   CreateRecipeBaseRequest,
@@ -847,6 +899,8 @@ import type {
   CreateStaffRequest,
   CreateStationRequest,
   CreateStocktakeRequest,
+  CreateSupplierDoc,
+  CreateSupplierPayment,
   CreateSupplierRequest,
   CreateTableRequest,
   CreateTransferRequest,
@@ -889,9 +943,11 @@ import type {
   DisciplineReport,
   Discount,
   DispatchTransferRequest,
+  DocMatch,
   DosePreset,
   DoseStopsInput,
   DrinkRecipe,
+  DueSchedule,
   EarningItemList,
   Employee,
   ExpenseAdvance,
@@ -920,12 +976,14 @@ import type {
   GroupOut,
   GroupUsageItem,
   GuestSavedLocation,
+  HoldRequest,
   HoldTableRequest,
   HolidayDecision,
   HolidayView,
   InTransitReport,
   IngredientCategory,
   IngredientUsage,
+  InputVatRow,
   InternalChargeRow,
   InventoryValuationReport,
   ItemDose,
@@ -941,6 +999,7 @@ import type {
   LabourDay,
   LastPrice,
   LeaveBalance,
+  LedgerRow,
   LegacyTill,
   LiabilityTrend,
   LinkableUser,
@@ -960,6 +1019,7 @@ import type {
   MarginWatch,
   MarkPaid,
   MarketingLink,
+  MatchExceptions,
   MaterialCostTrendRow,
   McpBody,
   MeResponse,
@@ -988,6 +1048,7 @@ import type {
   OnboardingStatus,
   OpenBillsNotice,
   OpenCover,
+  OpenPoRow,
   OpenRequest,
   OpenShift,
   OpenShiftRequest,
@@ -1028,6 +1089,8 @@ import type {
   PauseInput,
   PayEstimate,
   PaymentMethodAvailability,
+  PaymentTerm,
+  PaymentTermInput,
   PayoutRow,
   PayoutsReport,
   PayrollAdjustment,
@@ -1048,7 +1111,10 @@ import type {
   PoLeadTimeReport,
   PolicyEntry,
   PosMetricsReport,
+  PostDocRequest,
   PostOpenShift,
+  PostPaymentRequest,
+  PpvRow,
   PreferenceChange,
   Preferences,
   PrepTimeInput,
@@ -1058,6 +1124,7 @@ import type {
   PreviewResponse,
   PriceOverrideOut,
   PriceOverrideRequest,
+  PriceQuote,
   PrintDoc,
   PrivacyAccepted,
   ProductionBom,
@@ -1088,7 +1155,10 @@ import type {
   PunchFor,
   PurchaseOrder,
   PurchaseOrderFull,
+  PurchaseReportRow,
+  PurchasingSettings,
   PushToken,
+  PutAllocations,
   PutAllowedAddonsRequest,
   PutAttendanceSettingsRequest,
   PutCardDesign,
@@ -1135,6 +1205,7 @@ import type {
   RegisterRelease,
   RegisteredRelease,
   RegistryInfo,
+  RejectPurchaseOrderRequest,
   ReleaseTableRequest,
   RenameConversationRequest,
   RenameRoleRequest,
@@ -1154,6 +1225,8 @@ import type {
   ResolveDifferenceRequest,
   ResolveFlag,
   ResolvedShift,
+  ReverseDocResult,
+  ReverseRequest,
   ReviewAdvance,
   ReviewedOut,
   RevokeOrgRequest,
@@ -1171,9 +1244,11 @@ import type {
   ScanResult,
   ScheduleAssignment,
   ScheduleOverride,
+  SchedulePayments,
   ScheduledDay,
   SeatBookingRequest,
   SendCartRequest,
+  SendPurchaseOrderRequest,
   SessionPage,
   SessionRow,
   SessionTokenResponse,
@@ -1224,9 +1299,18 @@ import type {
   StocktakeFull,
   StopAdjustment,
   StudioAggregate,
+  SubmitPurchaseOrderRequest,
   Suggestion,
   Supplier,
+  SupplierBalances,
+  SupplierDocFull,
+  SupplierDocPage,
+  SupplierPayment,
+  SupplierPaymentPage,
+  SupplierPerformanceRow,
+  SupplierPriceLine,
   SupplierSpendRow,
+  SupplierStatement,
   Swap,
   SwapTablesRequest,
   TableHistory,
@@ -1278,10 +1362,14 @@ import type {
   UpdateOptionalFieldRequest,
   UpdateOrgRequest,
   UpdatePaymentMethodRequest,
+  UpdatePriceLineRequest,
   UpdateProductionItemRequest,
   UpdateProductionOrderRequest,
+  UpdatePurchaseOrderRequest,
+  UpdatePurchasingSettings,
   UpdateSectionRequest,
   UpdateStationRequest,
+  UpdateSupplierDoc,
   UpdateSupplierRequest,
   UpdateTransferRequest,
   UpdateUserRequest,
@@ -1320,7 +1408,7 @@ import type {
   ZoneInput
 } from './models';
 
-export { getListAddonItemsResponseMock, getListAddonCatalogResponseMock, getListDumpsResponseMock, getListReleasesResponseMock, getRevokeReleaseResponseMock, getListDiagRequestsResponseMock, getOpenRequestResponseMock, getCloseRequestResponseMock, getListTargetsResponseMock, getRevokeOrgSessionsResponseMock, getListSessionsResponseMock, getGetSessionResponseMock, getRevokeSessionResponseMock, getRevokeUserSessionsResponseMock, getChatResponseMock, getListConversationsResponseMock, getGetConversationResponseMock, getGetJobResponseMock, getActivateResponseMock, getAuthApproverResponseMock, getAuthzKeysResponseMock, getDeviceSessionResponseMock, getLoginResponseMock, getMeResponseMock, getGetMyPermissionsResponseMock, getResolveBranchResponseMock, getAdoptResponseMock, getStaffOtpRequestResponseMock, getStaffOtpVerifyResponseMock, getStaffTokenRefreshResponseMock, getExplainResponseMock, getListFlagsResponseMock, getBulkReviewFlagsResponseMock, getReviewFlagResponseMock, getGetMyAuthzResponseMock, getGetPolicyResponseMock, getSetPolicyResponseMock, getListRolesResponseMock, getCreateRoleResponseMock, getRenameRoleResponseMock, getSetRoleGrantResponseMock, getUserAccessResponseMock, getSetAssignmentsResponseMock, getSetOverrideResponseMock, getListBookingsResponseMock, getCreateBookingResponseMock, getBookingAvailabilityResponseMock, getGetBookingSettingsResponseMock, getPutBookingSettingsResponseMock, getBookingStatsResponseMock, getGetBookingResponseMock, getUpdateBookingResponseMock, getCancelBookingResponseMock, getCompleteBookingResponseMock, getNoShowBookingResponseMock, getSeatBookingResponseMock, getListBranchAddonOverridesResponseMock, getListBranchDoseStopsResponseMock, getPutBranchDoseStopsResponseMock, getDeleteBranchDoseStopsResponseMock, getListBranchMenuOverridesResponseMock, getGetPlanResponseMock, getSavePlanResponseMock, getListVersionsResponseMock, getListBranchesResponseMock, getCreateBranchResponseMock, getGetBranchResponseMock, getUpdateBranchResponseMock, getPatchBranchResponseMock, getBranchBookingQrResponseMock, getBranchLoyaltyQrResponseMock, getBranchQrResponseMock, getListTablesResponseMock, getCreateTableResponseMock, getTableQrResponseMock, getCatalogSyncResponseMock, getListCategoriesResponseMock, getCreateCategoryResponseMock, getReorderCategoriesResponseMock, getUpdateCategoryResponseMock, getSetCategoryImageResponseMock, getClearCategoryImageResponseMock, getListCategoryImagesResponseMock, getGetCategoryImageArtResponseMock, getListChoiceTemplatesResponseMock, getListChoicesResponseMock, getCreateChoiceResponseMock, getPreviewChoiceResponseMock, getGetChoiceResponseMock, getPutChoiceResponseMock, getListCombinedCategoriesResponseMock, getCreateCombinedCategoryResponseMock, getReorderCombinedCategoriesResponseMock, getUpdateCombinedCategoryResponseMock, getHideCombinedCategoryResponseMock, getShowCombinedCategoryResponseMock, getListCombosResponseMock, getCreateComboResponseMock, getComboEconomicsResponseMock, getGetComboResponseMock, getUpdateComboResponseMock, getListAddonCostsResponseMock, getListMenuCatalogResponseMock, getListSkuCostsResponseMock, getListCustomersResponseMock, getCreateCustomerResponseMock, getGetCustomerResponseMock, getUpdateCustomerResponseMock, getListCustomerAddressesResponseMock, getListCustomerBookingsResponseMock, getMergeCustomerResponseMock, getListDealsResponseMock, getCreateDealResponseMock, getUpdateDealResponseMock, getListDeliveryOrdersResponseMock, getGetDeliveryOrderResponseMock, getCancelDeliveryOrderResponseMock, getFinalizeDeliveryOrderResponseMock, getSetPrepTimeResponseMock, getDeliveryOrderQrResponseMock, getSetStatusResponseMock, getSetAcceptingResponseMock, getListChannelAddonOverridesResponseMock, getListChannelOverridesResponseMock, getGetBranchSettingsResponseMock, getPutBranchSettingsResponseMock, getListZonesResponseMock, getCreateZoneResponseMock, getUpdateZoneResponseMock, getListDevicesResponseMock, getListCodesResponseMock, getCreateCodeResponseMock, getRevokeCodeResponseMock, getListClientVersionsResponseMock, getDeviceSnapshotResponseMock, getMintCredentialResponseMock, getRegisterDeviceResponseMock, getUpdateDeviceResponseMock, getResetCredentialSeenResponseMock, getStartUploadResponseMock, getUploadStatusResponseMock, getPutChunkResponseMock, getCompleteUploadResponseMock, getListDiscountsResponseMock, getCreateDiscountResponseMock, getUpdateDiscountResponseMock, getListDosePresetsResponseMock, getRenderPdfResponseMock, getSaveLayoutResponseMock, getListSectionsResponseMock, getCreateSectionResponseMock, getUpdateSectionResponseMock, getListFloorTablesResponseMock, getCreateFloorTableResponseMock, getUpdateFloorTableResponseMock, getTableHistoryResponseMock, getListFloorTransfersResponseMock, getCreateFloorTransferResponseMock, getCancelTransferResponseMock, getFulfillTransferResponseMock, getMarginWatchResponseMock, getMenuMarginLedgerResponseMock, getRepricingResponseMock, getListDecisionsResponseMock, getCreateDecisionResponseMock, getGetMarginTargetsResponseMock, getPutMarginTargetResponseMock, getAnalyticsOrdersResponseMock, getListCredentialsResponseMock, getCreateCredentialResponseMock, getRotateCredentialResponseMock, getRegisterReleaseResponseMock, getListMovementsResponseMock, getListBranchStockResponseMock, getSetParLevelsResponseMock, getListTransfersResponseMock, getListWasteResponseMock, getCreateWasteResponseMock, getListCatalogResponseMock, getCreateCatalogItemResponseMock, getUpdateCatalogItemResponseMock, getArchiveCatalogItemResponseMock, getUnarchiveCatalogItemResponseMock, getGetCatalogItemUsageResponseMock, getListIngredientCategoriesResponseMock, getCreateIngredientCategoryResponseMock, getUpdateIngredientCategoryResponseMock, getInTransitResponseMock, getInternalChargesResponseMock, getGetInventorySettingsResponseMock, getUpdateInventorySettingsResponseMock, getListTransferDifferenceReviewsResponseMock, getTransferDifferencesResponseMock, getTransferLocationsResponseMock, getResolveTransferDifferenceResponseMock, getCreateTransferResponseMock, getGetTransferResponseMock, getUpdateTransferResponseMock, getAcceptTransferResponseMock, getCancelStockTransferResponseMock, getCloseTransferResponseMock, getDeclineTransferResponseMock, getDispatchTransferResponseMock, getReceiveTransferResponseMock, getReplenishmentResponseMock, getRecordWasteResponseMock, getSendCartResponseMock, getFeedResponseMock, getListRoutesResponseMock, getGetRoutingModeResponseMock, getSetRoutingModeResponseMock, getListStationsResponseMock, getCreateStationResponseMock, getUpdateStationResponseMock, getLoyaltyAdjustResponseMock, getGetLoyaltyAnalyticsResponseMock, getLoyaltyAwardResponseMock, getGetLoyaltyBehaviorResponseMock, getPreviewLoyaltyBirthdayMessageResponseMock, getListLoyaltyBroadcastsResponseMock, getCreateLoyaltyBroadcastResponseMock, getCountLoyaltyBroadcastAudienceResponseMock, getGetLoyaltyBroadcastResponseMock, getCancelLoyaltyBroadcastResponseMock, getGetLoyaltyCampaignEffectivenessResponseMock, getGetLoyaltyCardDesignResponseMock, getPutLoyaltyCardDesignResponseMock, getPutLoyaltyCardEndorsementResponseMock, getPreviewLoyaltyCardDesignResponseMock, getPublishLoyaltyCardDesignResponseMock, getUnpublishLoyaltyCardDesignResponseMock, getLoyaltyCounterBirthdayGiftResponseMock, getLoyaltyCounterRedeemResponseMock, getLoyaltyCounterStampResponseMock, getGetLoyaltyEarningItemsResponseMock, getPutLoyaltyEarningItemsResponseMock, getGetLoyaltyLiabilityTrendResponseMock, getLoyaltyLookupResponseMock, getListLoyaltyMembersResponseMock, getQueryLoyaltyMembersResponseMock, getGetLoyaltyMemberResponseMock, getGetLoyaltyGoogleObjectResponseMock, getRefreshLoyaltyGooglePassResponseMock, getGetLoyaltyMemberWalletResponseMock, getGetLoyaltyRewardItemsResponseMock, getPutLoyaltyRewardItemsResponseMock, getGetLoyaltySettingsResponseMock, getPutLoyaltySettingsResponseMock, getGetLoyaltyStatsResponseMock, getGetLoyaltyTapSettingsResponseMock, getPutLoyaltyTapSettingsResponseMock, getCreateLoyaltyTapStandResponseMock, getDeleteLoyaltyTapStandResponseMock, getUpdateLoyaltyTapStandResponseMock, getRenewLoyaltyTapStandResponseMock, getLoyaltyTapStandQrResponseMock, getAcceptLoyaltyTapResponseMock, getIgnoreLoyaltyTapResponseMock, getGetLoyaltyTracksResponseMock, getPutLoyaltyTracksResponseMock, getGetLoyaltyWalletStatusResponseMock, getPutSizeBaseResponseMock, getPutSizeRecipeResponseMock, getListMenuItemsResponseMock, getCreateMenuItemResponseMock, getGetMenuItemResponseMock, getUpdateMenuItemResponseMock, getListAddonSlotsResponseMock, getGetItemCostResponseMock, getGetMenuItemDosesResponseMock, getPutMenuItemDoseResponseMock, getPutMenuItemDoseStopsResponseMock, getDeleteMenuItemDoseStopsResponseMock, getDuplicateItemResponseMock, getPutModifierGroupsResponseMock, getListOptionalFieldsResponseMock, getPutItemOptionsResponseMock, getPreviewMenuItemResponseMock, getGetRecipeLinkResponseMock, getDeleteRecipeLinkResponseMock, getPutSizesResponseMock, getUpsertSizeResponseMock, getGetStudioResponseMock, getPutPriceOverrideResponseMock, getBulkMenuResponseMock, getGetMenuLintResponseMock, getRunMetricsQueryResponseMock, getSchemaResponseMock, getListGroupsResponseMock, getCreateGroupResponseMock, getPatchGroupResponseMock, getPutModifierGroupAmountResponseMock, getCreateOptionResponseMock, getGetGroupUsageResponseMock, getPatchOptionResponseMock, getPutOptionRecipeResponseMock, getListOpenTicketsResponseMock, getCreateOpenTicketResponseMock, getGetOpenTicketResponseMock, getSetTicketCustomerResponseMock, getVoidTicketLineResponseMock, getAddRoundResponseMock, getSettleOpenTicketResponseMock, getMoveTicketTableResponseMock, getVoidOpenTicketResponseMock, getOrderFlowTapResponseMock, getOrderFlowLiveResponseMock, getOrderFlowOrderStepsResponseMock, getListOrdersResponseMock, getCreateOrderResponseMock, getExportOrdersResponseMock, getPreviewRecipeResponseMock, getGetOrderResponseMock, getVoidOrderResponseMock, getListOrgsResponseMock, getCreateOrgResponseMock, getProvisionOrgResponseMock, getListTemplatesResponseMock, getGetOrgResponseMock, getUpdateOrgResponseMock, getPutOrgAddonResponseMock, getEndOrgAddonResponseMock, getOrgBookingQrResponseMock, getUploadOrgCardImageResponseMock, getGetLinksPageResponseMock, getPutLinksPageResponseMock, getGetMenuDisplayResponseMock, getPutMenuDisplayResponseMock, getOrgLinksQrResponseMock, getUploadOrgLogoResponseMock, getOrgLoyaltyQrResponseMock, getGetOrgModulesResponseMock, getOfflineAuthBundleResponseMock, getGetOnboardingResponseMock, getCompleteOnboardingResponseMock, getGetOrgPlanResponseMock, getPutActiveTillResponseMock, getOrgQrResponseMock, getGetReadinessResponseMock, getListRulesResponseMock, getCreateRuleResponseMock, getApplyRulesResponseMock, getPatchRuleResponseMock, getListPaymentMethodsResponseMock, getCreatePaymentMethodResponseMock, getGetAvailabilityResponseMock, getPutBranchAvailabilityResponseMock, getPutDeviceAvailabilityResponseMock, getPutUserAvailabilityResponseMock, getGetEffectiveResponseMock, getUpdatePaymentMethodResponseMock, getActivatePaymentMethodResponseMock, getDeactivatePaymentMethodResponseMock, getGetPermissionMatrixResponseMock, getGetRolePermissionsResponseMock, getUpsertRolePermissionResponseMock, getGetUserPermissionsResponseMock, getUpsertUserPermissionResponseMock, getGetProductionBomResponseMock, getUpdateProductionBomResponseMock, getCreateProductionBomVersionResponseMock, getListProductionOrdersResponseMock, getCreateProductionOrderResponseMock, getGetProductionPlanResponseMock, getGetStockAgeResponseMock, getGetFactoryTodayResponseMock, getUpdateProductionItemResponseMock, getGetProductionOrderResponseMock, getUpdateProductionOrderResponseMock, getCancelProductionOrderResponseMock, getCompleteProductionOrderResponseMock, getGetProductionLabelsResponseMock, getPreviewProductionOrderResponseMock, getStartProductionOrderResponseMock, getVoidProductionOrderResponseMock, getListProductionBomsResponseMock, getCreateProductionBomResponseMock, getListProductionLocationsResponseMock, getListProductionProductsResponseMock, getProductionReportConsumptionResponseMock, getProductionReportCostTrendResponseMock, getProductionReportOutputResponseMock, getProductionReportVarianceResponseMock, getProductionReportYieldResponseMock, getBookingBranchesResponseMock, getCreatePublicBookingResponseMock, getGetPublicBookingResponseMock, getUpdatePublicBookingResponseMock, getCancelPublicBookingResponseMock, getPublicBranchesResponseMock, getBookingInfoResponseMock, getBookingSlotsResponseMock, getPublicBranchCartQuoteResponseMock, getDeliveryQuoteResponseMock, getPublicMenuResponseMock, getCreateDeliveryOrderResponseMock, getGuestOrderHistoryResponseMock, getGuestPastLocationsResponseMock, getTrackDeliveryOrderResponseMock, getPublicGeocodeResponseMock, getPublicLoyaltyCardHeroResponseMock, getLoyaltyCardResponseMock, getLoyaltyCardOrdersResponseMock, getLoyaltyCardTapLinkResponseMock, getLoyaltyJoinResponseMock, getLoyaltyJoinInfoResponseMock, getLoyaltyTapLinkResponseMock, getLoyaltyTapStandResponseMock, getPublicMenuDisplayResponseMock, getOrderFlowTrackResponseMock, getOrderNowContextResponseMock, getOrderNowCombineResponseMock, getOrderNowReplaceIdentityResponseMock, getPublicOrgBrandResponseMock, getPublicOrgFaviconResponseMock, getPublicOrgLinksResponseMock, getOtpRequestResponseMock, getOtpVerifyResponseMock, getSignupResponseMock, getSignupOtpResponseMock, getSignupVerifyResponseMock, getPublicTableOrderResponseMock, getPublicTableResponseMock, getPublicTableCartQuoteResponseMock, getPublicTableMenuResponseMock, getListPurchaseOrdersResponseMock, getCreatePurchaseOrderResponseMock, getReorderSuggestionsResponseMock, getCreateReturnResponseMock, getGetPurchaseOrderResponseMock, getCancelPurchaseOrderResponseMock, getListPoReceiptsResponseMock, getReceivePurchaseOrderResponseMock, getSubmitPurchaseOrderResponseMock, getListPurchaseLastPricesResponseMock, getListOrgPurchaseOrdersResponseMock, getListSuppliersResponseMock, getCreateSupplierResponseMock, getUpdateSupplierResponseMock, getListMarketingLinksResponseMock, getCreateMarketingLinkResponseMock, getListBasesResponseMock, getCreateBaseResponseMock, getGetBaseResponseMock, getPatchBaseResponseMock, getPutBaseLinesResponseMock, getGetBaseUsageResponseMock, getListAddonIngredientsResponseMock, getGetRecipeBookResponseMock, getListDrinkRecipesResponseMock, getListStepPresetsResponseMock, getListRecipeStepsResponseMock, getPutRecipeStepsResponseMock, getCreateRefundResponseMock, getListOrderRefundsResponseMock, getGetRefundResponseMock, getBranchAddonSalesResponseMock, getBranchChannelBreakdownResponseMock, getBranchConsumptionResponseMock, getBranchDeliverySalesResponseMock, getBranchInventoryValuationResponseMock, getBranchCombinedItemSalesResponseMock, getBranchLowStockResponseMock, getBranchMaterialCostTrendResponseMock, getBranchPayoutsResponseMock, getBranchPayoutRowsResponseMock, getBranchPoLeadTimeResponseMock, getBranchPosMetricsResponseMock, getBranchSalesResponseMock, getBranchSalesPeakDaysResponseMock, getBranchSalesPeakHoursResponseMock, getBranchSalesTimeseriesResponseMock, getBranchShrinkageResponseMock, getBranchStockResponseMock, getBranchSupplierSpendResponseMock, getBranchTellerStatsResponseMock, getBranchTillSessionsResponseMock, getBranchWaiterStatsResponseMock, getBranchWasteReportResponseMock, getBundlesReportResponseMock, getComboMixResponseMock, getOrderFlowSpeedReportResponseMock, getAttendanceCorrectionsAuditResponseMock, getOrgBranchComparisonResponseMock, getOrgConsumptionResponseMock, getDeductionOverridesAuditResponseMock, getDiscountsAuditResponseMock, getOrgInventoryValuationResponseMock, getOrgLowStockResponseMock, getLoyaltyAdjustmentsAuditResponseMock, getManualDeductionsAuditResponseMock, getOrgMaterialCostTrendResponseMock, getOrgPoLeadTimeResponseMock, getPriceOverridesResponseMock, getRefundsAuditResponseMock, getOrgShrinkageResponseMock, getOrgSupplierSpendResponseMock, getOrgTaxReportResponseMock, getVoidsAuditResponseMock, getWaiversAuditResponseMock, getOrgWasteReportResponseMock, getShiftDeductionsResponseMock, getShiftSummaryResponseMock, getTillDeductionsResponseMock, getTillSummaryResponseMock, getGetSettingsResponseMock, getPutSettingsResponseMock, getListShiftsResponseMock, getGetCurrentShiftResponseMock, getOpenShiftResponseMock, getGetShiftResponseMock, getLegacyAddShiftCashMovementResponseMock, getCloseShiftResponseMock, getForceCloseShiftResponseMock, getGetShiftReportResponseMock, getListStaffDrinksResponseMock, getRecordStaffDrinkResponseMock, getSummarizeStaffDrinksResponseMock, getGetStaffPoolSettingsResponseMock, getPutStaffPoolSettingsResponseMock, getGetStaffPoolTodayResponseMock, getListAdjustmentsResponseMock, getCreateAdjustmentResponseMock, getDecideAdjustmentResponseMock, getStopAdjustmentResponseMock, getRecordAdvanceResponseMock, getReviewAdvanceResponseMock, getListAttendanceResponseMock, getCreateManualRecordResponseMock, getPunchForResponseMock, getGetAttendanceSettingsResponseMock, getPutAttendanceSettingsResponseMock, getListBranchRulesResponseMock, getAttendanceSummaryResponseMock, getTillPunchResponseMock, getCorrectRecordResponseMock, getDecideCoverResponseMock, getDecideOvertimeResponseMock, getBranchPeopleResponseMock, getListDepartmentsResponseMock, getCreateDepartmentResponseMock, getUpdateDepartmentResponseMock, getDisciplineReportResponseMock, getListEmployeesResponseMock, getCreateEmployeeResponseMock, getLinkableUsersResponseMock, getGetEmployeeResponseMock, getPutEmployeeResponseMock, getListDocumentsResponseMock, getCreateDocumentResponseMock, getPreferenceLogResponseMock, getListExpenseAdvancesResponseMock, getLogExpenseAdvanceResponseMock, getReassignExpenseAdvanceResponseMock, getListAttendanceFlagsResponseMock, getResolveFlagResponseMock, getDecideHolidayResponseMock, getMyAdjustmentsResponseMock, getMyAdvancesResponseMock, getCreateMyAdvanceResponseMock, getMyAttendanceResponseMock, getCheckInResponseMock, getCheckOutResponseMock, getMyContextResponseMock, getOpenCoverResponseMock, getMyCoverableResponseMock, getMyExpenseAdvancesResponseMock, getMyLeaveBalancesResponseMock, getMyNotificationsResponseMock, getMyEstimateResponseMock, getMyPayslipsResponseMock, getPingResponseMock, getAcceptStaffPrivacyResponseMock, getMyRequestsResponseMock, getCreateMyRequestResponseMock, getMyRosterResponseMock, getMyScheduleResponseMock, getAskSwapResponseMock, getAnswerSwapResponseMock, getCancelSwapResponseMock, getMyTodayResponseMock, getListOpenShiftsResponseMock, getPostOpenShiftResponseMock, getClaimOpenShiftResponseMock, getDecideClaimResponseMock, getWithdrawClaimResponseMock, getListAdvancesResponseMock, getCreateAdvanceAdminResponseMock, getListAuditResponseMock, getListBonusesResponseMock, getCurrentResponseMock, getListDeductionsResponseMock, getOverrideDeductionResponseMock, getUnwaiveDeductionResponseMock, getWaiveDeductionResponseMock, getListPeriodsResponseMock, getCreatePeriodResponseMock, getGeneratePeriodResponseMock, getListPayslipsResponseMock, getMarkPaidResponseMock, getPreviewPeriodResponseMock, getSetPeriodStatusResponseMock, getAdvancesResponseMock, getLabourVsSalesResponseMock, getPayrollHistoryResponseMock, getListRequestsResponseMock, getCreateRequestAdminResponseMock, getDecideRequestResponseMock, getRosterResponseMock, getGetCoverageResponseMock, getFairnessResponseMock, getFairnessAuditsResponseMock, getSuggestionsResponseMock, getListAssignmentsResponseMock, getCreateAssignmentResponseMock, getGetScheduledDayResponseMock, getPutDayResponseMock, getResetDayResponseMock, getMoveShiftResponseMock, getPutTimesResponseMock, getPutOverrideResponseMock, getListSwapsResponseMock, getTeamPresenceResponseMock, getListWorkShiftsResponseMock, getCreateWorkShiftResponseMock, getUpdateWorkShiftResponseMock, getListStocktakesResponseMock, getCreateStocktakeResponseMock, getGetStocktakeResponseMock, getCancelStocktakeResponseMock, getFinalizeStocktakeResponseMock, getUpsertItemsResponseMock, getVarianceReportResponseMock, getPullResponseMock, getReplayBatchResponseMock, getLegacyListTillEntitiesResponseMock, getListTillsResponseMock, getGetCurrentTillResponseMock, getListOpenTillsResponseMock, getOpenTillResponseMock, getGetOpenBillsNoticeResponseMock, getGetTillResponseMock, getListCashMovementsResponseMock, getAddCashMovementResponseMock, getCloseTillResponseMock, getClosePreviewResponseMock, getForceCloseTillResponseMock, getListTillRefundsResponseMock, getGetTillReportResponseMock, getListSpotViewsResponseMock, getCreateSpotViewResponseMock, getListTimezonesResponseMock, getUploadCategoryImageResponseMock, getUploadMenuItemImageResponseMock, getListUsersResponseMock, getCreateUserResponseMock, getSuggestPinResponseMock, getGetUserResponseMock, getUpdateUserResponseMock, getListUserBranchesResponseMock, getWhatsappLogoutResponseMock, getWhatsappPairResponseMock, getWhatsappPauseResponseMock, getWhatsappStatusResponseMock } from './api.faker';
+export { getListAddonItemsResponseMock, getListAddonCatalogResponseMock, getListDumpsResponseMock, getListReleasesResponseMock, getRevokeReleaseResponseMock, getListDiagRequestsResponseMock, getOpenRequestResponseMock, getCloseRequestResponseMock, getListTargetsResponseMock, getRevokeOrgSessionsResponseMock, getListSessionsResponseMock, getGetSessionResponseMock, getRevokeSessionResponseMock, getRevokeUserSessionsResponseMock, getChatResponseMock, getListConversationsResponseMock, getGetConversationResponseMock, getGetJobResponseMock, getActivateResponseMock, getAuthApproverResponseMock, getAuthzKeysResponseMock, getDeviceSessionResponseMock, getLoginResponseMock, getMeResponseMock, getGetMyPermissionsResponseMock, getResolveBranchResponseMock, getAdoptResponseMock, getStaffOtpRequestResponseMock, getStaffOtpVerifyResponseMock, getStaffTokenRefreshResponseMock, getExplainResponseMock, getListFlagsResponseMock, getBulkReviewFlagsResponseMock, getReviewFlagResponseMock, getGetMyAuthzResponseMock, getGetPolicyResponseMock, getSetPolicyResponseMock, getListRolesResponseMock, getCreateRoleResponseMock, getRenameRoleResponseMock, getSetRoleGrantResponseMock, getUserAccessResponseMock, getSetAssignmentsResponseMock, getSetOverrideResponseMock, getListBookingsResponseMock, getCreateBookingResponseMock, getBookingAvailabilityResponseMock, getGetBookingSettingsResponseMock, getPutBookingSettingsResponseMock, getBookingStatsResponseMock, getGetBookingResponseMock, getUpdateBookingResponseMock, getCancelBookingResponseMock, getCompleteBookingResponseMock, getNoShowBookingResponseMock, getSeatBookingResponseMock, getListBranchAddonOverridesResponseMock, getListBranchDoseStopsResponseMock, getPutBranchDoseStopsResponseMock, getDeleteBranchDoseStopsResponseMock, getListBranchMenuOverridesResponseMock, getGetPlanResponseMock, getSavePlanResponseMock, getListVersionsResponseMock, getListBranchesResponseMock, getCreateBranchResponseMock, getGetBranchResponseMock, getUpdateBranchResponseMock, getPatchBranchResponseMock, getBranchBookingQrResponseMock, getBranchLoyaltyQrResponseMock, getBranchQrResponseMock, getListTablesResponseMock, getCreateTableResponseMock, getTableQrResponseMock, getCatalogSyncResponseMock, getListCategoriesResponseMock, getCreateCategoryResponseMock, getReorderCategoriesResponseMock, getUpdateCategoryResponseMock, getSetCategoryImageResponseMock, getClearCategoryImageResponseMock, getListCategoryImagesResponseMock, getGetCategoryImageArtResponseMock, getListChoiceTemplatesResponseMock, getListChoicesResponseMock, getCreateChoiceResponseMock, getPreviewChoiceResponseMock, getGetChoiceResponseMock, getPutChoiceResponseMock, getListCombinedCategoriesResponseMock, getCreateCombinedCategoryResponseMock, getReorderCombinedCategoriesResponseMock, getUpdateCombinedCategoryResponseMock, getHideCombinedCategoryResponseMock, getShowCombinedCategoryResponseMock, getListCombosResponseMock, getCreateComboResponseMock, getComboEconomicsResponseMock, getGetComboResponseMock, getUpdateComboResponseMock, getListAddonCostsResponseMock, getListMenuCatalogResponseMock, getListSkuCostsResponseMock, getListCustomersResponseMock, getCreateCustomerResponseMock, getGetCustomerResponseMock, getUpdateCustomerResponseMock, getListCustomerAddressesResponseMock, getListCustomerBookingsResponseMock, getMergeCustomerResponseMock, getListDealsResponseMock, getCreateDealResponseMock, getUpdateDealResponseMock, getListDeliveryOrdersResponseMock, getGetDeliveryOrderResponseMock, getCancelDeliveryOrderResponseMock, getFinalizeDeliveryOrderResponseMock, getSetPrepTimeResponseMock, getDeliveryOrderQrResponseMock, getSetStatusResponseMock, getSetAcceptingResponseMock, getListChannelAddonOverridesResponseMock, getListChannelOverridesResponseMock, getGetBranchSettingsResponseMock, getPutBranchSettingsResponseMock, getListZonesResponseMock, getCreateZoneResponseMock, getUpdateZoneResponseMock, getListDevicesResponseMock, getListCodesResponseMock, getCreateCodeResponseMock, getRevokeCodeResponseMock, getListClientVersionsResponseMock, getDeviceSnapshotResponseMock, getMintCredentialResponseMock, getRegisterDeviceResponseMock, getUpdateDeviceResponseMock, getResetCredentialSeenResponseMock, getStartUploadResponseMock, getUploadStatusResponseMock, getPutChunkResponseMock, getCompleteUploadResponseMock, getListDiscountsResponseMock, getCreateDiscountResponseMock, getUpdateDiscountResponseMock, getListDosePresetsResponseMock, getRenderPdfResponseMock, getSaveLayoutResponseMock, getListSectionsResponseMock, getCreateSectionResponseMock, getUpdateSectionResponseMock, getListFloorTablesResponseMock, getCreateFloorTableResponseMock, getUpdateFloorTableResponseMock, getTableHistoryResponseMock, getListFloorTransfersResponseMock, getCreateFloorTransferResponseMock, getCancelTransferResponseMock, getFulfillTransferResponseMock, getMarginWatchResponseMock, getMenuMarginLedgerResponseMock, getRepricingResponseMock, getListDecisionsResponseMock, getCreateDecisionResponseMock, getGetMarginTargetsResponseMock, getPutMarginTargetResponseMock, getAnalyticsOrdersResponseMock, getListCredentialsResponseMock, getCreateCredentialResponseMock, getRotateCredentialResponseMock, getRegisterReleaseResponseMock, getListMovementsResponseMock, getListBranchStockResponseMock, getSetParLevelsResponseMock, getListTransfersResponseMock, getListWasteResponseMock, getCreateWasteResponseMock, getListCatalogResponseMock, getCreateCatalogItemResponseMock, getUpdateCatalogItemResponseMock, getArchiveCatalogItemResponseMock, getUnarchiveCatalogItemResponseMock, getGetCatalogItemUsageResponseMock, getListIngredientCategoriesResponseMock, getCreateIngredientCategoryResponseMock, getUpdateIngredientCategoryResponseMock, getInTransitResponseMock, getInternalChargesResponseMock, getGetInventorySettingsResponseMock, getUpdateInventorySettingsResponseMock, getListTransferDifferenceReviewsResponseMock, getTransferDifferencesResponseMock, getTransferLocationsResponseMock, getResolveTransferDifferenceResponseMock, getCreateTransferResponseMock, getGetTransferResponseMock, getUpdateTransferResponseMock, getAcceptTransferResponseMock, getCancelStockTransferResponseMock, getCloseTransferResponseMock, getDeclineTransferResponseMock, getDispatchTransferResponseMock, getReceiveTransferResponseMock, getReplenishmentResponseMock, getRecordWasteResponseMock, getSendCartResponseMock, getFeedResponseMock, getListRoutesResponseMock, getGetRoutingModeResponseMock, getSetRoutingModeResponseMock, getListStationsResponseMock, getCreateStationResponseMock, getUpdateStationResponseMock, getLoyaltyAdjustResponseMock, getGetLoyaltyAnalyticsResponseMock, getLoyaltyAwardResponseMock, getGetLoyaltyBehaviorResponseMock, getPreviewLoyaltyBirthdayMessageResponseMock, getListLoyaltyBroadcastsResponseMock, getCreateLoyaltyBroadcastResponseMock, getCountLoyaltyBroadcastAudienceResponseMock, getGetLoyaltyBroadcastResponseMock, getCancelLoyaltyBroadcastResponseMock, getGetLoyaltyCampaignEffectivenessResponseMock, getGetLoyaltyCardDesignResponseMock, getPutLoyaltyCardDesignResponseMock, getPutLoyaltyCardEndorsementResponseMock, getPreviewLoyaltyCardDesignResponseMock, getPublishLoyaltyCardDesignResponseMock, getUnpublishLoyaltyCardDesignResponseMock, getLoyaltyCounterBirthdayGiftResponseMock, getLoyaltyCounterRedeemResponseMock, getLoyaltyCounterStampResponseMock, getGetLoyaltyEarningItemsResponseMock, getPutLoyaltyEarningItemsResponseMock, getGetLoyaltyLiabilityTrendResponseMock, getLoyaltyLookupResponseMock, getListLoyaltyMembersResponseMock, getQueryLoyaltyMembersResponseMock, getGetLoyaltyMemberResponseMock, getGetLoyaltyGoogleObjectResponseMock, getRefreshLoyaltyGooglePassResponseMock, getGetLoyaltyMemberWalletResponseMock, getGetLoyaltyRewardItemsResponseMock, getPutLoyaltyRewardItemsResponseMock, getGetLoyaltySettingsResponseMock, getPutLoyaltySettingsResponseMock, getGetLoyaltyStatsResponseMock, getGetLoyaltyTapSettingsResponseMock, getPutLoyaltyTapSettingsResponseMock, getCreateLoyaltyTapStandResponseMock, getDeleteLoyaltyTapStandResponseMock, getUpdateLoyaltyTapStandResponseMock, getRenewLoyaltyTapStandResponseMock, getLoyaltyTapStandQrResponseMock, getAcceptLoyaltyTapResponseMock, getIgnoreLoyaltyTapResponseMock, getGetLoyaltyTracksResponseMock, getPutLoyaltyTracksResponseMock, getGetLoyaltyWalletStatusResponseMock, getPutSizeBaseResponseMock, getPutSizeRecipeResponseMock, getListMenuItemsResponseMock, getCreateMenuItemResponseMock, getGetMenuItemResponseMock, getUpdateMenuItemResponseMock, getListAddonSlotsResponseMock, getGetItemCostResponseMock, getGetMenuItemDosesResponseMock, getPutMenuItemDoseResponseMock, getPutMenuItemDoseStopsResponseMock, getDeleteMenuItemDoseStopsResponseMock, getDuplicateItemResponseMock, getPutModifierGroupsResponseMock, getListOptionalFieldsResponseMock, getPutItemOptionsResponseMock, getPreviewMenuItemResponseMock, getGetRecipeLinkResponseMock, getDeleteRecipeLinkResponseMock, getPutSizesResponseMock, getUpsertSizeResponseMock, getGetStudioResponseMock, getPutPriceOverrideResponseMock, getBulkMenuResponseMock, getGetMenuLintResponseMock, getRunMetricsQueryResponseMock, getSchemaResponseMock, getListGroupsResponseMock, getCreateGroupResponseMock, getPatchGroupResponseMock, getPutModifierGroupAmountResponseMock, getCreateOptionResponseMock, getGetGroupUsageResponseMock, getPatchOptionResponseMock, getPutOptionRecipeResponseMock, getListOpenTicketsResponseMock, getCreateOpenTicketResponseMock, getGetOpenTicketResponseMock, getSetTicketCustomerResponseMock, getVoidTicketLineResponseMock, getAddRoundResponseMock, getSettleOpenTicketResponseMock, getMoveTicketTableResponseMock, getVoidOpenTicketResponseMock, getOrderFlowTapResponseMock, getOrderFlowLiveResponseMock, getOrderFlowOrderStepsResponseMock, getListOrdersResponseMock, getCreateOrderResponseMock, getExportOrdersResponseMock, getPreviewRecipeResponseMock, getGetOrderResponseMock, getVoidOrderResponseMock, getListOrgsResponseMock, getCreateOrgResponseMock, getProvisionOrgResponseMock, getListTemplatesResponseMock, getGetOrgResponseMock, getUpdateOrgResponseMock, getPutOrgAddonResponseMock, getEndOrgAddonResponseMock, getOrgBookingQrResponseMock, getUploadOrgCardImageResponseMock, getGetLinksPageResponseMock, getPutLinksPageResponseMock, getGetMenuDisplayResponseMock, getPutMenuDisplayResponseMock, getOrgLinksQrResponseMock, getUploadOrgLogoResponseMock, getOrgLoyaltyQrResponseMock, getGetOrgModulesResponseMock, getOfflineAuthBundleResponseMock, getGetOnboardingResponseMock, getCompleteOnboardingResponseMock, getGetOrgPlanResponseMock, getPutActiveTillResponseMock, getOrgQrResponseMock, getGetReadinessResponseMock, getListRulesResponseMock, getCreateRuleResponseMock, getApplyRulesResponseMock, getPatchRuleResponseMock, getListPaymentMethodsResponseMock, getCreatePaymentMethodResponseMock, getGetAvailabilityResponseMock, getPutBranchAvailabilityResponseMock, getPutDeviceAvailabilityResponseMock, getPutUserAvailabilityResponseMock, getGetEffectiveResponseMock, getUpdatePaymentMethodResponseMock, getActivatePaymentMethodResponseMock, getDeactivatePaymentMethodResponseMock, getGetPermissionMatrixResponseMock, getGetRolePermissionsResponseMock, getUpsertRolePermissionResponseMock, getGetUserPermissionsResponseMock, getUpsertUserPermissionResponseMock, getGetProductionBomResponseMock, getUpdateProductionBomResponseMock, getCreateProductionBomVersionResponseMock, getListProductionOrdersResponseMock, getCreateProductionOrderResponseMock, getGetProductionPlanResponseMock, getGetStockAgeResponseMock, getGetFactoryTodayResponseMock, getUpdateProductionItemResponseMock, getGetProductionOrderResponseMock, getUpdateProductionOrderResponseMock, getCancelProductionOrderResponseMock, getCompleteProductionOrderResponseMock, getGetProductionLabelsResponseMock, getPreviewProductionOrderResponseMock, getStartProductionOrderResponseMock, getVoidProductionOrderResponseMock, getListProductionBomsResponseMock, getCreateProductionBomResponseMock, getListProductionLocationsResponseMock, getListProductionProductsResponseMock, getProductionReportConsumptionResponseMock, getProductionReportCostTrendResponseMock, getProductionReportOutputResponseMock, getProductionReportVarianceResponseMock, getProductionReportYieldResponseMock, getBookingBranchesResponseMock, getCreatePublicBookingResponseMock, getGetPublicBookingResponseMock, getUpdatePublicBookingResponseMock, getCancelPublicBookingResponseMock, getPublicBranchesResponseMock, getBookingInfoResponseMock, getBookingSlotsResponseMock, getPublicBranchCartQuoteResponseMock, getDeliveryQuoteResponseMock, getPublicMenuResponseMock, getCreateDeliveryOrderResponseMock, getGuestOrderHistoryResponseMock, getGuestPastLocationsResponseMock, getTrackDeliveryOrderResponseMock, getPublicGeocodeResponseMock, getPublicLoyaltyCardHeroResponseMock, getLoyaltyCardResponseMock, getLoyaltyCardOrdersResponseMock, getLoyaltyCardTapLinkResponseMock, getLoyaltyJoinResponseMock, getLoyaltyJoinInfoResponseMock, getLoyaltyTapLinkResponseMock, getLoyaltyTapStandResponseMock, getPublicMenuDisplayResponseMock, getOrderFlowTrackResponseMock, getOrderNowContextResponseMock, getOrderNowCombineResponseMock, getOrderNowReplaceIdentityResponseMock, getPublicOrgBrandResponseMock, getPublicOrgFaviconResponseMock, getPublicOrgLinksResponseMock, getOtpRequestResponseMock, getOtpVerifyResponseMock, getSignupResponseMock, getSignupOtpResponseMock, getSignupVerifyResponseMock, getPublicTableOrderResponseMock, getPublicTableResponseMock, getPublicTableCartQuoteResponseMock, getPublicTableMenuResponseMock, getListPurchaseOrdersResponseMock, getCreatePurchaseOrderResponseMock, getReorderSuggestionsResponseMock, getListPurchaseReturnsResponseMock, getCreateReturnResponseMock, getGetSupplierDocResponseMock, getUpdateSupplierDocResponseMock, getPutDocAllocationsResponseMock, getCancelSupplierDocResponseMock, getHoldSupplierDocResponseMock, getGetDocMatchResponseMock, getPostSupplierDocResponseMock, getReverseSupplierDocResponseMock, getGetPurchaseOrderResponseMock, getUpdatePurchaseOrderResponseMock, getListPurchaseOrderAlternativesResponseMock, getApprovePurchaseOrderResponseMock, getCancelPurchaseOrderResponseMock, getClosePurchaseOrderShortResponseMock, getListPoReceiptsResponseMock, getReceivePurchaseOrderResponseMock, getRejectPurchaseOrderResponseMock, getSendPurchaseOrderResponseMock, getSubmitPurchaseOrderResponseMock, getGetPayablesAgingResponseMock, getListSupplierDocsResponseMock, getCreateSupplierDocResponseMock, getBillFromOrdersResponseMock, getGetPayablesDueResponseMock, getListPurchaseLastPricesResponseMock, getGetPayablesLedgerResponseMock, getListOrgPurchaseOrdersResponseMock, getListPaymentTermsResponseMock, getCreatePaymentTermResponseMock, getListSupplierPaymentsResponseMock, getCreateSupplierPaymentResponseMock, getScheduleSupplierPaymentsResponseMock, getGetPurchasePriceResponseMock, getListPriceLinesResponseMock, getCreatePriceLineResponseMock, getReportPurchasesResponseMock, getReportInputVatResponseMock, getReportMatchExceptionsResponseMock, getReportOpenPosResponseMock, getReportSupplierPerformanceResponseMock, getReportPpvResponseMock, getGetPurchasingSettingsResponseMock, getPutPurchasingSettingsResponseMock, getListSupplierBalancesResponseMock, getListSuppliersResponseMock, getCreateSupplierResponseMock, getUpdatePaymentTermResponseMock, getGetSupplierPaymentResponseMock, getPutPaymentAllocationsResponseMock, getCancelSupplierPaymentResponseMock, getPostSupplierPaymentResponseMock, getReverseSupplierPaymentResponseMock, getUpdatePriceLineResponseMock, getUpdateSupplierResponseMock, getGetSupplierStatementResponseMock, getListMarketingLinksResponseMock, getCreateMarketingLinkResponseMock, getListBasesResponseMock, getCreateBaseResponseMock, getGetBaseResponseMock, getPatchBaseResponseMock, getPutBaseLinesResponseMock, getGetBaseUsageResponseMock, getListAddonIngredientsResponseMock, getGetRecipeBookResponseMock, getListDrinkRecipesResponseMock, getListStepPresetsResponseMock, getListRecipeStepsResponseMock, getPutRecipeStepsResponseMock, getCreateRefundResponseMock, getListOrderRefundsResponseMock, getGetRefundResponseMock, getBranchAddonSalesResponseMock, getBranchChannelBreakdownResponseMock, getBranchConsumptionResponseMock, getBranchDeliverySalesResponseMock, getBranchInventoryValuationResponseMock, getBranchCombinedItemSalesResponseMock, getBranchLowStockResponseMock, getBranchMaterialCostTrendResponseMock, getBranchPayoutsResponseMock, getBranchPayoutRowsResponseMock, getBranchPoLeadTimeResponseMock, getBranchPosMetricsResponseMock, getBranchSalesResponseMock, getBranchSalesPeakDaysResponseMock, getBranchSalesPeakHoursResponseMock, getBranchSalesTimeseriesResponseMock, getBranchShrinkageResponseMock, getBranchStockResponseMock, getBranchSupplierSpendResponseMock, getBranchTellerStatsResponseMock, getBranchTillSessionsResponseMock, getBranchWaiterStatsResponseMock, getBranchWasteReportResponseMock, getBundlesReportResponseMock, getComboMixResponseMock, getOrderFlowSpeedReportResponseMock, getAttendanceCorrectionsAuditResponseMock, getOrgBranchComparisonResponseMock, getOrgConsumptionResponseMock, getDeductionOverridesAuditResponseMock, getDiscountsAuditResponseMock, getOrgInventoryValuationResponseMock, getOrgLowStockResponseMock, getLoyaltyAdjustmentsAuditResponseMock, getManualDeductionsAuditResponseMock, getOrgMaterialCostTrendResponseMock, getOrgPoLeadTimeResponseMock, getPriceOverridesResponseMock, getRefundsAuditResponseMock, getOrgShrinkageResponseMock, getOrgSupplierSpendResponseMock, getOrgTaxReportResponseMock, getVoidsAuditResponseMock, getWaiversAuditResponseMock, getOrgWasteReportResponseMock, getShiftDeductionsResponseMock, getShiftSummaryResponseMock, getTillDeductionsResponseMock, getTillSummaryResponseMock, getGetSettingsResponseMock, getPutSettingsResponseMock, getListShiftsResponseMock, getGetCurrentShiftResponseMock, getOpenShiftResponseMock, getGetShiftResponseMock, getLegacyAddShiftCashMovementResponseMock, getCloseShiftResponseMock, getForceCloseShiftResponseMock, getGetShiftReportResponseMock, getListStaffDrinksResponseMock, getRecordStaffDrinkResponseMock, getSummarizeStaffDrinksResponseMock, getGetStaffPoolSettingsResponseMock, getPutStaffPoolSettingsResponseMock, getGetStaffPoolTodayResponseMock, getListAdjustmentsResponseMock, getCreateAdjustmentResponseMock, getDecideAdjustmentResponseMock, getStopAdjustmentResponseMock, getRecordAdvanceResponseMock, getReviewAdvanceResponseMock, getListAttendanceResponseMock, getCreateManualRecordResponseMock, getPunchForResponseMock, getGetAttendanceSettingsResponseMock, getPutAttendanceSettingsResponseMock, getListBranchRulesResponseMock, getAttendanceSummaryResponseMock, getTillPunchResponseMock, getCorrectRecordResponseMock, getDecideCoverResponseMock, getDecideOvertimeResponseMock, getBranchPeopleResponseMock, getListDepartmentsResponseMock, getCreateDepartmentResponseMock, getUpdateDepartmentResponseMock, getDisciplineReportResponseMock, getListEmployeesResponseMock, getCreateEmployeeResponseMock, getLinkableUsersResponseMock, getGetEmployeeResponseMock, getPutEmployeeResponseMock, getListDocumentsResponseMock, getCreateDocumentResponseMock, getPreferenceLogResponseMock, getListExpenseAdvancesResponseMock, getLogExpenseAdvanceResponseMock, getReassignExpenseAdvanceResponseMock, getListAttendanceFlagsResponseMock, getResolveFlagResponseMock, getDecideHolidayResponseMock, getMyAdjustmentsResponseMock, getMyAdvancesResponseMock, getCreateMyAdvanceResponseMock, getMyAttendanceResponseMock, getCheckInResponseMock, getCheckOutResponseMock, getMyContextResponseMock, getOpenCoverResponseMock, getMyCoverableResponseMock, getMyExpenseAdvancesResponseMock, getMyLeaveBalancesResponseMock, getMyNotificationsResponseMock, getMyEstimateResponseMock, getMyPayslipsResponseMock, getPingResponseMock, getAcceptStaffPrivacyResponseMock, getMyRequestsResponseMock, getCreateMyRequestResponseMock, getMyRosterResponseMock, getMyScheduleResponseMock, getAskSwapResponseMock, getAnswerSwapResponseMock, getCancelSwapResponseMock, getMyTodayResponseMock, getListOpenShiftsResponseMock, getPostOpenShiftResponseMock, getClaimOpenShiftResponseMock, getDecideClaimResponseMock, getWithdrawClaimResponseMock, getListAdvancesResponseMock, getCreateAdvanceAdminResponseMock, getListAuditResponseMock, getListBonusesResponseMock, getCurrentResponseMock, getListDeductionsResponseMock, getOverrideDeductionResponseMock, getUnwaiveDeductionResponseMock, getWaiveDeductionResponseMock, getListPeriodsResponseMock, getCreatePeriodResponseMock, getGeneratePeriodResponseMock, getListPayslipsResponseMock, getMarkPaidResponseMock, getPreviewPeriodResponseMock, getSetPeriodStatusResponseMock, getAdvancesResponseMock, getLabourVsSalesResponseMock, getPayrollHistoryResponseMock, getListRequestsResponseMock, getCreateRequestAdminResponseMock, getDecideRequestResponseMock, getRosterResponseMock, getGetCoverageResponseMock, getFairnessResponseMock, getFairnessAuditsResponseMock, getSuggestionsResponseMock, getListAssignmentsResponseMock, getCreateAssignmentResponseMock, getGetScheduledDayResponseMock, getPutDayResponseMock, getResetDayResponseMock, getMoveShiftResponseMock, getPutTimesResponseMock, getPutOverrideResponseMock, getListSwapsResponseMock, getTeamPresenceResponseMock, getListWorkShiftsResponseMock, getCreateWorkShiftResponseMock, getUpdateWorkShiftResponseMock, getListStocktakesResponseMock, getCreateStocktakeResponseMock, getGetStocktakeResponseMock, getCancelStocktakeResponseMock, getFinalizeStocktakeResponseMock, getUpsertItemsResponseMock, getVarianceReportResponseMock, getPullResponseMock, getReplayBatchResponseMock, getLegacyListTillEntitiesResponseMock, getListTillsResponseMock, getGetCurrentTillResponseMock, getListOpenTillsResponseMock, getOpenTillResponseMock, getGetOpenBillsNoticeResponseMock, getGetTillResponseMock, getListCashMovementsResponseMock, getAddCashMovementResponseMock, getCloseTillResponseMock, getClosePreviewResponseMock, getForceCloseTillResponseMock, getListTillRefundsResponseMock, getGetTillReportResponseMock, getListSpotViewsResponseMock, getCreateSpotViewResponseMock, getListTimezonesResponseMock, getUploadCategoryImageResponseMock, getUploadMenuItemImageResponseMock, getListUsersResponseMock, getCreateUserResponseMock, getSuggestPinResponseMock, getGetUserResponseMock, getUpdateUserResponseMock, getListUserBranchesResponseMock, getWhatsappLogoutResponseMock, getWhatsappPairResponseMock, getWhatsappPauseResponseMock, getWhatsappStatusResponseMock } from './api.faker';
 
 
 export const getApiRootMockHandler = (overrideResponse?: unknown | ((info: Parameters<HttpResponseResolver>[0]) => Promise<unknown> | unknown), options?: RequestHandlerOptions) => {
@@ -7225,6 +7313,18 @@ export const getReorderSuggestionsMockHandler = (overrideResponse?: ReorderSugge
   }, options)
 }
 
+export const getListPurchaseReturnsMockHandler = (overrideResponse?: GoodsReceipt[] | ((info: Parameters<HttpResponseResolver<{ branchId: string }>>[0]) => Promise<GoodsReceipt[]> | GoodsReceipt[]), options?: RequestHandlerOptions) => {
+  return http.get<{ branchId: string }>('*/purchasing/branches/:branchId/returns', async (info: Parameters<HttpResponseResolver<{ branchId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getListPurchaseReturnsResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
 export const getCreateReturnMockHandler = (overrideResponse?: GoodsReceipt | ((info: Parameters<HttpResponseResolver<{ branchId: string }, CreateReturnRequest>>[0]) => Promise<GoodsReceipt> | GoodsReceipt), options?: RequestHandlerOptions) => {
   return http.post<{ branchId: string }, CreateReturnRequest>('*/purchasing/branches/:branchId/returns', async (info: Parameters<HttpResponseResolver<{ branchId: string }, CreateReturnRequest>>[0]) => {
 
@@ -7233,6 +7333,102 @@ export const getCreateReturnMockHandler = (overrideResponse?: GoodsReceipt | ((i
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getCreateReturnResponseMock(),
       { status: 201
+      })
+  }, options)
+}
+
+export const getGetSupplierDocMockHandler = (overrideResponse?: SupplierDocFull | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<SupplierDocFull> | SupplierDocFull), options?: RequestHandlerOptions) => {
+  return http.get<{ id: string }>('*/purchasing/docs/:id', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetSupplierDocResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getUpdateSupplierDocMockHandler = (overrideResponse?: SupplierDocFull | ((info: Parameters<HttpResponseResolver<{ id: string }, UpdateSupplierDoc>>[0]) => Promise<SupplierDocFull> | SupplierDocFull), options?: RequestHandlerOptions) => {
+  return http.patch<{ id: string }, UpdateSupplierDoc>('*/purchasing/docs/:id', async (info: Parameters<HttpResponseResolver<{ id: string }, UpdateSupplierDoc>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getUpdateSupplierDocResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getPutDocAllocationsMockHandler = (overrideResponse?: SupplierDocFull | ((info: Parameters<HttpResponseResolver<{ id: string }, PutAllocations>>[0]) => Promise<SupplierDocFull> | SupplierDocFull), options?: RequestHandlerOptions) => {
+  return http.put<{ id: string }, PutAllocations>('*/purchasing/docs/:id/allocations', async (info: Parameters<HttpResponseResolver<{ id: string }, PutAllocations>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPutDocAllocationsResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getCancelSupplierDocMockHandler = (overrideResponse?: SupplierDocFull | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<SupplierDocFull> | SupplierDocFull), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }>('*/purchasing/docs/:id/cancel', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCancelSupplierDocResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getHoldSupplierDocMockHandler = (overrideResponse?: SupplierDocFull | ((info: Parameters<HttpResponseResolver<{ id: string }, HoldRequest>>[0]) => Promise<SupplierDocFull> | SupplierDocFull), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }, HoldRequest>('*/purchasing/docs/:id/hold', async (info: Parameters<HttpResponseResolver<{ id: string }, HoldRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getHoldSupplierDocResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getGetDocMatchMockHandler = (overrideResponse?: DocMatch | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<DocMatch> | DocMatch), options?: RequestHandlerOptions) => {
+  return http.get<{ id: string }>('*/purchasing/docs/:id/match', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetDocMatchResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getPostSupplierDocMockHandler = (overrideResponse?: SupplierDocFull | ((info: Parameters<HttpResponseResolver<{ id: string }, PostDocRequest>>[0]) => Promise<SupplierDocFull> | SupplierDocFull), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }, PostDocRequest>('*/purchasing/docs/:id/post', async (info: Parameters<HttpResponseResolver<{ id: string }, PostDocRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPostSupplierDocResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getReverseSupplierDocMockHandler = (overrideResponse?: ReverseDocResult | ((info: Parameters<HttpResponseResolver<{ id: string }, ReverseRequest>>[0]) => Promise<ReverseDocResult> | ReverseDocResult), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }, ReverseRequest>('*/purchasing/docs/:id/reverse', async (info: Parameters<HttpResponseResolver<{ id: string }, ReverseRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getReverseSupplierDocResponseMock(),
+      { status: 200
       })
   }, options)
 }
@@ -7249,13 +7445,61 @@ export const getGetPurchaseOrderMockHandler = (overrideResponse?: PurchaseOrderF
   }, options)
 }
 
-export const getCancelPurchaseOrderMockHandler = (overrideResponse?: PurchaseOrder | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<PurchaseOrder> | PurchaseOrder), options?: RequestHandlerOptions) => {
-  return http.post<{ id: string }>('*/purchasing/orders/:id/cancel', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
+export const getUpdatePurchaseOrderMockHandler = (overrideResponse?: PurchaseOrderFull | ((info: Parameters<HttpResponseResolver<{ id: string }, UpdatePurchaseOrderRequest>>[0]) => Promise<PurchaseOrderFull> | PurchaseOrderFull), options?: RequestHandlerOptions) => {
+  return http.patch<{ id: string }, UpdatePurchaseOrderRequest>('*/purchasing/orders/:id', async (info: Parameters<HttpResponseResolver<{ id: string }, UpdatePurchaseOrderRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getUpdatePurchaseOrderResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getListPurchaseOrderAlternativesMockHandler = (overrideResponse?: PurchaseOrder[] | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<PurchaseOrder[]> | PurchaseOrder[]), options?: RequestHandlerOptions) => {
+  return http.get<{ id: string }>('*/purchasing/orders/:id/alternatives', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getListPurchaseOrderAlternativesResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getApprovePurchaseOrderMockHandler = (overrideResponse?: PurchaseOrderFull | ((info: Parameters<HttpResponseResolver<{ id: string }, ApprovePurchaseOrderRequest>>[0]) => Promise<PurchaseOrderFull> | PurchaseOrderFull), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }, ApprovePurchaseOrderRequest>('*/purchasing/orders/:id/approve', async (info: Parameters<HttpResponseResolver<{ id: string }, ApprovePurchaseOrderRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getApprovePurchaseOrderResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getCancelPurchaseOrderMockHandler = (overrideResponse?: PurchaseOrder | ((info: Parameters<HttpResponseResolver<{ id: string }, CancelPurchaseOrderRequest>>[0]) => Promise<PurchaseOrder> | PurchaseOrder), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }, CancelPurchaseOrderRequest>('*/purchasing/orders/:id/cancel', async (info: Parameters<HttpResponseResolver<{ id: string }, CancelPurchaseOrderRequest>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getCancelPurchaseOrderResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getClosePurchaseOrderShortMockHandler = (overrideResponse?: PurchaseOrderFull | ((info: Parameters<HttpResponseResolver<{ id: string }, ClosePurchaseOrderShortRequest>>[0]) => Promise<PurchaseOrderFull> | PurchaseOrderFull), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }, ClosePurchaseOrderShortRequest>('*/purchasing/orders/:id/close-short', async (info: Parameters<HttpResponseResolver<{ id: string }, ClosePurchaseOrderShortRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getClosePurchaseOrderShortResponseMock(),
       { status: 200
       })
   }, options)
@@ -7285,13 +7529,97 @@ export const getReceivePurchaseOrderMockHandler = (overrideResponse?: PurchaseOr
   }, options)
 }
 
-export const getSubmitPurchaseOrderMockHandler = (overrideResponse?: PurchaseOrder | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<PurchaseOrder> | PurchaseOrder), options?: RequestHandlerOptions) => {
-  return http.post<{ id: string }>('*/purchasing/orders/:id/submit', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
+export const getRejectPurchaseOrderMockHandler = (overrideResponse?: PurchaseOrderFull | ((info: Parameters<HttpResponseResolver<{ id: string }, RejectPurchaseOrderRequest>>[0]) => Promise<PurchaseOrderFull> | PurchaseOrderFull), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }, RejectPurchaseOrderRequest>('*/purchasing/orders/:id/reject', async (info: Parameters<HttpResponseResolver<{ id: string }, RejectPurchaseOrderRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getRejectPurchaseOrderResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getSendPurchaseOrderMockHandler = (overrideResponse?: PurchaseOrderFull | ((info: Parameters<HttpResponseResolver<{ id: string }, SendPurchaseOrderRequest>>[0]) => Promise<PurchaseOrderFull> | PurchaseOrderFull), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }, SendPurchaseOrderRequest>('*/purchasing/orders/:id/send', async (info: Parameters<HttpResponseResolver<{ id: string }, SendPurchaseOrderRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getSendPurchaseOrderResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getSubmitPurchaseOrderMockHandler = (overrideResponse?: PurchaseOrder | ((info: Parameters<HttpResponseResolver<{ id: string }, SubmitPurchaseOrderRequest>>[0]) => Promise<PurchaseOrder> | PurchaseOrder), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }, SubmitPurchaseOrderRequest>('*/purchasing/orders/:id/submit', async (info: Parameters<HttpResponseResolver<{ id: string }, SubmitPurchaseOrderRequest>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getSubmitPurchaseOrderResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getGetPayablesAgingMockHandler = (overrideResponse?: AgingReport | ((info: Parameters<HttpResponseResolver<{ orgId: string }>>[0]) => Promise<AgingReport> | AgingReport), options?: RequestHandlerOptions) => {
+  return http.get<{ orgId: string }>('*/purchasing/orgs/:orgId/aging', async (info: Parameters<HttpResponseResolver<{ orgId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetPayablesAgingResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getListSupplierDocsMockHandler = (overrideResponse?: SupplierDocPage | ((info: Parameters<HttpResponseResolver<{ orgId: string }>>[0]) => Promise<SupplierDocPage> | SupplierDocPage), options?: RequestHandlerOptions) => {
+  return http.get<{ orgId: string }>('*/purchasing/orgs/:orgId/docs', async (info: Parameters<HttpResponseResolver<{ orgId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getListSupplierDocsResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getCreateSupplierDocMockHandler = (overrideResponse?: SupplierDocFull | ((info: Parameters<HttpResponseResolver<{ orgId: string }, CreateSupplierDoc>>[0]) => Promise<SupplierDocFull> | SupplierDocFull), options?: RequestHandlerOptions) => {
+  return http.post<{ orgId: string }, CreateSupplierDoc>('*/purchasing/orgs/:orgId/docs', async (info: Parameters<HttpResponseResolver<{ orgId: string }, CreateSupplierDoc>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCreateSupplierDocResponseMock(),
+      { status: 201
+      })
+  }, options)
+}
+
+export const getBillFromOrdersMockHandler = (overrideResponse?: SupplierDocFull | ((info: Parameters<HttpResponseResolver<{ orgId: string }, BillFromOrders>>[0]) => Promise<SupplierDocFull> | SupplierDocFull), options?: RequestHandlerOptions) => {
+  return http.post<{ orgId: string }, BillFromOrders>('*/purchasing/orgs/:orgId/docs/from-orders', async (info: Parameters<HttpResponseResolver<{ orgId: string }, BillFromOrders>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getBillFromOrdersResponseMock(),
+      { status: 201
+      })
+  }, options)
+}
+
+export const getGetPayablesDueMockHandler = (overrideResponse?: DueSchedule | ((info: Parameters<HttpResponseResolver<{ orgId: string }>>[0]) => Promise<DueSchedule> | DueSchedule), options?: RequestHandlerOptions) => {
+  return http.get<{ orgId: string }>('*/purchasing/orgs/:orgId/due', async (info: Parameters<HttpResponseResolver<{ orgId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetPayablesDueResponseMock(),
       { status: 200
       })
   }, options)
@@ -7309,6 +7637,18 @@ export const getListPurchaseLastPricesMockHandler = (overrideResponse?: LastPric
   }, options)
 }
 
+export const getGetPayablesLedgerMockHandler = (overrideResponse?: LedgerRow[] | ((info: Parameters<HttpResponseResolver<{ orgId: string }>>[0]) => Promise<LedgerRow[]> | LedgerRow[]), options?: RequestHandlerOptions) => {
+  return http.get<{ orgId: string }>('*/purchasing/orgs/:orgId/ledger', async (info: Parameters<HttpResponseResolver<{ orgId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetPayablesLedgerResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
 export const getListOrgPurchaseOrdersMockHandler = (overrideResponse?: PurchaseOrder[] | ((info: Parameters<HttpResponseResolver<{ orgId: string }>>[0]) => Promise<PurchaseOrder[]> | PurchaseOrder[]), options?: RequestHandlerOptions) => {
   return http.get<{ orgId: string }>('*/purchasing/orgs/:orgId/orders', async (info: Parameters<HttpResponseResolver<{ orgId: string }>>[0]) => {
 
@@ -7316,6 +7656,210 @@ export const getListOrgPurchaseOrdersMockHandler = (overrideResponse?: PurchaseO
     return HttpResponse.json(overrideResponse !== undefined
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getListOrgPurchaseOrdersResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getListPaymentTermsMockHandler = (overrideResponse?: PaymentTerm[] | ((info: Parameters<HttpResponseResolver<{ orgId: string }>>[0]) => Promise<PaymentTerm[]> | PaymentTerm[]), options?: RequestHandlerOptions) => {
+  return http.get<{ orgId: string }>('*/purchasing/orgs/:orgId/payment-terms', async (info: Parameters<HttpResponseResolver<{ orgId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getListPaymentTermsResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getCreatePaymentTermMockHandler = (overrideResponse?: PaymentTerm | ((info: Parameters<HttpResponseResolver<{ orgId: string }, PaymentTermInput>>[0]) => Promise<PaymentTerm> | PaymentTerm), options?: RequestHandlerOptions) => {
+  return http.post<{ orgId: string }, PaymentTermInput>('*/purchasing/orgs/:orgId/payment-terms', async (info: Parameters<HttpResponseResolver<{ orgId: string }, PaymentTermInput>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCreatePaymentTermResponseMock(),
+      { status: 201
+      })
+  }, options)
+}
+
+export const getListSupplierPaymentsMockHandler = (overrideResponse?: SupplierPaymentPage | ((info: Parameters<HttpResponseResolver<{ orgId: string }>>[0]) => Promise<SupplierPaymentPage> | SupplierPaymentPage), options?: RequestHandlerOptions) => {
+  return http.get<{ orgId: string }>('*/purchasing/orgs/:orgId/payments', async (info: Parameters<HttpResponseResolver<{ orgId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getListSupplierPaymentsResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getCreateSupplierPaymentMockHandler = (overrideResponse?: SupplierPayment | ((info: Parameters<HttpResponseResolver<{ orgId: string }, CreateSupplierPayment>>[0]) => Promise<SupplierPayment> | SupplierPayment), options?: RequestHandlerOptions) => {
+  return http.post<{ orgId: string }, CreateSupplierPayment>('*/purchasing/orgs/:orgId/payments', async (info: Parameters<HttpResponseResolver<{ orgId: string }, CreateSupplierPayment>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCreateSupplierPaymentResponseMock(),
+      { status: 201
+      })
+  }, options)
+}
+
+export const getScheduleSupplierPaymentsMockHandler = (overrideResponse?: SupplierPayment[] | ((info: Parameters<HttpResponseResolver<{ orgId: string }, SchedulePayments>>[0]) => Promise<SupplierPayment[]> | SupplierPayment[]), options?: RequestHandlerOptions) => {
+  return http.post<{ orgId: string }, SchedulePayments>('*/purchasing/orgs/:orgId/payments/schedule', async (info: Parameters<HttpResponseResolver<{ orgId: string }, SchedulePayments>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getScheduleSupplierPaymentsResponseMock(),
+      { status: 201
+      })
+  }, options)
+}
+
+export const getGetPurchasePriceMockHandler = (overrideResponse?: PriceQuote | ((info: Parameters<HttpResponseResolver<{ orgId: string }>>[0]) => Promise<PriceQuote> | PriceQuote), options?: RequestHandlerOptions) => {
+  return http.get<{ orgId: string }>('*/purchasing/orgs/:orgId/price', async (info: Parameters<HttpResponseResolver<{ orgId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetPurchasePriceResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getListPriceLinesMockHandler = (overrideResponse?: SupplierPriceLine[] | ((info: Parameters<HttpResponseResolver<{ orgId: string }>>[0]) => Promise<SupplierPriceLine[]> | SupplierPriceLine[]), options?: RequestHandlerOptions) => {
+  return http.get<{ orgId: string }>('*/purchasing/orgs/:orgId/price-lines', async (info: Parameters<HttpResponseResolver<{ orgId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getListPriceLinesResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getCreatePriceLineMockHandler = (overrideResponse?: SupplierPriceLine | ((info: Parameters<HttpResponseResolver<{ orgId: string }, CreatePriceLineRequest>>[0]) => Promise<SupplierPriceLine> | SupplierPriceLine), options?: RequestHandlerOptions) => {
+  return http.post<{ orgId: string }, CreatePriceLineRequest>('*/purchasing/orgs/:orgId/price-lines', async (info: Parameters<HttpResponseResolver<{ orgId: string }, CreatePriceLineRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCreatePriceLineResponseMock(),
+      { status: 201
+      })
+  }, options)
+}
+
+export const getReportPurchasesMockHandler = (overrideResponse?: PurchaseReportRow[] | ((info: Parameters<HttpResponseResolver<{ orgId: string }>>[0]) => Promise<PurchaseReportRow[]> | PurchaseReportRow[]), options?: RequestHandlerOptions) => {
+  return http.get<{ orgId: string }>('*/purchasing/orgs/:orgId/reports/by-supplier', async (info: Parameters<HttpResponseResolver<{ orgId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getReportPurchasesResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getReportInputVatMockHandler = (overrideResponse?: InputVatRow[] | ((info: Parameters<HttpResponseResolver<{ orgId: string }>>[0]) => Promise<InputVatRow[]> | InputVatRow[]), options?: RequestHandlerOptions) => {
+  return http.get<{ orgId: string }>('*/purchasing/orgs/:orgId/reports/input-vat', async (info: Parameters<HttpResponseResolver<{ orgId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getReportInputVatResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getReportMatchExceptionsMockHandler = (overrideResponse?: MatchExceptions | ((info: Parameters<HttpResponseResolver<{ orgId: string }>>[0]) => Promise<MatchExceptions> | MatchExceptions), options?: RequestHandlerOptions) => {
+  return http.get<{ orgId: string }>('*/purchasing/orgs/:orgId/reports/match-exceptions', async (info: Parameters<HttpResponseResolver<{ orgId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getReportMatchExceptionsResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getReportOpenPosMockHandler = (overrideResponse?: OpenPoRow[] | ((info: Parameters<HttpResponseResolver<{ orgId: string }>>[0]) => Promise<OpenPoRow[]> | OpenPoRow[]), options?: RequestHandlerOptions) => {
+  return http.get<{ orgId: string }>('*/purchasing/orgs/:orgId/reports/open-pos', async (info: Parameters<HttpResponseResolver<{ orgId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getReportOpenPosResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getReportSupplierPerformanceMockHandler = (overrideResponse?: SupplierPerformanceRow[] | ((info: Parameters<HttpResponseResolver<{ orgId: string }>>[0]) => Promise<SupplierPerformanceRow[]> | SupplierPerformanceRow[]), options?: RequestHandlerOptions) => {
+  return http.get<{ orgId: string }>('*/purchasing/orgs/:orgId/reports/performance', async (info: Parameters<HttpResponseResolver<{ orgId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getReportSupplierPerformanceResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getReportPpvMockHandler = (overrideResponse?: PpvRow[] | ((info: Parameters<HttpResponseResolver<{ orgId: string }>>[0]) => Promise<PpvRow[]> | PpvRow[]), options?: RequestHandlerOptions) => {
+  return http.get<{ orgId: string }>('*/purchasing/orgs/:orgId/reports/ppv', async (info: Parameters<HttpResponseResolver<{ orgId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getReportPpvResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getGetPurchasingSettingsMockHandler = (overrideResponse?: PurchasingSettings | ((info: Parameters<HttpResponseResolver<{ orgId: string }>>[0]) => Promise<PurchasingSettings> | PurchasingSettings), options?: RequestHandlerOptions) => {
+  return http.get<{ orgId: string }>('*/purchasing/orgs/:orgId/settings', async (info: Parameters<HttpResponseResolver<{ orgId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetPurchasingSettingsResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getPutPurchasingSettingsMockHandler = (overrideResponse?: PurchasingSettings | ((info: Parameters<HttpResponseResolver<{ orgId: string }, UpdatePurchasingSettings>>[0]) => Promise<PurchasingSettings> | PurchasingSettings), options?: RequestHandlerOptions) => {
+  return http.put<{ orgId: string }, UpdatePurchasingSettings>('*/purchasing/orgs/:orgId/settings', async (info: Parameters<HttpResponseResolver<{ orgId: string }, UpdatePurchasingSettings>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPutPurchasingSettingsResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getListSupplierBalancesMockHandler = (overrideResponse?: SupplierBalances | ((info: Parameters<HttpResponseResolver<{ orgId: string }>>[0]) => Promise<SupplierBalances> | SupplierBalances), options?: RequestHandlerOptions) => {
+  return http.get<{ orgId: string }>('*/purchasing/orgs/:orgId/supplier-balances', async (info: Parameters<HttpResponseResolver<{ orgId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getListSupplierBalancesResponseMock(),
       { status: 200
       })
   }, options)
@@ -7345,6 +7889,110 @@ export const getCreateSupplierMockHandler = (overrideResponse?: Supplier | ((inf
   }, options)
 }
 
+export const getDeletePaymentTermMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete<{ id: string }>('*/purchasing/payment-terms/:id', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
+  if (typeof overrideResponse === 'function') {await overrideResponse(info); }
+
+    return new HttpResponse(null,
+      { status: 204
+      })
+  }, options)
+}
+
+export const getUpdatePaymentTermMockHandler = (overrideResponse?: PaymentTerm | ((info: Parameters<HttpResponseResolver<{ id: string }, PaymentTermInput>>[0]) => Promise<PaymentTerm> | PaymentTerm), options?: RequestHandlerOptions) => {
+  return http.patch<{ id: string }, PaymentTermInput>('*/purchasing/payment-terms/:id', async (info: Parameters<HttpResponseResolver<{ id: string }, PaymentTermInput>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getUpdatePaymentTermResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getGetSupplierPaymentMockHandler = (overrideResponse?: SupplierPayment | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<SupplierPayment> | SupplierPayment), options?: RequestHandlerOptions) => {
+  return http.get<{ id: string }>('*/purchasing/payments/:id', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetSupplierPaymentResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getPutPaymentAllocationsMockHandler = (overrideResponse?: SupplierPayment | ((info: Parameters<HttpResponseResolver<{ id: string }, PutAllocations>>[0]) => Promise<SupplierPayment> | SupplierPayment), options?: RequestHandlerOptions) => {
+  return http.put<{ id: string }, PutAllocations>('*/purchasing/payments/:id/allocations', async (info: Parameters<HttpResponseResolver<{ id: string }, PutAllocations>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPutPaymentAllocationsResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getCancelSupplierPaymentMockHandler = (overrideResponse?: SupplierPayment | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<SupplierPayment> | SupplierPayment), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }>('*/purchasing/payments/:id/cancel', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCancelSupplierPaymentResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getPostSupplierPaymentMockHandler = (overrideResponse?: SupplierPayment | ((info: Parameters<HttpResponseResolver<{ id: string }, PostPaymentRequest>>[0]) => Promise<SupplierPayment> | SupplierPayment), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }, PostPaymentRequest>('*/purchasing/payments/:id/post', async (info: Parameters<HttpResponseResolver<{ id: string }, PostPaymentRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPostSupplierPaymentResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getReverseSupplierPaymentMockHandler = (overrideResponse?: SupplierPayment | ((info: Parameters<HttpResponseResolver<{ id: string }, ReverseRequest>>[0]) => Promise<SupplierPayment> | SupplierPayment), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }, ReverseRequest>('*/purchasing/payments/:id/reverse', async (info: Parameters<HttpResponseResolver<{ id: string }, ReverseRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getReverseSupplierPaymentResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getDeletePriceLineMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete<{ id: string }>('*/purchasing/price-lines/:id', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
+  if (typeof overrideResponse === 'function') {await overrideResponse(info); }
+
+    return new HttpResponse(null,
+      { status: 204
+      })
+  }, options)
+}
+
+export const getUpdatePriceLineMockHandler = (overrideResponse?: SupplierPriceLine | ((info: Parameters<HttpResponseResolver<{ id: string }, UpdatePriceLineRequest>>[0]) => Promise<SupplierPriceLine> | SupplierPriceLine), options?: RequestHandlerOptions) => {
+  return http.patch<{ id: string }, UpdatePriceLineRequest>('*/purchasing/price-lines/:id', async (info: Parameters<HttpResponseResolver<{ id: string }, UpdatePriceLineRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getUpdatePriceLineResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
 export const getDeleteSupplierMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
   return http.delete<{ id: string }>('*/purchasing/suppliers/:id', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
@@ -7362,6 +8010,18 @@ export const getUpdateSupplierMockHandler = (overrideResponse?: Supplier | ((inf
     return HttpResponse.json(overrideResponse !== undefined
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getUpdateSupplierResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getGetSupplierStatementMockHandler = (overrideResponse?: SupplierStatement | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<SupplierStatement> | SupplierStatement), options?: RequestHandlerOptions) => {
+  return http.get<{ id: string }>('*/purchasing/suppliers/:id/statement', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetSupplierStatementResponseMock(),
       { status: 200
       })
   }, options)
@@ -10981,18 +11641,66 @@ export const getMadarAPIMock = () => [
   getListPurchaseOrdersMockHandler(),
   getCreatePurchaseOrderMockHandler(),
   getReorderSuggestionsMockHandler(),
+  getListPurchaseReturnsMockHandler(),
   getCreateReturnMockHandler(),
+  getGetSupplierDocMockHandler(),
+  getUpdateSupplierDocMockHandler(),
+  getPutDocAllocationsMockHandler(),
+  getCancelSupplierDocMockHandler(),
+  getHoldSupplierDocMockHandler(),
+  getGetDocMatchMockHandler(),
+  getPostSupplierDocMockHandler(),
+  getReverseSupplierDocMockHandler(),
   getGetPurchaseOrderMockHandler(),
+  getUpdatePurchaseOrderMockHandler(),
+  getListPurchaseOrderAlternativesMockHandler(),
+  getApprovePurchaseOrderMockHandler(),
   getCancelPurchaseOrderMockHandler(),
+  getClosePurchaseOrderShortMockHandler(),
   getListPoReceiptsMockHandler(),
   getReceivePurchaseOrderMockHandler(),
+  getRejectPurchaseOrderMockHandler(),
+  getSendPurchaseOrderMockHandler(),
   getSubmitPurchaseOrderMockHandler(),
+  getGetPayablesAgingMockHandler(),
+  getListSupplierDocsMockHandler(),
+  getCreateSupplierDocMockHandler(),
+  getBillFromOrdersMockHandler(),
+  getGetPayablesDueMockHandler(),
   getListPurchaseLastPricesMockHandler(),
+  getGetPayablesLedgerMockHandler(),
   getListOrgPurchaseOrdersMockHandler(),
+  getListPaymentTermsMockHandler(),
+  getCreatePaymentTermMockHandler(),
+  getListSupplierPaymentsMockHandler(),
+  getCreateSupplierPaymentMockHandler(),
+  getScheduleSupplierPaymentsMockHandler(),
+  getGetPurchasePriceMockHandler(),
+  getListPriceLinesMockHandler(),
+  getCreatePriceLineMockHandler(),
+  getReportPurchasesMockHandler(),
+  getReportInputVatMockHandler(),
+  getReportMatchExceptionsMockHandler(),
+  getReportOpenPosMockHandler(),
+  getReportSupplierPerformanceMockHandler(),
+  getReportPpvMockHandler(),
+  getGetPurchasingSettingsMockHandler(),
+  getPutPurchasingSettingsMockHandler(),
+  getListSupplierBalancesMockHandler(),
   getListSuppliersMockHandler(),
   getCreateSupplierMockHandler(),
+  getDeletePaymentTermMockHandler(),
+  getUpdatePaymentTermMockHandler(),
+  getGetSupplierPaymentMockHandler(),
+  getPutPaymentAllocationsMockHandler(),
+  getCancelSupplierPaymentMockHandler(),
+  getPostSupplierPaymentMockHandler(),
+  getReverseSupplierPaymentMockHandler(),
+  getDeletePriceLineMockHandler(),
+  getUpdatePriceLineMockHandler(),
   getDeleteSupplierMockHandler(),
   getUpdateSupplierMockHandler(),
+  getGetSupplierStatementMockHandler(),
   getSetPushTokenMockHandler(),
   getDeletePushTokenMockHandler(),
   getListMarketingLinksMockHandler(),

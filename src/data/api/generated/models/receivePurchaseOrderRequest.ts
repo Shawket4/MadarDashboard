@@ -9,5 +9,15 @@ export interface ReceivePurchaseOrderRequest {
      * @nullable
      */
   client_ref?: string | null;
+  /**
+     * The supplier's delivery note number.
+     * @nullable
+     */
+  delivery_note_ref?: string | null;
   lines: ReceiveLineInput[];
+  /**
+     * Why an over-delivery is accepted (required with `accept_over`).
+     * @nullable
+     */
+  over_note?: string | null;
 }
