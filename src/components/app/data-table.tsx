@@ -326,12 +326,29 @@ export function DataTable<TData, TValue>({
             {rest.map((cell) => {
               const meta = metaOf(cell.column);
               const header = cell.column.columnDef.header;
+              // Never the column's internal id: a labelless "actions" column
+              // reads "Actions", any other labelless column shows no caption.
+              const isActions = cell.column.id === "actions";
+              const label =
+                meta.label ??
+                (typeof header === "string" ? header : isActions ? t("common.actions", "Actions") : undefined);
+              const labelId = `${titleId(row.id)}-${cell.column.id}`;
               return (
                 <div key={cell.id} className="min-w-0">
-                  <dt className="text-xs text-muted-foreground">
-                    {meta.label ?? (typeof header === "string" ? header : cell.column.id)}
-                  </dt>
-                  {meta.numeric ? (
+                  {label ? (
+                    <dt id={labelId} className="text-xs text-muted-foreground">
+                      {label}
+                    </dt>
+                  ) : null}
+                  {isActions ? (
+                    // The row's controls, named "Actions" + the card's title
+                    // ("Actions Delta Mills") for a screen reader.
+                    <dd className="mt-0.5 min-w-0">
+                      <div role="group" aria-labelledby={`${labelId} ${titleId(row.id)}`}>
+                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                      </div>
+                    </dd>
+                  ) : meta.numeric ? (
                     // Numbers (money among them) are never truncated: they wrap.
                     <dd className="mt-0.5 min-w-0 font-mono tabular-nums break-words">
                       <bdi>{flexRender(cell.column.columnDef.cell, cell.getContext())}</bdi>
