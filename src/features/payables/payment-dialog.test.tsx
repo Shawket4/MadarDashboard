@@ -43,7 +43,7 @@ describe("payment dialog", () => {
   it("previews the oldest due bill first, and what stays on account", async () => {
     held = ["purchasing.payments.create", "purchasing.payments.post"] as Capability[];
     renderDialog();
-    const amount = screen.getByRole("textbox", { name: "Amount" });
+    const amount = screen.getByRole("spinbutton", { name: "Amount" });
     await userEvent.type(amount, "10000");
     await userEvent.tab();
     const rows = within(screen.getByTestId("alloc-table")).getAllByRole("row").slice(1);
