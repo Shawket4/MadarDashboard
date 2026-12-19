@@ -3397,7 +3397,23 @@
       "PUSH_TOKEN_MOVED": "This device was just registered somewhere else. Try again.",
       "IDEMPOTENCY_KEY_REUSED": "This save was already sent with different details. Close the form and try again.",
       "IDEMPOTENCY_KEY_REUSED": "This save was already sent with different details. Close the form and try again.",
-      "ALREADY_SAVED": "This was already saved. Reload the page to see it."
+      "ALREADY_SAVED": "This was already saved. Reload the page to see it.",
+      "BOM_CYCLE": "This recipe would use itself through another product. Remove the loop.",
+      "BOM_EMPTY": "Add at least one ingredient.",
+      "BOM_EXISTS": "This product already has a recipe. Save a new version instead.",
+      "BOM_SELF": "A product cannot be an ingredient of itself.",
+      "BOM_TOO_DEEP": "Recipes can nest at most 5 levels deep.",
+      "PRODUCTION_BAD_QTY": "Enter a quantity greater than zero.",
+      "PRODUCTION_NOTE_REQUIRED": "Write why.",
+      "PRODUCTION_NOT_A_FACTORY": "This location is not a factory.",
+      "PRODUCTION_NOT_A_WAREHOUSE": "Only a warehouse can be a factory.",
+      "PRODUCTION_NO_ACTIVE_BOM": "This product has no active recipe.",
+      "PRODUCTION_OPEN_ORDERS": "Finish or cancel the open production orders first.",
+      "PRODUCTION_OUTPUT_GONE": "The output has already left the factory, so this order can no longer be voided.",
+      "PRODUCTION_VOID_WINDOW": "The 24-hour window to void this order has passed.",
+      "PRODUCTION_WRONG_STATUS": "This order has moved on. Refresh to see where it is.",
+      "PRODUCTION_ZERO_OUTPUT": "A batch with no good output cannot be completed.",
+      "MODULE_OFF": "This part of Madar is switched off for this business. Ask Madar to switch it on."
     },
     "tooManyRequests": "Too many requests just now. Try again in a moment.",
     "contact": "Contact Madar",
@@ -10142,14 +10158,7 @@
       "versions": "Versions",
       "makeActive": "Make active",
       "versionNote": "Open orders keep the version they were made with.",
-      "stopProducing": "Stop making this product",
-      "errors": {
-        "BOM_EXISTS": "This product already has a recipe. Save a new version instead.",
-        "BOM_EMPTY": "Add at least one ingredient.",
-        "BOM_SELF": "A product cannot be an ingredient of itself.",
-        "BOM_CYCLE": "This recipe would use itself through another product. Remove the loop.",
-        "BOM_TOO_DEEP": "Recipes can nest at most 5 levels deep."
-      }
+      "stopProducing": "Stop making this product"
     },
     "sell": {
       "title": "Sell this product",
@@ -10238,19 +10247,6 @@
       "useBy": "Use by",
       "copies": "Copies",
       "print": "Print labels"
-    },
-    "errors": {
-      "MODULE_OFF": "The factory module is not switched on for this business.",
-      "NOT_A_FACTORY": "This location is not a factory.",
-      "NOT_A_WAREHOUSE": "Only a warehouse can be a factory.",
-      "NO_ACTIVE_BOM": "This product has no active recipe.",
-      "BAD_QTY": "Enter a quantity greater than zero.",
-      "PRODUCTION_OPEN_ORDERS": "Finish or cancel the open production orders first.",
-      "PRODUCTION_WRONG_STATUS": "This order has moved on. Refresh to see where it is.",
-      "PRODUCTION_ZERO_OUTPUT": "A batch with no good output cannot be completed.",
-      "PRODUCTION_VOID_WINDOW": "The 24-hour window to void this order has passed.",
-      "PRODUCTION_OUTPUT_GONE": "The output has already left the factory, so this order can no longer be voided.",
-      "NOTE_REQUIRED": "Write why."
     }
   },
   "payables": {
