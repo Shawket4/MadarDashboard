@@ -166,3 +166,12 @@ describe("location kinds", () => {
     expect(groupByKind([{ id: "b", kind: "branch" }]).map((x) => x.kind)).toEqual(["branch"]);
   });
 });
+
+describe("transferTabValues", () => {
+  it("follows the Release D screens, Internal charges under cost-plus, Cancelled last (decision 16b)", async () => {
+    const { transferTabValues } = await import("./transfers-lib");
+    expect(transferTabValues("cost")).toEqual(["requested", "draft", "dispatched", "differences", "received", "all", "cancelled"]);
+    expect(transferTabValues(null)).toEqual(transferTabValues("cost"));
+    expect(transferTabValues("cost_plus")).toEqual(["requested", "draft", "dispatched", "differences", "received", "all", "charges", "cancelled"]);
+  });
+});

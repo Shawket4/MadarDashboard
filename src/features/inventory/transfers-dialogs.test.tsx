@@ -32,7 +32,6 @@ vi.mock("@/data/authz/use-authz", () => ({ useAuthzAt: () => ({ can: () => true,
 vi.mock("@/hooks/use-org-id", () => ({ useOrgId: () => "org-1" }));
 vi.mock("./archive", () => ({ useArchivedIngredientIds: () => new Set(), ArchivedBadge: () => null, isPickable: () => true }));
 vi.mock("./lib", async () => ({ ...(await vi.importActual<object>("./lib")), invalidateInventory: vi.fn().mockResolvedValue(undefined) }));
-vi.mock("@/components/ui/toast", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const i18n = (await import("@/i18n")).default;
 await i18n.changeLanguage("en");
@@ -156,7 +155,7 @@ describe("TransferSettleDialog", () => {
 
 describe("TransferDialog under the rules", () => {
   const open = () =>
-    wrap(<TransferDialog open onOpenChange={vi.fn()} branches={[{ id: "wh", name: "Central" }] as never} myBranchIds={new Set(["wh"])} defaultSourceId="wh" defaultDestinationId="shop" prefillLines={[{ org_ingredient_id: "i1", quantity: 5 }]} />);
+    wrap(<TransferDialog open onOpenChange={vi.fn()} branches={[{ id: "wh", name: "Central" }] as never} myBranchIds={new Set(["wh", "shop"])} defaultSourceId="wh" defaultDestinationId="shop" prefillLines={[{ org_ingredient_id: "i1", quantity: 5 }]} />);
 
   it("open rule: unchanged, with the quick transfer", () => {
     open();

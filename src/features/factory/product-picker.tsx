@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { createCatalogItem, useListCatalog, useListIngredientCategories } from "@/data/api/generated/api";
 import { isPickable } from "@/features/inventory/archive";
 import { UNITS } from "@/features/inventory/lib";
+import type { AttemptKeys } from "@/lib/attempt-key";
 import { unitLabel } from "./lib";
 
 /** What the picker holds: an existing catalog item, or a new one to create. */
@@ -27,17 +28,18 @@ export const pickerReady = (v: PickerValue): boolean => (v.mode === "existing" ?
 /**
  * Settle the picker on a catalog item: the chosen one, or a freshly created one
  * (through the existing catalog create, so it reaches tills by the catalog
- * path). `clientRef` makes a retried create the same item.
+ * path). The key is `keys.keyFor(act)`, so a retried create is the same item;
+ * the caller settles `act` once it has succeeded.
  */
 export async function resolvePicker(
-  orgId: string, v: PickerValue, items: { id: string; name: string; unit: string }[], clientRef: string,
+  orgId: string, v: PickerValue, items: { id: string; name: string; unit: string }[], keys: AttemptKeys, act: unknown,
 ): Promise<{ id: string; name: string; unit: string }> {
   if (v.mode === "existing") {
     const hit = items.find((i) => i.id === v.itemId);
     if (!hit) throw new Error("item not found");
     return hit;
   }
-  const created = await createCatalogItem(orgId, { name: v.name.trim(), unit: v.unit, category_id: v.categoryId, client_ref: clientRef });
+  const created = await createCatalogItem(orgId, { name: v.name.trim(), unit: v.unit, category_id: v.categoryId, client_ref: keys.keyFor(act) });
   return { id: created.id, name: created.name, unit: created.unit };
 }
 
