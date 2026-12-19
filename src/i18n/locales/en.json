@@ -2385,7 +2385,16 @@
         "partialOff": "Partial receipts are off for this organization.",
         "differenceResolved": "This difference was already settled.",
         "resolutionDoesntFit": "That way of settling doesn't fit this difference."
-      }
+      },
+      "kindFactory": "Factory",
+      "group": {
+        "factories": "Factories",
+        "warehouses": "Warehouses",
+        "branches": "Branches"
+      },
+      "dispatchConsequenceTo": "The stock leaves {{from}} now and is in transit until {{to}} receives it.",
+      "and": "and",
+      "replenishFromHint": "Items the branch is low on, and what {{location}} can send to bring it back to its max level."
     },
     "today": {
       "title": "Today",
