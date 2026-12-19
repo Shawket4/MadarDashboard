@@ -4,6 +4,7 @@ import type { PurchaseOrderFull, Supplier } from "@/data/api/generated/models";
 import { exportFile, type ExcelColumn } from "@/lib/excel";
 import { getExportFormat, setExportFormat } from "@/lib/export-format";
 import { fmtNumber } from "@/lib/format";
+import { latinDigits } from "@/components/inputs/time";
 
 /** A draft or an order waiting for approval goes out as a quote request; anything placed, as an order. */
 export const isRfq = (status: string): boolean => status === "draft" || status === "to_approve";
@@ -25,7 +26,8 @@ export function poMessage(t: TFunction, po: PurchaseOrderFull, org: string): str
 
 /** wa.me link for the supplier's number (digits only), the order text prefilled. */
 export function whatsappUrl(supplier: Pick<Supplier, "phone"> | undefined, text: string): string {
-  const digits = (supplier?.phone ?? "").replace(/\D/g, "");
+  // A phone typed on an Arabic keyboard holds Arabic-Indic digits: Latin first, then digits only.
+  const digits = latinDigits(supplier?.phone ?? "").replace(/\D/g, "");
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }
 
