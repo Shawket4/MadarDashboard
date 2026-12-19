@@ -340,5 +340,7 @@ describe("poActions: what each status allows", () => {
     expect(poLineBackorder({ quantity_ordered: 10, quantity_received: 4 })).toBe(6);
     expect(poLineBackorder({ quantity_ordered: 10, quantity_received: 10, quantity_to_replace: 3 })).toBe(3);
     expect(poLineBackorder({ quantity_ordered: 10, quantity_received: 12 })).toBe(0);
+    // A replacement is still owed after an accepted over-delivery.
+    expect(poLineBackorder({ quantity_ordered: 10, quantity_received: 12, quantity_to_replace: 2 })).toBe(2);
   });
 });

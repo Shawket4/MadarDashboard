@@ -394,6 +394,7 @@ export function poActions(
   return out;
 }
 
-/** What is still to arrive on a line: ordered, plus what was sent back for replacement, minus what arrived. */
+/** What is still to arrive on a line (madar_inventory::po::open_qty): what is not yet received of the order,
+ *  plus what was sent back for replacement (still owed even after an accepted over-delivery). */
 export const poLineBackorder = (l: { quantity_ordered: number; quantity_received: number; quantity_to_replace?: number | null }): number =>
-  Math.max(l.quantity_ordered + (l.quantity_to_replace ?? 0) - l.quantity_received, 0);
+  Math.max(l.quantity_ordered - l.quantity_received, 0) + Math.max(l.quantity_to_replace ?? 0, 0);
