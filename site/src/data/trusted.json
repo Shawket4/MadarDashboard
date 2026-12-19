@@ -1,6 +1,6 @@
 {
   "about": "Written by scripts/fetch-trusted.mjs (npm run trusted). Do not edit by hand: edit the list by running it with the slugs, in order.",
-  "fetched": "2026-12-02",
+  "fetched": "2026-12-19",
   "source": {
     "brand": "https://api.madar-pos.cloud/v1/public/orgs/brand?slug={slug}",
     "tile": "https://api.madar-pos.cloud/v1/public/orgs/favicon?slug={slug}&size=512"
@@ -108,6 +108,41 @@
         "height": 512,
         "bytes": 5102,
         "from": "/v1/public/orgs/favicon?slug=sash-coffee&size=512"
+      },
+      "cover": null
+    },
+    {
+      "slug": "nitcha",
+      "name": "Nitcha",
+      "href": "https://nitcha.madar-pos.cloud/",
+      "mark": true,
+      "colors": {
+        "background": "#000000",
+        "foreground": "#eff3f4",
+        "accent": "#6b6b6b"
+      },
+      "markColor": "#000000",
+      "plate": "paper",
+      "logo": {
+        "file": "nitcha-logo.webp",
+        "width": 800,
+        "height": 800,
+        "bytes": 56684,
+        "from": "/uploads/ac423198-e775-4e3b-beae-da57d0b00c54/logos/800ca376-c906-491c-858b-d91c4d62b37d.webp",
+        "ink": {
+          "x": 15,
+          "y": 15,
+          "width": 770,
+          "height": 770,
+          "coverage": 0.197059
+        }
+      },
+      "tile": {
+        "file": "nitcha-tile.webp",
+        "width": 512,
+        "height": 512,
+        "bytes": 29494,
+        "from": "/v1/public/orgs/favicon?slug=nitcha&size=512"
       },
       "cover": null
     }
