@@ -14,6 +14,7 @@ import type { FinishedGoodRow, ShortageRow } from "@/data/api/generated/models";
 import { keepScope } from "@/data/scope/list-search";
 import { Cap } from "@/generated/capabilities";
 import { fmtDate, fmtNumber } from "@/lib/format";
+import { ltrIsolate } from "@/lib/phone";
 import { NoFactory } from "./no-factory";
 import { OrderDialog } from "./order-dialog";
 import { OrderDrawer } from "./order-drawer";
@@ -110,7 +111,7 @@ export function TodayPage() {
                 <div key={g.key} className="space-y-1">
                   <p className="text-sm font-medium">
                     {g.reference
-                      ? t("factory.today.forOrder", { ref: g.reference, defaultValue: `For ${g.reference}` })
+                      ? t("factory.today.forOrder", { ref: ltrIsolate(g.reference), defaultValue: `For ${g.reference}` })
                       : t("factory.today.batchFor", { product: g.product, defaultValue: `Ingredients for a batch of ${g.product}` })}
                   </p>
                   <ul className="space-y-1">
@@ -148,7 +149,7 @@ export function TodayPage() {
                   {d.due.map((o) => (
                     <li key={o.id}>
                       <button type="button" onClick={() => setOpenId(o.id)} className="flex w-full items-center justify-between gap-2 py-2.5 text-start text-sm">
-                        <span><span className="font-mono font-medium">{o.reference}</span> · {o.output_name} · <span className="tabular">{fmtNumber(o.planned_qty)} {unitLabel(t, o.unit)}</span></span>
+                        <span><span dir="ltr" className="font-mono font-medium">{o.reference}</span> · {o.output_name} · <span className="tabular">{fmtNumber(o.planned_qty)} {unitLabel(t, o.unit)}</span></span>
                         <StatusPill tone={ORDER_TONES[o.status] ?? "neutral"} size="sm">{orderStatusLabel(t, o.status)}</StatusPill>
                       </button>
                     </li>

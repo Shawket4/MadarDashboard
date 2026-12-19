@@ -10,6 +10,7 @@ import { voidProductionOrder } from "@/data/api/generated/api";
 import type { ProductionOrder } from "@/data/api/generated/models";
 import { getErrorMessage, isStaleRefusal } from "@/data/api/errors";
 import { fmtNumber } from "@/lib/format";
+import { ltrIsolate } from "@/lib/phone";
 import { invalidateFactory, unitLabel } from "./lib";
 
 interface Props {
@@ -49,7 +50,7 @@ export function VoidDialog({ order, open, onOpenChange, onDone }: Props) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{t("factory.void.title", { ref: order.reference, defaultValue: `Void ${order.reference}` })}</DialogTitle>
+          <DialogTitle>{t("factory.void.title", { ref: ltrIsolate(order.reference), defaultValue: `Void ${order.reference}` })}</DialogTitle>
           <DialogDescription>
             {t("factory.void.body", { qty, defaultValue: `This posts the exact opposite of the completion: the ${qty} made leave the factory stock and the ingredients come back. It can be done within 24 hours while the output is still in stock.` })}
           </DialogDescription>

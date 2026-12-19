@@ -17,6 +17,908 @@ marketing site's /.well-known/mcp/server-card.json redirects here.
 export const McpServerCardResponse = zod.unknown()
 
 
+export const DeleteAccountParams = zod.object({
+  "id": zod.uuid().describe('Account ID')
+})
+
+export const DeleteAccountResponse = zod.void()
+
+
+export const UpdateAccountParams = zod.object({
+  "id": zod.uuid().describe('Account ID')
+})
+
+export const UpdateAccountBody = zod.object({
+  "code": zod.string().nullish().describe('The new code.'),
+  "is_active": zod.boolean().nullish().describe('Archive (false) or restore (true) the account.'),
+  "name_ar": zod.string().nullish().describe('The new Arabic name.'),
+  "name_en": zod.string().nullish().describe('The new English name.'),
+  "parent_id": zod.uuid().nullish().describe('The new parent; `null` clears it.'),
+  "subtype": zod.union([zod.enum(['cash', 'bank', 'clearing', 'receivable', 'inventory', 'vat_input', 'current_asset', 'fixed_asset', 'payable', 'grni', 'vat_output', 'current_liability', 'long_term_liability', 'equity', 'retained_earnings', 'opening_balance', 'sales', 'contra_sales', 'other_income', 'cost_of_sales', 'operating_expense', 'other_expense']).describe('The new subtype (refused when it changes the type of a used account).'),zod.null()]).optional()
+}).describe('`PATCH /accounting/accounts/{id}`. Every field optional; an absent field is\nunchanged and `parent_id: null` clears the parent.')
+
+export const UpdateAccountResponse = zod.object({
+  "balance": zod.int().describe('The all-time balance, signed by the account\'s normal side.'),
+  "code": zod.string().describe('The account code (`1110`), unique per org.'),
+  "id": zod.uuid().describe('The account.'),
+  "is_active": zod.boolean().describe('False once archived.'),
+  "mapped_roles": zod.array(zod.string()).describe('The mapping roles that point at this account.'),
+  "name": zod.string().describe('The name in the caller\'s language (`Accept-Language: ar` gives `name_ar`).'),
+  "name_ar": zod.string().describe('Arabic name.'),
+  "name_en": zod.string().describe('English name.'),
+  "org_id": zod.uuid().describe('The organisation.'),
+  "parent_id": zod.uuid().nullish().describe('The parent account (display grouping only).'),
+  "subtype": zod.enum(['cash', 'bank', 'clearing', 'receivable', 'inventory', 'vat_input', 'current_asset', 'fixed_asset', 'payable', 'grni', 'vat_output', 'current_liability', 'long_term_liability', 'equity', 'retained_earnings', 'opening_balance', 'sales', 'contra_sales', 'other_income', 'cost_of_sales', 'operating_expense', 'other_expense']).describe('The subtype.'),
+  "template_key": zod.string().nullish().describe('The template key of a seeded account.'),
+  "type": zod.enum(['asset', 'liability', 'equity', 'income', 'expense']).describe('The type, which follows the subtype.'),
+  "used": zod.boolean().describe('True when any journal line uses the account.')
+}).describe('One account of the chart.')
+
+
+export const GetJournalEntryParams = zod.object({
+  "id": zod.uuid().describe('Journal entry ID')
+})
+
+export const GetJournalEntryResponse = zod.object({
+  "branch_id": zod.uuid().nullish().describe('The location of a day-stream entry.'),
+  "branch_name": zod.string().nullish().describe('The location\'s name.'),
+  "created_at": zod.iso.datetime({"offset":true}).describe('When it was created.'),
+  "created_by": zod.uuid().nullish().describe('Who created it (absent for the poster).'),
+  "created_by_name": zod.string().nullish().describe('That person\'s name.'),
+  "date": zod.iso.date().describe('The accounting date.'),
+  "event_date": zod.iso.date().nullish().describe('When the event happened, if the entry was moved past the lock date.'),
+  "id": zod.uuid().describe('The entry.'),
+  "kind": zod.enum(['original', 'adjustment', 'reversal', 'manual', 'opening']).describe('What kind of entry.'),
+  "lines": zod.array(zod.object({
+  "account_code": zod.string().describe('The account\'s code.'),
+  "account_id": zod.uuid().describe('The account.'),
+  "account_name": zod.string().describe('The account\'s name in the caller\'s language.'),
+  "branch_id": zod.uuid().nullish().describe('The location the line belongs to.'),
+  "branch_name": zod.string().nullish().describe('The location\'s name.'),
+  "credit": zod.int().describe('The credit amount (0 on a debit line).'),
+  "debit": zod.int().describe('The debit amount (0 on a credit line).'),
+  "id": zod.uuid().describe('The line.'),
+  "label": zod.string().nullish().describe('A line note.'),
+  "position": zod.int().describe('Its order in the entry.'),
+  "role": zod.union([zod.enum(['tender', 'till_cash', 'safe_cash', 'inventory', 'goods_in_transit', 'vat_output', 'vat_input', 'sales', 'service_charge', 'delivery_fees', 'discounts', 'refunds', 'tips_payable', 'cogs', 'waste', 'staff_meals', 'stock_count_diff', 'stock_valuation_diff', 'transfer_differences', 'ppv', 'production_variance', 'production_overhead', 'grni', 'ap', 'pay_method', 'payout', 'pay_in', 'employee_advances', 'expense', 'cash_over_short', 'opening_balance', 'retained_earnings', 'rounding']).describe('The mapping role that produced the line (absent on manual lines).'),zod.null()]).optional(),
+  "supplier_id": zod.uuid().nullish().describe('The supplier the line belongs to.'),
+  "supplier_name": zod.string().nullish().describe('The supplier\'s name.')
+}).describe('One line of a journal entry.')).describe('The lines (empty in lists).'),
+  "memo": zod.string().nullish().describe('The memo.'),
+  "number": zod.int().nullish().describe('The number, minted at posting (absent on a draft).'),
+  "org_id": zod.uuid().describe('The organisation.'),
+  "posted_at": zod.iso.datetime({"offset":true}).nullish().describe('When it was posted.'),
+  "posted_by": zod.uuid().nullish().describe('Who posted it.'),
+  "posted_by_name": zod.string().nullish().describe('That person\'s name.'),
+  "ref": zod.string().nullish().describe('The reference (`JE-12`), absent on a draft.'),
+  "reversed_by_id": zod.uuid().nullish().describe('The entry that reversed this one.'),
+  "reversed_by_ref": zod.string().nullish().describe('That entry\'s reference.'),
+  "reverses_id": zod.uuid().nullish().describe('The entry this one reverses.'),
+  "reverses_ref": zod.string().nullish().describe('That entry\'s reference.'),
+  "source_id": zod.uuid().nullish().describe('The source document or day stream.'),
+  "source_ref": zod.string().nullish().describe('The source\'s display reference (`BL-124`, `Branch A · 2026-12-19`).'),
+  "source_type": zod.union([zod.enum(['pos_day', 'stock_day', 'purchase', 'purchase_return', 'stocktake', 'transfer', 'production_order', 'supplier_doc', 'supplier_payment', 'till_cash_day', 'till_close', 'stock_valuation', 'manual']).describe('The source type of an automatic entry.'),zod.null()]).optional(),
+  "source_version": zod.int().nullish().describe('Which posting of the source this is (1, 2, ...).'),
+  "status": zod.enum(['draft', 'posted', 'reversed']).describe('Where it is in its life.'),
+  "total": zod.int().describe('The sum of the debits.')
+}).describe('A journal entry.')
+
+
+export const DeleteJournalEntryParams = zod.object({
+  "id": zod.uuid().describe('Journal entry ID')
+})
+
+export const DeleteJournalEntryResponse = zod.void()
+
+
+export const UpdateJournalEntryParams = zod.object({
+  "id": zod.uuid().describe('Journal entry ID')
+})
+
+export const UpdateJournalEntryBody = zod.object({
+  "date": zod.iso.date().nullish().describe('The new date.'),
+  "lines": zod.array(zod.object({
+  "account_id": zod.uuid().describe('The account.'),
+  "branch_id": zod.uuid().nullish().describe('The location.'),
+  "credit": zod.int().nullish().describe('The credit amount.'),
+  "debit": zod.int().nullish().describe('The debit amount.'),
+  "label": zod.string().nullish().describe('A line note.'),
+  "supplier_id": zod.uuid().nullish().describe('The supplier.')
+}).describe('One line of a manual entry: exactly one of `debit` / `credit` above 0.')).nullish().describe('The new lines (replace the old ones).'),
+  "memo": zod.string().nullish().describe('The new memo.')
+}).describe('`PATCH /accounting/entries/{id}`: a draft only; `lines` replace the old ones.')
+
+export const UpdateJournalEntryResponse = zod.object({
+  "branch_id": zod.uuid().nullish().describe('The location of a day-stream entry.'),
+  "branch_name": zod.string().nullish().describe('The location\'s name.'),
+  "created_at": zod.iso.datetime({"offset":true}).describe('When it was created.'),
+  "created_by": zod.uuid().nullish().describe('Who created it (absent for the poster).'),
+  "created_by_name": zod.string().nullish().describe('That person\'s name.'),
+  "date": zod.iso.date().describe('The accounting date.'),
+  "event_date": zod.iso.date().nullish().describe('When the event happened, if the entry was moved past the lock date.'),
+  "id": zod.uuid().describe('The entry.'),
+  "kind": zod.enum(['original', 'adjustment', 'reversal', 'manual', 'opening']).describe('What kind of entry.'),
+  "lines": zod.array(zod.object({
+  "account_code": zod.string().describe('The account\'s code.'),
+  "account_id": zod.uuid().describe('The account.'),
+  "account_name": zod.string().describe('The account\'s name in the caller\'s language.'),
+  "branch_id": zod.uuid().nullish().describe('The location the line belongs to.'),
+  "branch_name": zod.string().nullish().describe('The location\'s name.'),
+  "credit": zod.int().describe('The credit amount (0 on a debit line).'),
+  "debit": zod.int().describe('The debit amount (0 on a credit line).'),
+  "id": zod.uuid().describe('The line.'),
+  "label": zod.string().nullish().describe('A line note.'),
+  "position": zod.int().describe('Its order in the entry.'),
+  "role": zod.union([zod.enum(['tender', 'till_cash', 'safe_cash', 'inventory', 'goods_in_transit', 'vat_output', 'vat_input', 'sales', 'service_charge', 'delivery_fees', 'discounts', 'refunds', 'tips_payable', 'cogs', 'waste', 'staff_meals', 'stock_count_diff', 'stock_valuation_diff', 'transfer_differences', 'ppv', 'production_variance', 'production_overhead', 'grni', 'ap', 'pay_method', 'payout', 'pay_in', 'employee_advances', 'expense', 'cash_over_short', 'opening_balance', 'retained_earnings', 'rounding']).describe('The mapping role that produced the line (absent on manual lines).'),zod.null()]).optional(),
+  "supplier_id": zod.uuid().nullish().describe('The supplier the line belongs to.'),
+  "supplier_name": zod.string().nullish().describe('The supplier\'s name.')
+}).describe('One line of a journal entry.')).describe('The lines (empty in lists).'),
+  "memo": zod.string().nullish().describe('The memo.'),
+  "number": zod.int().nullish().describe('The number, minted at posting (absent on a draft).'),
+  "org_id": zod.uuid().describe('The organisation.'),
+  "posted_at": zod.iso.datetime({"offset":true}).nullish().describe('When it was posted.'),
+  "posted_by": zod.uuid().nullish().describe('Who posted it.'),
+  "posted_by_name": zod.string().nullish().describe('That person\'s name.'),
+  "ref": zod.string().nullish().describe('The reference (`JE-12`), absent on a draft.'),
+  "reversed_by_id": zod.uuid().nullish().describe('The entry that reversed this one.'),
+  "reversed_by_ref": zod.string().nullish().describe('That entry\'s reference.'),
+  "reverses_id": zod.uuid().nullish().describe('The entry this one reverses.'),
+  "reverses_ref": zod.string().nullish().describe('That entry\'s reference.'),
+  "source_id": zod.uuid().nullish().describe('The source document or day stream.'),
+  "source_ref": zod.string().nullish().describe('The source\'s display reference (`BL-124`, `Branch A · 2026-12-19`).'),
+  "source_type": zod.union([zod.enum(['pos_day', 'stock_day', 'purchase', 'purchase_return', 'stocktake', 'transfer', 'production_order', 'supplier_doc', 'supplier_payment', 'till_cash_day', 'till_close', 'stock_valuation', 'manual']).describe('The source type of an automatic entry.'),zod.null()]).optional(),
+  "source_version": zod.int().nullish().describe('Which posting of the source this is (1, 2, ...).'),
+  "status": zod.enum(['draft', 'posted', 'reversed']).describe('Where it is in its life.'),
+  "total": zod.int().describe('The sum of the debits.')
+}).describe('A journal entry.')
+
+
+export const PostJournalEntryParams = zod.object({
+  "id": zod.uuid().describe('Journal entry ID')
+})
+
+export const PostJournalEntryBody = zod.looseObject({
+
+}).describe('The body of `POST /accounting/entries/{id}/post`: nothing, kept as an object\nso the contract\'s `{}` is a typed request.')
+
+export const PostJournalEntryResponse = zod.object({
+  "branch_id": zod.uuid().nullish().describe('The location of a day-stream entry.'),
+  "branch_name": zod.string().nullish().describe('The location\'s name.'),
+  "created_at": zod.iso.datetime({"offset":true}).describe('When it was created.'),
+  "created_by": zod.uuid().nullish().describe('Who created it (absent for the poster).'),
+  "created_by_name": zod.string().nullish().describe('That person\'s name.'),
+  "date": zod.iso.date().describe('The accounting date.'),
+  "event_date": zod.iso.date().nullish().describe('When the event happened, if the entry was moved past the lock date.'),
+  "id": zod.uuid().describe('The entry.'),
+  "kind": zod.enum(['original', 'adjustment', 'reversal', 'manual', 'opening']).describe('What kind of entry.'),
+  "lines": zod.array(zod.object({
+  "account_code": zod.string().describe('The account\'s code.'),
+  "account_id": zod.uuid().describe('The account.'),
+  "account_name": zod.string().describe('The account\'s name in the caller\'s language.'),
+  "branch_id": zod.uuid().nullish().describe('The location the line belongs to.'),
+  "branch_name": zod.string().nullish().describe('The location\'s name.'),
+  "credit": zod.int().describe('The credit amount (0 on a debit line).'),
+  "debit": zod.int().describe('The debit amount (0 on a credit line).'),
+  "id": zod.uuid().describe('The line.'),
+  "label": zod.string().nullish().describe('A line note.'),
+  "position": zod.int().describe('Its order in the entry.'),
+  "role": zod.union([zod.enum(['tender', 'till_cash', 'safe_cash', 'inventory', 'goods_in_transit', 'vat_output', 'vat_input', 'sales', 'service_charge', 'delivery_fees', 'discounts', 'refunds', 'tips_payable', 'cogs', 'waste', 'staff_meals', 'stock_count_diff', 'stock_valuation_diff', 'transfer_differences', 'ppv', 'production_variance', 'production_overhead', 'grni', 'ap', 'pay_method', 'payout', 'pay_in', 'employee_advances', 'expense', 'cash_over_short', 'opening_balance', 'retained_earnings', 'rounding']).describe('The mapping role that produced the line (absent on manual lines).'),zod.null()]).optional(),
+  "supplier_id": zod.uuid().nullish().describe('The supplier the line belongs to.'),
+  "supplier_name": zod.string().nullish().describe('The supplier\'s name.')
+}).describe('One line of a journal entry.')).describe('The lines (empty in lists).'),
+  "memo": zod.string().nullish().describe('The memo.'),
+  "number": zod.int().nullish().describe('The number, minted at posting (absent on a draft).'),
+  "org_id": zod.uuid().describe('The organisation.'),
+  "posted_at": zod.iso.datetime({"offset":true}).nullish().describe('When it was posted.'),
+  "posted_by": zod.uuid().nullish().describe('Who posted it.'),
+  "posted_by_name": zod.string().nullish().describe('That person\'s name.'),
+  "ref": zod.string().nullish().describe('The reference (`JE-12`), absent on a draft.'),
+  "reversed_by_id": zod.uuid().nullish().describe('The entry that reversed this one.'),
+  "reversed_by_ref": zod.string().nullish().describe('That entry\'s reference.'),
+  "reverses_id": zod.uuid().nullish().describe('The entry this one reverses.'),
+  "reverses_ref": zod.string().nullish().describe('That entry\'s reference.'),
+  "source_id": zod.uuid().nullish().describe('The source document or day stream.'),
+  "source_ref": zod.string().nullish().describe('The source\'s display reference (`BL-124`, `Branch A · 2026-12-19`).'),
+  "source_type": zod.union([zod.enum(['pos_day', 'stock_day', 'purchase', 'purchase_return', 'stocktake', 'transfer', 'production_order', 'supplier_doc', 'supplier_payment', 'till_cash_day', 'till_close', 'stock_valuation', 'manual']).describe('The source type of an automatic entry.'),zod.null()]).optional(),
+  "source_version": zod.int().nullish().describe('Which posting of the source this is (1, 2, ...).'),
+  "status": zod.enum(['draft', 'posted', 'reversed']).describe('Where it is in its life.'),
+  "total": zod.int().describe('The sum of the debits.')
+}).describe('A journal entry.')
+
+
+export const ReverseJournalEntryParams = zod.object({
+  "id": zod.uuid().describe('Journal entry ID')
+})
+
+export const ReverseJournalEntryBody = zod.object({
+  "date": zod.iso.date().nullish().describe('The reversal\'s date (default today in the branch\'s zone).'),
+  "reason": zod.string().describe('Why (not blank).')
+}).describe('`POST /accounting/entries/{id}/reverse`.')
+
+export const ReverseJournalEntryResponse = zod.object({
+  "branch_id": zod.uuid().nullish().describe('The location of a day-stream entry.'),
+  "branch_name": zod.string().nullish().describe('The location\'s name.'),
+  "created_at": zod.iso.datetime({"offset":true}).describe('When it was created.'),
+  "created_by": zod.uuid().nullish().describe('Who created it (absent for the poster).'),
+  "created_by_name": zod.string().nullish().describe('That person\'s name.'),
+  "date": zod.iso.date().describe('The accounting date.'),
+  "event_date": zod.iso.date().nullish().describe('When the event happened, if the entry was moved past the lock date.'),
+  "id": zod.uuid().describe('The entry.'),
+  "kind": zod.enum(['original', 'adjustment', 'reversal', 'manual', 'opening']).describe('What kind of entry.'),
+  "lines": zod.array(zod.object({
+  "account_code": zod.string().describe('The account\'s code.'),
+  "account_id": zod.uuid().describe('The account.'),
+  "account_name": zod.string().describe('The account\'s name in the caller\'s language.'),
+  "branch_id": zod.uuid().nullish().describe('The location the line belongs to.'),
+  "branch_name": zod.string().nullish().describe('The location\'s name.'),
+  "credit": zod.int().describe('The credit amount (0 on a debit line).'),
+  "debit": zod.int().describe('The debit amount (0 on a credit line).'),
+  "id": zod.uuid().describe('The line.'),
+  "label": zod.string().nullish().describe('A line note.'),
+  "position": zod.int().describe('Its order in the entry.'),
+  "role": zod.union([zod.enum(['tender', 'till_cash', 'safe_cash', 'inventory', 'goods_in_transit', 'vat_output', 'vat_input', 'sales', 'service_charge', 'delivery_fees', 'discounts', 'refunds', 'tips_payable', 'cogs', 'waste', 'staff_meals', 'stock_count_diff', 'stock_valuation_diff', 'transfer_differences', 'ppv', 'production_variance', 'production_overhead', 'grni', 'ap', 'pay_method', 'payout', 'pay_in', 'employee_advances', 'expense', 'cash_over_short', 'opening_balance', 'retained_earnings', 'rounding']).describe('The mapping role that produced the line (absent on manual lines).'),zod.null()]).optional(),
+  "supplier_id": zod.uuid().nullish().describe('The supplier the line belongs to.'),
+  "supplier_name": zod.string().nullish().describe('The supplier\'s name.')
+}).describe('One line of a journal entry.')).describe('The lines (empty in lists).'),
+  "memo": zod.string().nullish().describe('The memo.'),
+  "number": zod.int().nullish().describe('The number, minted at posting (absent on a draft).'),
+  "org_id": zod.uuid().describe('The organisation.'),
+  "posted_at": zod.iso.datetime({"offset":true}).nullish().describe('When it was posted.'),
+  "posted_by": zod.uuid().nullish().describe('Who posted it.'),
+  "posted_by_name": zod.string().nullish().describe('That person\'s name.'),
+  "ref": zod.string().nullish().describe('The reference (`JE-12`), absent on a draft.'),
+  "reversed_by_id": zod.uuid().nullish().describe('The entry that reversed this one.'),
+  "reversed_by_ref": zod.string().nullish().describe('That entry\'s reference.'),
+  "reverses_id": zod.uuid().nullish().describe('The entry this one reverses.'),
+  "reverses_ref": zod.string().nullish().describe('That entry\'s reference.'),
+  "source_id": zod.uuid().nullish().describe('The source document or day stream.'),
+  "source_ref": zod.string().nullish().describe('The source\'s display reference (`BL-124`, `Branch A · 2026-12-19`).'),
+  "source_type": zod.union([zod.enum(['pos_day', 'stock_day', 'purchase', 'purchase_return', 'stocktake', 'transfer', 'production_order', 'supplier_doc', 'supplier_payment', 'till_cash_day', 'till_close', 'stock_valuation', 'manual']).describe('The source type of an automatic entry.'),zod.null()]).optional(),
+  "source_version": zod.int().nullish().describe('Which posting of the source this is (1, 2, ...).'),
+  "status": zod.enum(['draft', 'posted', 'reversed']).describe('Where it is in its life.'),
+  "total": zod.int().describe('The sum of the debits.')
+}).describe('A journal entry.')
+
+
+export const ListAccountsParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const ListAccountsQueryParams = zod.object({
+  "include_archived": zod.boolean().optional().describe('Also list archived accounts (default false).')
+})
+
+export const ListAccountsResponseItem = zod.object({
+  "balance": zod.int().describe('The all-time balance, signed by the account\'s normal side.'),
+  "code": zod.string().describe('The account code (`1110`), unique per org.'),
+  "id": zod.uuid().describe('The account.'),
+  "is_active": zod.boolean().describe('False once archived.'),
+  "mapped_roles": zod.array(zod.string()).describe('The mapping roles that point at this account.'),
+  "name": zod.string().describe('The name in the caller\'s language (`Accept-Language: ar` gives `name_ar`).'),
+  "name_ar": zod.string().describe('Arabic name.'),
+  "name_en": zod.string().describe('English name.'),
+  "org_id": zod.uuid().describe('The organisation.'),
+  "parent_id": zod.uuid().nullish().describe('The parent account (display grouping only).'),
+  "subtype": zod.enum(['cash', 'bank', 'clearing', 'receivable', 'inventory', 'vat_input', 'current_asset', 'fixed_asset', 'payable', 'grni', 'vat_output', 'current_liability', 'long_term_liability', 'equity', 'retained_earnings', 'opening_balance', 'sales', 'contra_sales', 'other_income', 'cost_of_sales', 'operating_expense', 'other_expense']).describe('The subtype.'),
+  "template_key": zod.string().nullish().describe('The template key of a seeded account.'),
+  "type": zod.enum(['asset', 'liability', 'equity', 'income', 'expense']).describe('The type, which follows the subtype.'),
+  "used": zod.boolean().describe('True when any journal line uses the account.')
+}).describe('One account of the chart.')
+export const ListAccountsResponse = zod.array(ListAccountsResponseItem)
+
+
+export const CreateAccountParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const CreateAccountBody = zod.object({
+  "code": zod.string().describe('The account code (1 to 16 of letters, digits, dot, dash).'),
+  "name_ar": zod.string().describe('Arabic name.'),
+  "name_en": zod.string().describe('English name.'),
+  "parent_id": zod.uuid().nullish().describe('The parent account.'),
+  "subtype": zod.enum(['cash', 'bank', 'clearing', 'receivable', 'inventory', 'vat_input', 'current_asset', 'fixed_asset', 'payable', 'grni', 'vat_output', 'current_liability', 'long_term_liability', 'equity', 'retained_earnings', 'opening_balance', 'sales', 'contra_sales', 'other_income', 'cost_of_sales', 'operating_expense', 'other_expense']).describe('The subtype.')
+}).describe('`POST /accounting/orgs/{org_id}/accounts`. The type follows the subtype.')
+
+export const CreateAccountResponse = zod.object({
+  "balance": zod.int().describe('The all-time balance, signed by the account\'s normal side.'),
+  "code": zod.string().describe('The account code (`1110`), unique per org.'),
+  "id": zod.uuid().describe('The account.'),
+  "is_active": zod.boolean().describe('False once archived.'),
+  "mapped_roles": zod.array(zod.string()).describe('The mapping roles that point at this account.'),
+  "name": zod.string().describe('The name in the caller\'s language (`Accept-Language: ar` gives `name_ar`).'),
+  "name_ar": zod.string().describe('Arabic name.'),
+  "name_en": zod.string().describe('English name.'),
+  "org_id": zod.uuid().describe('The organisation.'),
+  "parent_id": zod.uuid().nullish().describe('The parent account (display grouping only).'),
+  "subtype": zod.enum(['cash', 'bank', 'clearing', 'receivable', 'inventory', 'vat_input', 'current_asset', 'fixed_asset', 'payable', 'grni', 'vat_output', 'current_liability', 'long_term_liability', 'equity', 'retained_earnings', 'opening_balance', 'sales', 'contra_sales', 'other_income', 'cost_of_sales', 'operating_expense', 'other_expense']).describe('The subtype.'),
+  "template_key": zod.string().nullish().describe('The template key of a seeded account.'),
+  "type": zod.enum(['asset', 'liability', 'equity', 'income', 'expense']).describe('The type, which follows the subtype.'),
+  "used": zod.boolean().describe('True when any journal line uses the account.')
+}).describe('One account of the chart.')
+
+
+export const ListJournalEntriesParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const ListJournalEntriesQueryParams = zod.object({
+  "from": zod.iso.date().optional().describe('Entries dated on or after this day.'),
+  "to": zod.iso.date().optional().describe('Entries dated on or before this day.'),
+  "source_type": zod.enum(['pos_day', 'stock_day', 'purchase', 'purchase_return', 'stocktake', 'transfer', 'production_order', 'supplier_doc', 'supplier_payment', 'till_cash_day', 'till_close', 'stock_valuation', 'manual']).optional().describe('Only this source type.'),
+  "kind": zod.enum(['original', 'adjustment', 'reversal', 'manual', 'opening']).optional().describe('Only this kind.'),
+  "status": zod.enum(['draft', 'posted', 'reversed']).optional().describe('Only this status.'),
+  "account_id": zod.uuid().optional().describe('Only entries with a line on this account.'),
+  "branch_id": zod.uuid().optional().describe('Only this location.'),
+  "q": zod.string().optional().describe('Search the reference, memo and source reference.'),
+  "limit": zod.int().optional().describe('Page size (default 50, max 500).'),
+  "offset": zod.int().optional().describe('Rows to skip.')
+})
+
+export const ListJournalEntriesResponse = zod.object({
+  "items": zod.array(zod.object({
+  "branch_id": zod.uuid().nullish().describe('The location of a day-stream entry.'),
+  "branch_name": zod.string().nullish().describe('The location\'s name.'),
+  "created_at": zod.iso.datetime({"offset":true}).describe('When it was created.'),
+  "created_by": zod.uuid().nullish().describe('Who created it (absent for the poster).'),
+  "created_by_name": zod.string().nullish().describe('That person\'s name.'),
+  "date": zod.iso.date().describe('The accounting date.'),
+  "event_date": zod.iso.date().nullish().describe('When the event happened, if the entry was moved past the lock date.'),
+  "id": zod.uuid().describe('The entry.'),
+  "kind": zod.enum(['original', 'adjustment', 'reversal', 'manual', 'opening']).describe('What kind of entry.'),
+  "lines": zod.array(zod.object({
+  "account_code": zod.string().describe('The account\'s code.'),
+  "account_id": zod.uuid().describe('The account.'),
+  "account_name": zod.string().describe('The account\'s name in the caller\'s language.'),
+  "branch_id": zod.uuid().nullish().describe('The location the line belongs to.'),
+  "branch_name": zod.string().nullish().describe('The location\'s name.'),
+  "credit": zod.int().describe('The credit amount (0 on a debit line).'),
+  "debit": zod.int().describe('The debit amount (0 on a credit line).'),
+  "id": zod.uuid().describe('The line.'),
+  "label": zod.string().nullish().describe('A line note.'),
+  "position": zod.int().describe('Its order in the entry.'),
+  "role": zod.union([zod.enum(['tender', 'till_cash', 'safe_cash', 'inventory', 'goods_in_transit', 'vat_output', 'vat_input', 'sales', 'service_charge', 'delivery_fees', 'discounts', 'refunds', 'tips_payable', 'cogs', 'waste', 'staff_meals', 'stock_count_diff', 'stock_valuation_diff', 'transfer_differences', 'ppv', 'production_variance', 'production_overhead', 'grni', 'ap', 'pay_method', 'payout', 'pay_in', 'employee_advances', 'expense', 'cash_over_short', 'opening_balance', 'retained_earnings', 'rounding']).describe('The mapping role that produced the line (absent on manual lines).'),zod.null()]).optional(),
+  "supplier_id": zod.uuid().nullish().describe('The supplier the line belongs to.'),
+  "supplier_name": zod.string().nullish().describe('The supplier\'s name.')
+}).describe('One line of a journal entry.')).describe('The lines (empty in lists).'),
+  "memo": zod.string().nullish().describe('The memo.'),
+  "number": zod.int().nullish().describe('The number, minted at posting (absent on a draft).'),
+  "org_id": zod.uuid().describe('The organisation.'),
+  "posted_at": zod.iso.datetime({"offset":true}).nullish().describe('When it was posted.'),
+  "posted_by": zod.uuid().nullish().describe('Who posted it.'),
+  "posted_by_name": zod.string().nullish().describe('That person\'s name.'),
+  "ref": zod.string().nullish().describe('The reference (`JE-12`), absent on a draft.'),
+  "reversed_by_id": zod.uuid().nullish().describe('The entry that reversed this one.'),
+  "reversed_by_ref": zod.string().nullish().describe('That entry\'s reference.'),
+  "reverses_id": zod.uuid().nullish().describe('The entry this one reverses.'),
+  "reverses_ref": zod.string().nullish().describe('That entry\'s reference.'),
+  "source_id": zod.uuid().nullish().describe('The source document or day stream.'),
+  "source_ref": zod.string().nullish().describe('The source\'s display reference (`BL-124`, `Branch A · 2026-12-19`).'),
+  "source_type": zod.union([zod.enum(['pos_day', 'stock_day', 'purchase', 'purchase_return', 'stocktake', 'transfer', 'production_order', 'supplier_doc', 'supplier_payment', 'till_cash_day', 'till_close', 'stock_valuation', 'manual']).describe('The source type of an automatic entry.'),zod.null()]).optional(),
+  "source_version": zod.int().nullish().describe('Which posting of the source this is (1, 2, ...).'),
+  "status": zod.enum(['draft', 'posted', 'reversed']).describe('Where it is in its life.'),
+  "total": zod.int().describe('The sum of the debits.')
+}).describe('A journal entry.')).describe('The entries (without lines).'),
+  "total": zod.int().describe('How many entries match in all.')
+}).describe('A page of journal entries.')
+
+
+export const CreateJournalEntryParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const CreateJournalEntryBody = zod.object({
+  "client_ref": zod.uuid().nullish().describe('A client reference that makes a retried create harmless.'),
+  "date": zod.iso.date().describe('The accounting date.'),
+  "kind": zod.union([zod.enum(['original', 'adjustment', 'reversal', 'manual', 'opening']).describe('`manual` (default) or `opening`.'),zod.null()]).optional(),
+  "lines": zod.array(zod.object({
+  "account_id": zod.uuid().describe('The account.'),
+  "branch_id": zod.uuid().nullish().describe('The location.'),
+  "credit": zod.int().nullish().describe('The credit amount.'),
+  "debit": zod.int().nullish().describe('The debit amount.'),
+  "label": zod.string().nullish().describe('A line note.'),
+  "supplier_id": zod.uuid().nullish().describe('The supplier.')
+}).describe('One line of a manual entry: exactly one of `debit` / `credit` above 0.')).describe('The lines.'),
+  "memo": zod.string().nullish().describe('The memo.'),
+  "post": zod.boolean().nullish().describe('Post it now (needs `accounting.entries.post`); otherwise it stays a draft.')
+}).describe('`POST /accounting/orgs/{org_id}/entries`: a manual entry.')
+
+export const CreateJournalEntryResponse = zod.object({
+  "branch_id": zod.uuid().nullish().describe('The location of a day-stream entry.'),
+  "branch_name": zod.string().nullish().describe('The location\'s name.'),
+  "created_at": zod.iso.datetime({"offset":true}).describe('When it was created.'),
+  "created_by": zod.uuid().nullish().describe('Who created it (absent for the poster).'),
+  "created_by_name": zod.string().nullish().describe('That person\'s name.'),
+  "date": zod.iso.date().describe('The accounting date.'),
+  "event_date": zod.iso.date().nullish().describe('When the event happened, if the entry was moved past the lock date.'),
+  "id": zod.uuid().describe('The entry.'),
+  "kind": zod.enum(['original', 'adjustment', 'reversal', 'manual', 'opening']).describe('What kind of entry.'),
+  "lines": zod.array(zod.object({
+  "account_code": zod.string().describe('The account\'s code.'),
+  "account_id": zod.uuid().describe('The account.'),
+  "account_name": zod.string().describe('The account\'s name in the caller\'s language.'),
+  "branch_id": zod.uuid().nullish().describe('The location the line belongs to.'),
+  "branch_name": zod.string().nullish().describe('The location\'s name.'),
+  "credit": zod.int().describe('The credit amount (0 on a debit line).'),
+  "debit": zod.int().describe('The debit amount (0 on a credit line).'),
+  "id": zod.uuid().describe('The line.'),
+  "label": zod.string().nullish().describe('A line note.'),
+  "position": zod.int().describe('Its order in the entry.'),
+  "role": zod.union([zod.enum(['tender', 'till_cash', 'safe_cash', 'inventory', 'goods_in_transit', 'vat_output', 'vat_input', 'sales', 'service_charge', 'delivery_fees', 'discounts', 'refunds', 'tips_payable', 'cogs', 'waste', 'staff_meals', 'stock_count_diff', 'stock_valuation_diff', 'transfer_differences', 'ppv', 'production_variance', 'production_overhead', 'grni', 'ap', 'pay_method', 'payout', 'pay_in', 'employee_advances', 'expense', 'cash_over_short', 'opening_balance', 'retained_earnings', 'rounding']).describe('The mapping role that produced the line (absent on manual lines).'),zod.null()]).optional(),
+  "supplier_id": zod.uuid().nullish().describe('The supplier the line belongs to.'),
+  "supplier_name": zod.string().nullish().describe('The supplier\'s name.')
+}).describe('One line of a journal entry.')).describe('The lines (empty in lists).'),
+  "memo": zod.string().nullish().describe('The memo.'),
+  "number": zod.int().nullish().describe('The number, minted at posting (absent on a draft).'),
+  "org_id": zod.uuid().describe('The organisation.'),
+  "posted_at": zod.iso.datetime({"offset":true}).nullish().describe('When it was posted.'),
+  "posted_by": zod.uuid().nullish().describe('Who posted it.'),
+  "posted_by_name": zod.string().nullish().describe('That person\'s name.'),
+  "ref": zod.string().nullish().describe('The reference (`JE-12`), absent on a draft.'),
+  "reversed_by_id": zod.uuid().nullish().describe('The entry that reversed this one.'),
+  "reversed_by_ref": zod.string().nullish().describe('That entry\'s reference.'),
+  "reverses_id": zod.uuid().nullish().describe('The entry this one reverses.'),
+  "reverses_ref": zod.string().nullish().describe('That entry\'s reference.'),
+  "source_id": zod.uuid().nullish().describe('The source document or day stream.'),
+  "source_ref": zod.string().nullish().describe('The source\'s display reference (`BL-124`, `Branch A · 2026-12-19`).'),
+  "source_type": zod.union([zod.enum(['pos_day', 'stock_day', 'purchase', 'purchase_return', 'stocktake', 'transfer', 'production_order', 'supplier_doc', 'supplier_payment', 'till_cash_day', 'till_close', 'stock_valuation', 'manual']).describe('The source type of an automatic entry.'),zod.null()]).optional(),
+  "source_version": zod.int().nullish().describe('Which posting of the source this is (1, 2, ...).'),
+  "status": zod.enum(['draft', 'posted', 'reversed']).describe('Where it is in its life.'),
+  "total": zod.int().describe('The sum of the debits.')
+}).describe('A journal entry.')
+
+
+/**
+ * @summary Every account's ledger lines from `from` to `to` (one account with
+`account_id`), flat, ordered by account code, date, entry number and
+position, with the running balance per account starting from its opening
+balance (profit and loss accounts from the fiscal year start). No row cap.
+With a `branch_id`, org-level lines are excluded.
+ */
+export const ExportGeneralLedgerParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const ExportGeneralLedgerQueryParams = zod.object({
+  "from": zod.iso.date().describe('First day.'),
+  "to": zod.iso.date().describe('Last day.'),
+  "branch_id": zod.uuid().optional().describe('Only this location.'),
+  "account_id": zod.uuid().optional().describe('Only this account (general-ledger export).')
+})
+
+export const ExportGeneralLedgerResponseItem = zod.object({
+  "account_code": zod.string().describe('The account\'s code.'),
+  "account_name": zod.string().describe('The account\'s name.'),
+  "balance": zod.int().describe('The running balance, signed by the account\'s normal side.'),
+  "branch_name": zod.string().nullish().describe('The location\'s name.'),
+  "credit": zod.int().describe('The credit amount.'),
+  "date": zod.iso.date().describe('The date.'),
+  "debit": zod.int().describe('The debit amount.'),
+  "entry_ref": zod.string().nullish().describe('The entry\'s reference.'),
+  "label": zod.string().nullish().describe('The line note.'),
+  "source_ref": zod.string().nullish().describe('The source\'s display reference.'),
+  "supplier_name": zod.string().nullish().describe('The supplier\'s name.')
+}).describe('One line of the general-ledger export.')
+export const ExportGeneralLedgerResponse = zod.array(ExportGeneralLedgerResponseItem)
+
+
+/**
+ * @summary Every line of every posted or reversed entry from `from` to `to`, flat,
+ordered by date, entry number and line position. No row cap. With a
+`branch_id`, org-level lines are excluded.
+ */
+export const ExportJournalParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const ExportJournalQueryParams = zod.object({
+  "from": zod.iso.date().describe('First day.'),
+  "to": zod.iso.date().describe('Last day.'),
+  "branch_id": zod.uuid().optional().describe('Only this location.'),
+  "account_id": zod.uuid().optional().describe('Only this account (general-ledger export).')
+})
+
+export const ExportJournalResponseItem = zod.object({
+  "account_code": zod.string().describe('The account\'s code.'),
+  "account_name": zod.string().describe('The account\'s name.'),
+  "branch_name": zod.string().nullish().describe('The location\'s name.'),
+  "credit": zod.int().describe('The credit amount.'),
+  "date": zod.iso.date().describe('The date.'),
+  "debit": zod.int().describe('The debit amount.'),
+  "entry_ref": zod.string().nullish().describe('The entry\'s reference.'),
+  "kind": zod.enum(['original', 'adjustment', 'reversal', 'manual', 'opening']).describe('The entry\'s kind.'),
+  "label": zod.string().nullish().describe('The line note.'),
+  "memo": zod.string().nullish().describe('The entry\'s memo.'),
+  "source_ref": zod.string().nullish().describe('The source\'s display reference.'),
+  "source_type": zod.union([zod.enum(['pos_day', 'stock_day', 'purchase', 'purchase_return', 'stocktake', 'transfer', 'production_order', 'supplier_doc', 'supplier_payment', 'till_cash_day', 'till_close', 'stock_valuation', 'manual']).describe('The entry\'s source type.'),zod.null()]).optional(),
+  "supplier_name": zod.string().nullish().describe('The supplier\'s name.')
+}).describe('One line of the journal export.')
+export const ExportJournalResponse = zod.array(ExportJournalResponseItem)
+
+
+export const GetAccountMappingParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const GetAccountMappingResponse = zod.object({
+  "rows": zod.array(zod.object({
+  "account_id": zod.uuid().nullish().describe('The mapped account, if any.'),
+  "allowed": zod.array(zod.enum(['cash', 'bank', 'clearing', 'receivable', 'inventory', 'vat_input', 'current_asset', 'fixed_asset', 'payable', 'grni', 'vat_output', 'current_liability', 'long_term_liability', 'equity', 'retained_earnings', 'opening_balance', 'sales', 'contra_sales', 'other_income', 'cost_of_sales', 'operating_expense', 'other_expense']).describe('What an account is for, inside its type. Drives the statements\' sections\nand which mapping role may point at it.')).describe('The subtypes an account may have to be mapped here.'),
+  "default_account_id": zod.uuid().nullish().describe('The template\'s default account for this row.'),
+  "ref": zod.string().optional().describe('What narrows the role: a payment method name, a branch id, a payout type,\na supplier payment method, an expense category; empty is the org default.'),
+  "ref_label": zod.string().describe('A label for `ref` (method label, branch name, or the words key of a type).'),
+  "required": zod.boolean().describe('True when posting cannot work without this row.'),
+  "role": zod.enum(['tender', 'till_cash', 'safe_cash', 'inventory', 'goods_in_transit', 'vat_output', 'vat_input', 'sales', 'service_charge', 'delivery_fees', 'discounts', 'refunds', 'tips_payable', 'cogs', 'waste', 'staff_meals', 'stock_count_diff', 'stock_valuation_diff', 'transfer_differences', 'ppv', 'production_variance', 'production_overhead', 'grni', 'ap', 'pay_method', 'payout', 'pay_in', 'employee_advances', 'expense', 'cash_over_short', 'opening_balance', 'retained_earnings', 'rounding']).describe('The role.')
+}).describe('One row of the account mapping: a role (and what narrows it) and its account.')).describe('The rows.')
+}).describe('`GET /accounting/orgs/{org_id}/mapping`: every role crossed with every ref\nthe org has today.')
+
+
+export const PutAccountMappingParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const PutAccountMappingBody = zod.object({
+  "rows": zod.array(zod.object({
+  "account_id": zod.uuid().nullish().describe('The account to map; `null` removes the row (it falls back to the default).'),
+  "ref": zod.string().optional().describe('What narrows the role (see [`MappingRow::ref_`]).'),
+  "role": zod.enum(['tender', 'till_cash', 'safe_cash', 'inventory', 'goods_in_transit', 'vat_output', 'vat_input', 'sales', 'service_charge', 'delivery_fees', 'discounts', 'refunds', 'tips_payable', 'cogs', 'waste', 'staff_meals', 'stock_count_diff', 'stock_valuation_diff', 'transfer_differences', 'ppv', 'production_variance', 'production_overhead', 'grni', 'ap', 'pay_method', 'payout', 'pay_in', 'employee_advances', 'expense', 'cash_over_short', 'opening_balance', 'retained_earnings', 'rounding']).describe('The role.')
+}).describe('One row of a mapping change.')).describe('The rows to set or remove.')
+}).describe('`PUT /accounting/orgs/{org_id}/mapping`.')
+
+export const PutAccountMappingResponse = zod.object({
+  "rows": zod.array(zod.object({
+  "account_id": zod.uuid().nullish().describe('The mapped account, if any.'),
+  "allowed": zod.array(zod.enum(['cash', 'bank', 'clearing', 'receivable', 'inventory', 'vat_input', 'current_asset', 'fixed_asset', 'payable', 'grni', 'vat_output', 'current_liability', 'long_term_liability', 'equity', 'retained_earnings', 'opening_balance', 'sales', 'contra_sales', 'other_income', 'cost_of_sales', 'operating_expense', 'other_expense']).describe('What an account is for, inside its type. Drives the statements\' sections\nand which mapping role may point at it.')).describe('The subtypes an account may have to be mapped here.'),
+  "default_account_id": zod.uuid().nullish().describe('The template\'s default account for this row.'),
+  "ref": zod.string().optional().describe('What narrows the role: a payment method name, a branch id, a payout type,\na supplier payment method, an expense category; empty is the org default.'),
+  "ref_label": zod.string().describe('A label for `ref` (method label, branch name, or the words key of a type).'),
+  "required": zod.boolean().describe('True when posting cannot work without this row.'),
+  "role": zod.enum(['tender', 'till_cash', 'safe_cash', 'inventory', 'goods_in_transit', 'vat_output', 'vat_input', 'sales', 'service_charge', 'delivery_fees', 'discounts', 'refunds', 'tips_payable', 'cogs', 'waste', 'staff_meals', 'stock_count_diff', 'stock_valuation_diff', 'transfer_differences', 'ppv', 'production_variance', 'production_overhead', 'grni', 'ap', 'pay_method', 'payout', 'pay_in', 'employee_advances', 'expense', 'cash_over_short', 'opening_balance', 'retained_earnings', 'rounding']).describe('The role.')
+}).describe('One row of the account mapping: a role (and what narrows it) and its account.')).describe('The rows.')
+}).describe('`GET /accounting/orgs/{org_id}/mapping`: every role crossed with every ref\nthe org has today.')
+
+
+export const RunAccountingPosterParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const RunAccountingPosterBody = zod.object({
+  "source_ids": zod.array(zod.uuid()).nullish().describe('Only these sources; empty or absent is the whole org.')
+}).describe('`POST /accounting/orgs/{org_id}/post-now`.')
+
+export const RunAccountingPosterResponse = zod.object({
+  "entries_posted": zod.int().describe('How many entries it posted.'),
+  "through": zod.iso.date().nullish().describe('The day the books are posted through.'),
+  "took_ms": zod.int().describe('How long it took, in milliseconds.'),
+  "unposted": zod.int().describe('How many documents remain unposted.')
+}).describe('What a poster run did.')
+
+
+/**
+ * @summary Balance sheet as of a day: assets, liabilities and equity from the
+beginning to `as_of`; **current-year earnings** = profit and loss from the
+fiscal year start of `as_of` to `as_of`; **prior years' earnings** = profit
+and loss before that fiscal year start (no closing entry exists, so it is
+shown here instead of in retained earnings). `balanced` = assets =
+liabilities + equity. With a `branch_id`, org-level lines are excluded
+(so a single branch rarely balances: AP and VAT sit at org level).
+ */
+export const ReportBalanceSheetParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const ReportBalanceSheetQueryParams = zod.object({
+  "as_of": zod.iso.date().describe('The day the balance sheet is as of.'),
+  "branch_id": zod.uuid().optional().describe('Only this location.')
+})
+
+export const ReportBalanceSheetResponse = zod.object({
+  "as_of": zod.iso.date().describe('The day it is as of.'),
+  "assets": zod.array(zod.object({
+  "account_id": zod.uuid().nullish().describe('The account (absent on the two earnings lines).'),
+  "amount": zod.int().describe('The amount, signed by the account\'s normal side.'),
+  "code": zod.string().nullish().describe('Its code.'),
+  "name": zod.string().describe('Its name.')
+}).describe('One row of the balance sheet.')).describe('Asset rows.'),
+  "balanced": zod.boolean().describe('Assets = liabilities + equity (always true unless a bug).'),
+  "branch_id": zod.uuid().nullish().describe('The location filter.'),
+  "current_year_earnings": zod.int().describe('Profit of the current fiscal year to `as_of`.'),
+  "equity": zod.array(zod.object({
+  "account_id": zod.uuid().nullish().describe('The account (absent on the two earnings lines).'),
+  "amount": zod.int().describe('The amount, signed by the account\'s normal side.'),
+  "code": zod.string().nullish().describe('Its code.'),
+  "name": zod.string().describe('Its name.')
+}).describe('One row of the balance sheet.')).describe('Equity rows, ending with the two earnings lines.'),
+  "liabilities": zod.array(zod.object({
+  "account_id": zod.uuid().nullish().describe('The account (absent on the two earnings lines).'),
+  "amount": zod.int().describe('The amount, signed by the account\'s normal side.'),
+  "code": zod.string().nullish().describe('Its code.'),
+  "name": zod.string().describe('Its name.')
+}).describe('One row of the balance sheet.')).describe('Liability rows.'),
+  "posted_through": zod.iso.date().nullish().describe('The day the books are posted through.'),
+  "prior_years_earnings": zod.int().describe('Profit before the fiscal year (never closed to retained earnings).'),
+  "total_assets": zod.int().describe('Σ assets.'),
+  "total_equity": zod.int().describe('Σ equity including both earnings lines.'),
+  "total_liabilities": zod.int().describe('Σ liabilities.'),
+  "total_liabilities_and_equity": zod.int().describe('Liabilities plus equity.')
+}).describe('`GET .../reports/balance-sheet`.')
+
+
+/**
+ * @summary One account's ledger from `from` to `to`: the opening balance (profit and
+loss accounts from the fiscal year start), every line in date and entry
+number order with a running balance signed by the account's normal side,
+the period totals and the closing balance. 404 when the account is not
+this org's. `branch_id` and `supplier_id` narrow the lines (and the
+opening); with `branch_id`, org-level lines are excluded.
+ */
+export const ReportGeneralLedgerParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const ReportGeneralLedgerQueryParams = zod.object({
+  "account_id": zod.uuid().describe('The account.'),
+  "from": zod.iso.date().describe('First day.'),
+  "to": zod.iso.date().describe('Last day.'),
+  "branch_id": zod.uuid().optional().describe('Only this location.'),
+  "supplier_id": zod.uuid().optional().describe('Only this supplier.')
+})
+
+export const ReportGeneralLedgerResponse = zod.object({
+  "account": zod.object({
+  "balance": zod.int().describe('The all-time balance, signed by the account\'s normal side.'),
+  "code": zod.string().describe('The account code (`1110`), unique per org.'),
+  "id": zod.uuid().describe('The account.'),
+  "is_active": zod.boolean().describe('False once archived.'),
+  "mapped_roles": zod.array(zod.string()).describe('The mapping roles that point at this account.'),
+  "name": zod.string().describe('The name in the caller\'s language (`Accept-Language: ar` gives `name_ar`).'),
+  "name_ar": zod.string().describe('Arabic name.'),
+  "name_en": zod.string().describe('English name.'),
+  "org_id": zod.uuid().describe('The organisation.'),
+  "parent_id": zod.uuid().nullish().describe('The parent account (display grouping only).'),
+  "subtype": zod.enum(['cash', 'bank', 'clearing', 'receivable', 'inventory', 'vat_input', 'current_asset', 'fixed_asset', 'payable', 'grni', 'vat_output', 'current_liability', 'long_term_liability', 'equity', 'retained_earnings', 'opening_balance', 'sales', 'contra_sales', 'other_income', 'cost_of_sales', 'operating_expense', 'other_expense']).describe('The subtype.'),
+  "template_key": zod.string().nullish().describe('The template key of a seeded account.'),
+  "type": zod.enum(['asset', 'liability', 'equity', 'income', 'expense']).describe('The type, which follows the subtype.'),
+  "used": zod.boolean().describe('True when any journal line uses the account.')
+}).describe('The account.'),
+  "closing_balance": zod.int().describe('The balance after the last line.'),
+  "from": zod.iso.date().describe('First day.'),
+  "lines": zod.array(zod.object({
+  "balance": zod.int().describe('The running balance, signed by the account\'s normal side.'),
+  "branch_name": zod.string().nullish().describe('The location\'s name.'),
+  "credit": zod.int().describe('The credit amount.'),
+  "date": zod.iso.date().describe('The date.'),
+  "debit": zod.int().describe('The debit amount.'),
+  "entry_id": zod.uuid().describe('The entry.'),
+  "entry_ref": zod.string().nullish().describe('Its reference (`JE-12`).'),
+  "kind": zod.enum(['original', 'adjustment', 'reversal', 'manual', 'opening']).describe('The entry\'s kind.'),
+  "label": zod.string().nullish().describe('The line note.'),
+  "memo": zod.string().nullish().describe('The entry\'s memo.'),
+  "source_ref": zod.string().nullish().describe('The source\'s display reference.'),
+  "source_type": zod.union([zod.enum(['pos_day', 'stock_day', 'purchase', 'purchase_return', 'stocktake', 'transfer', 'production_order', 'supplier_doc', 'supplier_payment', 'till_cash_day', 'till_close', 'stock_valuation', 'manual']).describe('The entry\'s source type.'),zod.null()]).optional(),
+  "supplier_name": zod.string().nullish().describe('The supplier\'s name.')
+}).describe('One line of an account\'s ledger.')).describe('The lines in date order.'),
+  "opening_balance": zod.int().describe('The balance before `from`.'),
+  "to": zod.iso.date().describe('Last day.'),
+  "total_credit": zod.int().describe('Σ credit of the lines.'),
+  "total_debit": zod.int().describe('Σ debit of the lines.')
+}).describe('`GET .../reports/general-ledger`.')
+
+
+/**
+ * Sections: revenue (sales less discounts and refunds), cost of sales,
+ * operating expenses, other income, other expenses. With `by_branch=true`
+ * every row carries its per-branch amounts and `branches` lists them; lines
+ * with no branch (org-level) appear under the nil-UUID branch "Unassigned",
+ * so the split always sums to the consolidated figure. With a `branch_id`,
+ * org-level lines are excluded.
+ * @summary Profit and loss for `from..=to`, optionally against a comparison range
+(`compare_from` and `compare_to` together) and split by branch.
+ */
+export const ReportProfitLossParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const ReportProfitLossQueryParams = zod.object({
+  "from": zod.iso.date().describe('First day.'),
+  "to": zod.iso.date().describe('Last day.'),
+  "branch_id": zod.uuid().optional().describe('Only this location.'),
+  "compare_from": zod.iso.date().optional().describe('First day of the comparison period.'),
+  "compare_to": zod.iso.date().optional().describe('Last day of the comparison period.'),
+  "by_branch": zod.boolean().optional().describe('Split every row by location.')
+})
+
+export const ReportProfitLossResponse = zod.object({
+  "branch_id": zod.uuid().nullish().describe('The location filter.'),
+  "branches": zod.array(zod.object({
+  "branch_id": zod.uuid().describe('The location.'),
+  "branch_name": zod.string().describe('Its name.')
+}).describe('A location in the profit-and-loss split.')).nullish().describe('The locations of the split, when asked for.'),
+  "compare_from": zod.iso.date().nullish().describe('First day of the comparison period.'),
+  "compare_gross_profit": zod.int().nullish().describe('Comparison gross profit.'),
+  "compare_net_profit": zod.int().nullish().describe('Comparison net profit.'),
+  "compare_net_sales": zod.int().nullish().describe('Comparison net sales.'),
+  "compare_operating_profit": zod.int().nullish().describe('Comparison operating profit.'),
+  "compare_to": zod.iso.date().nullish().describe('Last day of the comparison period.'),
+  "from": zod.iso.date().describe('First day.'),
+  "gross_profit": zod.int().describe('Net sales less cost of sales.'),
+  "net_profit": zod.int().describe('Operating profit plus other income less other expenses.'),
+  "net_sales": zod.int().describe('Revenue total.'),
+  "operating_profit": zod.int().describe('Gross profit less operating expenses.'),
+  "posted_through": zod.iso.date().nullish().describe('The day the books are posted through.'),
+  "sections": zod.array(zod.object({
+  "compare_total": zod.int().nullish().describe('The comparison period\'s total.'),
+  "key": zod.enum(['revenue', 'cost_of_sales', 'operating_expenses', 'other_income', 'other_expenses']).describe('Which section.'),
+  "rows": zod.array(zod.object({
+  "account_id": zod.uuid().describe('The account.'),
+  "amount": zod.int().describe('The amount (expenses positive, contra-sales negative).'),
+  "by_branch": zod.array(zod.object({
+  "amount": zod.int().describe('The amount.'),
+  "branch_id": zod.uuid().describe('The location.'),
+  "branch_name": zod.string().describe('Its name.')
+}).describe('A row\'s amount at one location.')).nullish().describe('The split by location, when asked for.'),
+  "code": zod.string().describe('Its code.'),
+  "compare_amount": zod.int().nullish().describe('The same row in the comparison period.'),
+  "name": zod.string().describe('Its name in the caller\'s language.')
+}).describe('One account row of a profit-and-loss section.')).describe('Its rows.'),
+  "total": zod.int().describe('The section\'s total.')
+}).describe('One section of the profit and loss.')).describe('The five sections in order.'),
+  "to": zod.iso.date().describe('Last day.')
+}).describe('`GET .../reports/profit-loss`.')
+
+
+/**
+ * Opening = everything before `from` (income and expense accounts only from
+ * the fiscal year start of `from`); period = `from..=to`; closing = opening +
+ * period. Prior years' income and expense (before the fiscal year start, never
+ * closed by an entry) open in Retained earnings, so the opening balances.
+ * Opening and closing are shown on the account's net side (debit
+ * column when the net is a debit, credit column when it is a credit); the
+ * period columns are the raw period debit and credit. With a `branch_id`,
+ * org-level lines (no branch) are excluded.
+ * @summary Trial balance of the accounts with any figure from `from` to `to`.
+ */
+export const ReportTrialBalanceParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const ReportTrialBalanceQueryParams = zod.object({
+  "from": zod.iso.date().describe('First day.'),
+  "to": zod.iso.date().describe('Last day.'),
+  "branch_id": zod.uuid().optional().describe('Only this location.')
+})
+
+export const ReportTrialBalanceResponse = zod.object({
+  "branch_id": zod.uuid().nullish().describe('The location filter.'),
+  "from": zod.iso.date().describe('First day.'),
+  "posted_through": zod.iso.date().nullish().describe('The day the books are posted through.'),
+  "rows": zod.array(zod.object({
+  "account_id": zod.uuid().describe('The account.'),
+  "closing_credit": zod.int().describe('Credit balance at `to`.'),
+  "closing_debit": zod.int().describe('Debit balance at `to`.'),
+  "code": zod.string().describe('Its code.'),
+  "name": zod.string().describe('Its name in the caller\'s language.'),
+  "opening_credit": zod.int().describe('Credit balance carried in at `from`.'),
+  "opening_debit": zod.int().describe('Debit balance carried in at `from`.'),
+  "period_credit": zod.int().describe('Credits in the period.'),
+  "period_debit": zod.int().describe('Debits in the period.'),
+  "subtype": zod.enum(['cash', 'bank', 'clearing', 'receivable', 'inventory', 'vat_input', 'current_asset', 'fixed_asset', 'payable', 'grni', 'vat_output', 'current_liability', 'long_term_liability', 'equity', 'retained_earnings', 'opening_balance', 'sales', 'contra_sales', 'other_income', 'cost_of_sales', 'operating_expense', 'other_expense']).describe('Its subtype.'),
+  "type": zod.enum(['asset', 'liability', 'equity', 'income', 'expense']).describe('Its type.')
+}).describe('One row of the trial balance.')).describe('One row per account with activity or a balance.'),
+  "to": zod.iso.date().describe('Last day.'),
+  "totals": zod.object({
+  "closing_credit": zod.int().describe('Σ closing credit.'),
+  "closing_debit": zod.int().describe('Σ closing debit.'),
+  "opening_credit": zod.int().describe('Σ opening credit.'),
+  "opening_debit": zod.int().describe('Σ opening debit.'),
+  "period_credit": zod.int().describe('Σ period credit.'),
+  "period_debit": zod.int().describe('Σ period debit.')
+}).describe('The column totals.')
+}).describe('`GET .../reports/trial-balance`.')
+
+
+/**
+ * @summary VAT by month: output VAT (credits less debits of `vat_output` accounts)
+and input VAT (debits less credits of `vat_input` accounts), and what is
+due (output less input), with totals. With a `branch_id`, org-level lines
+(central bills' input VAT) are excluded.
+ */
+export const ReportVatSummaryParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const ReportVatSummaryQueryParams = zod.object({
+  "from": zod.iso.date().describe('First day.'),
+  "to": zod.iso.date().describe('Last day.'),
+  "branch_id": zod.uuid().optional().describe('Only this location.')
+})
+
+export const ReportVatSummaryResponse = zod.object({
+  "branch_id": zod.uuid().nullish().describe('The location filter.'),
+  "from": zod.iso.date().describe('First day.'),
+  "input_vat": zod.int().describe('Σ input VAT.'),
+  "months": zod.array(zod.object({
+  "input_vat": zod.int().describe('VAT paid on purchases.'),
+  "month": zod.string().describe('The month (`2026-12`).'),
+  "net_due": zod.int().describe('Output less input.'),
+  "output_vat": zod.int().describe('VAT charged on sales.')
+}).describe('One month of the VAT summary.')).describe('One row per month.'),
+  "net_due": zod.int().describe('Output less input.'),
+  "output_vat": zod.int().describe('Σ output VAT.'),
+  "to": zod.iso.date().describe('Last day.')
+}).describe('`GET .../reports/vat`.')
+
+
+export const GetAccountingSettingsParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const GetAccountingSettingsResponse = zod.object({
+  "entries_count": zod.int().describe('How many posted or reversed entries exist.'),
+  "fiscal_year_start_month": zod.int().describe('The month (1 to 12) the fiscal year starts in.'),
+  "last_error": zod.string().nullish().describe('The poster\'s last error, if its last run failed.'),
+  "last_run_at": zod.iso.datetime({"offset":true}).nullish().describe('When the poster last ran for this org.'),
+  "lock_date": zod.iso.date().nullish().describe('The lock date: no entry may be dated on or before it.'),
+  "org_id": zod.uuid().describe('The organisation.'),
+  "posted_through": zod.iso.date().nullish().describe('The last day every automatic stream is fully posted through.'),
+  "set_up": zod.boolean().describe('True once a start date is set (the poster only works for set-up orgs).'),
+  "start_date": zod.iso.date().nullish().describe('The accounting start date: nothing before it is posted.'),
+  "template": zod.string().describe('The chart template the books were seeded from (`eg_fnb_v1`).'),
+  "unposted_count": zod.int().describe('How many documents are on the not-posted list.')
+}).describe('`GET /accounting/orgs/{org_id}/settings`: the books\' state. The first call\nseeds the chart of accounts.')
+
+
+export const PutAccountingSettingsParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const PutAccountingSettingsBody = zod.object({
+  "fiscal_year_start_month": zod.int().nullish().describe('The month (1 to 12) the fiscal year starts in.'),
+  "lock_date": zod.iso.date().nullish().describe('The lock date; `null` clears it.'),
+  "start_date": zod.iso.date().nullish().describe('The accounting start date (refused once entries exist).')
+}).describe('`PUT /accounting/orgs/{org_id}/settings`. Every field optional; an absent\nfield is unchanged and `lock_date: null` clears the lock.')
+
+export const PutAccountingSettingsResponse = zod.object({
+  "entries_count": zod.int().describe('How many posted or reversed entries exist.'),
+  "fiscal_year_start_month": zod.int().describe('The month (1 to 12) the fiscal year starts in.'),
+  "last_error": zod.string().nullish().describe('The poster\'s last error, if its last run failed.'),
+  "last_run_at": zod.iso.datetime({"offset":true}).nullish().describe('When the poster last ran for this org.'),
+  "lock_date": zod.iso.date().nullish().describe('The lock date: no entry may be dated on or before it.'),
+  "org_id": zod.uuid().describe('The organisation.'),
+  "posted_through": zod.iso.date().nullish().describe('The last day every automatic stream is fully posted through.'),
+  "set_up": zod.boolean().describe('True once a start date is set (the poster only works for set-up orgs).'),
+  "start_date": zod.iso.date().nullish().describe('The accounting start date: nothing before it is posted.'),
+  "template": zod.string().describe('The chart template the books were seeded from (`eg_fnb_v1`).'),
+  "unposted_count": zod.int().describe('How many documents are on the not-posted list.')
+}).describe('`GET /accounting/orgs/{org_id}/settings`: the books\' state. The first call\nseeds the chart of accounts.')
+
+
+export const ListUnpostedDocumentsParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const ListUnpostedDocumentsQueryParams = zod.object({
+  "branch_id": zod.uuid().optional().describe('Only this location.'),
+  "source_type": zod.enum(['pos_day', 'stock_day', 'purchase', 'purchase_return', 'stocktake', 'transfer', 'production_order', 'supplier_doc', 'supplier_payment', 'till_cash_day', 'till_close', 'stock_valuation', 'manual']).optional().describe('Only this source type.')
+})
+
+export const ListUnpostedDocumentsResponseItem = zod.object({
+  "attempts": zod.int().describe('How many times it tried.'),
+  "branch_id": zod.uuid().nullish().describe('The location.'),
+  "branch_name": zod.string().nullish().describe('The location\'s name.'),
+  "business_date": zod.iso.date().nullish().describe('The business date.'),
+  "first_seen_at": zod.iso.datetime({"offset":true}).describe('When the poster first saw it.'),
+  "last_checked_at": zod.iso.datetime({"offset":true}).describe('When it last tried.'),
+  "reason_code": zod.string().describe('`ACC_MAPPING_MISSING`, `ACC_ACCOUNT_ARCHIVED` or `ACC_RULE_FAILED`.'),
+  "reason_vars": zod.looseObject({
+
+}).describe('The reason\'s variables (`{role, ref}`...).'),
+  "source_id": zod.uuid().describe('The source document or day stream.'),
+  "source_ref": zod.string().describe('Its display reference.'),
+  "source_type": zod.enum(['pos_day', 'stock_day', 'purchase', 'purchase_return', 'stocktake', 'transfer', 'production_order', 'supplier_doc', 'supplier_payment', 'till_cash_day', 'till_close', 'stock_valuation', 'manual']).describe('The source type.')
+}).describe('A document the poster could not post, and why.')
+export const ListUnpostedDocumentsResponse = zod.array(ListUnpostedDocumentsResponseItem)
+
+
 export const ListAddonItemsQueryParams = zod.object({
   "org_id": zod.uuid(),
   "addon_type": zod.string().optional(),
@@ -8040,6 +8942,7 @@ export const ListTransfersResponseItem = zod.object({
   "differences": zod.array(zod.object({
   "charged_to": zod.union([zod.enum(['source', 'destination', 'carrier']).describe('Who bears a transit loss.'),zod.null()]).optional(),
   "closed_at": zod.iso.datetime({"offset":true}).describe('When the transfer was closed.'),
+  "closed_by_name": zod.string().nullish().describe('Who closed the transfer (the early close, else the final receive).'),
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
   "difference": zod.number().describe('received − sent; negative = short.'),
@@ -8663,6 +9566,7 @@ export const ListTransferDifferenceReviewsQueryParams = zod.object({
 export const ListTransferDifferenceReviewsResponseItem = zod.object({
   "charged_to": zod.union([zod.enum(['source', 'destination', 'carrier']).describe('Who bears a transit loss.'),zod.null()]).optional(),
   "closed_at": zod.iso.datetime({"offset":true}).describe('When the transfer was closed.'),
+  "closed_by_name": zod.string().nullish().describe('Who closed the transfer (the early close, else the final receive).'),
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
   "difference": zod.number().describe('received − sent; negative = short.'),
@@ -8755,6 +9659,7 @@ export const ResolveTransferDifferenceBody = zod.object({
 export const ResolveTransferDifferenceResponse = zod.object({
   "charged_to": zod.union([zod.enum(['source', 'destination', 'carrier']).describe('Who bears a transit loss.'),zod.null()]).optional(),
   "closed_at": zod.iso.datetime({"offset":true}).describe('When the transfer was closed.'),
+  "closed_by_name": zod.string().nullish().describe('Who closed the transfer (the early close, else the final receive).'),
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
   "difference": zod.number().describe('received − sent; negative = short.'),
@@ -8830,6 +9735,7 @@ export const CreateTransferResponse = zod.object({
   "differences": zod.array(zod.object({
   "charged_to": zod.union([zod.enum(['source', 'destination', 'carrier']).describe('Who bears a transit loss.'),zod.null()]).optional(),
   "closed_at": zod.iso.datetime({"offset":true}).describe('When the transfer was closed.'),
+  "closed_by_name": zod.string().nullish().describe('Who closed the transfer (the early close, else the final receive).'),
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
   "difference": zod.number().describe('received − sent; negative = short.'),
@@ -8947,6 +9853,7 @@ export const GetTransferResponse = zod.object({
   "differences": zod.array(zod.object({
   "charged_to": zod.union([zod.enum(['source', 'destination', 'carrier']).describe('Who bears a transit loss.'),zod.null()]).optional(),
   "closed_at": zod.iso.datetime({"offset":true}).describe('When the transfer was closed.'),
+  "closed_by_name": zod.string().nullish().describe('Who closed the transfer (the early close, else the final receive).'),
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
   "difference": zod.number().describe('received − sent; negative = short.'),
@@ -9073,6 +9980,7 @@ export const UpdateTransferResponse = zod.object({
   "differences": zod.array(zod.object({
   "charged_to": zod.union([zod.enum(['source', 'destination', 'carrier']).describe('Who bears a transit loss.'),zod.null()]).optional(),
   "closed_at": zod.iso.datetime({"offset":true}).describe('When the transfer was closed.'),
+  "closed_by_name": zod.string().nullish().describe('Who closed the transfer (the early close, else the final receive).'),
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
   "difference": zod.number().describe('received − sent; negative = short.'),
@@ -9198,6 +10106,7 @@ export const AcceptTransferResponse = zod.object({
   "differences": zod.array(zod.object({
   "charged_to": zod.union([zod.enum(['source', 'destination', 'carrier']).describe('Who bears a transit loss.'),zod.null()]).optional(),
   "closed_at": zod.iso.datetime({"offset":true}).describe('When the transfer was closed.'),
+  "closed_by_name": zod.string().nullish().describe('Who closed the transfer (the early close, else the final receive).'),
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
   "difference": zod.number().describe('received − sent; negative = short.'),
@@ -9319,6 +10228,7 @@ export const CancelStockTransferResponse = zod.object({
   "differences": zod.array(zod.object({
   "charged_to": zod.union([zod.enum(['source', 'destination', 'carrier']).describe('Who bears a transit loss.'),zod.null()]).optional(),
   "closed_at": zod.iso.datetime({"offset":true}).describe('When the transfer was closed.'),
+  "closed_by_name": zod.string().nullish().describe('Who closed the transfer (the early close, else the final receive).'),
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
   "difference": zod.number().describe('received − sent; negative = short.'),
@@ -9440,6 +10350,7 @@ export const CloseTransferResponse = zod.object({
   "differences": zod.array(zod.object({
   "charged_to": zod.union([zod.enum(['source', 'destination', 'carrier']).describe('Who bears a transit loss.'),zod.null()]).optional(),
   "closed_at": zod.iso.datetime({"offset":true}).describe('When the transfer was closed.'),
+  "closed_by_name": zod.string().nullish().describe('Who closed the transfer (the early close, else the final receive).'),
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
   "difference": zod.number().describe('received − sent; negative = short.'),
@@ -9561,6 +10472,7 @@ export const DeclineTransferResponse = zod.object({
   "differences": zod.array(zod.object({
   "charged_to": zod.union([zod.enum(['source', 'destination', 'carrier']).describe('Who bears a transit loss.'),zod.null()]).optional(),
   "closed_at": zod.iso.datetime({"offset":true}).describe('When the transfer was closed.'),
+  "closed_by_name": zod.string().nullish().describe('Who closed the transfer (the early close, else the final receive).'),
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
   "difference": zod.number().describe('received − sent; negative = short.'),
@@ -9688,6 +10600,7 @@ export const DispatchTransferResponse = zod.object({
   "differences": zod.array(zod.object({
   "charged_to": zod.union([zod.enum(['source', 'destination', 'carrier']).describe('Who bears a transit loss.'),zod.null()]).optional(),
   "closed_at": zod.iso.datetime({"offset":true}).describe('When the transfer was closed.'),
+  "closed_by_name": zod.string().nullish().describe('Who closed the transfer (the early close, else the final receive).'),
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
   "difference": zod.number().describe('received − sent; negative = short.'),
@@ -9816,6 +10729,7 @@ export const ReceiveTransferResponse = zod.object({
   "differences": zod.array(zod.object({
   "charged_to": zod.union([zod.enum(['source', 'destination', 'carrier']).describe('Who bears a transit loss.'),zod.null()]).optional(),
   "closed_at": zod.iso.datetime({"offset":true}).describe('When the transfer was closed.'),
+  "closed_by_name": zod.string().nullish().describe('Who closed the transfer (the early close, else the final receive).'),
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
   "difference": zod.number().describe('received − sent; negative = short.'),
@@ -25208,20 +26122,45 @@ export const ListPurchaseOrdersQueryParams = zod.object({
 })
 
 export const ListPurchaseOrdersResponseItem = zod.object({
+  "alternative_group_id": zod.uuid().nullish().describe('Quotes for the same need share this id.'),
+  "approved_at": zod.iso.datetime({"offset":true}).nullish(),
+  "approved_by": zod.uuid().nullish(),
+  "approved_by_name": zod.string().nullish(),
   "branch_id": zod.uuid(),
   "branch_name": zod.string().nullish().describe('Branch label — populated by the order lists so the "All branches" view\ncan show which branch each PO belongs to; other endpoints leave it null.'),
+  "cancel_note": zod.string().nullish(),
+  "closed_short": zod.boolean().optional(),
+  "closed_short_at": zod.iso.datetime({"offset":true}).nullish(),
+  "closed_short_by": zod.uuid().nullish(),
+  "closed_short_by_name": zod.string().nullish(),
+  "closed_short_reason": zod.string().nullish(),
   "created_at": zod.iso.datetime({"offset":true}),
   "created_by": zod.uuid(),
+  "created_by_name": zod.string().nullish(),
   "expected_at": zod.iso.datetime({"offset":true}).nullish(),
   "id": zod.uuid(),
+  "is_late": zod.boolean().optional().describe('Past its expected date and still waiting for goods (ordered or partly received).'),
   "note": zod.string().nullish(),
   "org_id": zod.uuid(),
+  "payment_term_id": zod.uuid().nullish(),
   "received_at": zod.iso.datetime({"offset":true}).nullish(),
   "received_by": zod.uuid().nullish(),
   "reference": zod.string().nullish(),
+  "reject_note": zod.string().nullish().describe('Why an approver sent the order back.'),
+  "rejected_at": zod.iso.datetime({"offset":true}).nullish(),
+  "rejected_by": zod.uuid().nullish(),
+  "rejected_by_name": zod.string().nullish(),
+  "sent_at": zod.iso.datetime({"offset":true}).nullish(),
+  "sent_by": zod.uuid().nullish(),
+  "sent_by_name": zod.string().nullish(),
   "status": zod.string(),
+  "submitted_at": zod.iso.datetime({"offset":true}).nullish(),
+  "submitted_by": zod.uuid().nullish(),
+  "submitted_by_name": zod.string().nullish(),
   "supplier_id": zod.uuid().nullish(),
   "supplier_name": zod.string().nullish(),
+  "supplier_ref": zod.string().nullish().describe('The supplier\'s own reference for the order.'),
+  "total": zod.int().optional().describe('Piastres: the sum of the lines\' `line_cost`.'),
   "updated_at": zod.iso.datetime({"offset":true})
 })
 export const ListPurchaseOrdersResponse = zod.array(ListPurchaseOrdersResponseItem)
@@ -25232,47 +26171,82 @@ export const CreatePurchaseOrderParams = zod.object({
 })
 
 export const CreatePurchaseOrderBody = zod.object({
+  "alternative_of": zod.uuid().nullish().describe('Another order this one is a competing quote for: both join one group,\nand confirming one cancels the other drafts. Needs Suppliers and payables.'),
   "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "expected_at": zod.iso.datetime({"offset":true}).nullish(),
   "lines": zod.array(zod.object({
   "line_cost": zod.int().nullish().describe('Piastres for the whole line, as invoiced. Preferred: the unit cost is\nderived from it exactly (12 000 g for 548.16 EGP is 4.568 piastres/g,\nwhere a whole-piastre unit cost made it 5 and the order 600.00).'),
   "org_ingredient_id": zod.uuid(),
+  "price_line_id": zod.uuid().nullish().describe('The price-list line the price came from. Needs Suppliers and payables.'),
+  "price_source": zod.union([zod.enum(['auto', 'typed']).describe('`auto` (follows the price list) or `typed` (default). Needs Suppliers and payables.'),zod.null()]).optional(),
   "purchase_unit": zod.string(),
   "quantity_ordered": zod.number(),
   "unit_cost": zod.int().nullish().describe('Piastres per purchase unit, for clients that predate `line_cost`.\nIgnored when `line_cost` is sent; one of the two is required.'),
   "units_per_purchase_unit": zod.number().nullish().describe('Stock units per purchase unit. Ignored when `purchase_unit` is a known\ninventory unit (the factor is derived from the ingredient\'s base unit).')
 })),
   "note": zod.string().nullish(),
+  "payment_term_id": zod.uuid().nullish().describe('Needs Suppliers and payables.'),
   "reference": zod.string().nullish(),
-  "supplier_id": zod.uuid().nullish()
+  "supplier_id": zod.uuid().nullish(),
+  "supplier_ref": zod.string().nullish().describe('The supplier\'s own reference. Needs Suppliers and payables.')
 })
 
 export const CreatePurchaseOrderResponse = zod.object({
+  "alternative_group_id": zod.uuid().nullish().describe('Quotes for the same need share this id.'),
+  "approved_at": zod.iso.datetime({"offset":true}).nullish(),
+  "approved_by": zod.uuid().nullish(),
+  "approved_by_name": zod.string().nullish(),
   "branch_id": zod.uuid(),
   "branch_name": zod.string().nullish().describe('Branch label — populated by the order lists so the "All branches" view\ncan show which branch each PO belongs to; other endpoints leave it null.'),
+  "cancel_note": zod.string().nullish(),
+  "closed_short": zod.boolean().optional(),
+  "closed_short_at": zod.iso.datetime({"offset":true}).nullish(),
+  "closed_short_by": zod.uuid().nullish(),
+  "closed_short_by_name": zod.string().nullish(),
+  "closed_short_reason": zod.string().nullish(),
   "created_at": zod.iso.datetime({"offset":true}),
   "created_by": zod.uuid(),
+  "created_by_name": zod.string().nullish(),
   "expected_at": zod.iso.datetime({"offset":true}).nullish(),
   "id": zod.uuid(),
+  "is_late": zod.boolean().optional().describe('Past its expected date and still waiting for goods (ordered or partly received).'),
   "note": zod.string().nullish(),
   "org_id": zod.uuid(),
+  "payment_term_id": zod.uuid().nullish(),
   "received_at": zod.iso.datetime({"offset":true}).nullish(),
   "received_by": zod.uuid().nullish(),
   "reference": zod.string().nullish(),
+  "reject_note": zod.string().nullish().describe('Why an approver sent the order back.'),
+  "rejected_at": zod.iso.datetime({"offset":true}).nullish(),
+  "rejected_by": zod.uuid().nullish(),
+  "rejected_by_name": zod.string().nullish(),
+  "sent_at": zod.iso.datetime({"offset":true}).nullish(),
+  "sent_by": zod.uuid().nullish(),
+  "sent_by_name": zod.string().nullish(),
   "status": zod.string(),
+  "submitted_at": zod.iso.datetime({"offset":true}).nullish(),
+  "submitted_by": zod.uuid().nullish(),
+  "submitted_by_name": zod.string().nullish(),
   "supplier_id": zod.uuid().nullish(),
   "supplier_name": zod.string().nullish(),
+  "supplier_ref": zod.string().nullish().describe('The supplier\'s own reference for the order.'),
+  "total": zod.int().optional().describe('Piastres: the sum of the lines\' `line_cost`.'),
   "updated_at": zod.iso.datetime({"offset":true})
 }).and(zod.object({
+  "approval_line": zod.int().nullish().describe('The organisation\'s approval line in piastres (a total above it needs an\napprover); `null` when none is set or Suppliers and payables is off.'),
   "lines": zod.array(zod.object({
   "id": zod.uuid(),
   "ingredient_name": zod.string(),
   "line_cost": zod.int().describe('Piastres for the whole line, as on the supplier\'s invoice. The unit\ncost is derived from it, never the other way round.'),
   "org_ingredient_id": zod.uuid(),
+  "price_line_id": zod.uuid().nullish().describe('The price-list line the price came from.'),
+  "price_source": zod.string().nullish().describe('`auto` follows the price list, `typed` is the person\'s own price.'),
   "purchase_order_id": zod.uuid(),
   "purchase_unit": zod.string(),
   "quantity_ordered": zod.number(),
   "quantity_received": zod.number(),
+  "quantity_returned": zod.number().optional().describe('Purchase units sent back to the supplier from this line.'),
+  "quantity_to_replace": zod.number().optional().describe('Purchase units a return for replacement still owes (the order stays open for them).'),
   "unit": zod.string().describe('Ingredient\'s base stock unit.'),
   "unit_cost": zod.int().describe('Piastres per PURCHASE unit, rounded to whole piastres (older readers;\nthe truth is `line_cost`, the precise figure `unit_cost_exact`).'),
   "unit_cost_exact": zod.number().describe('Piastres per PURCHASE unit, exact: `line_cost / quantity_ordered`.'),
@@ -25332,6 +26306,54 @@ export const ReorderSuggestionsResponse = zod.array(ReorderSuggestionsResponseIt
 
 
 /**
+ * @summary Supplier returns of a branch (the nil UUID: every branch the caller may
+read), newest first, optionally one supplier and a time window.
+ */
+export const ListPurchaseReturnsParams = zod.object({
+  "branch_id": zod.uuid().describe('Branch ID, or the nil UUID for all')
+})
+
+export const ListPurchaseReturnsQueryParams = zod.object({
+  "supplier_id": zod.uuid().optional(),
+  "from": zod.iso.datetime({"offset":true}).optional(),
+  "to": zod.iso.datetime({"offset":true}).optional()
+})
+
+export const ListPurchaseReturnsResponseItem = zod.object({
+  "branch_id": zod.uuid(),
+  "delivery_note_ref": zod.string().nullish().describe('The supplier\'s delivery note number (D2).'),
+  "for_credit": zod.boolean().nullish().describe('A return only: true = credit note due, false = replacement goods (D2).'),
+  "id": zod.uuid(),
+  "is_return": zod.boolean().describe('true ⟹ a return to supplier (negative stock effect).'),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "ingredient_name": zod.string(),
+  "line_cost": zod.int().nullish().describe('Piastres this delivery cost (negative for a return); null when unknown.'),
+  "org_ingredient_id": zod.uuid(),
+  "purchase_order_line_id": zod.uuid().nullish(),
+  "quantity": zod.number().describe('Base stock units received (+) or returned (−).'),
+  "returned_qty": zod.number().describe('A delivery line: base stock units already returned against it, so the\nreturn dialog can cap what is left (D2). 0 for a return line.'),
+  "returns_line_id": zod.uuid().nullish().describe('A return line: the receipt line it sends back (D2).'),
+  "unit_cost": zod.int().nullish().describe('Piastres per base stock unit (actual), rounded to whole piastres.'),
+  "unit_cost_exact": zod.number().nullish().describe('Piastres per base stock unit at full precision.')
+})),
+  "note": zod.string().nullish(),
+  "over_note": zod.string().nullish().describe('A delivery above the ordered quantity: why it was accepted (D2).'),
+  "po_reference": zod.string().nullish().describe('The purchase order\'s own reference (D2).'),
+  "purchase_order_id": zod.uuid().nullish(),
+  "reason": zod.string().nullish().describe('A return only: why the goods went back (D2).'),
+  "received_at": zod.iso.datetime({"offset":true}),
+  "received_by": zod.uuid(),
+  "received_by_name": zod.string().nullish(),
+  "reference": zod.string().nullish(),
+  "returned_from_received_at": zod.iso.datetime({"offset":true}).nullish().describe('A return only: when the delivery it sends back was received (the\nearliest, when it spans several) (D2).'),
+  "supplier_id": zod.uuid().nullish(),
+  "supplier_name": zod.string().nullish()
+})
+export const ListPurchaseReturnsResponse = zod.array(ListPurchaseReturnsResponseItem)
+
+
+/**
  * @summary Return stock to a supplier: decrements branch stock and posts a
 'purchase_return' movement per line, recorded as a goods receipt with
 is_return = true. Returns remove stock at its current cost (WAC unchanged).
@@ -25342,19 +26364,24 @@ export const CreateReturnParams = zod.object({
 
 export const CreateReturnBody = zod.object({
   "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
+  "for_credit": zod.boolean().nullish().describe('D2: true = the supplier owes a credit (a debit note is drafted), false\n= a replacement is owed. Default true when lines name receipt lines.'),
   "lines": zod.array(zod.object({
   "org_ingredient_id": zod.uuid(),
   "quantity": zod.number().describe('Base stock units to return (must be ≤ on hand).'),
+  "receipt_line_id": zod.uuid().nullish().describe('The delivery line being returned (D2, needs Suppliers and payables).\nCaps the quantity at what it still holds and costs it at its own cost.'),
   "unit_cost": zod.int().nullish().describe('Piastres per base stock unit; defaults to the branch\'s actual cost.')
 })),
   "note": zod.string().nullish(),
   "purchase_order_id": zod.uuid().nullish(),
+  "reason": zod.string().nullish().describe('D2: why the goods went back.'),
   "reference": zod.string().nullish(),
   "supplier_id": zod.uuid().nullish()
 })
 
 export const CreateReturnResponse = zod.object({
   "branch_id": zod.uuid(),
+  "delivery_note_ref": zod.string().nullish().describe('The supplier\'s delivery note number (D2).'),
+  "for_credit": zod.boolean().nullish().describe('A return only: true = credit note due, false = replacement goods (D2).'),
   "id": zod.uuid(),
   "is_return": zod.boolean().describe('true ⟹ a return to supplier (negative stock effect).'),
   "lines": zod.array(zod.object({
@@ -25364,18 +26391,838 @@ export const CreateReturnResponse = zod.object({
   "org_ingredient_id": zod.uuid(),
   "purchase_order_line_id": zod.uuid().nullish(),
   "quantity": zod.number().describe('Base stock units received (+) or returned (−).'),
+  "returned_qty": zod.number().describe('A delivery line: base stock units already returned against it, so the\nreturn dialog can cap what is left (D2). 0 for a return line.'),
+  "returns_line_id": zod.uuid().nullish().describe('A return line: the receipt line it sends back (D2).'),
   "unit_cost": zod.int().nullish().describe('Piastres per base stock unit (actual), rounded to whole piastres.'),
   "unit_cost_exact": zod.number().nullish().describe('Piastres per base stock unit at full precision.')
 })),
   "note": zod.string().nullish(),
+  "over_note": zod.string().nullish().describe('A delivery above the ordered quantity: why it was accepted (D2).'),
+  "po_reference": zod.string().nullish().describe('The purchase order\'s own reference (D2).'),
   "purchase_order_id": zod.uuid().nullish(),
+  "reason": zod.string().nullish().describe('A return only: why the goods went back (D2).'),
   "received_at": zod.iso.datetime({"offset":true}),
   "received_by": zod.uuid(),
   "received_by_name": zod.string().nullish(),
   "reference": zod.string().nullish(),
+  "returned_from_received_at": zod.iso.datetime({"offset":true}).nullish().describe('A return only: when the delivery it sends back was received (the\nearliest, when it spans several) (D2).'),
   "supplier_id": zod.uuid().nullish(),
   "supplier_name": zod.string().nullish()
 })
+
+
+export const GetSupplierDocParams = zod.object({
+  "id": zod.uuid().describe('Supplier document ID')
+})
+
+export const GetSupplierDocResponse = zod.object({
+  "allocated": zod.int(),
+  "allocations": zod.array(zod.object({
+  "allocated_on": zod.iso.date(),
+  "amount": zod.int(),
+  "from_id": zod.uuid(),
+  "from_kind": zod.enum(['payment', 'debit_note', 'opening']).describe('Where an allocation\'s money comes from.'),
+  "from_ref": zod.string(),
+  "id": zod.uuid(),
+  "installment_id": zod.uuid(),
+  "installment_seq": zod.int(),
+  "released_on": zod.iso.date().nullish(),
+  "to_doc_id": zod.uuid(),
+  "to_ref": zod.string()
+}).describe('Money set against an installment.')),
+  "applies_to_doc_id": zod.uuid().nullish(),
+  "applies_to_ref": zod.string().nullish(),
+  "approved_by": zod.uuid().nullish(),
+  "branch_id": zod.uuid().nullish(),
+  "branch_name": zod.string().nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "created_by": zod.uuid(),
+  "delivered_to": zod.array(zod.string()),
+  "doc_date": zod.iso.date(),
+  "due_date": zod.iso.date().nullish(),
+  "eta_uuid": zod.string().nullish(),
+  "hold_note": zod.string().nullish(),
+  "id": zod.uuid(),
+  "installments": zod.array(zod.object({
+  "allocated": zod.int(),
+  "amount": zod.int(),
+  "due_date": zod.iso.date(),
+  "id": zod.uuid(),
+  "residual": zod.int(),
+  "seq": zod.int()
+}).describe('One frozen installment of a posted bill.')),
+  "kind": zod.enum(['bill', 'debit_note', 'opening']).describe('What a supplier document is: a bill (we owe more), a debit note (we owe less: goods returned or a price correction) or an opening balance (either sign).'),
+  "lines": zod.array(zod.object({
+  "description": zod.string().nullish(),
+  "expense_category": zod.string().nullish(),
+  "goods_receipt_line_id": zod.uuid().nullish(),
+  "id": zod.uuid(),
+  "item_name": zod.string().nullish(),
+  "line_subtotal": zod.int(),
+  "line_total": zod.int(),
+  "org_ingredient_id": zod.uuid().nullish(),
+  "position": zod.int(),
+  "purchase_order_id": zod.uuid().nullish(),
+  "purchase_order_line_id": zod.uuid().nullish(),
+  "purchase_unit": zod.string().nullish(),
+  "quantity": zod.number(),
+  "unit_price_exact": zod.number(),
+  "vat": zod.int(),
+  "vat_rate_bp": zod.int()
+}).describe('One line of a supplier document.')),
+  "match_warning_count": zod.int(),
+  "note": zod.string().nullish(),
+  "number": zod.int(),
+  "on_hold": zod.boolean(),
+  "org_id": zod.uuid(),
+  "pay_state": zod.union([zod.enum(['not_paid', 'partial', 'paid']).describe('Posted bills and positive openings only.'),zod.null()]).optional(),
+  "payment_term_id": zod.uuid().nullish(),
+  "posted_at": zod.iso.datetime({"offset":true}).nullish(),
+  "posted_by": zod.uuid().nullish(),
+  "purchase_orders": zod.array(zod.object({
+  "id": zod.uuid(),
+  "reference": zod.string().nullish()
+}).describe('A purchase order a document refers to.')),
+  "ref": zod.string().describe('`BL-124`, `DN-9`, `OB-1`.'),
+  "residual": zod.int().describe('For a debit note or negative opening: the credit not yet set against a bill (on account).'),
+  "return_id": zod.uuid().nullish(),
+  "reversed_by_id": zod.uuid().nullish(),
+  "reverses_id": zod.uuid().nullish(),
+  "reverses_ref": zod.string().nullish(),
+  "status": zod.enum(['draft', 'posted', 'reversed', 'cancelled']).describe('A supplier document\'s lifecycle: draft, posted, reversed (by a counter document) or cancelled (a draft only).'),
+  "subtotal": zod.int(),
+  "supplier_id": zod.uuid(),
+  "supplier_name": zod.string(),
+  "supplier_number": zod.string().nullish().describe('The supplier\'s own number for it.'),
+  "total": zod.int().describe('An opening may be negative.'),
+  "vat": zod.int()
+}).describe('A supplier document with its lines, installments and allocations (to it, or from it for a credit). Repeats `SupplierDoc`\'s fields.')
+
+
+export const UpdateSupplierDocParams = zod.object({
+  "id": zod.uuid().describe('Supplier document ID')
+})
+
+export const UpdateSupplierDocBody = zod.object({
+  "applies_to_doc_id": zod.uuid().nullish(),
+  "branch_id": zod.uuid().nullish(),
+  "doc_date": zod.iso.date().nullish(),
+  "due_date": zod.iso.date().nullish(),
+  "eta_uuid": zod.string().nullish(),
+  "lines": zod.array(zod.object({
+  "description": zod.string().nullish(),
+  "expense_category": zod.string().nullish(),
+  "goods_receipt_line_id": zod.uuid().nullish(),
+  "line_subtotal": zod.int().nullish(),
+  "org_ingredient_id": zod.uuid().nullish(),
+  "purchase_order_line_id": zod.uuid().nullish(),
+  "purchase_unit": zod.string().nullish(),
+  "quantity": zod.number().optional().describe('Default 1.'),
+  "unit_price": zod.number().nullish(),
+  "vat": zod.int().nullish().describe('Overrides the rate.'),
+  "vat_rate_bp": zod.int().nullish().describe('Default 0.')
+}).describe('A document line in a request. `line_subtotal` (piastres excluding VAT) is the truth; `unit_price` is used only without it (subtotal = round half away of quantity times price).')).nullish(),
+  "note": zod.string().nullish(),
+  "payment_term_id": zod.uuid().nullish(),
+  "return_id": zod.uuid().nullish(),
+  "supplier_id": zod.uuid().nullish(),
+  "supplier_number": zod.string().nullish(),
+  "total": zod.int().nullish()
+}).describe('`PATCH /purchasing/docs/{id}` (a draft). `lines`, when given, replaces them.')
+
+export const UpdateSupplierDocResponse = zod.object({
+  "allocated": zod.int(),
+  "allocations": zod.array(zod.object({
+  "allocated_on": zod.iso.date(),
+  "amount": zod.int(),
+  "from_id": zod.uuid(),
+  "from_kind": zod.enum(['payment', 'debit_note', 'opening']).describe('Where an allocation\'s money comes from.'),
+  "from_ref": zod.string(),
+  "id": zod.uuid(),
+  "installment_id": zod.uuid(),
+  "installment_seq": zod.int(),
+  "released_on": zod.iso.date().nullish(),
+  "to_doc_id": zod.uuid(),
+  "to_ref": zod.string()
+}).describe('Money set against an installment.')),
+  "applies_to_doc_id": zod.uuid().nullish(),
+  "applies_to_ref": zod.string().nullish(),
+  "approved_by": zod.uuid().nullish(),
+  "branch_id": zod.uuid().nullish(),
+  "branch_name": zod.string().nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "created_by": zod.uuid(),
+  "delivered_to": zod.array(zod.string()),
+  "doc_date": zod.iso.date(),
+  "due_date": zod.iso.date().nullish(),
+  "eta_uuid": zod.string().nullish(),
+  "hold_note": zod.string().nullish(),
+  "id": zod.uuid(),
+  "installments": zod.array(zod.object({
+  "allocated": zod.int(),
+  "amount": zod.int(),
+  "due_date": zod.iso.date(),
+  "id": zod.uuid(),
+  "residual": zod.int(),
+  "seq": zod.int()
+}).describe('One frozen installment of a posted bill.')),
+  "kind": zod.enum(['bill', 'debit_note', 'opening']).describe('What a supplier document is: a bill (we owe more), a debit note (we owe less: goods returned or a price correction) or an opening balance (either sign).'),
+  "lines": zod.array(zod.object({
+  "description": zod.string().nullish(),
+  "expense_category": zod.string().nullish(),
+  "goods_receipt_line_id": zod.uuid().nullish(),
+  "id": zod.uuid(),
+  "item_name": zod.string().nullish(),
+  "line_subtotal": zod.int(),
+  "line_total": zod.int(),
+  "org_ingredient_id": zod.uuid().nullish(),
+  "position": zod.int(),
+  "purchase_order_id": zod.uuid().nullish(),
+  "purchase_order_line_id": zod.uuid().nullish(),
+  "purchase_unit": zod.string().nullish(),
+  "quantity": zod.number(),
+  "unit_price_exact": zod.number(),
+  "vat": zod.int(),
+  "vat_rate_bp": zod.int()
+}).describe('One line of a supplier document.')),
+  "match_warning_count": zod.int(),
+  "note": zod.string().nullish(),
+  "number": zod.int(),
+  "on_hold": zod.boolean(),
+  "org_id": zod.uuid(),
+  "pay_state": zod.union([zod.enum(['not_paid', 'partial', 'paid']).describe('Posted bills and positive openings only.'),zod.null()]).optional(),
+  "payment_term_id": zod.uuid().nullish(),
+  "posted_at": zod.iso.datetime({"offset":true}).nullish(),
+  "posted_by": zod.uuid().nullish(),
+  "purchase_orders": zod.array(zod.object({
+  "id": zod.uuid(),
+  "reference": zod.string().nullish()
+}).describe('A purchase order a document refers to.')),
+  "ref": zod.string().describe('`BL-124`, `DN-9`, `OB-1`.'),
+  "residual": zod.int().describe('For a debit note or negative opening: the credit not yet set against a bill (on account).'),
+  "return_id": zod.uuid().nullish(),
+  "reversed_by_id": zod.uuid().nullish(),
+  "reverses_id": zod.uuid().nullish(),
+  "reverses_ref": zod.string().nullish(),
+  "status": zod.enum(['draft', 'posted', 'reversed', 'cancelled']).describe('A supplier document\'s lifecycle: draft, posted, reversed (by a counter document) or cancelled (a draft only).'),
+  "subtotal": zod.int(),
+  "supplier_id": zod.uuid(),
+  "supplier_name": zod.string(),
+  "supplier_number": zod.string().nullish().describe('The supplier\'s own number for it.'),
+  "total": zod.int().describe('An opening may be negative.'),
+  "vat": zod.int()
+}).describe('A supplier document with its lines, installments and allocations (to it, or from it for a credit). Repeats `SupplierDoc`\'s fields.')
+
+
+export const PutDocAllocationsParams = zod.object({
+  "id": zod.uuid().describe('Document ID')
+})
+
+export const PutDocAllocationsBody = zod.object({
+  "allocations": zod.array(zod.object({
+  "amount": zod.int(),
+  "installment_id": zod.uuid()
+}).describe('Set `amount` piastres against an installment.'))
+}).describe('`PUT .../allocations`: replaces the active set.')
+
+export const PutDocAllocationsResponse = zod.object({
+  "allocated": zod.int(),
+  "allocations": zod.array(zod.object({
+  "allocated_on": zod.iso.date(),
+  "amount": zod.int(),
+  "from_id": zod.uuid(),
+  "from_kind": zod.enum(['payment', 'debit_note', 'opening']).describe('Where an allocation\'s money comes from.'),
+  "from_ref": zod.string(),
+  "id": zod.uuid(),
+  "installment_id": zod.uuid(),
+  "installment_seq": zod.int(),
+  "released_on": zod.iso.date().nullish(),
+  "to_doc_id": zod.uuid(),
+  "to_ref": zod.string()
+}).describe('Money set against an installment.')),
+  "applies_to_doc_id": zod.uuid().nullish(),
+  "applies_to_ref": zod.string().nullish(),
+  "approved_by": zod.uuid().nullish(),
+  "branch_id": zod.uuid().nullish(),
+  "branch_name": zod.string().nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "created_by": zod.uuid(),
+  "delivered_to": zod.array(zod.string()),
+  "doc_date": zod.iso.date(),
+  "due_date": zod.iso.date().nullish(),
+  "eta_uuid": zod.string().nullish(),
+  "hold_note": zod.string().nullish(),
+  "id": zod.uuid(),
+  "installments": zod.array(zod.object({
+  "allocated": zod.int(),
+  "amount": zod.int(),
+  "due_date": zod.iso.date(),
+  "id": zod.uuid(),
+  "residual": zod.int(),
+  "seq": zod.int()
+}).describe('One frozen installment of a posted bill.')),
+  "kind": zod.enum(['bill', 'debit_note', 'opening']).describe('What a supplier document is: a bill (we owe more), a debit note (we owe less: goods returned or a price correction) or an opening balance (either sign).'),
+  "lines": zod.array(zod.object({
+  "description": zod.string().nullish(),
+  "expense_category": zod.string().nullish(),
+  "goods_receipt_line_id": zod.uuid().nullish(),
+  "id": zod.uuid(),
+  "item_name": zod.string().nullish(),
+  "line_subtotal": zod.int(),
+  "line_total": zod.int(),
+  "org_ingredient_id": zod.uuid().nullish(),
+  "position": zod.int(),
+  "purchase_order_id": zod.uuid().nullish(),
+  "purchase_order_line_id": zod.uuid().nullish(),
+  "purchase_unit": zod.string().nullish(),
+  "quantity": zod.number(),
+  "unit_price_exact": zod.number(),
+  "vat": zod.int(),
+  "vat_rate_bp": zod.int()
+}).describe('One line of a supplier document.')),
+  "match_warning_count": zod.int(),
+  "note": zod.string().nullish(),
+  "number": zod.int(),
+  "on_hold": zod.boolean(),
+  "org_id": zod.uuid(),
+  "pay_state": zod.union([zod.enum(['not_paid', 'partial', 'paid']).describe('Posted bills and positive openings only.'),zod.null()]).optional(),
+  "payment_term_id": zod.uuid().nullish(),
+  "posted_at": zod.iso.datetime({"offset":true}).nullish(),
+  "posted_by": zod.uuid().nullish(),
+  "purchase_orders": zod.array(zod.object({
+  "id": zod.uuid(),
+  "reference": zod.string().nullish()
+}).describe('A purchase order a document refers to.')),
+  "ref": zod.string().describe('`BL-124`, `DN-9`, `OB-1`.'),
+  "residual": zod.int().describe('For a debit note or negative opening: the credit not yet set against a bill (on account).'),
+  "return_id": zod.uuid().nullish(),
+  "reversed_by_id": zod.uuid().nullish(),
+  "reverses_id": zod.uuid().nullish(),
+  "reverses_ref": zod.string().nullish(),
+  "status": zod.enum(['draft', 'posted', 'reversed', 'cancelled']).describe('A supplier document\'s lifecycle: draft, posted, reversed (by a counter document) or cancelled (a draft only).'),
+  "subtotal": zod.int(),
+  "supplier_id": zod.uuid(),
+  "supplier_name": zod.string(),
+  "supplier_number": zod.string().nullish().describe('The supplier\'s own number for it.'),
+  "total": zod.int().describe('An opening may be negative.'),
+  "vat": zod.int()
+}).describe('A supplier document with its lines, installments and allocations (to it, or from it for a credit). Repeats `SupplierDoc`\'s fields.')
+
+
+export const CancelSupplierDocParams = zod.object({
+  "id": zod.uuid().describe('Supplier document ID')
+})
+
+export const CancelSupplierDocResponse = zod.object({
+  "allocated": zod.int(),
+  "allocations": zod.array(zod.object({
+  "allocated_on": zod.iso.date(),
+  "amount": zod.int(),
+  "from_id": zod.uuid(),
+  "from_kind": zod.enum(['payment', 'debit_note', 'opening']).describe('Where an allocation\'s money comes from.'),
+  "from_ref": zod.string(),
+  "id": zod.uuid(),
+  "installment_id": zod.uuid(),
+  "installment_seq": zod.int(),
+  "released_on": zod.iso.date().nullish(),
+  "to_doc_id": zod.uuid(),
+  "to_ref": zod.string()
+}).describe('Money set against an installment.')),
+  "applies_to_doc_id": zod.uuid().nullish(),
+  "applies_to_ref": zod.string().nullish(),
+  "approved_by": zod.uuid().nullish(),
+  "branch_id": zod.uuid().nullish(),
+  "branch_name": zod.string().nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "created_by": zod.uuid(),
+  "delivered_to": zod.array(zod.string()),
+  "doc_date": zod.iso.date(),
+  "due_date": zod.iso.date().nullish(),
+  "eta_uuid": zod.string().nullish(),
+  "hold_note": zod.string().nullish(),
+  "id": zod.uuid(),
+  "installments": zod.array(zod.object({
+  "allocated": zod.int(),
+  "amount": zod.int(),
+  "due_date": zod.iso.date(),
+  "id": zod.uuid(),
+  "residual": zod.int(),
+  "seq": zod.int()
+}).describe('One frozen installment of a posted bill.')),
+  "kind": zod.enum(['bill', 'debit_note', 'opening']).describe('What a supplier document is: a bill (we owe more), a debit note (we owe less: goods returned or a price correction) or an opening balance (either sign).'),
+  "lines": zod.array(zod.object({
+  "description": zod.string().nullish(),
+  "expense_category": zod.string().nullish(),
+  "goods_receipt_line_id": zod.uuid().nullish(),
+  "id": zod.uuid(),
+  "item_name": zod.string().nullish(),
+  "line_subtotal": zod.int(),
+  "line_total": zod.int(),
+  "org_ingredient_id": zod.uuid().nullish(),
+  "position": zod.int(),
+  "purchase_order_id": zod.uuid().nullish(),
+  "purchase_order_line_id": zod.uuid().nullish(),
+  "purchase_unit": zod.string().nullish(),
+  "quantity": zod.number(),
+  "unit_price_exact": zod.number(),
+  "vat": zod.int(),
+  "vat_rate_bp": zod.int()
+}).describe('One line of a supplier document.')),
+  "match_warning_count": zod.int(),
+  "note": zod.string().nullish(),
+  "number": zod.int(),
+  "on_hold": zod.boolean(),
+  "org_id": zod.uuid(),
+  "pay_state": zod.union([zod.enum(['not_paid', 'partial', 'paid']).describe('Posted bills and positive openings only.'),zod.null()]).optional(),
+  "payment_term_id": zod.uuid().nullish(),
+  "posted_at": zod.iso.datetime({"offset":true}).nullish(),
+  "posted_by": zod.uuid().nullish(),
+  "purchase_orders": zod.array(zod.object({
+  "id": zod.uuid(),
+  "reference": zod.string().nullish()
+}).describe('A purchase order a document refers to.')),
+  "ref": zod.string().describe('`BL-124`, `DN-9`, `OB-1`.'),
+  "residual": zod.int().describe('For a debit note or negative opening: the credit not yet set against a bill (on account).'),
+  "return_id": zod.uuid().nullish(),
+  "reversed_by_id": zod.uuid().nullish(),
+  "reverses_id": zod.uuid().nullish(),
+  "reverses_ref": zod.string().nullish(),
+  "status": zod.enum(['draft', 'posted', 'reversed', 'cancelled']).describe('A supplier document\'s lifecycle: draft, posted, reversed (by a counter document) or cancelled (a draft only).'),
+  "subtotal": zod.int(),
+  "supplier_id": zod.uuid(),
+  "supplier_name": zod.string(),
+  "supplier_number": zod.string().nullish().describe('The supplier\'s own number for it.'),
+  "total": zod.int().describe('An opening may be negative.'),
+  "vat": zod.int()
+}).describe('A supplier document with its lines, installments and allocations (to it, or from it for a credit). Repeats `SupplierDoc`\'s fields.')
+
+
+export const HoldSupplierDocParams = zod.object({
+  "id": zod.uuid().describe('Supplier document ID')
+})
+
+export const HoldSupplierDocBody = zod.object({
+  "note": zod.string().nullish(),
+  "on_hold": zod.boolean()
+}).describe('`POST /purchasing/docs/{id}/hold`.')
+
+export const HoldSupplierDocResponse = zod.object({
+  "allocated": zod.int(),
+  "allocations": zod.array(zod.object({
+  "allocated_on": zod.iso.date(),
+  "amount": zod.int(),
+  "from_id": zod.uuid(),
+  "from_kind": zod.enum(['payment', 'debit_note', 'opening']).describe('Where an allocation\'s money comes from.'),
+  "from_ref": zod.string(),
+  "id": zod.uuid(),
+  "installment_id": zod.uuid(),
+  "installment_seq": zod.int(),
+  "released_on": zod.iso.date().nullish(),
+  "to_doc_id": zod.uuid(),
+  "to_ref": zod.string()
+}).describe('Money set against an installment.')),
+  "applies_to_doc_id": zod.uuid().nullish(),
+  "applies_to_ref": zod.string().nullish(),
+  "approved_by": zod.uuid().nullish(),
+  "branch_id": zod.uuid().nullish(),
+  "branch_name": zod.string().nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "created_by": zod.uuid(),
+  "delivered_to": zod.array(zod.string()),
+  "doc_date": zod.iso.date(),
+  "due_date": zod.iso.date().nullish(),
+  "eta_uuid": zod.string().nullish(),
+  "hold_note": zod.string().nullish(),
+  "id": zod.uuid(),
+  "installments": zod.array(zod.object({
+  "allocated": zod.int(),
+  "amount": zod.int(),
+  "due_date": zod.iso.date(),
+  "id": zod.uuid(),
+  "residual": zod.int(),
+  "seq": zod.int()
+}).describe('One frozen installment of a posted bill.')),
+  "kind": zod.enum(['bill', 'debit_note', 'opening']).describe('What a supplier document is: a bill (we owe more), a debit note (we owe less: goods returned or a price correction) or an opening balance (either sign).'),
+  "lines": zod.array(zod.object({
+  "description": zod.string().nullish(),
+  "expense_category": zod.string().nullish(),
+  "goods_receipt_line_id": zod.uuid().nullish(),
+  "id": zod.uuid(),
+  "item_name": zod.string().nullish(),
+  "line_subtotal": zod.int(),
+  "line_total": zod.int(),
+  "org_ingredient_id": zod.uuid().nullish(),
+  "position": zod.int(),
+  "purchase_order_id": zod.uuid().nullish(),
+  "purchase_order_line_id": zod.uuid().nullish(),
+  "purchase_unit": zod.string().nullish(),
+  "quantity": zod.number(),
+  "unit_price_exact": zod.number(),
+  "vat": zod.int(),
+  "vat_rate_bp": zod.int()
+}).describe('One line of a supplier document.')),
+  "match_warning_count": zod.int(),
+  "note": zod.string().nullish(),
+  "number": zod.int(),
+  "on_hold": zod.boolean(),
+  "org_id": zod.uuid(),
+  "pay_state": zod.union([zod.enum(['not_paid', 'partial', 'paid']).describe('Posted bills and positive openings only.'),zod.null()]).optional(),
+  "payment_term_id": zod.uuid().nullish(),
+  "posted_at": zod.iso.datetime({"offset":true}).nullish(),
+  "posted_by": zod.uuid().nullish(),
+  "purchase_orders": zod.array(zod.object({
+  "id": zod.uuid(),
+  "reference": zod.string().nullish()
+}).describe('A purchase order a document refers to.')),
+  "ref": zod.string().describe('`BL-124`, `DN-9`, `OB-1`.'),
+  "residual": zod.int().describe('For a debit note or negative opening: the credit not yet set against a bill (on account).'),
+  "return_id": zod.uuid().nullish(),
+  "reversed_by_id": zod.uuid().nullish(),
+  "reverses_id": zod.uuid().nullish(),
+  "reverses_ref": zod.string().nullish(),
+  "status": zod.enum(['draft', 'posted', 'reversed', 'cancelled']).describe('A supplier document\'s lifecycle: draft, posted, reversed (by a counter document) or cancelled (a draft only).'),
+  "subtotal": zod.int(),
+  "supplier_id": zod.uuid(),
+  "supplier_name": zod.string(),
+  "supplier_number": zod.string().nullish().describe('The supplier\'s own number for it.'),
+  "total": zod.int().describe('An opening may be negative.'),
+  "vat": zod.int()
+}).describe('A supplier document with its lines, installments and allocations (to it, or from it for a credit). Repeats `SupplierDoc`\'s fields.')
+
+
+export const GetDocMatchParams = zod.object({
+  "id": zod.uuid().describe('Supplier document ID')
+})
+
+export const GetDocMatchResponse = zod.object({
+  "bill_control": zod.enum(['received', 'ordered']).describe('What a bill is matched against: what was received (net of returns) or what was ordered.'),
+  "blocks_posting": zod.boolean(),
+  "can_approve": zod.boolean(),
+  "doc_id": zod.uuid(),
+  "lines": zod.array(zod.object({
+  "bill_line_total": zod.int(),
+  "bill_unit_price": zod.number(),
+  "billed_qty": zod.number().describe('All non-cancelled documents including this one, net of debit notes.'),
+  "doc_line_id": zod.uuid(),
+  "item_name": zod.string(),
+  "ordered_qty": zod.number(),
+  "po_line_total": zod.int(),
+  "po_unit_price": zod.number(),
+  "purchase_order_id": zod.uuid(),
+  "purchase_order_line_id": zod.uuid(),
+  "purchase_unit": zod.string(),
+  "receipt_line_total": zod.int().nullish(),
+  "receipt_unit_price": zod.number().nullish(),
+  "received_qty": zod.number(),
+  "returned_qty": zod.number(),
+  "to_bill_qty": zod.number(),
+  "warnings": zod.array(zod.union([zod.object({
+  "base": zod.enum(['received', 'ordered']).describe('What a bill is matched against: what was received (net of returns) or what was ordered.'),
+  "base_qty": zod.number(),
+  "billed_qty": zod.number(),
+  "kind": zod.enum(['qty_over']),
+  "over_qty": zod.number()
+}).describe('Billed more than the base quantity.'),zod.object({
+  "against": zod.enum(['order', 'receipt']).describe('What a price warning compares the bill price with.'),
+  "amount": zod.int().describe('Signed piastres: bill minus base, at the line\'s quantity.'),
+  "diff_bp": zod.int().describe('Signed, basis points of the base price.'),
+  "kind": zod.enum(['price_off']),
+  "tolerance_bp": zod.int()
+}).describe('The bill\'s unit price is off by more than the tolerance.'),zod.object({
+  "kind": zod.enum(['duplicate_number']),
+  "other_doc_id": zod.uuid(),
+  "other_ref": zod.string()
+}).describe('Another posted or reversed bill of the supplier has this number.')]).describe('A match warning on a bill line or on the whole bill. Warnings never block\nby themselves: the organization\'s `bill_match_blocks` setting decides\nwhether posting needs an approver.'))
+}).describe('The three-way match of one bill line.')),
+  "match_blocks": zod.boolean(),
+  "tolerance_bp": zod.int(),
+  "warnings": zod.array(zod.union([zod.object({
+  "base": zod.enum(['received', 'ordered']).describe('What a bill is matched against: what was received (net of returns) or what was ordered.'),
+  "base_qty": zod.number(),
+  "billed_qty": zod.number(),
+  "kind": zod.enum(['qty_over']),
+  "over_qty": zod.number()
+}).describe('Billed more than the base quantity.'),zod.object({
+  "against": zod.enum(['order', 'receipt']).describe('What a price warning compares the bill price with.'),
+  "amount": zod.int().describe('Signed piastres: bill minus base, at the line\'s quantity.'),
+  "diff_bp": zod.int().describe('Signed, basis points of the base price.'),
+  "kind": zod.enum(['price_off']),
+  "tolerance_bp": zod.int()
+}).describe('The bill\'s unit price is off by more than the tolerance.'),zod.object({
+  "kind": zod.enum(['duplicate_number']),
+  "other_doc_id": zod.uuid(),
+  "other_ref": zod.string()
+}).describe('Another posted or reversed bill of the supplier has this number.')]).describe('A match warning on a bill line or on the whole bill. Warnings never block\nby themselves: the organization\'s `bill_match_blocks` setting decides\nwhether posting needs an approver.')).describe('Document level: duplicate number.')
+}).describe('`GET /purchasing/docs/{id}/match`.')
+
+
+export const PostSupplierDocParams = zod.object({
+  "id": zod.uuid().describe('Supplier document ID')
+})
+
+export const PostSupplierDocBody = zod.object({
+  "approve": zod.boolean().nullish()
+}).describe('`POST /purchasing/docs/{id}/post`. `approve` is needed when the organization blocks on warnings and the bill has some (and requires `purchasing.bills.approve`).')
+
+export const PostSupplierDocResponse = zod.object({
+  "allocated": zod.int(),
+  "allocations": zod.array(zod.object({
+  "allocated_on": zod.iso.date(),
+  "amount": zod.int(),
+  "from_id": zod.uuid(),
+  "from_kind": zod.enum(['payment', 'debit_note', 'opening']).describe('Where an allocation\'s money comes from.'),
+  "from_ref": zod.string(),
+  "id": zod.uuid(),
+  "installment_id": zod.uuid(),
+  "installment_seq": zod.int(),
+  "released_on": zod.iso.date().nullish(),
+  "to_doc_id": zod.uuid(),
+  "to_ref": zod.string()
+}).describe('Money set against an installment.')),
+  "applies_to_doc_id": zod.uuid().nullish(),
+  "applies_to_ref": zod.string().nullish(),
+  "approved_by": zod.uuid().nullish(),
+  "branch_id": zod.uuid().nullish(),
+  "branch_name": zod.string().nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "created_by": zod.uuid(),
+  "delivered_to": zod.array(zod.string()),
+  "doc_date": zod.iso.date(),
+  "due_date": zod.iso.date().nullish(),
+  "eta_uuid": zod.string().nullish(),
+  "hold_note": zod.string().nullish(),
+  "id": zod.uuid(),
+  "installments": zod.array(zod.object({
+  "allocated": zod.int(),
+  "amount": zod.int(),
+  "due_date": zod.iso.date(),
+  "id": zod.uuid(),
+  "residual": zod.int(),
+  "seq": zod.int()
+}).describe('One frozen installment of a posted bill.')),
+  "kind": zod.enum(['bill', 'debit_note', 'opening']).describe('What a supplier document is: a bill (we owe more), a debit note (we owe less: goods returned or a price correction) or an opening balance (either sign).'),
+  "lines": zod.array(zod.object({
+  "description": zod.string().nullish(),
+  "expense_category": zod.string().nullish(),
+  "goods_receipt_line_id": zod.uuid().nullish(),
+  "id": zod.uuid(),
+  "item_name": zod.string().nullish(),
+  "line_subtotal": zod.int(),
+  "line_total": zod.int(),
+  "org_ingredient_id": zod.uuid().nullish(),
+  "position": zod.int(),
+  "purchase_order_id": zod.uuid().nullish(),
+  "purchase_order_line_id": zod.uuid().nullish(),
+  "purchase_unit": zod.string().nullish(),
+  "quantity": zod.number(),
+  "unit_price_exact": zod.number(),
+  "vat": zod.int(),
+  "vat_rate_bp": zod.int()
+}).describe('One line of a supplier document.')),
+  "match_warning_count": zod.int(),
+  "note": zod.string().nullish(),
+  "number": zod.int(),
+  "on_hold": zod.boolean(),
+  "org_id": zod.uuid(),
+  "pay_state": zod.union([zod.enum(['not_paid', 'partial', 'paid']).describe('Posted bills and positive openings only.'),zod.null()]).optional(),
+  "payment_term_id": zod.uuid().nullish(),
+  "posted_at": zod.iso.datetime({"offset":true}).nullish(),
+  "posted_by": zod.uuid().nullish(),
+  "purchase_orders": zod.array(zod.object({
+  "id": zod.uuid(),
+  "reference": zod.string().nullish()
+}).describe('A purchase order a document refers to.')),
+  "ref": zod.string().describe('`BL-124`, `DN-9`, `OB-1`.'),
+  "residual": zod.int().describe('For a debit note or negative opening: the credit not yet set against a bill (on account).'),
+  "return_id": zod.uuid().nullish(),
+  "reversed_by_id": zod.uuid().nullish(),
+  "reverses_id": zod.uuid().nullish(),
+  "reverses_ref": zod.string().nullish(),
+  "status": zod.enum(['draft', 'posted', 'reversed', 'cancelled']).describe('A supplier document\'s lifecycle: draft, posted, reversed (by a counter document) or cancelled (a draft only).'),
+  "subtotal": zod.int(),
+  "supplier_id": zod.uuid(),
+  "supplier_name": zod.string(),
+  "supplier_number": zod.string().nullish().describe('The supplier\'s own number for it.'),
+  "total": zod.int().describe('An opening may be negative.'),
+  "vat": zod.int()
+}).describe('A supplier document with its lines, installments and allocations (to it, or from it for a credit). Repeats `SupplierDoc`\'s fields.')
+
+
+export const ReverseSupplierDocParams = zod.object({
+  "id": zod.uuid().describe('Supplier document ID')
+})
+
+export const ReverseSupplierDocBody = zod.object({
+  "date": zod.iso.date().nullish(),
+  "reason": zod.string()
+}).describe('Reverse a posted document or payment. `reason` is required and not blank; `date` defaults to today.')
+
+export const ReverseSupplierDocResponse = zod.object({
+  "counter": zod.object({
+  "allocated": zod.int(),
+  "allocations": zod.array(zod.object({
+  "allocated_on": zod.iso.date(),
+  "amount": zod.int(),
+  "from_id": zod.uuid(),
+  "from_kind": zod.enum(['payment', 'debit_note', 'opening']).describe('Where an allocation\'s money comes from.'),
+  "from_ref": zod.string(),
+  "id": zod.uuid(),
+  "installment_id": zod.uuid(),
+  "installment_seq": zod.int(),
+  "released_on": zod.iso.date().nullish(),
+  "to_doc_id": zod.uuid(),
+  "to_ref": zod.string()
+}).describe('Money set against an installment.')),
+  "applies_to_doc_id": zod.uuid().nullish(),
+  "applies_to_ref": zod.string().nullish(),
+  "approved_by": zod.uuid().nullish(),
+  "branch_id": zod.uuid().nullish(),
+  "branch_name": zod.string().nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "created_by": zod.uuid(),
+  "delivered_to": zod.array(zod.string()),
+  "doc_date": zod.iso.date(),
+  "due_date": zod.iso.date().nullish(),
+  "eta_uuid": zod.string().nullish(),
+  "hold_note": zod.string().nullish(),
+  "id": zod.uuid(),
+  "installments": zod.array(zod.object({
+  "allocated": zod.int(),
+  "amount": zod.int(),
+  "due_date": zod.iso.date(),
+  "id": zod.uuid(),
+  "residual": zod.int(),
+  "seq": zod.int()
+}).describe('One frozen installment of a posted bill.')),
+  "kind": zod.enum(['bill', 'debit_note', 'opening']).describe('What a supplier document is: a bill (we owe more), a debit note (we owe less: goods returned or a price correction) or an opening balance (either sign).'),
+  "lines": zod.array(zod.object({
+  "description": zod.string().nullish(),
+  "expense_category": zod.string().nullish(),
+  "goods_receipt_line_id": zod.uuid().nullish(),
+  "id": zod.uuid(),
+  "item_name": zod.string().nullish(),
+  "line_subtotal": zod.int(),
+  "line_total": zod.int(),
+  "org_ingredient_id": zod.uuid().nullish(),
+  "position": zod.int(),
+  "purchase_order_id": zod.uuid().nullish(),
+  "purchase_order_line_id": zod.uuid().nullish(),
+  "purchase_unit": zod.string().nullish(),
+  "quantity": zod.number(),
+  "unit_price_exact": zod.number(),
+  "vat": zod.int(),
+  "vat_rate_bp": zod.int()
+}).describe('One line of a supplier document.')),
+  "match_warning_count": zod.int(),
+  "note": zod.string().nullish(),
+  "number": zod.int(),
+  "on_hold": zod.boolean(),
+  "org_id": zod.uuid(),
+  "pay_state": zod.union([zod.enum(['not_paid', 'partial', 'paid']).describe('Posted bills and positive openings only.'),zod.null()]).optional(),
+  "payment_term_id": zod.uuid().nullish(),
+  "posted_at": zod.iso.datetime({"offset":true}).nullish(),
+  "posted_by": zod.uuid().nullish(),
+  "purchase_orders": zod.array(zod.object({
+  "id": zod.uuid(),
+  "reference": zod.string().nullish()
+}).describe('A purchase order a document refers to.')),
+  "ref": zod.string().describe('`BL-124`, `DN-9`, `OB-1`.'),
+  "residual": zod.int().describe('For a debit note or negative opening: the credit not yet set against a bill (on account).'),
+  "return_id": zod.uuid().nullish(),
+  "reversed_by_id": zod.uuid().nullish(),
+  "reverses_id": zod.uuid().nullish(),
+  "reverses_ref": zod.string().nullish(),
+  "status": zod.enum(['draft', 'posted', 'reversed', 'cancelled']).describe('A supplier document\'s lifecycle: draft, posted, reversed (by a counter document) or cancelled (a draft only).'),
+  "subtotal": zod.int(),
+  "supplier_id": zod.uuid(),
+  "supplier_name": zod.string(),
+  "supplier_number": zod.string().nullish().describe('The supplier\'s own number for it.'),
+  "total": zod.int().describe('An opening may be negative.'),
+  "vat": zod.int()
+}).describe('A supplier document with its lines, installments and allocations (to it, or from it for a credit). Repeats `SupplierDoc`\'s fields.'),
+  "doc": zod.object({
+  "allocated": zod.int(),
+  "allocations": zod.array(zod.object({
+  "allocated_on": zod.iso.date(),
+  "amount": zod.int(),
+  "from_id": zod.uuid(),
+  "from_kind": zod.enum(['payment', 'debit_note', 'opening']).describe('Where an allocation\'s money comes from.'),
+  "from_ref": zod.string(),
+  "id": zod.uuid(),
+  "installment_id": zod.uuid(),
+  "installment_seq": zod.int(),
+  "released_on": zod.iso.date().nullish(),
+  "to_doc_id": zod.uuid(),
+  "to_ref": zod.string()
+}).describe('Money set against an installment.')),
+  "applies_to_doc_id": zod.uuid().nullish(),
+  "applies_to_ref": zod.string().nullish(),
+  "approved_by": zod.uuid().nullish(),
+  "branch_id": zod.uuid().nullish(),
+  "branch_name": zod.string().nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "created_by": zod.uuid(),
+  "delivered_to": zod.array(zod.string()),
+  "doc_date": zod.iso.date(),
+  "due_date": zod.iso.date().nullish(),
+  "eta_uuid": zod.string().nullish(),
+  "hold_note": zod.string().nullish(),
+  "id": zod.uuid(),
+  "installments": zod.array(zod.object({
+  "allocated": zod.int(),
+  "amount": zod.int(),
+  "due_date": zod.iso.date(),
+  "id": zod.uuid(),
+  "residual": zod.int(),
+  "seq": zod.int()
+}).describe('One frozen installment of a posted bill.')),
+  "kind": zod.enum(['bill', 'debit_note', 'opening']).describe('What a supplier document is: a bill (we owe more), a debit note (we owe less: goods returned or a price correction) or an opening balance (either sign).'),
+  "lines": zod.array(zod.object({
+  "description": zod.string().nullish(),
+  "expense_category": zod.string().nullish(),
+  "goods_receipt_line_id": zod.uuid().nullish(),
+  "id": zod.uuid(),
+  "item_name": zod.string().nullish(),
+  "line_subtotal": zod.int(),
+  "line_total": zod.int(),
+  "org_ingredient_id": zod.uuid().nullish(),
+  "position": zod.int(),
+  "purchase_order_id": zod.uuid().nullish(),
+  "purchase_order_line_id": zod.uuid().nullish(),
+  "purchase_unit": zod.string().nullish(),
+  "quantity": zod.number(),
+  "unit_price_exact": zod.number(),
+  "vat": zod.int(),
+  "vat_rate_bp": zod.int()
+}).describe('One line of a supplier document.')),
+  "match_warning_count": zod.int(),
+  "note": zod.string().nullish(),
+  "number": zod.int(),
+  "on_hold": zod.boolean(),
+  "org_id": zod.uuid(),
+  "pay_state": zod.union([zod.enum(['not_paid', 'partial', 'paid']).describe('Posted bills and positive openings only.'),zod.null()]).optional(),
+  "payment_term_id": zod.uuid().nullish(),
+  "posted_at": zod.iso.datetime({"offset":true}).nullish(),
+  "posted_by": zod.uuid().nullish(),
+  "purchase_orders": zod.array(zod.object({
+  "id": zod.uuid(),
+  "reference": zod.string().nullish()
+}).describe('A purchase order a document refers to.')),
+  "ref": zod.string().describe('`BL-124`, `DN-9`, `OB-1`.'),
+  "residual": zod.int().describe('For a debit note or negative opening: the credit not yet set against a bill (on account).'),
+  "return_id": zod.uuid().nullish(),
+  "reversed_by_id": zod.uuid().nullish(),
+  "reverses_id": zod.uuid().nullish(),
+  "reverses_ref": zod.string().nullish(),
+  "status": zod.enum(['draft', 'posted', 'reversed', 'cancelled']).describe('A supplier document\'s lifecycle: draft, posted, reversed (by a counter document) or cancelled (a draft only).'),
+  "subtotal": zod.int(),
+  "supplier_id": zod.uuid(),
+  "supplier_name": zod.string(),
+  "supplier_number": zod.string().nullish().describe('The supplier\'s own number for it.'),
+  "total": zod.int().describe('An opening may be negative.'),
+  "vat": zod.int()
+}).describe('A supplier document with its lines, installments and allocations (to it, or from it for a credit). Repeats `SupplierDoc`\'s fields.')
+}).describe('`POST /purchasing/docs/{id}/reverse`.')
 
 
 export const GetPurchaseOrderParams = zod.object({
@@ -25383,31 +27230,282 @@ export const GetPurchaseOrderParams = zod.object({
 })
 
 export const GetPurchaseOrderResponse = zod.object({
+  "alternative_group_id": zod.uuid().nullish().describe('Quotes for the same need share this id.'),
+  "approved_at": zod.iso.datetime({"offset":true}).nullish(),
+  "approved_by": zod.uuid().nullish(),
+  "approved_by_name": zod.string().nullish(),
   "branch_id": zod.uuid(),
   "branch_name": zod.string().nullish().describe('Branch label — populated by the order lists so the "All branches" view\ncan show which branch each PO belongs to; other endpoints leave it null.'),
+  "cancel_note": zod.string().nullish(),
+  "closed_short": zod.boolean().optional(),
+  "closed_short_at": zod.iso.datetime({"offset":true}).nullish(),
+  "closed_short_by": zod.uuid().nullish(),
+  "closed_short_by_name": zod.string().nullish(),
+  "closed_short_reason": zod.string().nullish(),
   "created_at": zod.iso.datetime({"offset":true}),
   "created_by": zod.uuid(),
+  "created_by_name": zod.string().nullish(),
   "expected_at": zod.iso.datetime({"offset":true}).nullish(),
   "id": zod.uuid(),
+  "is_late": zod.boolean().optional().describe('Past its expected date and still waiting for goods (ordered or partly received).'),
   "note": zod.string().nullish(),
   "org_id": zod.uuid(),
+  "payment_term_id": zod.uuid().nullish(),
   "received_at": zod.iso.datetime({"offset":true}).nullish(),
   "received_by": zod.uuid().nullish(),
   "reference": zod.string().nullish(),
+  "reject_note": zod.string().nullish().describe('Why an approver sent the order back.'),
+  "rejected_at": zod.iso.datetime({"offset":true}).nullish(),
+  "rejected_by": zod.uuid().nullish(),
+  "rejected_by_name": zod.string().nullish(),
+  "sent_at": zod.iso.datetime({"offset":true}).nullish(),
+  "sent_by": zod.uuid().nullish(),
+  "sent_by_name": zod.string().nullish(),
   "status": zod.string(),
+  "submitted_at": zod.iso.datetime({"offset":true}).nullish(),
+  "submitted_by": zod.uuid().nullish(),
+  "submitted_by_name": zod.string().nullish(),
   "supplier_id": zod.uuid().nullish(),
   "supplier_name": zod.string().nullish(),
+  "supplier_ref": zod.string().nullish().describe('The supplier\'s own reference for the order.'),
+  "total": zod.int().optional().describe('Piastres: the sum of the lines\' `line_cost`.'),
   "updated_at": zod.iso.datetime({"offset":true})
 }).and(zod.object({
+  "approval_line": zod.int().nullish().describe('The organisation\'s approval line in piastres (a total above it needs an\napprover); `null` when none is set or Suppliers and payables is off.'),
   "lines": zod.array(zod.object({
   "id": zod.uuid(),
   "ingredient_name": zod.string(),
   "line_cost": zod.int().describe('Piastres for the whole line, as on the supplier\'s invoice. The unit\ncost is derived from it, never the other way round.'),
   "org_ingredient_id": zod.uuid(),
+  "price_line_id": zod.uuid().nullish().describe('The price-list line the price came from.'),
+  "price_source": zod.string().nullish().describe('`auto` follows the price list, `typed` is the person\'s own price.'),
   "purchase_order_id": zod.uuid(),
   "purchase_unit": zod.string(),
   "quantity_ordered": zod.number(),
   "quantity_received": zod.number(),
+  "quantity_returned": zod.number().optional().describe('Purchase units sent back to the supplier from this line.'),
+  "quantity_to_replace": zod.number().optional().describe('Purchase units a return for replacement still owes (the order stays open for them).'),
+  "unit": zod.string().describe('Ingredient\'s base stock unit.'),
+  "unit_cost": zod.int().describe('Piastres per PURCHASE unit, rounded to whole piastres (older readers;\nthe truth is `line_cost`, the precise figure `unit_cost_exact`).'),
+  "unit_cost_exact": zod.number().describe('Piastres per PURCHASE unit, exact: `line_cost / quantity_ordered`.'),
+  "units_per_purchase_unit": zod.number()
+}))
+}))
+
+
+/**
+ * @summary Edit a draft, or an order waiting for approval (which goes back to draft:
+submit it again). A field left out is unchanged, a nullable one sent as
+`null` is cleared; `lines`, when sent, replaces every line.
+ */
+export const UpdatePurchaseOrderParams = zod.object({
+  "id": zod.uuid().describe('Purchase order ID')
+})
+
+export const UpdatePurchaseOrderBody = zod.object({
+  "expected_at": zod.iso.datetime({"offset":true}).nullish(),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid().nullish().describe('The line being kept; absent for a new one.'),
+  "line_cost": zod.int().nullish(),
+  "org_ingredient_id": zod.uuid(),
+  "price_line_id": zod.uuid().nullish(),
+  "price_source": zod.union([zod.enum(['auto', 'typed']).describe('Default `typed`.'),zod.null()]).optional(),
+  "purchase_unit": zod.string(),
+  "quantity_ordered": zod.number(),
+  "unit_cost": zod.int().nullish()
+}).describe('One line of a replaced line set (`PATCH /orders/{id}`). Costs as a\npurchase line carries them: the invoice total (`line_cost`) wins over an\nolder client\'s per-unit `unit_cost`.')).nullish(),
+  "note": zod.string().nullish(),
+  "payment_term_id": zod.string().nullish(),
+  "reference": zod.string().nullish(),
+  "supplier_id": zod.string().nullish(),
+  "supplier_ref": zod.string().nullish()
+}).describe('`PATCH /purchasing/orders/{id}`: a field left out is unchanged, a nullable\none sent as `null` is cleared; `lines`, when given, replaces every line.\nEditing a `to_approve` order returns it to `draft`.')
+
+export const UpdatePurchaseOrderResponse = zod.object({
+  "alternative_group_id": zod.uuid().nullish().describe('Quotes for the same need share this id.'),
+  "approved_at": zod.iso.datetime({"offset":true}).nullish(),
+  "approved_by": zod.uuid().nullish(),
+  "approved_by_name": zod.string().nullish(),
+  "branch_id": zod.uuid(),
+  "branch_name": zod.string().nullish().describe('Branch label — populated by the order lists so the "All branches" view\ncan show which branch each PO belongs to; other endpoints leave it null.'),
+  "cancel_note": zod.string().nullish(),
+  "closed_short": zod.boolean().optional(),
+  "closed_short_at": zod.iso.datetime({"offset":true}).nullish(),
+  "closed_short_by": zod.uuid().nullish(),
+  "closed_short_by_name": zod.string().nullish(),
+  "closed_short_reason": zod.string().nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "created_by": zod.uuid(),
+  "created_by_name": zod.string().nullish(),
+  "expected_at": zod.iso.datetime({"offset":true}).nullish(),
+  "id": zod.uuid(),
+  "is_late": zod.boolean().optional().describe('Past its expected date and still waiting for goods (ordered or partly received).'),
+  "note": zod.string().nullish(),
+  "org_id": zod.uuid(),
+  "payment_term_id": zod.uuid().nullish(),
+  "received_at": zod.iso.datetime({"offset":true}).nullish(),
+  "received_by": zod.uuid().nullish(),
+  "reference": zod.string().nullish(),
+  "reject_note": zod.string().nullish().describe('Why an approver sent the order back.'),
+  "rejected_at": zod.iso.datetime({"offset":true}).nullish(),
+  "rejected_by": zod.uuid().nullish(),
+  "rejected_by_name": zod.string().nullish(),
+  "sent_at": zod.iso.datetime({"offset":true}).nullish(),
+  "sent_by": zod.uuid().nullish(),
+  "sent_by_name": zod.string().nullish(),
+  "status": zod.string(),
+  "submitted_at": zod.iso.datetime({"offset":true}).nullish(),
+  "submitted_by": zod.uuid().nullish(),
+  "submitted_by_name": zod.string().nullish(),
+  "supplier_id": zod.uuid().nullish(),
+  "supplier_name": zod.string().nullish(),
+  "supplier_ref": zod.string().nullish().describe('The supplier\'s own reference for the order.'),
+  "total": zod.int().optional().describe('Piastres: the sum of the lines\' `line_cost`.'),
+  "updated_at": zod.iso.datetime({"offset":true})
+}).and(zod.object({
+  "approval_line": zod.int().nullish().describe('The organisation\'s approval line in piastres (a total above it needs an\napprover); `null` when none is set or Suppliers and payables is off.'),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "ingredient_name": zod.string(),
+  "line_cost": zod.int().describe('Piastres for the whole line, as on the supplier\'s invoice. The unit\ncost is derived from it, never the other way round.'),
+  "org_ingredient_id": zod.uuid(),
+  "price_line_id": zod.uuid().nullish().describe('The price-list line the price came from.'),
+  "price_source": zod.string().nullish().describe('`auto` follows the price list, `typed` is the person\'s own price.'),
+  "purchase_order_id": zod.uuid(),
+  "purchase_unit": zod.string(),
+  "quantity_ordered": zod.number(),
+  "quantity_received": zod.number(),
+  "quantity_returned": zod.number().optional().describe('Purchase units sent back to the supplier from this line.'),
+  "quantity_to_replace": zod.number().optional().describe('Purchase units a return for replacement still owes (the order stays open for them).'),
+  "unit": zod.string().describe('Ingredient\'s base stock unit.'),
+  "unit_cost": zod.int().describe('Piastres per PURCHASE unit, rounded to whole piastres (older readers;\nthe truth is `line_cost`, the precise figure `unit_cost_exact`).'),
+  "unit_cost_exact": zod.number().describe('Piastres per PURCHASE unit, exact: `line_cost / quantity_ordered`.'),
+  "units_per_purchase_unit": zod.number()
+}))
+}))
+
+
+/**
+ * @summary The order and the competing quotes of the same need (one group), each with
+its total, so they can be compared side by side.
+ */
+export const ListPurchaseOrderAlternativesParams = zod.object({
+  "id": zod.uuid().describe('Purchase order ID')
+})
+
+export const ListPurchaseOrderAlternativesResponseItem = zod.object({
+  "alternative_group_id": zod.uuid().nullish().describe('Quotes for the same need share this id.'),
+  "approved_at": zod.iso.datetime({"offset":true}).nullish(),
+  "approved_by": zod.uuid().nullish(),
+  "approved_by_name": zod.string().nullish(),
+  "branch_id": zod.uuid(),
+  "branch_name": zod.string().nullish().describe('Branch label — populated by the order lists so the "All branches" view\ncan show which branch each PO belongs to; other endpoints leave it null.'),
+  "cancel_note": zod.string().nullish(),
+  "closed_short": zod.boolean().optional(),
+  "closed_short_at": zod.iso.datetime({"offset":true}).nullish(),
+  "closed_short_by": zod.uuid().nullish(),
+  "closed_short_by_name": zod.string().nullish(),
+  "closed_short_reason": zod.string().nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "created_by": zod.uuid(),
+  "created_by_name": zod.string().nullish(),
+  "expected_at": zod.iso.datetime({"offset":true}).nullish(),
+  "id": zod.uuid(),
+  "is_late": zod.boolean().optional().describe('Past its expected date and still waiting for goods (ordered or partly received).'),
+  "note": zod.string().nullish(),
+  "org_id": zod.uuid(),
+  "payment_term_id": zod.uuid().nullish(),
+  "received_at": zod.iso.datetime({"offset":true}).nullish(),
+  "received_by": zod.uuid().nullish(),
+  "reference": zod.string().nullish(),
+  "reject_note": zod.string().nullish().describe('Why an approver sent the order back.'),
+  "rejected_at": zod.iso.datetime({"offset":true}).nullish(),
+  "rejected_by": zod.uuid().nullish(),
+  "rejected_by_name": zod.string().nullish(),
+  "sent_at": zod.iso.datetime({"offset":true}).nullish(),
+  "sent_by": zod.uuid().nullish(),
+  "sent_by_name": zod.string().nullish(),
+  "status": zod.string(),
+  "submitted_at": zod.iso.datetime({"offset":true}).nullish(),
+  "submitted_by": zod.uuid().nullish(),
+  "submitted_by_name": zod.string().nullish(),
+  "supplier_id": zod.uuid().nullish(),
+  "supplier_name": zod.string().nullish(),
+  "supplier_ref": zod.string().nullish().describe('The supplier\'s own reference for the order.'),
+  "total": zod.int().optional().describe('Piastres: the sum of the lines\' `line_cost`.'),
+  "updated_at": zod.iso.datetime({"offset":true})
+})
+export const ListPurchaseOrderAlternativesResponse = zod.array(ListPurchaseOrderAlternativesResponseItem)
+
+
+/**
+ * @summary Approve an order that waits for approval: `to_approve → ordered`. The
+order's competing quotes are cancelled.
+ */
+export const ApprovePurchaseOrderParams = zod.object({
+  "id": zod.uuid().describe('Purchase order ID')
+})
+
+export const ApprovePurchaseOrderBody = zod.object({
+  "note": zod.string().nullish()
+}).describe('`POST /purchasing/orders/{id}/approve`.')
+
+export const ApprovePurchaseOrderResponse = zod.object({
+  "alternative_group_id": zod.uuid().nullish().describe('Quotes for the same need share this id.'),
+  "approved_at": zod.iso.datetime({"offset":true}).nullish(),
+  "approved_by": zod.uuid().nullish(),
+  "approved_by_name": zod.string().nullish(),
+  "branch_id": zod.uuid(),
+  "branch_name": zod.string().nullish().describe('Branch label — populated by the order lists so the "All branches" view\ncan show which branch each PO belongs to; other endpoints leave it null.'),
+  "cancel_note": zod.string().nullish(),
+  "closed_short": zod.boolean().optional(),
+  "closed_short_at": zod.iso.datetime({"offset":true}).nullish(),
+  "closed_short_by": zod.uuid().nullish(),
+  "closed_short_by_name": zod.string().nullish(),
+  "closed_short_reason": zod.string().nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "created_by": zod.uuid(),
+  "created_by_name": zod.string().nullish(),
+  "expected_at": zod.iso.datetime({"offset":true}).nullish(),
+  "id": zod.uuid(),
+  "is_late": zod.boolean().optional().describe('Past its expected date and still waiting for goods (ordered or partly received).'),
+  "note": zod.string().nullish(),
+  "org_id": zod.uuid(),
+  "payment_term_id": zod.uuid().nullish(),
+  "received_at": zod.iso.datetime({"offset":true}).nullish(),
+  "received_by": zod.uuid().nullish(),
+  "reference": zod.string().nullish(),
+  "reject_note": zod.string().nullish().describe('Why an approver sent the order back.'),
+  "rejected_at": zod.iso.datetime({"offset":true}).nullish(),
+  "rejected_by": zod.uuid().nullish(),
+  "rejected_by_name": zod.string().nullish(),
+  "sent_at": zod.iso.datetime({"offset":true}).nullish(),
+  "sent_by": zod.uuid().nullish(),
+  "sent_by_name": zod.string().nullish(),
+  "status": zod.string(),
+  "submitted_at": zod.iso.datetime({"offset":true}).nullish(),
+  "submitted_by": zod.uuid().nullish(),
+  "submitted_by_name": zod.string().nullish(),
+  "supplier_id": zod.uuid().nullish(),
+  "supplier_name": zod.string().nullish(),
+  "supplier_ref": zod.string().nullish().describe('The supplier\'s own reference for the order.'),
+  "total": zod.int().optional().describe('Piastres: the sum of the lines\' `line_cost`.'),
+  "updated_at": zod.iso.datetime({"offset":true})
+}).and(zod.object({
+  "approval_line": zod.int().nullish().describe('The organisation\'s approval line in piastres (a total above it needs an\napprover); `null` when none is set or Suppliers and payables is off.'),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "ingredient_name": zod.string(),
+  "line_cost": zod.int().describe('Piastres for the whole line, as on the supplier\'s invoice. The unit\ncost is derived from it, never the other way round.'),
+  "org_ingredient_id": zod.uuid(),
+  "price_line_id": zod.uuid().nullish().describe('The price-list line the price came from.'),
+  "price_source": zod.string().nullish().describe('`auto` follows the price list, `typed` is the person\'s own price.'),
+  "purchase_order_id": zod.uuid(),
+  "purchase_unit": zod.string(),
+  "quantity_ordered": zod.number(),
+  "quantity_received": zod.number(),
+  "quantity_returned": zod.number().optional().describe('Purchase units sent back to the supplier from this line.'),
+  "quantity_to_replace": zod.number().optional().describe('Purchase units a return for replacement still owes (the order stays open for them).'),
   "unit": zod.string().describe('Ingredient\'s base stock unit.'),
   "unit_cost": zod.int().describe('Piastres per PURCHASE unit, rounded to whole piastres (older readers;\nthe truth is `line_cost`, the precise figure `unit_cost_exact`).'),
   "unit_cost_exact": zod.number().describe('Piastres per PURCHASE unit, exact: `line_cost / quantity_ordered`.'),
@@ -25420,23 +27518,128 @@ export const CancelPurchaseOrderParams = zod.object({
   "id": zod.uuid().describe('Purchase order ID')
 })
 
+export const CancelPurchaseOrderBody = zod.union([zod.object({
+  "note": zod.string().nullish().describe('Why it was cancelled.')
+}).describe('`POST /purchasing/orders/{id}/cancel`\'s optional body.'),zod.null()])
+
 export const CancelPurchaseOrderResponse = zod.object({
+  "alternative_group_id": zod.uuid().nullish().describe('Quotes for the same need share this id.'),
+  "approved_at": zod.iso.datetime({"offset":true}).nullish(),
+  "approved_by": zod.uuid().nullish(),
+  "approved_by_name": zod.string().nullish(),
   "branch_id": zod.uuid(),
   "branch_name": zod.string().nullish().describe('Branch label — populated by the order lists so the "All branches" view\ncan show which branch each PO belongs to; other endpoints leave it null.'),
+  "cancel_note": zod.string().nullish(),
+  "closed_short": zod.boolean().optional(),
+  "closed_short_at": zod.iso.datetime({"offset":true}).nullish(),
+  "closed_short_by": zod.uuid().nullish(),
+  "closed_short_by_name": zod.string().nullish(),
+  "closed_short_reason": zod.string().nullish(),
   "created_at": zod.iso.datetime({"offset":true}),
   "created_by": zod.uuid(),
+  "created_by_name": zod.string().nullish(),
   "expected_at": zod.iso.datetime({"offset":true}).nullish(),
   "id": zod.uuid(),
+  "is_late": zod.boolean().optional().describe('Past its expected date and still waiting for goods (ordered or partly received).'),
   "note": zod.string().nullish(),
   "org_id": zod.uuid(),
+  "payment_term_id": zod.uuid().nullish(),
   "received_at": zod.iso.datetime({"offset":true}).nullish(),
   "received_by": zod.uuid().nullish(),
   "reference": zod.string().nullish(),
+  "reject_note": zod.string().nullish().describe('Why an approver sent the order back.'),
+  "rejected_at": zod.iso.datetime({"offset":true}).nullish(),
+  "rejected_by": zod.uuid().nullish(),
+  "rejected_by_name": zod.string().nullish(),
+  "sent_at": zod.iso.datetime({"offset":true}).nullish(),
+  "sent_by": zod.uuid().nullish(),
+  "sent_by_name": zod.string().nullish(),
   "status": zod.string(),
+  "submitted_at": zod.iso.datetime({"offset":true}).nullish(),
+  "submitted_by": zod.uuid().nullish(),
+  "submitted_by_name": zod.string().nullish(),
   "supplier_id": zod.uuid().nullish(),
   "supplier_name": zod.string().nullish(),
+  "supplier_ref": zod.string().nullish().describe('The supplier\'s own reference for the order.'),
+  "total": zod.int().optional().describe('Piastres: the sum of the lines\' `line_cost`.'),
   "updated_at": zod.iso.datetime({"offset":true})
 })
+
+
+/**
+ * @summary Close a part-received order without the rest: `partially_received →
+received`, with the reason. What is missing stays recorded as not received.
+ */
+export const ClosePurchaseOrderShortParams = zod.object({
+  "id": zod.uuid().describe('Purchase order ID')
+})
+
+export const ClosePurchaseOrderShortBody = zod.object({
+  "reason": zod.string()
+}).describe('`POST /purchasing/orders/{id}/close-short`: the reason is required.')
+
+export const ClosePurchaseOrderShortResponse = zod.object({
+  "alternative_group_id": zod.uuid().nullish().describe('Quotes for the same need share this id.'),
+  "approved_at": zod.iso.datetime({"offset":true}).nullish(),
+  "approved_by": zod.uuid().nullish(),
+  "approved_by_name": zod.string().nullish(),
+  "branch_id": zod.uuid(),
+  "branch_name": zod.string().nullish().describe('Branch label — populated by the order lists so the "All branches" view\ncan show which branch each PO belongs to; other endpoints leave it null.'),
+  "cancel_note": zod.string().nullish(),
+  "closed_short": zod.boolean().optional(),
+  "closed_short_at": zod.iso.datetime({"offset":true}).nullish(),
+  "closed_short_by": zod.uuid().nullish(),
+  "closed_short_by_name": zod.string().nullish(),
+  "closed_short_reason": zod.string().nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "created_by": zod.uuid(),
+  "created_by_name": zod.string().nullish(),
+  "expected_at": zod.iso.datetime({"offset":true}).nullish(),
+  "id": zod.uuid(),
+  "is_late": zod.boolean().optional().describe('Past its expected date and still waiting for goods (ordered or partly received).'),
+  "note": zod.string().nullish(),
+  "org_id": zod.uuid(),
+  "payment_term_id": zod.uuid().nullish(),
+  "received_at": zod.iso.datetime({"offset":true}).nullish(),
+  "received_by": zod.uuid().nullish(),
+  "reference": zod.string().nullish(),
+  "reject_note": zod.string().nullish().describe('Why an approver sent the order back.'),
+  "rejected_at": zod.iso.datetime({"offset":true}).nullish(),
+  "rejected_by": zod.uuid().nullish(),
+  "rejected_by_name": zod.string().nullish(),
+  "sent_at": zod.iso.datetime({"offset":true}).nullish(),
+  "sent_by": zod.uuid().nullish(),
+  "sent_by_name": zod.string().nullish(),
+  "status": zod.string(),
+  "submitted_at": zod.iso.datetime({"offset":true}).nullish(),
+  "submitted_by": zod.uuid().nullish(),
+  "submitted_by_name": zod.string().nullish(),
+  "supplier_id": zod.uuid().nullish(),
+  "supplier_name": zod.string().nullish(),
+  "supplier_ref": zod.string().nullish().describe('The supplier\'s own reference for the order.'),
+  "total": zod.int().optional().describe('Piastres: the sum of the lines\' `line_cost`.'),
+  "updated_at": zod.iso.datetime({"offset":true})
+}).and(zod.object({
+  "approval_line": zod.int().nullish().describe('The organisation\'s approval line in piastres (a total above it needs an\napprover); `null` when none is set or Suppliers and payables is off.'),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "ingredient_name": zod.string(),
+  "line_cost": zod.int().describe('Piastres for the whole line, as on the supplier\'s invoice. The unit\ncost is derived from it, never the other way round.'),
+  "org_ingredient_id": zod.uuid(),
+  "price_line_id": zod.uuid().nullish().describe('The price-list line the price came from.'),
+  "price_source": zod.string().nullish().describe('`auto` follows the price list, `typed` is the person\'s own price.'),
+  "purchase_order_id": zod.uuid(),
+  "purchase_unit": zod.string(),
+  "quantity_ordered": zod.number(),
+  "quantity_received": zod.number(),
+  "quantity_returned": zod.number().optional().describe('Purchase units sent back to the supplier from this line.'),
+  "quantity_to_replace": zod.number().optional().describe('Purchase units a return for replacement still owes (the order stays open for them).'),
+  "unit": zod.string().describe('Ingredient\'s base stock unit.'),
+  "unit_cost": zod.int().describe('Piastres per PURCHASE unit, rounded to whole piastres (older readers;\nthe truth is `line_cost`, the precise figure `unit_cost_exact`).'),
+  "unit_cost_exact": zod.number().describe('Piastres per PURCHASE unit, exact: `line_cost / quantity_ordered`.'),
+  "units_per_purchase_unit": zod.number()
+}))
+}))
 
 
 /**
@@ -25449,6 +27652,8 @@ export const ListPoReceiptsParams = zod.object({
 
 export const ListPoReceiptsResponseItem = zod.object({
   "branch_id": zod.uuid(),
+  "delivery_note_ref": zod.string().nullish().describe('The supplier\'s delivery note number (D2).'),
+  "for_credit": zod.boolean().nullish().describe('A return only: true = credit note due, false = replacement goods (D2).'),
   "id": zod.uuid(),
   "is_return": zod.boolean().describe('true ⟹ a return to supplier (negative stock effect).'),
   "lines": zod.array(zod.object({
@@ -25458,15 +27663,21 @@ export const ListPoReceiptsResponseItem = zod.object({
   "org_ingredient_id": zod.uuid(),
   "purchase_order_line_id": zod.uuid().nullish(),
   "quantity": zod.number().describe('Base stock units received (+) or returned (−).'),
+  "returned_qty": zod.number().describe('A delivery line: base stock units already returned against it, so the\nreturn dialog can cap what is left (D2). 0 for a return line.'),
+  "returns_line_id": zod.uuid().nullish().describe('A return line: the receipt line it sends back (D2).'),
   "unit_cost": zod.int().nullish().describe('Piastres per base stock unit (actual), rounded to whole piastres.'),
   "unit_cost_exact": zod.number().nullish().describe('Piastres per base stock unit at full precision.')
 })),
   "note": zod.string().nullish(),
+  "over_note": zod.string().nullish().describe('A delivery above the ordered quantity: why it was accepted (D2).'),
+  "po_reference": zod.string().nullish().describe('The purchase order\'s own reference (D2).'),
   "purchase_order_id": zod.uuid().nullish(),
+  "reason": zod.string().nullish().describe('A return only: why the goods went back (D2).'),
   "received_at": zod.iso.datetime({"offset":true}),
   "received_by": zod.uuid(),
   "received_by_name": zod.string().nullish(),
   "reference": zod.string().nullish(),
+  "returned_from_received_at": zod.iso.datetime({"offset":true}).nullish().describe('A return only: when the delivery it sends back was received (the\nearliest, when it spans several) (D2).'),
   "supplier_id": zod.uuid().nullish(),
   "supplier_name": zod.string().nullish()
 })
@@ -25479,40 +27690,73 @@ export const ReceivePurchaseOrderParams = zod.object({
 
 export const ReceivePurchaseOrderBody = zod.object({
   "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
+  "delivery_note_ref": zod.string().nullish().describe('The supplier\'s delivery note number.'),
   "lines": zod.array(zod.object({
+  "accept_over": zod.boolean().nullish().describe('Accept more than the line still waits for. Needs a note, Suppliers and\npayables, and someone who may approve purchase orders.'),
   "line_cost": zod.int().nullish().describe('Optional ACTUAL invoice total (piastres) for what this delivery brought,\nwhen it differs from the ordered price. Preferred over `unit_cost`.\nDrives weighted-average cost + the ledger; omitted (with `unit_cost`)\n⟹ the ordered line total, pro rata to the quantity received.'),
   "line_id": zod.uuid(),
   "quantity_received": zod.number(),
   "unit_cost": zod.int().nullish().describe('Optional ACTUAL invoice cost in piastres per purchase unit (older\nclients). Ignored when `line_cost` is sent.')
-}))
+})),
+  "over_note": zod.string().nullish().describe('Why an over-delivery is accepted (required with `accept_over`).')
 })
 
 export const ReceivePurchaseOrderResponse = zod.object({
+  "alternative_group_id": zod.uuid().nullish().describe('Quotes for the same need share this id.'),
+  "approved_at": zod.iso.datetime({"offset":true}).nullish(),
+  "approved_by": zod.uuid().nullish(),
+  "approved_by_name": zod.string().nullish(),
   "branch_id": zod.uuid(),
   "branch_name": zod.string().nullish().describe('Branch label — populated by the order lists so the "All branches" view\ncan show which branch each PO belongs to; other endpoints leave it null.'),
+  "cancel_note": zod.string().nullish(),
+  "closed_short": zod.boolean().optional(),
+  "closed_short_at": zod.iso.datetime({"offset":true}).nullish(),
+  "closed_short_by": zod.uuid().nullish(),
+  "closed_short_by_name": zod.string().nullish(),
+  "closed_short_reason": zod.string().nullish(),
   "created_at": zod.iso.datetime({"offset":true}),
   "created_by": zod.uuid(),
+  "created_by_name": zod.string().nullish(),
   "expected_at": zod.iso.datetime({"offset":true}).nullish(),
   "id": zod.uuid(),
+  "is_late": zod.boolean().optional().describe('Past its expected date and still waiting for goods (ordered or partly received).'),
   "note": zod.string().nullish(),
   "org_id": zod.uuid(),
+  "payment_term_id": zod.uuid().nullish(),
   "received_at": zod.iso.datetime({"offset":true}).nullish(),
   "received_by": zod.uuid().nullish(),
   "reference": zod.string().nullish(),
+  "reject_note": zod.string().nullish().describe('Why an approver sent the order back.'),
+  "rejected_at": zod.iso.datetime({"offset":true}).nullish(),
+  "rejected_by": zod.uuid().nullish(),
+  "rejected_by_name": zod.string().nullish(),
+  "sent_at": zod.iso.datetime({"offset":true}).nullish(),
+  "sent_by": zod.uuid().nullish(),
+  "sent_by_name": zod.string().nullish(),
   "status": zod.string(),
+  "submitted_at": zod.iso.datetime({"offset":true}).nullish(),
+  "submitted_by": zod.uuid().nullish(),
+  "submitted_by_name": zod.string().nullish(),
   "supplier_id": zod.uuid().nullish(),
   "supplier_name": zod.string().nullish(),
+  "supplier_ref": zod.string().nullish().describe('The supplier\'s own reference for the order.'),
+  "total": zod.int().optional().describe('Piastres: the sum of the lines\' `line_cost`.'),
   "updated_at": zod.iso.datetime({"offset":true})
 }).and(zod.object({
+  "approval_line": zod.int().nullish().describe('The organisation\'s approval line in piastres (a total above it needs an\napprover); `null` when none is set or Suppliers and payables is off.'),
   "lines": zod.array(zod.object({
   "id": zod.uuid(),
   "ingredient_name": zod.string(),
   "line_cost": zod.int().describe('Piastres for the whole line, as on the supplier\'s invoice. The unit\ncost is derived from it, never the other way round.'),
   "org_ingredient_id": zod.uuid(),
+  "price_line_id": zod.uuid().nullish().describe('The price-list line the price came from.'),
+  "price_source": zod.string().nullish().describe('`auto` follows the price list, `typed` is the person\'s own price.'),
   "purchase_order_id": zod.uuid(),
   "purchase_unit": zod.string(),
   "quantity_ordered": zod.number(),
   "quantity_received": zod.number(),
+  "quantity_returned": zod.number().optional().describe('Purchase units sent back to the supplier from this line.'),
+  "quantity_to_replace": zod.number().optional().describe('Purchase units a return for replacement still owes (the order stays open for them).'),
   "unit": zod.string().describe('Ingredient\'s base stock unit.'),
   "unit_cost": zod.int().describe('Piastres per PURCHASE unit, rounded to whole piastres (older readers;\nthe truth is `line_cost`, the precise figure `unit_cost_exact`).'),
   "unit_cost_exact": zod.number().describe('Piastres per PURCHASE unit, exact: `line_cost / quantity_ordered`.'),
@@ -25522,6 +27766,162 @@ export const ReceivePurchaseOrderResponse = zod.object({
 
 
 /**
+ * @summary Send an order that waits for approval back to its author with a note:
+`to_approve → draft`.
+ */
+export const RejectPurchaseOrderParams = zod.object({
+  "id": zod.uuid().describe('Purchase order ID')
+})
+
+export const RejectPurchaseOrderBody = zod.object({
+  "note": zod.string()
+}).describe('`POST /purchasing/orders/{id}/reject`: the note is required.')
+
+export const RejectPurchaseOrderResponse = zod.object({
+  "alternative_group_id": zod.uuid().nullish().describe('Quotes for the same need share this id.'),
+  "approved_at": zod.iso.datetime({"offset":true}).nullish(),
+  "approved_by": zod.uuid().nullish(),
+  "approved_by_name": zod.string().nullish(),
+  "branch_id": zod.uuid(),
+  "branch_name": zod.string().nullish().describe('Branch label — populated by the order lists so the "All branches" view\ncan show which branch each PO belongs to; other endpoints leave it null.'),
+  "cancel_note": zod.string().nullish(),
+  "closed_short": zod.boolean().optional(),
+  "closed_short_at": zod.iso.datetime({"offset":true}).nullish(),
+  "closed_short_by": zod.uuid().nullish(),
+  "closed_short_by_name": zod.string().nullish(),
+  "closed_short_reason": zod.string().nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "created_by": zod.uuid(),
+  "created_by_name": zod.string().nullish(),
+  "expected_at": zod.iso.datetime({"offset":true}).nullish(),
+  "id": zod.uuid(),
+  "is_late": zod.boolean().optional().describe('Past its expected date and still waiting for goods (ordered or partly received).'),
+  "note": zod.string().nullish(),
+  "org_id": zod.uuid(),
+  "payment_term_id": zod.uuid().nullish(),
+  "received_at": zod.iso.datetime({"offset":true}).nullish(),
+  "received_by": zod.uuid().nullish(),
+  "reference": zod.string().nullish(),
+  "reject_note": zod.string().nullish().describe('Why an approver sent the order back.'),
+  "rejected_at": zod.iso.datetime({"offset":true}).nullish(),
+  "rejected_by": zod.uuid().nullish(),
+  "rejected_by_name": zod.string().nullish(),
+  "sent_at": zod.iso.datetime({"offset":true}).nullish(),
+  "sent_by": zod.uuid().nullish(),
+  "sent_by_name": zod.string().nullish(),
+  "status": zod.string(),
+  "submitted_at": zod.iso.datetime({"offset":true}).nullish(),
+  "submitted_by": zod.uuid().nullish(),
+  "submitted_by_name": zod.string().nullish(),
+  "supplier_id": zod.uuid().nullish(),
+  "supplier_name": zod.string().nullish(),
+  "supplier_ref": zod.string().nullish().describe('The supplier\'s own reference for the order.'),
+  "total": zod.int().optional().describe('Piastres: the sum of the lines\' `line_cost`.'),
+  "updated_at": zod.iso.datetime({"offset":true})
+}).and(zod.object({
+  "approval_line": zod.int().nullish().describe('The organisation\'s approval line in piastres (a total above it needs an\napprover); `null` when none is set or Suppliers and payables is off.'),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "ingredient_name": zod.string(),
+  "line_cost": zod.int().describe('Piastres for the whole line, as on the supplier\'s invoice. The unit\ncost is derived from it, never the other way round.'),
+  "org_ingredient_id": zod.uuid(),
+  "price_line_id": zod.uuid().nullish().describe('The price-list line the price came from.'),
+  "price_source": zod.string().nullish().describe('`auto` follows the price list, `typed` is the person\'s own price.'),
+  "purchase_order_id": zod.uuid(),
+  "purchase_unit": zod.string(),
+  "quantity_ordered": zod.number(),
+  "quantity_received": zod.number(),
+  "quantity_returned": zod.number().optional().describe('Purchase units sent back to the supplier from this line.'),
+  "quantity_to_replace": zod.number().optional().describe('Purchase units a return for replacement still owes (the order stays open for them).'),
+  "unit": zod.string().describe('Ingredient\'s base stock unit.'),
+  "unit_cost": zod.int().describe('Piastres per PURCHASE unit, rounded to whole piastres (older readers;\nthe truth is `line_cost`, the precise figure `unit_cost_exact`).'),
+  "unit_cost_exact": zod.number().describe('Piastres per PURCHASE unit, exact: `line_cost / quantity_ordered`.'),
+  "units_per_purchase_unit": zod.number()
+}))
+}))
+
+
+/**
+ * @summary Record that the order (or the quote request, while it is a draft) was sent to
+the supplier. The status does not change.
+ */
+export const SendPurchaseOrderParams = zod.object({
+  "id": zod.uuid().describe('Purchase order ID')
+})
+
+export const SendPurchaseOrderBody = zod.object({
+  "channel": zod.union([zod.enum(['pdf', 'whatsapp', 'other']).describe('How an order was sent to the supplier.'),zod.null()]).optional()
+}).describe('`POST /purchasing/orders/{id}/send`.')
+
+export const SendPurchaseOrderResponse = zod.object({
+  "alternative_group_id": zod.uuid().nullish().describe('Quotes for the same need share this id.'),
+  "approved_at": zod.iso.datetime({"offset":true}).nullish(),
+  "approved_by": zod.uuid().nullish(),
+  "approved_by_name": zod.string().nullish(),
+  "branch_id": zod.uuid(),
+  "branch_name": zod.string().nullish().describe('Branch label — populated by the order lists so the "All branches" view\ncan show which branch each PO belongs to; other endpoints leave it null.'),
+  "cancel_note": zod.string().nullish(),
+  "closed_short": zod.boolean().optional(),
+  "closed_short_at": zod.iso.datetime({"offset":true}).nullish(),
+  "closed_short_by": zod.uuid().nullish(),
+  "closed_short_by_name": zod.string().nullish(),
+  "closed_short_reason": zod.string().nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "created_by": zod.uuid(),
+  "created_by_name": zod.string().nullish(),
+  "expected_at": zod.iso.datetime({"offset":true}).nullish(),
+  "id": zod.uuid(),
+  "is_late": zod.boolean().optional().describe('Past its expected date and still waiting for goods (ordered or partly received).'),
+  "note": zod.string().nullish(),
+  "org_id": zod.uuid(),
+  "payment_term_id": zod.uuid().nullish(),
+  "received_at": zod.iso.datetime({"offset":true}).nullish(),
+  "received_by": zod.uuid().nullish(),
+  "reference": zod.string().nullish(),
+  "reject_note": zod.string().nullish().describe('Why an approver sent the order back.'),
+  "rejected_at": zod.iso.datetime({"offset":true}).nullish(),
+  "rejected_by": zod.uuid().nullish(),
+  "rejected_by_name": zod.string().nullish(),
+  "sent_at": zod.iso.datetime({"offset":true}).nullish(),
+  "sent_by": zod.uuid().nullish(),
+  "sent_by_name": zod.string().nullish(),
+  "status": zod.string(),
+  "submitted_at": zod.iso.datetime({"offset":true}).nullish(),
+  "submitted_by": zod.uuid().nullish(),
+  "submitted_by_name": zod.string().nullish(),
+  "supplier_id": zod.uuid().nullish(),
+  "supplier_name": zod.string().nullish(),
+  "supplier_ref": zod.string().nullish().describe('The supplier\'s own reference for the order.'),
+  "total": zod.int().optional().describe('Piastres: the sum of the lines\' `line_cost`.'),
+  "updated_at": zod.iso.datetime({"offset":true})
+}).and(zod.object({
+  "approval_line": zod.int().nullish().describe('The organisation\'s approval line in piastres (a total above it needs an\napprover); `null` when none is set or Suppliers and payables is off.'),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "ingredient_name": zod.string(),
+  "line_cost": zod.int().describe('Piastres for the whole line, as on the supplier\'s invoice. The unit\ncost is derived from it, never the other way round.'),
+  "org_ingredient_id": zod.uuid(),
+  "price_line_id": zod.uuid().nullish().describe('The price-list line the price came from.'),
+  "price_source": zod.string().nullish().describe('`auto` follows the price list, `typed` is the person\'s own price.'),
+  "purchase_order_id": zod.uuid(),
+  "purchase_unit": zod.string(),
+  "quantity_ordered": zod.number(),
+  "quantity_received": zod.number(),
+  "quantity_returned": zod.number().optional().describe('Purchase units sent back to the supplier from this line.'),
+  "quantity_to_replace": zod.number().optional().describe('Purchase units a return for replacement still owes (the order stays open for them).'),
+  "unit": zod.string().describe('Ingredient\'s base stock unit.'),
+  "unit_cost": zod.int().describe('Piastres per PURCHASE unit, rounded to whole piastres (older readers;\nthe truth is `line_cost`, the precise figure `unit_cost_exact`).'),
+  "unit_cost_exact": zod.number().describe('Piastres per PURCHASE unit, exact: `line_cost / quantity_ordered`.'),
+  "units_per_purchase_unit": zod.number()
+}))
+}))
+
+
+/**
+ * With Suppliers and payables on, an order whose total is above the
+ * organisation's approval line goes to `to_approve` unless the caller may
+ * approve; submitting stamps who and when, and confirming the order cancels the
+ * other open quotes of its group.
  * @summary Place a draft PO with the supplier: `draft → ordered`. Makes "ordered,
 awaiting goods" a distinct, queryable state (outstanding-orders views) vs a
 draft still being built. Receiving is still allowed directly from draft for
@@ -25531,23 +27931,401 @@ export const SubmitPurchaseOrderParams = zod.object({
   "id": zod.uuid().describe('Purchase order ID')
 })
 
+export const SubmitPurchaseOrderBody = zod.union([zod.object({
+  "cancel_alternatives_note": zod.string().nullish().describe('Why the group\'s other draft alternatives are cancelled on confirming.')
+}).describe('`POST /purchasing/orders/{id}/submit`\'s optional body.'),zod.null()])
+
 export const SubmitPurchaseOrderResponse = zod.object({
+  "alternative_group_id": zod.uuid().nullish().describe('Quotes for the same need share this id.'),
+  "approved_at": zod.iso.datetime({"offset":true}).nullish(),
+  "approved_by": zod.uuid().nullish(),
+  "approved_by_name": zod.string().nullish(),
   "branch_id": zod.uuid(),
   "branch_name": zod.string().nullish().describe('Branch label — populated by the order lists so the "All branches" view\ncan show which branch each PO belongs to; other endpoints leave it null.'),
+  "cancel_note": zod.string().nullish(),
+  "closed_short": zod.boolean().optional(),
+  "closed_short_at": zod.iso.datetime({"offset":true}).nullish(),
+  "closed_short_by": zod.uuid().nullish(),
+  "closed_short_by_name": zod.string().nullish(),
+  "closed_short_reason": zod.string().nullish(),
   "created_at": zod.iso.datetime({"offset":true}),
   "created_by": zod.uuid(),
+  "created_by_name": zod.string().nullish(),
   "expected_at": zod.iso.datetime({"offset":true}).nullish(),
   "id": zod.uuid(),
+  "is_late": zod.boolean().optional().describe('Past its expected date and still waiting for goods (ordered or partly received).'),
   "note": zod.string().nullish(),
   "org_id": zod.uuid(),
+  "payment_term_id": zod.uuid().nullish(),
   "received_at": zod.iso.datetime({"offset":true}).nullish(),
   "received_by": zod.uuid().nullish(),
   "reference": zod.string().nullish(),
+  "reject_note": zod.string().nullish().describe('Why an approver sent the order back.'),
+  "rejected_at": zod.iso.datetime({"offset":true}).nullish(),
+  "rejected_by": zod.uuid().nullish(),
+  "rejected_by_name": zod.string().nullish(),
+  "sent_at": zod.iso.datetime({"offset":true}).nullish(),
+  "sent_by": zod.uuid().nullish(),
+  "sent_by_name": zod.string().nullish(),
   "status": zod.string(),
+  "submitted_at": zod.iso.datetime({"offset":true}).nullish(),
+  "submitted_by": zod.uuid().nullish(),
+  "submitted_by_name": zod.string().nullish(),
   "supplier_id": zod.uuid().nullish(),
   "supplier_name": zod.string().nullish(),
+  "supplier_ref": zod.string().nullish().describe('The supplier\'s own reference for the order.'),
+  "total": zod.int().optional().describe('Piastres: the sum of the lines\' `line_cost`.'),
   "updated_at": zod.iso.datetime({"offset":true})
 })
+
+
+export const GetPayablesAgingParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const GetPayablesAgingQueryParams = zod.object({
+  "as_of": zod.iso.date().optional(),
+  "supplier_id": zod.uuid().optional(),
+  "branch_id": zod.uuid().optional()
+})
+
+export const GetPayablesAgingResponse = zod.object({
+  "as_of": zod.iso.date(),
+  "rows": zod.array(zod.object({
+  "d1_30": zod.int(),
+  "d31_60": zod.int(),
+  "d61_90": zod.int(),
+  "d90_plus": zod.int(),
+  "not_due": zod.int(),
+  "on_account": zod.int(),
+  "supplier_id": zod.uuid(),
+  "supplier_name": zod.string(),
+  "total": zod.int()
+}).describe('One supplier\'s aging; `total` = the buckets minus `on_account`.')),
+  "totals": zod.object({
+  "d1_30": zod.int(),
+  "d31_60": zod.int(),
+  "d61_90": zod.int(),
+  "d90_plus": zod.int(),
+  "not_due": zod.int(),
+  "on_account": zod.int(),
+  "total": zod.int()
+}).describe('The aging report\'s totals row.')
+}).describe('Payables aging as of a date.')
+
+
+export const ListSupplierDocsParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const ListSupplierDocsQueryParams = zod.object({
+  "kind": zod.enum(['bill', 'debit_note', 'opening']).optional(),
+  "status": zod.enum(['draft', 'posted', 'reversed', 'cancelled']).optional(),
+  "supplier_id": zod.uuid().optional(),
+  "branch_id": zod.uuid().optional(),
+  "pay_state": zod.enum(['not_paid', 'partial', 'paid']).optional(),
+  "on_hold": zod.boolean().optional(),
+  "from": zod.iso.date().optional(),
+  "to": zod.iso.date().optional(),
+  "q": zod.string().optional(),
+  "limit": zod.int().optional(),
+  "offset": zod.int().optional()
+})
+
+export const ListSupplierDocsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "allocated": zod.int(),
+  "applies_to_doc_id": zod.uuid().nullish(),
+  "applies_to_ref": zod.string().nullish(),
+  "approved_by": zod.uuid().nullish(),
+  "branch_id": zod.uuid().nullish(),
+  "branch_name": zod.string().nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "created_by": zod.uuid(),
+  "delivered_to": zod.array(zod.string()),
+  "doc_date": zod.iso.date(),
+  "due_date": zod.iso.date().nullish(),
+  "eta_uuid": zod.string().nullish(),
+  "hold_note": zod.string().nullish(),
+  "id": zod.uuid(),
+  "kind": zod.enum(['bill', 'debit_note', 'opening']).describe('What a supplier document is: a bill (we owe more), a debit note (we owe less: goods returned or a price correction) or an opening balance (either sign).'),
+  "match_warning_count": zod.int(),
+  "note": zod.string().nullish(),
+  "number": zod.int(),
+  "on_hold": zod.boolean(),
+  "org_id": zod.uuid(),
+  "pay_state": zod.union([zod.enum(['not_paid', 'partial', 'paid']).describe('Posted bills and positive openings only.'),zod.null()]).optional(),
+  "payment_term_id": zod.uuid().nullish(),
+  "posted_at": zod.iso.datetime({"offset":true}).nullish(),
+  "posted_by": zod.uuid().nullish(),
+  "purchase_orders": zod.array(zod.object({
+  "id": zod.uuid(),
+  "reference": zod.string().nullish()
+}).describe('A purchase order a document refers to.')),
+  "ref": zod.string().describe('`BL-124`, `DN-9`, `OB-1`.'),
+  "residual": zod.int().describe('For a debit note or negative opening: the credit not yet set against a bill (on account).'),
+  "return_id": zod.uuid().nullish(),
+  "reversed_by_id": zod.uuid().nullish(),
+  "reverses_id": zod.uuid().nullish(),
+  "reverses_ref": zod.string().nullish(),
+  "status": zod.enum(['draft', 'posted', 'reversed', 'cancelled']).describe('A supplier document\'s lifecycle: draft, posted, reversed (by a counter document) or cancelled (a draft only).'),
+  "subtotal": zod.int(),
+  "supplier_id": zod.uuid(),
+  "supplier_name": zod.string(),
+  "supplier_number": zod.string().nullish().describe('The supplier\'s own number for it.'),
+  "total": zod.int().describe('An opening may be negative.'),
+  "vat": zod.int()
+}).describe('A supplier document in a list (a bill, debit note or opening balance).')),
+  "total": zod.int()
+}).describe('One page of supplier documents.')
+
+
+export const CreateSupplierDocParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const CreateSupplierDocBody = zod.object({
+  "applies_to_doc_id": zod.uuid().nullish().describe('Debit note: the bill it is set against.'),
+  "branch_id": zod.uuid().nullish(),
+  "client_ref": zod.uuid().nullish(),
+  "doc_date": zod.iso.date().nullish(),
+  "due_date": zod.iso.date().nullish(),
+  "eta_uuid": zod.string().nullish(),
+  "kind": zod.enum(['bill', 'debit_note', 'opening']).describe('What a supplier document is: a bill (we owe more), a debit note (we owe less: goods returned or a price correction) or an opening balance (either sign).'),
+  "lines": zod.array(zod.object({
+  "description": zod.string().nullish(),
+  "expense_category": zod.string().nullish(),
+  "goods_receipt_line_id": zod.uuid().nullish(),
+  "line_subtotal": zod.int().nullish(),
+  "org_ingredient_id": zod.uuid().nullish(),
+  "purchase_order_line_id": zod.uuid().nullish(),
+  "purchase_unit": zod.string().nullish(),
+  "quantity": zod.number().optional().describe('Default 1.'),
+  "unit_price": zod.number().nullish(),
+  "vat": zod.int().nullish().describe('Overrides the rate.'),
+  "vat_rate_bp": zod.int().nullish().describe('Default 0.')
+}).describe('A document line in a request. `line_subtotal` (piastres excluding VAT) is the truth; `unit_price` is used only without it (subtotal = round half away of quantity times price).')).optional().describe('May be empty for an opening balance or a debit note that prefills from `return_id`.'),
+  "note": zod.string().nullish(),
+  "payment_term_id": zod.uuid().nullish(),
+  "return_id": zod.uuid().nullish().describe('Debit note: prefills the lines when `lines` is empty.'),
+  "supplier_id": zod.uuid(),
+  "supplier_number": zod.string().nullish(),
+  "total": zod.int().nullish().describe('Opening balance only, signed.')
+}).describe('`POST /purchasing/orgs/{org_id}/docs`.')
+
+export const CreateSupplierDocResponse = zod.object({
+  "allocated": zod.int(),
+  "allocations": zod.array(zod.object({
+  "allocated_on": zod.iso.date(),
+  "amount": zod.int(),
+  "from_id": zod.uuid(),
+  "from_kind": zod.enum(['payment', 'debit_note', 'opening']).describe('Where an allocation\'s money comes from.'),
+  "from_ref": zod.string(),
+  "id": zod.uuid(),
+  "installment_id": zod.uuid(),
+  "installment_seq": zod.int(),
+  "released_on": zod.iso.date().nullish(),
+  "to_doc_id": zod.uuid(),
+  "to_ref": zod.string()
+}).describe('Money set against an installment.')),
+  "applies_to_doc_id": zod.uuid().nullish(),
+  "applies_to_ref": zod.string().nullish(),
+  "approved_by": zod.uuid().nullish(),
+  "branch_id": zod.uuid().nullish(),
+  "branch_name": zod.string().nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "created_by": zod.uuid(),
+  "delivered_to": zod.array(zod.string()),
+  "doc_date": zod.iso.date(),
+  "due_date": zod.iso.date().nullish(),
+  "eta_uuid": zod.string().nullish(),
+  "hold_note": zod.string().nullish(),
+  "id": zod.uuid(),
+  "installments": zod.array(zod.object({
+  "allocated": zod.int(),
+  "amount": zod.int(),
+  "due_date": zod.iso.date(),
+  "id": zod.uuid(),
+  "residual": zod.int(),
+  "seq": zod.int()
+}).describe('One frozen installment of a posted bill.')),
+  "kind": zod.enum(['bill', 'debit_note', 'opening']).describe('What a supplier document is: a bill (we owe more), a debit note (we owe less: goods returned or a price correction) or an opening balance (either sign).'),
+  "lines": zod.array(zod.object({
+  "description": zod.string().nullish(),
+  "expense_category": zod.string().nullish(),
+  "goods_receipt_line_id": zod.uuid().nullish(),
+  "id": zod.uuid(),
+  "item_name": zod.string().nullish(),
+  "line_subtotal": zod.int(),
+  "line_total": zod.int(),
+  "org_ingredient_id": zod.uuid().nullish(),
+  "position": zod.int(),
+  "purchase_order_id": zod.uuid().nullish(),
+  "purchase_order_line_id": zod.uuid().nullish(),
+  "purchase_unit": zod.string().nullish(),
+  "quantity": zod.number(),
+  "unit_price_exact": zod.number(),
+  "vat": zod.int(),
+  "vat_rate_bp": zod.int()
+}).describe('One line of a supplier document.')),
+  "match_warning_count": zod.int(),
+  "note": zod.string().nullish(),
+  "number": zod.int(),
+  "on_hold": zod.boolean(),
+  "org_id": zod.uuid(),
+  "pay_state": zod.union([zod.enum(['not_paid', 'partial', 'paid']).describe('Posted bills and positive openings only.'),zod.null()]).optional(),
+  "payment_term_id": zod.uuid().nullish(),
+  "posted_at": zod.iso.datetime({"offset":true}).nullish(),
+  "posted_by": zod.uuid().nullish(),
+  "purchase_orders": zod.array(zod.object({
+  "id": zod.uuid(),
+  "reference": zod.string().nullish()
+}).describe('A purchase order a document refers to.')),
+  "ref": zod.string().describe('`BL-124`, `DN-9`, `OB-1`.'),
+  "residual": zod.int().describe('For a debit note or negative opening: the credit not yet set against a bill (on account).'),
+  "return_id": zod.uuid().nullish(),
+  "reversed_by_id": zod.uuid().nullish(),
+  "reverses_id": zod.uuid().nullish(),
+  "reverses_ref": zod.string().nullish(),
+  "status": zod.enum(['draft', 'posted', 'reversed', 'cancelled']).describe('A supplier document\'s lifecycle: draft, posted, reversed (by a counter document) or cancelled (a draft only).'),
+  "subtotal": zod.int(),
+  "supplier_id": zod.uuid(),
+  "supplier_name": zod.string(),
+  "supplier_number": zod.string().nullish().describe('The supplier\'s own number for it.'),
+  "total": zod.int().describe('An opening may be negative.'),
+  "vat": zod.int()
+}).describe('A supplier document with its lines, installments and allocations (to it, or from it for a credit). Repeats `SupplierDoc`\'s fields.')
+
+
+export const BillFromOrdersParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const BillFromOrdersBody = zod.object({
+  "branch_id": zod.uuid().nullish(),
+  "client_ref": zod.uuid().nullish(),
+  "doc_date": zod.iso.date().nullish(),
+  "purchase_order_ids": zod.array(zod.uuid()),
+  "supplier_number": zod.string().nullish()
+}).describe('`POST /purchasing/orgs/{org_id}/docs/from-orders`: a draft bill of what is left to bill on the orders.')
+
+export const BillFromOrdersResponse = zod.object({
+  "allocated": zod.int(),
+  "allocations": zod.array(zod.object({
+  "allocated_on": zod.iso.date(),
+  "amount": zod.int(),
+  "from_id": zod.uuid(),
+  "from_kind": zod.enum(['payment', 'debit_note', 'opening']).describe('Where an allocation\'s money comes from.'),
+  "from_ref": zod.string(),
+  "id": zod.uuid(),
+  "installment_id": zod.uuid(),
+  "installment_seq": zod.int(),
+  "released_on": zod.iso.date().nullish(),
+  "to_doc_id": zod.uuid(),
+  "to_ref": zod.string()
+}).describe('Money set against an installment.')),
+  "applies_to_doc_id": zod.uuid().nullish(),
+  "applies_to_ref": zod.string().nullish(),
+  "approved_by": zod.uuid().nullish(),
+  "branch_id": zod.uuid().nullish(),
+  "branch_name": zod.string().nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "created_by": zod.uuid(),
+  "delivered_to": zod.array(zod.string()),
+  "doc_date": zod.iso.date(),
+  "due_date": zod.iso.date().nullish(),
+  "eta_uuid": zod.string().nullish(),
+  "hold_note": zod.string().nullish(),
+  "id": zod.uuid(),
+  "installments": zod.array(zod.object({
+  "allocated": zod.int(),
+  "amount": zod.int(),
+  "due_date": zod.iso.date(),
+  "id": zod.uuid(),
+  "residual": zod.int(),
+  "seq": zod.int()
+}).describe('One frozen installment of a posted bill.')),
+  "kind": zod.enum(['bill', 'debit_note', 'opening']).describe('What a supplier document is: a bill (we owe more), a debit note (we owe less: goods returned or a price correction) or an opening balance (either sign).'),
+  "lines": zod.array(zod.object({
+  "description": zod.string().nullish(),
+  "expense_category": zod.string().nullish(),
+  "goods_receipt_line_id": zod.uuid().nullish(),
+  "id": zod.uuid(),
+  "item_name": zod.string().nullish(),
+  "line_subtotal": zod.int(),
+  "line_total": zod.int(),
+  "org_ingredient_id": zod.uuid().nullish(),
+  "position": zod.int(),
+  "purchase_order_id": zod.uuid().nullish(),
+  "purchase_order_line_id": zod.uuid().nullish(),
+  "purchase_unit": zod.string().nullish(),
+  "quantity": zod.number(),
+  "unit_price_exact": zod.number(),
+  "vat": zod.int(),
+  "vat_rate_bp": zod.int()
+}).describe('One line of a supplier document.')),
+  "match_warning_count": zod.int(),
+  "note": zod.string().nullish(),
+  "number": zod.int(),
+  "on_hold": zod.boolean(),
+  "org_id": zod.uuid(),
+  "pay_state": zod.union([zod.enum(['not_paid', 'partial', 'paid']).describe('Posted bills and positive openings only.'),zod.null()]).optional(),
+  "payment_term_id": zod.uuid().nullish(),
+  "posted_at": zod.iso.datetime({"offset":true}).nullish(),
+  "posted_by": zod.uuid().nullish(),
+  "purchase_orders": zod.array(zod.object({
+  "id": zod.uuid(),
+  "reference": zod.string().nullish()
+}).describe('A purchase order a document refers to.')),
+  "ref": zod.string().describe('`BL-124`, `DN-9`, `OB-1`.'),
+  "residual": zod.int().describe('For a debit note or negative opening: the credit not yet set against a bill (on account).'),
+  "return_id": zod.uuid().nullish(),
+  "reversed_by_id": zod.uuid().nullish(),
+  "reverses_id": zod.uuid().nullish(),
+  "reverses_ref": zod.string().nullish(),
+  "status": zod.enum(['draft', 'posted', 'reversed', 'cancelled']).describe('A supplier document\'s lifecycle: draft, posted, reversed (by a counter document) or cancelled (a draft only).'),
+  "subtotal": zod.int(),
+  "supplier_id": zod.uuid(),
+  "supplier_name": zod.string(),
+  "supplier_number": zod.string().nullish().describe('The supplier\'s own number for it.'),
+  "total": zod.int().describe('An opening may be negative.'),
+  "vat": zod.int()
+}).describe('A supplier document with its lines, installments and allocations (to it, or from it for a credit). Repeats `SupplierDoc`\'s fields.')
+
+
+export const GetPayablesDueParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const GetPayablesDueQueryParams = zod.object({
+  "until": zod.iso.date().optional(),
+  "supplier_id": zod.uuid().optional(),
+  "branch_id": zod.uuid().optional()
+})
+
+export const GetPayablesDueResponse = zod.object({
+  "groups": zod.array(zod.object({
+  "cash_needed": zod.int(),
+  "from": zod.iso.date().nullish(),
+  "group": zod.enum(['overdue', 'this_week', 'next_week', 'later']).describe('A due-schedule group. Weeks start Saturday (madar-time `week_start`).'),
+  "lines": zod.array(zod.object({
+  "amount": zod.int(),
+  "branch_name": zod.string().nullish(),
+  "doc_id": zod.uuid(),
+  "due_date": zod.iso.date(),
+  "installment_id": zod.uuid(),
+  "installments_of": zod.int(),
+  "ref": zod.string(),
+  "residual": zod.int(),
+  "scheduled": zod.int().describe('Sum of draft-payment allocations on it.'),
+  "seq": zod.int(),
+  "supplier_id": zod.uuid(),
+  "supplier_name": zod.string()
+}).describe('One installment on the due schedule.')),
+  "to": zod.iso.date().nullish()
+}).describe('One group of the due schedule.')),
+  "today": zod.iso.date()
+}).describe('What falls due: always the four groups, in order.')
 
 
 /**
@@ -25587,6 +28365,38 @@ export const ListPurchaseLastPricesResponseItem = zod.object({
 export const ListPurchaseLastPricesResponse = zod.array(ListPurchaseLastPricesResponseItem)
 
 
+export const GetPayablesLedgerParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const GetPayablesLedgerQueryParams = zod.object({
+  "from": zod.iso.date(),
+  "to": zod.iso.date(),
+  "supplier_id": zod.uuid().optional(),
+  "branch_id": zod.uuid().optional()
+})
+
+export const GetPayablesLedgerResponseItem = zod.object({
+  "branch_name": zod.string().nullish(),
+  "category": zod.enum(['AP_BILL', 'AP_DEBIT_NOTE', 'AP_OPENING', 'AP_PAYMENT', 'AP_PAYMENT_REVERSAL']).describe('The ledger CSV\'s category column: `AP_BILL`, `AP_DEBIT_NOTE`, `AP_OPENING`, `AP_PAYMENT`, `AP_PAYMENT_REVERSAL`.'),
+  "credit": zod.int(),
+  "date": zod.iso.date(),
+  "debit": zod.int(),
+  "kind": zod.enum(['bill', 'debit_note', 'opening', 'payment', 'payment_reversal']).describe('What a statement or ledger line is.'),
+  "method": zod.union([zod.enum(['till_cash', 'safe_cash', 'bank_transfer', 'instapay', 'cheque', 'wallet']).describe('How a supplier was paid. `till_cash` pays out of an open till and posts at once.'),zod.null()]).optional(),
+  "note": zod.string().nullish(),
+  "ref": zod.string(),
+  "reference": zod.string().nullish(),
+  "subtotal": zod.int(),
+  "supplier_id": zod.uuid(),
+  "supplier_name": zod.string(),
+  "supplier_number": zod.string().nullish(),
+  "supplier_tax_id": zod.string().nullish(),
+  "vat": zod.int()
+}).describe('One row of the accountant\'s ledger CSV.')
+export const GetPayablesLedgerResponse = zod.array(GetPayablesLedgerResponseItem)
+
+
 export const ListOrgPurchaseOrdersParams = zod.object({
   "org_id": zod.uuid().describe('Organization ID')
 })
@@ -25597,23 +28407,659 @@ export const ListOrgPurchaseOrdersQueryParams = zod.object({
 })
 
 export const ListOrgPurchaseOrdersResponseItem = zod.object({
+  "alternative_group_id": zod.uuid().nullish().describe('Quotes for the same need share this id.'),
+  "approved_at": zod.iso.datetime({"offset":true}).nullish(),
+  "approved_by": zod.uuid().nullish(),
+  "approved_by_name": zod.string().nullish(),
   "branch_id": zod.uuid(),
   "branch_name": zod.string().nullish().describe('Branch label — populated by the order lists so the "All branches" view\ncan show which branch each PO belongs to; other endpoints leave it null.'),
+  "cancel_note": zod.string().nullish(),
+  "closed_short": zod.boolean().optional(),
+  "closed_short_at": zod.iso.datetime({"offset":true}).nullish(),
+  "closed_short_by": zod.uuid().nullish(),
+  "closed_short_by_name": zod.string().nullish(),
+  "closed_short_reason": zod.string().nullish(),
   "created_at": zod.iso.datetime({"offset":true}),
   "created_by": zod.uuid(),
+  "created_by_name": zod.string().nullish(),
   "expected_at": zod.iso.datetime({"offset":true}).nullish(),
   "id": zod.uuid(),
+  "is_late": zod.boolean().optional().describe('Past its expected date and still waiting for goods (ordered or partly received).'),
   "note": zod.string().nullish(),
   "org_id": zod.uuid(),
+  "payment_term_id": zod.uuid().nullish(),
   "received_at": zod.iso.datetime({"offset":true}).nullish(),
   "received_by": zod.uuid().nullish(),
   "reference": zod.string().nullish(),
+  "reject_note": zod.string().nullish().describe('Why an approver sent the order back.'),
+  "rejected_at": zod.iso.datetime({"offset":true}).nullish(),
+  "rejected_by": zod.uuid().nullish(),
+  "rejected_by_name": zod.string().nullish(),
+  "sent_at": zod.iso.datetime({"offset":true}).nullish(),
+  "sent_by": zod.uuid().nullish(),
+  "sent_by_name": zod.string().nullish(),
   "status": zod.string(),
+  "submitted_at": zod.iso.datetime({"offset":true}).nullish(),
+  "submitted_by": zod.uuid().nullish(),
+  "submitted_by_name": zod.string().nullish(),
   "supplier_id": zod.uuid().nullish(),
   "supplier_name": zod.string().nullish(),
+  "supplier_ref": zod.string().nullish().describe('The supplier\'s own reference for the order.'),
+  "total": zod.int().optional().describe('Piastres: the sum of the lines\' `line_cost`.'),
   "updated_at": zod.iso.datetime({"offset":true})
 })
 export const ListOrgPurchaseOrdersResponse = zod.array(ListOrgPurchaseOrdersResponseItem)
+
+
+export const ListPaymentTermsParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const ListPaymentTermsResponseItem = zod.object({
+  "created_at": zod.iso.datetime({"offset":true}),
+  "id": zod.uuid(),
+  "is_active": zod.boolean(),
+  "lines": zod.array(zod.object({
+  "amount": zod.int().nullish(),
+  "day_of_month": zod.int().nullish(),
+  "days": zod.int(),
+  "due_mode": zod.enum(['days_after', 'end_of_month_plus', 'day_of_next_month']).describe('When a term line falls due: N days after the document date; the end of its month plus N days; or day N of the next month.'),
+  "id": zod.uuid(),
+  "kind": zod.enum(['percent', 'fixed']).describe('A payment-term line takes a share of the total (basis points) or a fixed amount.'),
+  "percent_bp": zod.int().nullish(),
+  "seq": zod.int()
+}).describe('One line of a payment term.')),
+  "name": zod.string(),
+  "note": zod.string().nullish(),
+  "org_id": zod.uuid(),
+  "updated_at": zod.iso.datetime({"offset":true})
+}).describe('A payment term ("half in 30 days, the rest in 60").')
+export const ListPaymentTermsResponse = zod.array(ListPaymentTermsResponseItem)
+
+
+export const CreatePaymentTermParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const CreatePaymentTermBody = zod.object({
+  "is_active": zod.boolean().nullish(),
+  "lines": zod.array(zod.object({
+  "amount": zod.int().nullish(),
+  "day_of_month": zod.int().nullish(),
+  "days": zod.int().nullish(),
+  "due_mode": zod.enum(['days_after', 'end_of_month_plus', 'day_of_next_month']).describe('When a term line falls due: N days after the document date; the end of its month plus N days; or day N of the next month.'),
+  "kind": zod.enum(['percent', 'fixed']).describe('A payment-term line takes a share of the total (basis points) or a fixed amount.'),
+  "percent_bp": zod.int().nullish()
+}).describe('A payment-term line in a request. The LAST line takes the remainder whatever its value.')),
+  "name": zod.string(),
+  "note": zod.string().nullish()
+}).describe('`POST/PATCH` a payment term; `lines` replace all, at least one.')
+
+export const CreatePaymentTermResponse = zod.object({
+  "created_at": zod.iso.datetime({"offset":true}),
+  "id": zod.uuid(),
+  "is_active": zod.boolean(),
+  "lines": zod.array(zod.object({
+  "amount": zod.int().nullish(),
+  "day_of_month": zod.int().nullish(),
+  "days": zod.int(),
+  "due_mode": zod.enum(['days_after', 'end_of_month_plus', 'day_of_next_month']).describe('When a term line falls due: N days after the document date; the end of its month plus N days; or day N of the next month.'),
+  "id": zod.uuid(),
+  "kind": zod.enum(['percent', 'fixed']).describe('A payment-term line takes a share of the total (basis points) or a fixed amount.'),
+  "percent_bp": zod.int().nullish(),
+  "seq": zod.int()
+}).describe('One line of a payment term.')),
+  "name": zod.string(),
+  "note": zod.string().nullish(),
+  "org_id": zod.uuid(),
+  "updated_at": zod.iso.datetime({"offset":true})
+}).describe('A payment term ("half in 30 days, the rest in 60").')
+
+
+export const ListSupplierPaymentsParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const ListSupplierPaymentsQueryParams = zod.object({
+  "status": zod.enum(['draft', 'posted', 'reversed', 'cancelled']).optional(),
+  "supplier_id": zod.uuid().optional(),
+  "branch_id": zod.uuid().optional(),
+  "method": zod.enum(['till_cash', 'safe_cash', 'bank_transfer', 'instapay', 'cheque', 'wallet']).optional(),
+  "from": zod.iso.date().optional(),
+  "to": zod.iso.date().optional(),
+  "limit": zod.int().optional(),
+  "offset": zod.int().optional()
+})
+
+export const ListSupplierPaymentsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "allocated": zod.int(),
+  "allocations": zod.array(zod.object({
+  "allocated_on": zod.iso.date(),
+  "amount": zod.int(),
+  "from_id": zod.uuid(),
+  "from_kind": zod.enum(['payment', 'debit_note', 'opening']).describe('Where an allocation\'s money comes from.'),
+  "from_ref": zod.string(),
+  "id": zod.uuid(),
+  "installment_id": zod.uuid(),
+  "installment_seq": zod.int(),
+  "released_on": zod.iso.date().nullish(),
+  "to_doc_id": zod.uuid(),
+  "to_ref": zod.string()
+}).describe('Money set against an installment.')),
+  "amount": zod.int(),
+  "branch_id": zod.uuid().nullish(),
+  "branch_name": zod.string().nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "created_by": zod.uuid(),
+  "id": zod.uuid(),
+  "method": zod.enum(['till_cash', 'safe_cash', 'bank_transfer', 'instapay', 'cheque', 'wallet']).describe('How a supplier was paid. `till_cash` pays out of an open till and posts at once.'),
+  "note": zod.string().nullish(),
+  "number": zod.int(),
+  "org_id": zod.uuid(),
+  "paid_on": zod.iso.date().nullish(),
+  "posted_at": zod.iso.datetime({"offset":true}).nullish(),
+  "posted_by": zod.uuid().nullish(),
+  "ref": zod.string().describe('`PY-44`.'),
+  "reference": zod.string().nullish(),
+  "reverse_reason": zod.string().nullish(),
+  "reversed_on": zod.iso.date().nullish(),
+  "scheduled_for": zod.iso.date().nullish(),
+  "status": zod.enum(['draft', 'posted', 'reversed', 'cancelled']).describe('A supplier payment\'s lifecycle.'),
+  "supplier_id": zod.uuid(),
+  "supplier_name": zod.string(),
+  "till_cash_movement_id": zod.uuid().nullish(),
+  "till_id": zod.uuid().nullish(),
+  "unallocated": zod.int()
+}).describe('A payment to a supplier.')),
+  "total": zod.int()
+}).describe('One page of supplier payments.')
+
+
+export const CreateSupplierPaymentParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const CreateSupplierPaymentBody = zod.object({
+  "allocations": zod.array(zod.object({
+  "amount": zod.int(),
+  "installment_id": zod.uuid()
+}).describe('Set `amount` piastres against an installment.')).nullish(),
+  "amount": zod.int(),
+  "auto_allocate": zod.boolean().optional().describe('Default true: oldest due first.'),
+  "branch_id": zod.uuid().nullish(),
+  "client_ref": zod.uuid().nullish(),
+  "method": zod.enum(['till_cash', 'safe_cash', 'bank_transfer', 'instapay', 'cheque', 'wallet']).describe('How a supplier was paid. `till_cash` pays out of an open till and posts at once.'),
+  "note": zod.string().nullish(),
+  "paid_on": zod.iso.date().nullish(),
+  "post": zod.boolean().optional().describe('Default false.'),
+  "reference": zod.string().nullish(),
+  "scheduled_for": zod.iso.date().nullish(),
+  "supplier_id": zod.uuid(),
+  "till_id": zod.uuid().nullish().describe('Required for `till_cash`.')
+}).describe('`POST /purchasing/orgs/{org_id}/payments`.')
+
+export const CreateSupplierPaymentResponse = zod.object({
+  "allocated": zod.int(),
+  "allocations": zod.array(zod.object({
+  "allocated_on": zod.iso.date(),
+  "amount": zod.int(),
+  "from_id": zod.uuid(),
+  "from_kind": zod.enum(['payment', 'debit_note', 'opening']).describe('Where an allocation\'s money comes from.'),
+  "from_ref": zod.string(),
+  "id": zod.uuid(),
+  "installment_id": zod.uuid(),
+  "installment_seq": zod.int(),
+  "released_on": zod.iso.date().nullish(),
+  "to_doc_id": zod.uuid(),
+  "to_ref": zod.string()
+}).describe('Money set against an installment.')),
+  "amount": zod.int(),
+  "branch_id": zod.uuid().nullish(),
+  "branch_name": zod.string().nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "created_by": zod.uuid(),
+  "id": zod.uuid(),
+  "method": zod.enum(['till_cash', 'safe_cash', 'bank_transfer', 'instapay', 'cheque', 'wallet']).describe('How a supplier was paid. `till_cash` pays out of an open till and posts at once.'),
+  "note": zod.string().nullish(),
+  "number": zod.int(),
+  "org_id": zod.uuid(),
+  "paid_on": zod.iso.date().nullish(),
+  "posted_at": zod.iso.datetime({"offset":true}).nullish(),
+  "posted_by": zod.uuid().nullish(),
+  "ref": zod.string().describe('`PY-44`.'),
+  "reference": zod.string().nullish(),
+  "reverse_reason": zod.string().nullish(),
+  "reversed_on": zod.iso.date().nullish(),
+  "scheduled_for": zod.iso.date().nullish(),
+  "status": zod.enum(['draft', 'posted', 'reversed', 'cancelled']).describe('A supplier payment\'s lifecycle.'),
+  "supplier_id": zod.uuid(),
+  "supplier_name": zod.string(),
+  "till_cash_movement_id": zod.uuid().nullish(),
+  "till_id": zod.uuid().nullish(),
+  "unallocated": zod.int()
+}).describe('A payment to a supplier.')
+
+
+export const ScheduleSupplierPaymentsParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const ScheduleSupplierPaymentsBody = zod.object({
+  "client_ref": zod.uuid().nullish(),
+  "items": zod.array(zod.object({
+  "amount": zod.int().nullish(),
+  "installment_id": zod.uuid(),
+  "scheduled_for": zod.iso.date()
+}).describe('One installment to schedule a payment for.')),
+  "method": zod.union([zod.enum(['till_cash', 'safe_cash', 'bank_transfer', 'instapay', 'cheque', 'wallet']).describe('Default bank transfer.'),zod.null()]).optional()
+}).describe('`POST /purchasing/orgs/{org_id}/payments/schedule`: one draft per (supplier, date).')
+
+export const ScheduleSupplierPaymentsResponseItem = zod.object({
+  "allocated": zod.int(),
+  "allocations": zod.array(zod.object({
+  "allocated_on": zod.iso.date(),
+  "amount": zod.int(),
+  "from_id": zod.uuid(),
+  "from_kind": zod.enum(['payment', 'debit_note', 'opening']).describe('Where an allocation\'s money comes from.'),
+  "from_ref": zod.string(),
+  "id": zod.uuid(),
+  "installment_id": zod.uuid(),
+  "installment_seq": zod.int(),
+  "released_on": zod.iso.date().nullish(),
+  "to_doc_id": zod.uuid(),
+  "to_ref": zod.string()
+}).describe('Money set against an installment.')),
+  "amount": zod.int(),
+  "branch_id": zod.uuid().nullish(),
+  "branch_name": zod.string().nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "created_by": zod.uuid(),
+  "id": zod.uuid(),
+  "method": zod.enum(['till_cash', 'safe_cash', 'bank_transfer', 'instapay', 'cheque', 'wallet']).describe('How a supplier was paid. `till_cash` pays out of an open till and posts at once.'),
+  "note": zod.string().nullish(),
+  "number": zod.int(),
+  "org_id": zod.uuid(),
+  "paid_on": zod.iso.date().nullish(),
+  "posted_at": zod.iso.datetime({"offset":true}).nullish(),
+  "posted_by": zod.uuid().nullish(),
+  "ref": zod.string().describe('`PY-44`.'),
+  "reference": zod.string().nullish(),
+  "reverse_reason": zod.string().nullish(),
+  "reversed_on": zod.iso.date().nullish(),
+  "scheduled_for": zod.iso.date().nullish(),
+  "status": zod.enum(['draft', 'posted', 'reversed', 'cancelled']).describe('A supplier payment\'s lifecycle.'),
+  "supplier_id": zod.uuid(),
+  "supplier_name": zod.string(),
+  "till_cash_movement_id": zod.uuid().nullish(),
+  "till_id": zod.uuid().nullish(),
+  "unallocated": zod.int()
+}).describe('A payment to a supplier.')
+export const ScheduleSupplierPaymentsResponse = zod.array(ScheduleSupplierPaymentsResponseItem)
+
+
+/**
+ * @summary What an order line should cost: the supplier price list, else the item's
+last price, else nothing. `qty` is in `purchase_unit`; the list is asked in
+stock units (`qty × the unit's factor`), so a minimum set in sacks is met
+by the same amount asked in kilos.
+ */
+export const GetPurchasePriceParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const GetPurchasePriceQueryParams = zod.object({
+  "org_ingredient_id": zod.uuid(),
+  "qty": zod.number(),
+  "purchase_unit": zod.string(),
+  "supplier_id": zod.uuid().optional(),
+  "date": zod.iso.date().optional()
+})
+
+export const GetPurchasePriceResponse = zod.object({
+  "lead_days": zod.int().nullish(),
+  "min_qty": zod.number().nullish(),
+  "price_exact": zod.number().nullish().describe('Piastres per purchase unit.'),
+  "price_line_id": zod.uuid().nullish(),
+  "price_per_stock_unit": zod.number().nullish().describe('Piastres per stock unit.'),
+  "purchase_unit": zod.string().nullish(),
+  "source": zod.enum(['price_list', 'last_price', 'none']).describe('Where a quoted price came from.'),
+  "supplier_code": zod.string().nullish(),
+  "supplier_id": zod.uuid().nullish(),
+  "supplier_name": zod.string().nullish(),
+  "units_per_purchase_unit": zod.number().nullish()
+}).describe('The answer to [`PriceQuery`]. Everything but `source` is absent when it\ndoes not apply (`none` carries nothing else).')
+
+
+export const ListPriceLinesParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const ListPriceLinesQueryParams = zod.object({
+  "supplier_id": zod.uuid().optional(),
+  "org_ingredient_id": zod.uuid().optional(),
+  "include_inactive": zod.boolean().optional().describe('Default false: switched-off lines are hidden.')
+})
+
+export const ListPriceLinesResponseItem = zod.object({
+  "created_at": zod.iso.datetime({"offset":true}),
+  "id": zod.uuid(),
+  "ingredient_name": zod.string().nullish(),
+  "is_active": zod.boolean(),
+  "lead_days": zod.int().nullish(),
+  "min_qty": zod.number().describe('In the purchase unit.'),
+  "org_id": zod.uuid(),
+  "org_ingredient_id": zod.uuid(),
+  "price_exact": zod.number().describe('Piastres per purchase unit (8 dp).'),
+  "priority": zod.int(),
+  "purchase_unit": zod.string(),
+  "supplier_code": zod.string().nullish(),
+  "supplier_id": zod.uuid(),
+  "supplier_name": zod.string().nullish(),
+  "unit": zod.string().nullish().describe('The item\'s stock unit.'),
+  "units_per_purchase_unit": zod.number().describe('Stock units per purchase unit.'),
+  "updated_at": zod.iso.datetime({"offset":true}),
+  "valid_from": zod.iso.date().nullish(),
+  "valid_to": zod.iso.date().nullish()
+}).describe('One supplier price line (`GET /orgs/{org}/price-lines`).')
+export const ListPriceLinesResponse = zod.array(ListPriceLinesResponseItem)
+
+
+export const CreatePriceLineParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const CreatePriceLineBody = zod.object({
+  "client_ref": zod.uuid().nullish().describe('Makes a retried create idempotent.'),
+  "lead_days": zod.int().nullish(),
+  "min_qty": zod.number().nullish().describe('Default 0.'),
+  "org_ingredient_id": zod.uuid(),
+  "price_exact": zod.number().describe('Piastres per purchase unit.'),
+  "priority": zod.int().nullish().describe('Default 1.'),
+  "purchase_unit": zod.string(),
+  "supplier_code": zod.string().nullish(),
+  "supplier_id": zod.uuid(),
+  "units_per_purchase_unit": zod.number().nullish().describe('The server derives it for a known unit, or from the item\'s pack, as a\nPO line does.'),
+  "valid_from": zod.iso.date().nullish(),
+  "valid_to": zod.iso.date().nullish()
+}).describe('`POST /orgs/{org}/price-lines`.')
+
+export const CreatePriceLineResponse = zod.object({
+  "created_at": zod.iso.datetime({"offset":true}),
+  "id": zod.uuid(),
+  "ingredient_name": zod.string().nullish(),
+  "is_active": zod.boolean(),
+  "lead_days": zod.int().nullish(),
+  "min_qty": zod.number().describe('In the purchase unit.'),
+  "org_id": zod.uuid(),
+  "org_ingredient_id": zod.uuid(),
+  "price_exact": zod.number().describe('Piastres per purchase unit (8 dp).'),
+  "priority": zod.int(),
+  "purchase_unit": zod.string(),
+  "supplier_code": zod.string().nullish(),
+  "supplier_id": zod.uuid(),
+  "supplier_name": zod.string().nullish(),
+  "unit": zod.string().nullish().describe('The item\'s stock unit.'),
+  "units_per_purchase_unit": zod.number().describe('Stock units per purchase unit.'),
+  "updated_at": zod.iso.datetime({"offset":true}),
+  "valid_from": zod.iso.date().nullish(),
+  "valid_to": zod.iso.date().nullish()
+}).describe('One supplier price line (`GET /orgs/{org}/price-lines`).')
+
+
+export const ReportPurchasesParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const ReportPurchasesQueryParams = zod.object({
+  "from": zod.iso.date().optional(),
+  "to": zod.iso.date().optional(),
+  "branch_id": zod.uuid().optional(),
+  "supplier_id": zod.uuid().optional()
+})
+
+export const ReportPurchasesResponseItem = zod.object({
+  "branch_id": zod.uuid(),
+  "branch_name": zod.string(),
+  "item_name": zod.string(),
+  "month": zod.string(),
+  "org_ingredient_id": zod.uuid(),
+  "qty_net": zod.number(),
+  "qty_received": zod.number(),
+  "qty_returned": zod.number(),
+  "supplier_id": zod.uuid().nullish(),
+  "supplier_name": zod.string().nullish(),
+  "unit": zod.string(),
+  "value_net": zod.int(),
+  "value_received": zod.int(),
+  "value_returned": zod.int()
+}).describe('Receipts minus returns per month, supplier, branch and item, in base units.')
+export const ReportPurchasesResponse = zod.array(ReportPurchasesResponseItem)
+
+
+export const ReportInputVatParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const ReportInputVatQueryParams = zod.object({
+  "from": zod.iso.date().optional(),
+  "to": zod.iso.date().optional(),
+  "branch_id": zod.uuid().optional(),
+  "supplier_id": zod.uuid().optional()
+})
+
+export const ReportInputVatResponseItem = zod.object({
+  "bills": zod.int(),
+  "branch_id": zod.uuid().nullish(),
+  "branch_name": zod.string().nullish(),
+  "month": zod.string(),
+  "subtotal": zod.int(),
+  "total": zod.int(),
+  "vat": zod.int()
+}).describe('Input VAT per month and branch (posted bills minus posted debit notes).')
+export const ReportInputVatResponse = zod.array(ReportInputVatResponseItem)
+
+
+export const ReportMatchExceptionsParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const ReportMatchExceptionsQueryParams = zod.object({
+  "from": zod.iso.date().optional(),
+  "to": zod.iso.date().optional(),
+  "branch_id": zod.uuid().optional(),
+  "supplier_id": zod.uuid().optional()
+})
+
+export const ReportMatchExceptionsResponse = zod.object({
+  "billed_not_received": zod.array(zod.object({
+  "billed_qty": zod.number(),
+  "doc_id": zod.uuid(),
+  "item_name": zod.string(),
+  "purchase_order_id": zod.uuid(),
+  "purchase_order_line_id": zod.uuid(),
+  "received_qty": zod.number(),
+  "ref": zod.string()
+}).describe('Billed goods not (fully) received.')),
+  "received_not_billed": zod.array(zod.object({
+  "branch_name": zod.string(),
+  "item_name": zod.string(),
+  "purchase_order_id": zod.uuid(),
+  "purchase_order_line_id": zod.uuid(),
+  "purchase_unit": zod.string(),
+  "qty_to_bill": zod.number(),
+  "reference": zod.string().nullish(),
+  "supplier_name": zod.string().nullish(),
+  "value": zod.int()
+}).describe('Received goods not yet billed.')),
+  "warned_bills": zod.array(zod.object({
+  "doc_date": zod.iso.date(),
+  "doc_id": zod.uuid(),
+  "ref": zod.string(),
+  "status": zod.enum(['draft', 'posted', 'reversed', 'cancelled']).describe('A supplier document\'s lifecycle: draft, posted, reversed (by a counter document) or cancelled (a draft only).'),
+  "supplier_name": zod.string(),
+  "warnings": zod.array(zod.union([zod.object({
+  "base": zod.enum(['received', 'ordered']).describe('What a bill is matched against: what was received (net of returns) or what was ordered.'),
+  "base_qty": zod.number(),
+  "billed_qty": zod.number(),
+  "kind": zod.enum(['qty_over']),
+  "over_qty": zod.number()
+}).describe('Billed more than the base quantity.'),zod.object({
+  "against": zod.enum(['order', 'receipt']).describe('What a price warning compares the bill price with.'),
+  "amount": zod.int().describe('Signed piastres: bill minus base, at the line\'s quantity.'),
+  "diff_bp": zod.int().describe('Signed, basis points of the base price.'),
+  "kind": zod.enum(['price_off']),
+  "tolerance_bp": zod.int()
+}).describe('The bill\'s unit price is off by more than the tolerance.'),zod.object({
+  "kind": zod.enum(['duplicate_number']),
+  "other_doc_id": zod.uuid(),
+  "other_ref": zod.string()
+}).describe('Another posted or reversed bill of the supplier has this number.')]).describe('A match warning on a bill line or on the whole bill. Warnings never block\nby themselves: the organization\'s `bill_match_blocks` setting decides\nwhether posting needs an approver.'))
+}).describe('A bill that carries match warnings.'))
+}).describe('`GET .../reports/match-exceptions`.')
+
+
+export const ReportOpenPosParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const ReportOpenPosQueryParams = zod.object({
+  "from": zod.iso.date().optional(),
+  "to": zod.iso.date().optional(),
+  "branch_id": zod.uuid().optional(),
+  "supplier_id": zod.uuid().optional()
+})
+
+export const ReportOpenPosResponseItem = zod.object({
+  "branch_id": zod.uuid(),
+  "branch_name": zod.string(),
+  "expected_at": zod.iso.date().nullish(),
+  "item_name": zod.string(),
+  "late": zod.boolean(),
+  "ordered": zod.number(),
+  "purchase_order_id": zod.uuid(),
+  "purchase_order_line_id": zod.uuid(),
+  "purchase_unit": zod.string(),
+  "received": zod.number(),
+  "reference": zod.string().nullish(),
+  "remaining": zod.number(),
+  "remaining_value": zod.int(),
+  "returned": zod.number(),
+  "status": zod.string(),
+  "supplier_id": zod.uuid().nullish(),
+  "supplier_name": zod.string().nullish()
+}).describe('One open purchase-order line.')
+export const ReportOpenPosResponse = zod.array(ReportOpenPosResponseItem)
+
+
+export const ReportSupplierPerformanceParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const ReportSupplierPerformanceQueryParams = zod.object({
+  "from": zod.iso.date().optional(),
+  "to": zod.iso.date().optional(),
+  "branch_id": zod.uuid().optional(),
+  "supplier_id": zod.uuid().optional()
+})
+
+export const ReportSupplierPerformanceResponseItem = zod.object({
+  "avg_lead_days": zod.number().nullish(),
+  "fill_bp": zod.int().nullish(),
+  "on_time_bp": zod.int().nullish(),
+  "orders": zod.int(),
+  "qty_on_time": zod.number(),
+  "qty_ordered": zod.number(),
+  "qty_received": zod.number(),
+  "supplier_id": zod.uuid(),
+  "supplier_name": zod.string()
+}).describe('A supplier\'s delivery performance.')
+export const ReportSupplierPerformanceResponse = zod.array(ReportSupplierPerformanceResponseItem)
+
+
+export const ReportPpvParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const ReportPpvQueryParams = zod.object({
+  "from": zod.iso.date().optional(),
+  "to": zod.iso.date().optional(),
+  "branch_id": zod.uuid().optional(),
+  "supplier_id": zod.uuid().optional()
+})
+
+export const ReportPpvResponseItem = zod.object({
+  "bill_unit_price": zod.number(),
+  "doc_date": zod.iso.date(),
+  "doc_id": zod.uuid(),
+  "item_name": zod.string(),
+  "po_unit_price": zod.number(),
+  "purchase_order_line_id": zod.uuid(),
+  "purchase_unit": zod.string(),
+  "quantity": zod.number(),
+  "receipt_unit_price": zod.number().nullish(),
+  "ref": zod.string(),
+  "supplier_name": zod.string(),
+  "variance": zod.int().describe('Bill subtotal minus quantity times the receipt price, else the PO price.')
+}).describe('Purchase price variance of one billed line.')
+export const ReportPpvResponse = zod.array(ReportPpvResponseItem)
+
+
+export const GetPurchasingSettingsParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const GetPurchasingSettingsResponse = zod.object({
+  "bill_control": zod.enum(['received', 'ordered']).describe('What a bill is matched against: what was received (net of returns) or what was ordered.'),
+  "bill_match_blocks": zod.boolean(),
+  "bill_price_tolerance_bp": zod.int(),
+  "po_approve_over": zod.int().nullish()
+}).describe('`GET/PUT /purchasing/orgs/{org_id}/settings`.')
+
+
+export const PutPurchasingSettingsParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const PutPurchasingSettingsBody = zod.object({
+  "bill_control": zod.union([zod.enum(['received', 'ordered']).describe('What a bill is matched against: what was received (net of returns) or what was ordered.'),zod.null()]).optional(),
+  "bill_match_blocks": zod.boolean().nullish(),
+  "bill_price_tolerance_bp": zod.int().nullish(),
+  "po_approve_over": zod.int().nullish()
+}).describe('`PUT /purchasing/orgs/{org_id}/settings`. Every field optional; an absent\nfield is unchanged and `po_approve_over: null` clears the threshold.')
+
+export const PutPurchasingSettingsResponse = zod.object({
+  "bill_control": zod.enum(['received', 'ordered']).describe('What a bill is matched against: what was received (net of returns) or what was ordered.'),
+  "bill_match_blocks": zod.boolean(),
+  "bill_price_tolerance_bp": zod.int(),
+  "po_approve_over": zod.int().nullish()
+}).describe('`GET/PUT /purchasing/orgs/{org_id}/settings`.')
+
+
+export const ListSupplierBalancesParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const ListSupplierBalancesQueryParams = zod.object({
+  "as_of": zod.iso.date().optional(),
+  "branch_id": zod.uuid().optional()
+})
+
+export const ListSupplierBalancesResponse = zod.object({
+  "as_of": zod.iso.date(),
+  "rows": zod.array(zod.object({
+  "balance": zod.int(),
+  "last_payment_amount": zod.int().nullish(),
+  "last_payment_on": zod.iso.date().nullish(),
+  "on_account": zod.int(),
+  "open_bills": zod.int(),
+  "overdue": zod.int(),
+  "supplier_id": zod.uuid(),
+  "supplier_name": zod.string()
+}).describe('What we owe one supplier.')),
+  "total_balance": zod.int(),
+  "total_overdue": zod.int()
+}).describe('Supplier balances as of a date.')
 
 
 export const ListSuppliersParams = zod.object({
@@ -25621,14 +29067,21 @@ export const ListSuppliersParams = zod.object({
 })
 
 export const ListSuppliersResponseItem = zod.object({
+  "address": zod.string().nullish(),
+  "bank_details": zod.string().nullish(),
+  "code": zod.string().nullish().describe('The organisation\'s own code for the supplier; unique per org, ignoring case.'),
   "contact_name": zod.string().nullish(),
   "created_at": zod.iso.datetime({"offset":true}),
   "email": zod.string().nullish(),
   "id": zod.uuid(),
   "is_active": zod.boolean(),
+  "lead_days": zod.int().nullish().describe('Days from order to delivery, 0 to 365; the default due date of an order.'),
   "name": zod.string(),
+  "notes": zod.string().nullish(),
   "org_id": zod.uuid(),
+  "payment_term_id": zod.uuid().nullish().describe('The supplier\'s default payment term (Suppliers and payables).'),
   "phone": zod.string().nullish(),
+  "tax_id": zod.string().nullish(),
   "updated_at": zod.iso.datetime({"offset":true})
 })
 export const ListSuppliersResponse = zod.array(ListSuppliersResponseItem)
@@ -25639,24 +29092,379 @@ export const CreateSupplierParams = zod.object({
 })
 
 export const CreateSupplierBody = zod.object({
+  "address": zod.string().nullish(),
+  "bank_details": zod.string().nullish(),
   "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
+  "code": zod.string().nullish().describe('The organisation\'s own code; unique per org, ignoring case. Blank = none.'),
   "contact_name": zod.string().nullish(),
   "email": zod.string().nullish(),
+  "lead_days": zod.int().nullish().describe('0 to 365.'),
   "name": zod.string(),
-  "phone": zod.string().nullish()
+  "notes": zod.string().nullish(),
+  "payment_term_id": zod.uuid().nullish(),
+  "phone": zod.string().nullish(),
+  "tax_id": zod.string().nullish()
 })
 
 export const CreateSupplierResponse = zod.object({
+  "address": zod.string().nullish(),
+  "bank_details": zod.string().nullish(),
+  "code": zod.string().nullish().describe('The organisation\'s own code for the supplier; unique per org, ignoring case.'),
   "contact_name": zod.string().nullish(),
   "created_at": zod.iso.datetime({"offset":true}),
   "email": zod.string().nullish(),
   "id": zod.uuid(),
   "is_active": zod.boolean(),
+  "lead_days": zod.int().nullish().describe('Days from order to delivery, 0 to 365; the default due date of an order.'),
   "name": zod.string(),
+  "notes": zod.string().nullish(),
   "org_id": zod.uuid(),
+  "payment_term_id": zod.uuid().nullish().describe('The supplier\'s default payment term (Suppliers and payables).'),
   "phone": zod.string().nullish(),
+  "tax_id": zod.string().nullish(),
   "updated_at": zod.iso.datetime({"offset":true})
 })
+
+
+export const DeletePaymentTermParams = zod.object({
+  "id": zod.uuid().describe('Payment term ID')
+})
+
+export const DeletePaymentTermResponse = zod.void()
+
+
+export const UpdatePaymentTermParams = zod.object({
+  "id": zod.uuid().describe('Payment term ID')
+})
+
+export const UpdatePaymentTermBody = zod.object({
+  "is_active": zod.boolean().nullish(),
+  "lines": zod.array(zod.object({
+  "amount": zod.int().nullish(),
+  "day_of_month": zod.int().nullish(),
+  "days": zod.int().nullish(),
+  "due_mode": zod.enum(['days_after', 'end_of_month_plus', 'day_of_next_month']).describe('When a term line falls due: N days after the document date; the end of its month plus N days; or day N of the next month.'),
+  "kind": zod.enum(['percent', 'fixed']).describe('A payment-term line takes a share of the total (basis points) or a fixed amount.'),
+  "percent_bp": zod.int().nullish()
+}).describe('A payment-term line in a request. The LAST line takes the remainder whatever its value.')),
+  "name": zod.string(),
+  "note": zod.string().nullish()
+}).describe('`POST/PATCH` a payment term; `lines` replace all, at least one.')
+
+export const UpdatePaymentTermResponse = zod.object({
+  "created_at": zod.iso.datetime({"offset":true}),
+  "id": zod.uuid(),
+  "is_active": zod.boolean(),
+  "lines": zod.array(zod.object({
+  "amount": zod.int().nullish(),
+  "day_of_month": zod.int().nullish(),
+  "days": zod.int(),
+  "due_mode": zod.enum(['days_after', 'end_of_month_plus', 'day_of_next_month']).describe('When a term line falls due: N days after the document date; the end of its month plus N days; or day N of the next month.'),
+  "id": zod.uuid(),
+  "kind": zod.enum(['percent', 'fixed']).describe('A payment-term line takes a share of the total (basis points) or a fixed amount.'),
+  "percent_bp": zod.int().nullish(),
+  "seq": zod.int()
+}).describe('One line of a payment term.')),
+  "name": zod.string(),
+  "note": zod.string().nullish(),
+  "org_id": zod.uuid(),
+  "updated_at": zod.iso.datetime({"offset":true})
+}).describe('A payment term ("half in 30 days, the rest in 60").')
+
+
+export const GetSupplierPaymentParams = zod.object({
+  "id": zod.uuid().describe('Payment ID')
+})
+
+export const GetSupplierPaymentResponse = zod.object({
+  "allocated": zod.int(),
+  "allocations": zod.array(zod.object({
+  "allocated_on": zod.iso.date(),
+  "amount": zod.int(),
+  "from_id": zod.uuid(),
+  "from_kind": zod.enum(['payment', 'debit_note', 'opening']).describe('Where an allocation\'s money comes from.'),
+  "from_ref": zod.string(),
+  "id": zod.uuid(),
+  "installment_id": zod.uuid(),
+  "installment_seq": zod.int(),
+  "released_on": zod.iso.date().nullish(),
+  "to_doc_id": zod.uuid(),
+  "to_ref": zod.string()
+}).describe('Money set against an installment.')),
+  "amount": zod.int(),
+  "branch_id": zod.uuid().nullish(),
+  "branch_name": zod.string().nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "created_by": zod.uuid(),
+  "id": zod.uuid(),
+  "method": zod.enum(['till_cash', 'safe_cash', 'bank_transfer', 'instapay', 'cheque', 'wallet']).describe('How a supplier was paid. `till_cash` pays out of an open till and posts at once.'),
+  "note": zod.string().nullish(),
+  "number": zod.int(),
+  "org_id": zod.uuid(),
+  "paid_on": zod.iso.date().nullish(),
+  "posted_at": zod.iso.datetime({"offset":true}).nullish(),
+  "posted_by": zod.uuid().nullish(),
+  "ref": zod.string().describe('`PY-44`.'),
+  "reference": zod.string().nullish(),
+  "reverse_reason": zod.string().nullish(),
+  "reversed_on": zod.iso.date().nullish(),
+  "scheduled_for": zod.iso.date().nullish(),
+  "status": zod.enum(['draft', 'posted', 'reversed', 'cancelled']).describe('A supplier payment\'s lifecycle.'),
+  "supplier_id": zod.uuid(),
+  "supplier_name": zod.string(),
+  "till_cash_movement_id": zod.uuid().nullish(),
+  "till_id": zod.uuid().nullish(),
+  "unallocated": zod.int()
+}).describe('A payment to a supplier.')
+
+
+export const PutPaymentAllocationsParams = zod.object({
+  "id": zod.uuid().describe('Payment ID')
+})
+
+export const PutPaymentAllocationsBody = zod.object({
+  "allocations": zod.array(zod.object({
+  "amount": zod.int(),
+  "installment_id": zod.uuid()
+}).describe('Set `amount` piastres against an installment.'))
+}).describe('`PUT .../allocations`: replaces the active set.')
+
+export const PutPaymentAllocationsResponse = zod.object({
+  "allocated": zod.int(),
+  "allocations": zod.array(zod.object({
+  "allocated_on": zod.iso.date(),
+  "amount": zod.int(),
+  "from_id": zod.uuid(),
+  "from_kind": zod.enum(['payment', 'debit_note', 'opening']).describe('Where an allocation\'s money comes from.'),
+  "from_ref": zod.string(),
+  "id": zod.uuid(),
+  "installment_id": zod.uuid(),
+  "installment_seq": zod.int(),
+  "released_on": zod.iso.date().nullish(),
+  "to_doc_id": zod.uuid(),
+  "to_ref": zod.string()
+}).describe('Money set against an installment.')),
+  "amount": zod.int(),
+  "branch_id": zod.uuid().nullish(),
+  "branch_name": zod.string().nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "created_by": zod.uuid(),
+  "id": zod.uuid(),
+  "method": zod.enum(['till_cash', 'safe_cash', 'bank_transfer', 'instapay', 'cheque', 'wallet']).describe('How a supplier was paid. `till_cash` pays out of an open till and posts at once.'),
+  "note": zod.string().nullish(),
+  "number": zod.int(),
+  "org_id": zod.uuid(),
+  "paid_on": zod.iso.date().nullish(),
+  "posted_at": zod.iso.datetime({"offset":true}).nullish(),
+  "posted_by": zod.uuid().nullish(),
+  "ref": zod.string().describe('`PY-44`.'),
+  "reference": zod.string().nullish(),
+  "reverse_reason": zod.string().nullish(),
+  "reversed_on": zod.iso.date().nullish(),
+  "scheduled_for": zod.iso.date().nullish(),
+  "status": zod.enum(['draft', 'posted', 'reversed', 'cancelled']).describe('A supplier payment\'s lifecycle.'),
+  "supplier_id": zod.uuid(),
+  "supplier_name": zod.string(),
+  "till_cash_movement_id": zod.uuid().nullish(),
+  "till_id": zod.uuid().nullish(),
+  "unallocated": zod.int()
+}).describe('A payment to a supplier.')
+
+
+export const CancelSupplierPaymentParams = zod.object({
+  "id": zod.uuid().describe('Payment ID')
+})
+
+export const CancelSupplierPaymentResponse = zod.object({
+  "allocated": zod.int(),
+  "allocations": zod.array(zod.object({
+  "allocated_on": zod.iso.date(),
+  "amount": zod.int(),
+  "from_id": zod.uuid(),
+  "from_kind": zod.enum(['payment', 'debit_note', 'opening']).describe('Where an allocation\'s money comes from.'),
+  "from_ref": zod.string(),
+  "id": zod.uuid(),
+  "installment_id": zod.uuid(),
+  "installment_seq": zod.int(),
+  "released_on": zod.iso.date().nullish(),
+  "to_doc_id": zod.uuid(),
+  "to_ref": zod.string()
+}).describe('Money set against an installment.')),
+  "amount": zod.int(),
+  "branch_id": zod.uuid().nullish(),
+  "branch_name": zod.string().nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "created_by": zod.uuid(),
+  "id": zod.uuid(),
+  "method": zod.enum(['till_cash', 'safe_cash', 'bank_transfer', 'instapay', 'cheque', 'wallet']).describe('How a supplier was paid. `till_cash` pays out of an open till and posts at once.'),
+  "note": zod.string().nullish(),
+  "number": zod.int(),
+  "org_id": zod.uuid(),
+  "paid_on": zod.iso.date().nullish(),
+  "posted_at": zod.iso.datetime({"offset":true}).nullish(),
+  "posted_by": zod.uuid().nullish(),
+  "ref": zod.string().describe('`PY-44`.'),
+  "reference": zod.string().nullish(),
+  "reverse_reason": zod.string().nullish(),
+  "reversed_on": zod.iso.date().nullish(),
+  "scheduled_for": zod.iso.date().nullish(),
+  "status": zod.enum(['draft', 'posted', 'reversed', 'cancelled']).describe('A supplier payment\'s lifecycle.'),
+  "supplier_id": zod.uuid(),
+  "supplier_name": zod.string(),
+  "till_cash_movement_id": zod.uuid().nullish(),
+  "till_id": zod.uuid().nullish(),
+  "unallocated": zod.int()
+}).describe('A payment to a supplier.')
+
+
+export const PostSupplierPaymentParams = zod.object({
+  "id": zod.uuid().describe('Payment ID')
+})
+
+export const PostSupplierPaymentBody = zod.object({
+  "method": zod.union([zod.enum(['till_cash', 'safe_cash', 'bank_transfer', 'instapay', 'cheque', 'wallet']).describe('How a supplier was paid. `till_cash` pays out of an open till and posts at once.'),zod.null()]).optional(),
+  "paid_on": zod.iso.date().nullish(),
+  "reference": zod.string().nullish()
+}).describe('`POST /purchasing/payments/{id}/post`.')
+
+export const PostSupplierPaymentResponse = zod.object({
+  "allocated": zod.int(),
+  "allocations": zod.array(zod.object({
+  "allocated_on": zod.iso.date(),
+  "amount": zod.int(),
+  "from_id": zod.uuid(),
+  "from_kind": zod.enum(['payment', 'debit_note', 'opening']).describe('Where an allocation\'s money comes from.'),
+  "from_ref": zod.string(),
+  "id": zod.uuid(),
+  "installment_id": zod.uuid(),
+  "installment_seq": zod.int(),
+  "released_on": zod.iso.date().nullish(),
+  "to_doc_id": zod.uuid(),
+  "to_ref": zod.string()
+}).describe('Money set against an installment.')),
+  "amount": zod.int(),
+  "branch_id": zod.uuid().nullish(),
+  "branch_name": zod.string().nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "created_by": zod.uuid(),
+  "id": zod.uuid(),
+  "method": zod.enum(['till_cash', 'safe_cash', 'bank_transfer', 'instapay', 'cheque', 'wallet']).describe('How a supplier was paid. `till_cash` pays out of an open till and posts at once.'),
+  "note": zod.string().nullish(),
+  "number": zod.int(),
+  "org_id": zod.uuid(),
+  "paid_on": zod.iso.date().nullish(),
+  "posted_at": zod.iso.datetime({"offset":true}).nullish(),
+  "posted_by": zod.uuid().nullish(),
+  "ref": zod.string().describe('`PY-44`.'),
+  "reference": zod.string().nullish(),
+  "reverse_reason": zod.string().nullish(),
+  "reversed_on": zod.iso.date().nullish(),
+  "scheduled_for": zod.iso.date().nullish(),
+  "status": zod.enum(['draft', 'posted', 'reversed', 'cancelled']).describe('A supplier payment\'s lifecycle.'),
+  "supplier_id": zod.uuid(),
+  "supplier_name": zod.string(),
+  "till_cash_movement_id": zod.uuid().nullish(),
+  "till_id": zod.uuid().nullish(),
+  "unallocated": zod.int()
+}).describe('A payment to a supplier.')
+
+
+export const ReverseSupplierPaymentParams = zod.object({
+  "id": zod.uuid().describe('Payment ID')
+})
+
+export const ReverseSupplierPaymentBody = zod.object({
+  "date": zod.iso.date().nullish(),
+  "reason": zod.string()
+}).describe('Reverse a posted document or payment. `reason` is required and not blank; `date` defaults to today.')
+
+export const ReverseSupplierPaymentResponse = zod.object({
+  "allocated": zod.int(),
+  "allocations": zod.array(zod.object({
+  "allocated_on": zod.iso.date(),
+  "amount": zod.int(),
+  "from_id": zod.uuid(),
+  "from_kind": zod.enum(['payment', 'debit_note', 'opening']).describe('Where an allocation\'s money comes from.'),
+  "from_ref": zod.string(),
+  "id": zod.uuid(),
+  "installment_id": zod.uuid(),
+  "installment_seq": zod.int(),
+  "released_on": zod.iso.date().nullish(),
+  "to_doc_id": zod.uuid(),
+  "to_ref": zod.string()
+}).describe('Money set against an installment.')),
+  "amount": zod.int(),
+  "branch_id": zod.uuid().nullish(),
+  "branch_name": zod.string().nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "created_by": zod.uuid(),
+  "id": zod.uuid(),
+  "method": zod.enum(['till_cash', 'safe_cash', 'bank_transfer', 'instapay', 'cheque', 'wallet']).describe('How a supplier was paid. `till_cash` pays out of an open till and posts at once.'),
+  "note": zod.string().nullish(),
+  "number": zod.int(),
+  "org_id": zod.uuid(),
+  "paid_on": zod.iso.date().nullish(),
+  "posted_at": zod.iso.datetime({"offset":true}).nullish(),
+  "posted_by": zod.uuid().nullish(),
+  "ref": zod.string().describe('`PY-44`.'),
+  "reference": zod.string().nullish(),
+  "reverse_reason": zod.string().nullish(),
+  "reversed_on": zod.iso.date().nullish(),
+  "scheduled_for": zod.iso.date().nullish(),
+  "status": zod.enum(['draft', 'posted', 'reversed', 'cancelled']).describe('A supplier payment\'s lifecycle.'),
+  "supplier_id": zod.uuid(),
+  "supplier_name": zod.string(),
+  "till_cash_movement_id": zod.uuid().nullish(),
+  "till_id": zod.uuid().nullish(),
+  "unallocated": zod.int()
+}).describe('A payment to a supplier.')
+
+
+export const DeletePriceLineParams = zod.object({
+  "id": zod.uuid().describe('Price line ID')
+})
+
+export const DeletePriceLineResponse = zod.void()
+
+
+export const UpdatePriceLineParams = zod.object({
+  "id": zod.uuid().describe('Price line ID')
+})
+
+export const UpdatePriceLineBody = zod.object({
+  "is_active": zod.boolean().nullish(),
+  "lead_days": zod.int().nullish(),
+  "min_qty": zod.number().nullish(),
+  "price_exact": zod.number().nullish(),
+  "priority": zod.int().nullish(),
+  "purchase_unit": zod.string().nullish(),
+  "supplier_code": zod.string().nullish(),
+  "units_per_purchase_unit": zod.number().nullish(),
+  "valid_from": zod.iso.date().nullish(),
+  "valid_to": zod.iso.date().nullish()
+}).describe('`PATCH /price-lines/{id}`: a field left out is unchanged; a nullable field\nsent as `null` is cleared.')
+
+export const UpdatePriceLineResponse = zod.object({
+  "created_at": zod.iso.datetime({"offset":true}),
+  "id": zod.uuid(),
+  "ingredient_name": zod.string().nullish(),
+  "is_active": zod.boolean(),
+  "lead_days": zod.int().nullish(),
+  "min_qty": zod.number().describe('In the purchase unit.'),
+  "org_id": zod.uuid(),
+  "org_ingredient_id": zod.uuid(),
+  "price_exact": zod.number().describe('Piastres per purchase unit (8 dp).'),
+  "priority": zod.int(),
+  "purchase_unit": zod.string(),
+  "supplier_code": zod.string().nullish(),
+  "supplier_id": zod.uuid(),
+  "supplier_name": zod.string().nullish(),
+  "unit": zod.string().nullish().describe('The item\'s stock unit.'),
+  "units_per_purchase_unit": zod.number().describe('Stock units per purchase unit.'),
+  "updated_at": zod.iso.datetime({"offset":true}),
+  "valid_from": zod.iso.date().nullish(),
+  "valid_to": zod.iso.date().nullish()
+}).describe('One supplier price line (`GET /orgs/{org}/price-lines`).')
 
 
 export const DeleteSupplierParams = zod.object({
@@ -25671,24 +29479,83 @@ export const UpdateSupplierParams = zod.object({
 })
 
 export const UpdateSupplierBody = zod.object({
+  "address": zod.string().nullish(),
+  "bank_details": zod.string().nullish(),
+  "code": zod.string().nullish(),
   "contact_name": zod.string().nullish(),
   "email": zod.string().nullish(),
   "is_active": zod.boolean().nullish(),
+  "lead_days": zod.int().nullish(),
   "name": zod.string().nullish(),
-  "phone": zod.string().nullish()
+  "notes": zod.string().nullish(),
+  "payment_term_id": zod.uuid().nullish(),
+  "phone": zod.string().nullish(),
+  "tax_id": zod.string().nullish()
 }).describe('A PATCH: an absent field is left as it is. For the contact fields, `null`\nor a blank value clears them.')
 
 export const UpdateSupplierResponse = zod.object({
+  "address": zod.string().nullish(),
+  "bank_details": zod.string().nullish(),
+  "code": zod.string().nullish().describe('The organisation\'s own code for the supplier; unique per org, ignoring case.'),
   "contact_name": zod.string().nullish(),
   "created_at": zod.iso.datetime({"offset":true}),
   "email": zod.string().nullish(),
   "id": zod.uuid(),
   "is_active": zod.boolean(),
+  "lead_days": zod.int().nullish().describe('Days from order to delivery, 0 to 365; the default due date of an order.'),
   "name": zod.string(),
+  "notes": zod.string().nullish(),
   "org_id": zod.uuid(),
+  "payment_term_id": zod.uuid().nullish().describe('The supplier\'s default payment term (Suppliers and payables).'),
   "phone": zod.string().nullish(),
+  "tax_id": zod.string().nullish(),
   "updated_at": zod.iso.datetime({"offset":true})
 })
+
+
+export const GetSupplierStatementParams = zod.object({
+  "id": zod.uuid().describe('Supplier ID')
+})
+
+export const GetSupplierStatementQueryParams = zod.object({
+  "from": zod.iso.date(),
+  "to": zod.iso.date(),
+  "branch_id": zod.uuid().optional()
+})
+
+export const GetSupplierStatementResponse = zod.object({
+  "branch_id": zod.uuid().nullish(),
+  "closing_balance": zod.int(),
+  "from": zod.iso.date(),
+  "lines": zod.array(zod.object({
+  "balance": zod.int(),
+  "credit": zod.int(),
+  "date": zod.iso.date(),
+  "debit": zod.int(),
+  "delivered_to": zod.array(zod.string()),
+  "doc_id": zod.uuid().nullish(),
+  "kind": zod.enum(['bill', 'debit_note', 'opening', 'payment', 'payment_reversal']).describe('What a statement or ledger line is.'),
+  "method": zod.union([zod.enum(['till_cash', 'safe_cash', 'bank_transfer', 'instapay', 'cheque', 'wallet']).describe('How a supplier was paid. `till_cash` pays out of an open till and posts at once.'),zod.null()]).optional(),
+  "note": zod.string().nullish(),
+  "payment_id": zod.uuid().nullish(),
+  "purchase_orders": zod.array(zod.object({
+  "id": zod.uuid(),
+  "reference": zod.string().nullish()
+}).describe('A purchase order a document refers to.')),
+  "ref": zod.string(),
+  "reference": zod.string().nullish(),
+  "return_ref": zod.string().nullish(),
+  "reverses_ref": zod.string().nullish(),
+  "supplier_number": zod.string().nullish()
+}).describe('One line of a supplier statement; `balance` is what we owe after it.')),
+  "opening_balance": zod.int(),
+  "supplier_id": zod.uuid(),
+  "supplier_name": zod.string(),
+  "supplier_tax_id": zod.string().nullish(),
+  "to": zod.iso.date(),
+  "total_credit": zod.int(),
+  "total_debit": zod.int()
+}).describe('A supplier\'s statement for a period.')
 
 
 export const SetPushTokenBody = zod.object({

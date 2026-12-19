@@ -13,6 +13,11 @@ export interface TransferDifference {
   charged_to?: ChargedTo | null;
   /** When the transfer was closed. */
   closed_at: string;
+  /**
+     * Who closed the transfer (the early close, else the final receive).
+     * @nullable
+     */
+  closed_by_name?: string | null;
   destination_branch_id: string;
   destination_branch_name: string;
   /** received − sent; negative = short. */

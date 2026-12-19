@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 
 import type { ProductionOrder } from "@/data/api/generated/models";
 import { fmtDateTime, fmtMoney, fmtNumber } from "@/lib/format";
+import { ltrIsolate } from "@/lib/phone";
 import { postingSummary, unitLabel } from "./lib";
 
 const signedQty = (n: number) => `${n > 0 ? "+" : ""}${fmtNumber(n)}`;
@@ -14,7 +15,8 @@ const signedQty = (n: number) => `${n > 0 ? "+" : ""}${fmtNumber(n)}`;
 export function PostingSummary({ order }: { order: ProductionOrder }) {
   const { t } = useTranslation();
   const s = postingSummary(order);
-  const ref = order.reference;
+  // An LTR isolate keeps PR-14 whole inside an Arabic sentence.
+  const ref = ltrIsolate(order.reference);
   return (
     <section className="space-y-3">
       {order.completed ? (

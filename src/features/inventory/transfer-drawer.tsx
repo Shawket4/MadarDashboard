@@ -17,7 +17,8 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { StatusPill } from "@/components/app/status-pill";
 import { useAuthzAt } from "@/data/authz/use-authz";
 import type { Branch, StockTransfer, TransferDifference } from "@/data/api/generated/models";
-import { cancelStockTransfer, declineTransfer } from "@/data/api/generated/api";
+import { acceptTransfer, cancelStockTransfer, declineTransfer } from "@/data/api/generated/api";
+import { useConfirm } from "@/components/app/confirm-dialog";
 import { isStaleRefusal } from "@/data/api/errors";
 import { fmtMoney, fmtNumber, fmtUnit } from "@/lib/format";
 import { rules } from "@/lib/rules";
@@ -70,8 +71,33 @@ export function TransferDrawer({ transfer: tr, onOpenChange, onChanged, branches
   const [closingOut, setClosingOut] = useState(false);
   const [settling, setSettling] = useState<TransferDifference | null>(null);
   const [closing, setClosing] = useState<"decline" | "cancel" | null>(null);
+  const [accepting, setAccepting] = useState(false);
+  const confirm = useConfirm();
 
   if (!tr) return <Sheet open={false} onOpenChange={onOpenChange} />;
+  // An offer (the sender proposed it) is answered as it stands: Accept or Decline. The receiver
+  // never edits its lines, sends it, or reads the sender's stock.
+  const offer = tr.status === "requested" && tr.initiated_by === "source";
+  const acceptOffer = async () => {
+    const ok = await confirm({
+      title: t("inventory.transfers.acceptOfferTitle", "Accept offer"),
+      description: t("inventory.transfers.acceptOfferHint", "Accepting fixes the quantities. The sender then prepares and sends them."),
+      confirmLabel: t("inventory.transfers.accept", "Accept"),
+    });
+    if (!ok) return;
+    setAccepting(true);
+    try {
+      const next = await acceptTransfer(tr.id, {});
+      await invalidateInventory();
+      toast.success(t("inventory.transfers.acceptedToast", "Transfer accepted"));
+      onChanged(next);
+    } catch (e) {
+      toast.error(transferErrorMessage(e, t));
+      if (isStaleRefusal(e)) void invalidateInventory();
+    } finally {
+      setAccepting(false);
+    }
+  };
   const actions = transferActionsV2(tr, myBranchIds, (cap, at) => (at === tr.source_branch_id ? atSource : atDest).can(cap), settings);
   const pill = transferPill(tr);
   const received = tr.status === "received" || hasReceipt(tr);
@@ -229,9 +255,9 @@ export function TransferDrawer({ transfer: tr, onOpenChange, onChanged, branches
                 <Button variant="outline" onClick={() => setDialog("edit")}><Pencil className="size-4" />{t("common.edit", "Edit")}</Button>
               ) : null}
               {actions.includes("accept") ? (
-                <Button onClick={() => setDialog("accept")}>
+                <Button loading={accepting} onClick={() => (offer ? void acceptOffer() : setDialog("accept"))}>
                   <Check className="size-4" />
-                  {tr.status === "requested" && tr.initiated_by === "source" ? t("inventory.transfers.acceptOfferTitle", "Accept offer") : t("inventory.transfers.accept", "Accept")}
+                  {offer ? t("inventory.transfers.acceptOfferTitle", "Accept offer") : t("inventory.transfers.accept", "Accept")}
                 </Button>
               ) : null}
               {actions.includes("dispatch") ? (

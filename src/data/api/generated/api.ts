@@ -22,6 +22,9 @@ import type {
 import type {
   AcceptTransferRequest,
   AcceptingInput,
+  Account,
+  AccountMapping,
+  AccountingSettings,
   ActivateDeviceRequest,
   ActivateDeviceResponse,
   ActivationCode,
@@ -37,12 +40,14 @@ import type {
   Adjustment,
   AdvancesParams,
   AdvancesReport,
+  AgingReport,
   AiChatRequest,
   AiChatResponse,
   AllowList,
   AnalyticsOrdersParams,
   AnalyticsResponse,
   ApplyPackagingRulesResult,
+  ApprovePurchaseOrderRequest,
   ApproverRequest,
   ApproverResponse,
   ArchiveIngredientRequest,
@@ -64,6 +69,8 @@ import type {
   AvailabilityResponse,
   AwardRequest,
   AwardResult,
+  BalanceSheet,
+  BillFromOrders,
   BirthdayPreview,
   BookingAvailabilityParams,
   BookingBranchesParams,
@@ -124,6 +131,7 @@ import type {
   CancelBookingRequest,
   CancelInput,
   CancelProductionRequest,
+  CancelPurchaseOrderRequest,
   CardDesignView,
   CardPreferences,
   CardPreviewRequest,
@@ -152,6 +160,7 @@ import type {
   ClearExpenseAdvanceParams,
   ClearTableRequest,
   ClientSeen,
+  ClosePurchaseOrderShortRequest,
   CloseShiftResponse,
   CloseTillPreview,
   CloseTillRequest,
@@ -182,6 +191,7 @@ import type {
   CounterStampRequest,
   CoverableShift,
   CoverageView,
+  CreateAccount,
   CreateActivationCodeRequest,
   CreateAddonItemRequest,
   CreateAddonSlotRequest,
@@ -206,6 +216,7 @@ import type {
   CreateFloorTransferRequest,
   CreateGroupRequest,
   CreateIngredientCategoryRequest,
+  CreateJournalEntry,
   CreateMarketingLinkRequest,
   CreateMenuItemRequest,
   CreateOpenTicketRequest,
@@ -216,6 +227,7 @@ import type {
   CreatePackagingRuleRequest,
   CreatePaymentMethodRequest,
   CreatePeriodRequest,
+  CreatePriceLineRequest,
   CreateProductionOrderRequest,
   CreatePurchaseOrderRequest,
   CreateRecipeBaseRequest,
@@ -226,6 +238,8 @@ import type {
   CreateStaffRequest,
   CreateStationRequest,
   CreateStocktakeRequest,
+  CreateSupplierDoc,
+  CreateSupplierPayment,
   CreateSupplierRequest,
   CreateTableRequest,
   CreateTransferRequest,
@@ -286,15 +300,19 @@ import type {
   Discount,
   DiscountsAuditParams,
   DispatchTransferRequest,
+  DocMatch,
   DosePreset,
   DoseStopsInput,
   DrinkRecipe,
+  DueSchedule,
   EarningItemList,
   Employee,
   ErrorBody,
   ExpenseAdvance,
   ExplainParams,
   Explanation,
+  ExportGeneralLedgerParams,
+  ExportJournalParams,
   ExportOrdersParams,
   ExportPeriodCsvParams,
   ExportResponse,
@@ -315,6 +333,7 @@ import type {
   FlowTrack,
   ForceCloseRequest,
   FulfillTransferRequest,
+  GeneralLedger,
   GetAttendanceSettingsParams,
   GetAvailabilityParams,
   GetBookingSettingsParams,
@@ -339,14 +358,19 @@ import type {
   GetMarginTargetsParams,
   GetMenuLintParams,
   GetMyAuthzParams,
+  GetPayablesAgingParams,
+  GetPayablesDueParams,
+  GetPayablesLedgerParams,
   GetPlanParams,
   GetProductionBomParams,
   GetProductionLabelsParams,
+  GetPurchasePriceParams,
   GetRecipeBookParams,
   GetRoutingModeParams,
   GetScheduledDayParams,
   GetStaffPoolSettingsParams,
   GetStaffPoolTodayParams,
+  GetSupplierStatementParams,
   GoodsReceipt,
   GoogleObjectDump,
   GoogleRefreshReport,
@@ -357,12 +381,14 @@ import type {
   GuestOrderHistoryParams,
   GuestPastLocationsParams,
   GuestSavedLocation,
+  HoldRequest,
   HoldTableRequest,
   HolidayDecision,
   HolidayView,
   InTransitReport,
   IngredientCategory,
   IngredientUsage,
+  InputVatRow,
   InternalChargeRow,
   InternalChargesParams,
   InventoryValuationReport,
@@ -374,12 +400,17 @@ import type {
   JoinInfo,
   JoinInput,
   JoinResult,
+  JournalEntry,
+  JournalEntryPage,
+  JournalExportRow,
   KitchenStation,
   KitchenTicketView,
   LabourDay,
   LabourVsSalesParams,
   LastPrice,
   LeaveBalance,
+  LedgerExportRow,
+  LedgerRow,
   LegacyListTillEntitiesParams,
   LegacyTill,
   LiabilityTrend,
@@ -387,6 +418,7 @@ import type {
   LinksPageInput,
   LinksPageSettings,
   LintIssue,
+  ListAccountsParams,
   ListAddonCatalogParams,
   ListAddonCostsParams,
   ListAddonItemsParams,
@@ -430,6 +462,7 @@ import type {
   ListFloorTablesParams,
   ListFloorTransfersParams,
   ListGroupsParams,
+  ListJournalEntriesParams,
   ListLoyaltyBroadcastsParams,
   ListLoyaltyMembersParams,
   ListMenuCatalogParams,
@@ -440,11 +473,13 @@ import type {
   ListOrdersParams,
   ListOrgPurchaseOrdersParams,
   ListOrgsParams,
+  ListPriceLinesParams,
   ListProductionBomsParams,
   ListProductionOrdersParams,
   ListProductionProductsParams,
   ListPurchaseLastPricesParams,
   ListPurchaseOrdersParams,
+  ListPurchaseReturnsParams,
   ListRequestsParams,
   ListRoutesParams,
   ListSectionsParams,
@@ -453,11 +488,15 @@ import type {
   ListSkuCostsParams,
   ListStaffDrinksParams,
   ListStationsParams,
+  ListSupplierBalancesParams,
+  ListSupplierDocsParams,
+  ListSupplierPaymentsParams,
   ListSwapsParams,
   ListTargetsParams,
   ListTillsParams,
   ListTransferDifferenceReviewsParams,
   ListTransfersParams,
+  ListUnpostedDocumentsParams,
   ListUsersParams,
   ListVersionsParams,
   ListWasteParams,
@@ -481,6 +520,7 @@ import type {
   MarginWatchParams,
   MarkPaid,
   MarketingLink,
+  MatchExceptions,
   MaterialCostTrendRow,
   McpBody,
   MeResponse,
@@ -514,6 +554,7 @@ import type {
   OnboardingStatus,
   OpenBillsNotice,
   OpenCover,
+  OpenPoRow,
   OpenRequest,
   OpenShift,
   OpenShiftRequest,
@@ -569,6 +610,8 @@ import type {
   PauseInput,
   PayEstimate,
   PaymentMethodAvailability,
+  PaymentTerm,
+  PaymentTermInput,
   PayoutRow,
   PayoutsReport,
   PayrollAdjustment,
@@ -590,7 +633,13 @@ import type {
   PoLeadTimeReport,
   PolicyEntry,
   PosMetricsReport,
+  PostDocRequest,
+  PostJournalEntry,
+  PostNowRequest,
   PostOpenShift,
+  PostPaymentRequest,
+  PosterRunResult,
+  PpvRow,
   PreferenceChange,
   Preferences,
   PrepTimeInput,
@@ -602,6 +651,7 @@ import type {
   PriceOverrideOut,
   PriceOverrideRequest,
   PriceOverridesParams,
+  PriceQuote,
   PrintDoc,
   PrivacyAccepted,
   ProductionBom,
@@ -616,6 +666,7 @@ import type {
   ProductionReportOutputParams,
   ProductionReportVarianceParams,
   ProductionReportYieldParams,
+  ProfitLoss,
   ProvisionOrgRequest,
   ProvisionedOrg,
   PublicBookingBranch,
@@ -646,7 +697,11 @@ import type {
   PunchFor,
   PurchaseOrder,
   PurchaseOrderFull,
+  PurchaseReportRow,
+  PurchasingSettings,
   PushToken,
+  PutAccountMapping,
+  PutAllocations,
   PutAllowedAddonsRequest,
   PutAttendanceSettingsRequest,
   PutCardDesign,
@@ -696,6 +751,7 @@ import type {
   RegisterRelease,
   RegisteredRelease,
   RegistryInfo,
+  RejectPurchaseOrderRequest,
   ReleaseTableRequest,
   RenameConversationRequest,
   RenameRoleRequest,
@@ -710,6 +766,17 @@ import type {
   ReplayFlag,
   ReplenishmentParams,
   ReplenishmentRow,
+  ReportBalanceSheetParams,
+  ReportGeneralLedgerParams,
+  ReportInputVatParams,
+  ReportMatchExceptionsParams,
+  ReportOpenPosParams,
+  ReportPpvParams,
+  ReportProfitLossParams,
+  ReportPurchasesParams,
+  ReportSupplierPerformanceParams,
+  ReportTrialBalanceParams,
+  ReportVatSummaryParams,
   RepricingReport,
   RequestDecision,
   ResetDayParams,
@@ -718,6 +785,9 @@ import type {
   ResolveDifferenceRequest,
   ResolveFlag,
   ResolvedShift,
+  ReverseDocResult,
+  ReverseJournalEntry,
+  ReverseRequest,
   ReviewAdvance,
   ReviewedOut,
   RevokeOrgRequest,
@@ -736,9 +806,11 @@ import type {
   ScanResult,
   ScheduleAssignment,
   ScheduleOverride,
+  SchedulePayments,
   ScheduledDay,
   SeatBookingRequest,
   SendCartRequest,
+  SendPurchaseOrderRequest,
   SessionPage,
   SessionRow,
   SessionTokenResponse,
@@ -790,11 +862,20 @@ import type {
   StopAdjustment,
   StreamParams,
   StudioAggregate,
+  SubmitPurchaseOrderRequest,
   Suggestion,
   SuggestionsParams,
   SummarizeStaffDrinksParams,
   Supplier,
+  SupplierBalances,
+  SupplierDocFull,
+  SupplierDocPage,
+  SupplierPayment,
+  SupplierPaymentPage,
+  SupplierPerformanceRow,
+  SupplierPriceLine,
   SupplierSpendRow,
+  SupplierStatement,
   Swap,
   SwapTablesRequest,
   TableHistory,
@@ -832,7 +913,11 @@ import type {
   TransferLocationsParams,
   TransferView,
   TransfersSyncResponse,
+  TrialBalance,
+  UnpostedDocument,
   UnregisterPushDevice,
+  UpdateAccount,
+  UpdateAccountingSettings,
   UpdateAddonItemRequest,
   UpdateAddonSlotRequest,
   UpdateBomRequest,
@@ -847,14 +932,19 @@ import type {
   UpdateFloorTableRequest,
   UpdateIngredientCategoryRequest,
   UpdateInventorySettingsRequest,
+  UpdateJournalEntry,
   UpdateMenuItemRequest,
   UpdateOptionalFieldRequest,
   UpdateOrgRequest,
   UpdatePaymentMethodRequest,
+  UpdatePriceLineRequest,
   UpdateProductionItemRequest,
   UpdateProductionOrderRequest,
+  UpdatePurchaseOrderRequest,
+  UpdatePurchasingSettings,
   UpdateSectionRequest,
   UpdateStationRequest,
+  UpdateSupplierDoc,
   UpdateSupplierRequest,
   UpdateTransferRequest,
   UpdateUserRequest,
@@ -880,6 +970,7 @@ import type {
   UserPublic,
   VarianceReport,
   VarianceReportRow,
+  VatSummary,
   VoidOpenTicketRequest,
   VoidOrderRequest,
   VoidProductionRequest,
@@ -1153,6 +1244,2171 @@ export function useMcpServerCard<TData = Awaited<ReturnType<typeof mcpServerCard
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getMcpServerCardQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const deleteAccount = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<void>(
+      {url: `/accounting/accounts/${id}`, method: 'DELETE', signal
+    },
+      options);
+    }
+
+
+
+
+export const getDeleteAccountMutationKey = () => ['deleteAccount'] as const;
+
+export const getDeleteAccountMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAccount>>, TError,DeleteAccountMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAccount>>, TError,DeleteAccountMutationVariables, TContext> => {
+
+const mutationKey = getDeleteAccountMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAccount>>, DeleteAccountMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteAccount(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteAccountMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAccount>>>
+
+    export type DeleteAccountMutationError = ErrorBody
+    export type DeleteAccountMutationVariables = {id: string}
+
+    export const useDeleteAccount = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAccount>>, TError,DeleteAccountMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAccount>>,
+        TError,
+        DeleteAccountMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteAccountMutationOptions(options), queryClient);
+    }
+
+export const updateAccount = (
+    id: string,
+    updateAccountBody: UpdateAccount,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<Account>(
+      {url: `/accounting/accounts/${id}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: updateAccountBody, signal
+    },
+      options);
+    }
+
+
+
+
+export const getUpdateAccountMutationKey = () => ['updateAccount'] as const;
+
+export const getUpdateAccountMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAccount>>, TError,UpdateAccountMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAccount>>, TError,UpdateAccountMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAccountMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAccount>>, UpdateAccountMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateAccount(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAccountMutationResult = NonNullable<Awaited<ReturnType<typeof updateAccount>>>
+    export type UpdateAccountMutationBody = UpdateAccount
+    export type UpdateAccountMutationError = ErrorBody
+    export type UpdateAccountMutationVariables = {id: string;data: UpdateAccount}
+
+    export const useUpdateAccount = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAccount>>, TError,UpdateAccountMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAccount>>,
+        TError,
+        UpdateAccountMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAccountMutationOptions(options), queryClient);
+    }
+
+export const getJournalEntry = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<JournalEntry>(
+      {url: `/accounting/entries/${id}`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getGetJournalEntryQueryKey = (id: string,) => {
+    return [
+    `/accounting/entries/${id}`
+    ] as const;
+    }
+
+
+export const getGetJournalEntryQueryOptions = <TData = Awaited<ReturnType<typeof getJournalEntry>>, TError = ErrorBody>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getJournalEntry>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetJournalEntryQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getJournalEntry>>> = ({ signal }) => getJournalEntry(id, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getJournalEntry>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetJournalEntryQueryResult = NonNullable<Awaited<ReturnType<typeof getJournalEntry>>>
+export type GetJournalEntryQueryError = ErrorBody
+
+
+export function useGetJournalEntry<TData = Awaited<ReturnType<typeof getJournalEntry>>, TError = ErrorBody>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getJournalEntry>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getJournalEntry>>,
+          TError,
+          Awaited<ReturnType<typeof getJournalEntry>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetJournalEntry<TData = Awaited<ReturnType<typeof getJournalEntry>>, TError = ErrorBody>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getJournalEntry>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getJournalEntry>>,
+          TError,
+          Awaited<ReturnType<typeof getJournalEntry>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetJournalEntry<TData = Awaited<ReturnType<typeof getJournalEntry>>, TError = ErrorBody>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getJournalEntry>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetJournalEntry<TData = Awaited<ReturnType<typeof getJournalEntry>>, TError = ErrorBody>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getJournalEntry>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetJournalEntryQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const deleteJournalEntry = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<void>(
+      {url: `/accounting/entries/${id}`, method: 'DELETE', signal
+    },
+      options);
+    }
+
+
+
+
+export const getDeleteJournalEntryMutationKey = () => ['deleteJournalEntry'] as const;
+
+export const getDeleteJournalEntryMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteJournalEntry>>, TError,DeleteJournalEntryMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteJournalEntry>>, TError,DeleteJournalEntryMutationVariables, TContext> => {
+
+const mutationKey = getDeleteJournalEntryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteJournalEntry>>, DeleteJournalEntryMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteJournalEntry(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteJournalEntryMutationResult = NonNullable<Awaited<ReturnType<typeof deleteJournalEntry>>>
+
+    export type DeleteJournalEntryMutationError = ErrorBody
+    export type DeleteJournalEntryMutationVariables = {id: string}
+
+    export const useDeleteJournalEntry = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteJournalEntry>>, TError,DeleteJournalEntryMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteJournalEntry>>,
+        TError,
+        DeleteJournalEntryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteJournalEntryMutationOptions(options), queryClient);
+    }
+
+export const updateJournalEntry = (
+    id: string,
+    updateJournalEntryBody: UpdateJournalEntry,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<JournalEntry>(
+      {url: `/accounting/entries/${id}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: updateJournalEntryBody, signal
+    },
+      options);
+    }
+
+
+
+
+export const getUpdateJournalEntryMutationKey = () => ['updateJournalEntry'] as const;
+
+export const getUpdateJournalEntryMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateJournalEntry>>, TError,UpdateJournalEntryMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateJournalEntry>>, TError,UpdateJournalEntryMutationVariables, TContext> => {
+
+const mutationKey = getUpdateJournalEntryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateJournalEntry>>, UpdateJournalEntryMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateJournalEntry(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateJournalEntryMutationResult = NonNullable<Awaited<ReturnType<typeof updateJournalEntry>>>
+    export type UpdateJournalEntryMutationBody = UpdateJournalEntry
+    export type UpdateJournalEntryMutationError = ErrorBody
+    export type UpdateJournalEntryMutationVariables = {id: string;data: UpdateJournalEntry}
+
+    export const useUpdateJournalEntry = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateJournalEntry>>, TError,UpdateJournalEntryMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateJournalEntry>>,
+        TError,
+        UpdateJournalEntryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateJournalEntryMutationOptions(options), queryClient);
+    }
+
+export const postJournalEntry = (
+    id: string,
+    postJournalEntryBody: PostJournalEntry,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<JournalEntry>(
+      {url: `/accounting/entries/${id}/post`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postJournalEntryBody, signal
+    },
+      options);
+    }
+
+
+
+
+export const getPostJournalEntryMutationKey = () => ['postJournalEntry'] as const;
+
+export const getPostJournalEntryMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postJournalEntry>>, TError,PostJournalEntryMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof postJournalEntry>>, TError,PostJournalEntryMutationVariables, TContext> => {
+
+const mutationKey = getPostJournalEntryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postJournalEntry>>, PostJournalEntryMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  postJournalEntry(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostJournalEntryMutationResult = NonNullable<Awaited<ReturnType<typeof postJournalEntry>>>
+    export type PostJournalEntryMutationBody = PostJournalEntry
+    export type PostJournalEntryMutationError = ErrorBody
+    export type PostJournalEntryMutationVariables = {id: string;data: PostJournalEntry}
+
+    export const usePostJournalEntry = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postJournalEntry>>, TError,PostJournalEntryMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postJournalEntry>>,
+        TError,
+        PostJournalEntryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPostJournalEntryMutationOptions(options), queryClient);
+    }
+
+export const reverseJournalEntry = (
+    id: string,
+    reverseJournalEntryBody: ReverseJournalEntry,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<JournalEntry>(
+      {url: `/accounting/entries/${id}/reverse`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: reverseJournalEntryBody, signal
+    },
+      options);
+    }
+
+
+
+
+export const getReverseJournalEntryMutationKey = () => ['reverseJournalEntry'] as const;
+
+export const getReverseJournalEntryMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reverseJournalEntry>>, TError,ReverseJournalEntryMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof reverseJournalEntry>>, TError,ReverseJournalEntryMutationVariables, TContext> => {
+
+const mutationKey = getReverseJournalEntryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reverseJournalEntry>>, ReverseJournalEntryMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  reverseJournalEntry(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReverseJournalEntryMutationResult = NonNullable<Awaited<ReturnType<typeof reverseJournalEntry>>>
+    export type ReverseJournalEntryMutationBody = ReverseJournalEntry
+    export type ReverseJournalEntryMutationError = ErrorBody
+    export type ReverseJournalEntryMutationVariables = {id: string;data: ReverseJournalEntry}
+
+    export const useReverseJournalEntry = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reverseJournalEntry>>, TError,ReverseJournalEntryMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reverseJournalEntry>>,
+        TError,
+        ReverseJournalEntryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReverseJournalEntryMutationOptions(options), queryClient);
+    }
+
+export const listAccounts = (
+    orgId: string,
+    params?: ListAccountsParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<Account[]>(
+      {url: `/accounting/orgs/${orgId}/accounts`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getListAccountsQueryKey = (orgId: string,
+    params?: ListAccountsParams,) => {
+    return [
+    `/accounting/orgs/${orgId}/accounts`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListAccountsQueryOptions = <TData = Awaited<ReturnType<typeof listAccounts>>, TError = ErrorBody>(orgId: string,
+    params?: ListAccountsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccounts>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAccountsQueryKey(orgId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAccounts>>> = ({ signal }) => listAccounts(orgId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAccounts>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAccountsQueryResult = NonNullable<Awaited<ReturnType<typeof listAccounts>>>
+export type ListAccountsQueryError = ErrorBody
+
+
+export function useListAccounts<TData = Awaited<ReturnType<typeof listAccounts>>, TError = ErrorBody>(
+ orgId: string,
+    params: undefined |  ListAccountsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccounts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAccounts>>,
+          TError,
+          Awaited<ReturnType<typeof listAccounts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAccounts<TData = Awaited<ReturnType<typeof listAccounts>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ListAccountsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccounts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAccounts>>,
+          TError,
+          Awaited<ReturnType<typeof listAccounts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAccounts<TData = Awaited<ReturnType<typeof listAccounts>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ListAccountsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccounts>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAccounts<TData = Awaited<ReturnType<typeof listAccounts>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ListAccountsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAccounts>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAccountsQueryOptions(orgId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const createAccount = (
+    orgId: string,
+    createAccountBody: CreateAccount,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<Account>(
+      {url: `/accounting/orgs/${orgId}/accounts`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: createAccountBody, signal
+    },
+      options);
+    }
+
+
+
+
+export const getCreateAccountMutationKey = () => ['createAccount'] as const;
+
+export const getCreateAccountMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAccount>>, TError,CreateAccountMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAccount>>, TError,CreateAccountMutationVariables, TContext> => {
+
+const mutationKey = getCreateAccountMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAccount>>, CreateAccountMutationVariables> = (props) => {
+          const {orgId,data} = props ?? {};
+
+          return  createAccount(orgId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAccountMutationResult = NonNullable<Awaited<ReturnType<typeof createAccount>>>
+    export type CreateAccountMutationBody = CreateAccount
+    export type CreateAccountMutationError = ErrorBody
+    export type CreateAccountMutationVariables = {orgId: string;data: CreateAccount}
+
+    export const useCreateAccount = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAccount>>, TError,CreateAccountMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createAccount>>,
+        TError,
+        CreateAccountMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateAccountMutationOptions(options), queryClient);
+    }
+
+export const listJournalEntries = (
+    orgId: string,
+    params?: ListJournalEntriesParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<JournalEntryPage>(
+      {url: `/accounting/orgs/${orgId}/entries`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getListJournalEntriesQueryKey = (orgId: string,
+    params?: ListJournalEntriesParams,) => {
+    return [
+    `/accounting/orgs/${orgId}/entries`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListJournalEntriesQueryOptions = <TData = Awaited<ReturnType<typeof listJournalEntries>>, TError = ErrorBody>(orgId: string,
+    params?: ListJournalEntriesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listJournalEntries>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListJournalEntriesQueryKey(orgId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listJournalEntries>>> = ({ signal }) => listJournalEntries(orgId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listJournalEntries>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListJournalEntriesQueryResult = NonNullable<Awaited<ReturnType<typeof listJournalEntries>>>
+export type ListJournalEntriesQueryError = ErrorBody
+
+
+export function useListJournalEntries<TData = Awaited<ReturnType<typeof listJournalEntries>>, TError = ErrorBody>(
+ orgId: string,
+    params: undefined |  ListJournalEntriesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listJournalEntries>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listJournalEntries>>,
+          TError,
+          Awaited<ReturnType<typeof listJournalEntries>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListJournalEntries<TData = Awaited<ReturnType<typeof listJournalEntries>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ListJournalEntriesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listJournalEntries>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listJournalEntries>>,
+          TError,
+          Awaited<ReturnType<typeof listJournalEntries>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListJournalEntries<TData = Awaited<ReturnType<typeof listJournalEntries>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ListJournalEntriesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listJournalEntries>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListJournalEntries<TData = Awaited<ReturnType<typeof listJournalEntries>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ListJournalEntriesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listJournalEntries>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListJournalEntriesQueryOptions(orgId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const createJournalEntry = (
+    orgId: string,
+    createJournalEntryBody: CreateJournalEntry,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<JournalEntry>(
+      {url: `/accounting/orgs/${orgId}/entries`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: createJournalEntryBody, signal
+    },
+      options);
+    }
+
+
+
+
+export const getCreateJournalEntryMutationKey = () => ['createJournalEntry'] as const;
+
+export const getCreateJournalEntryMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createJournalEntry>>, TError,CreateJournalEntryMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof createJournalEntry>>, TError,CreateJournalEntryMutationVariables, TContext> => {
+
+const mutationKey = getCreateJournalEntryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createJournalEntry>>, CreateJournalEntryMutationVariables> = (props) => {
+          const {orgId,data} = props ?? {};
+
+          return  createJournalEntry(orgId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateJournalEntryMutationResult = NonNullable<Awaited<ReturnType<typeof createJournalEntry>>>
+    export type CreateJournalEntryMutationBody = CreateJournalEntry
+    export type CreateJournalEntryMutationError = ErrorBody
+    export type CreateJournalEntryMutationVariables = {orgId: string;data: CreateJournalEntry}
+
+    export const useCreateJournalEntry = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createJournalEntry>>, TError,CreateJournalEntryMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createJournalEntry>>,
+        TError,
+        CreateJournalEntryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateJournalEntryMutationOptions(options), queryClient);
+    }
+
+/**
+ * @summary Every account's ledger lines from `from` to `to` (one account with
+`account_id`), flat, ordered by account code, date, entry number and
+position, with the running balance per account starting from its opening
+balance (profit and loss accounts from the fiscal year start). No row cap.
+With a `branch_id`, org-level lines are excluded.
+ */
+export const exportGeneralLedger = (
+    orgId: string,
+    params: ExportGeneralLedgerParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<LedgerExportRow[]>(
+      {url: `/accounting/orgs/${orgId}/export/general-ledger`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getExportGeneralLedgerQueryKey = (orgId: string,
+    params?: ExportGeneralLedgerParams,) => {
+    return [
+    `/accounting/orgs/${orgId}/export/general-ledger`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getExportGeneralLedgerQueryOptions = <TData = Awaited<ReturnType<typeof exportGeneralLedger>>, TError = ErrorBody>(orgId: string,
+    params: ExportGeneralLedgerParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportGeneralLedger>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getExportGeneralLedgerQueryKey(orgId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof exportGeneralLedger>>> = ({ signal }) => exportGeneralLedger(orgId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportGeneralLedger>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ExportGeneralLedgerQueryResult = NonNullable<Awaited<ReturnType<typeof exportGeneralLedger>>>
+export type ExportGeneralLedgerQueryError = ErrorBody
+
+
+/**
+ * @summary Every account's ledger lines from `from` to `to` (one account with
+`account_id`), flat, ordered by account code, date, entry number and
+position, with the running balance per account starting from its opening
+balance (profit and loss accounts from the fiscal year start). No row cap.
+With a `branch_id`, org-level lines are excluded.
+ */
+export function useExportGeneralLedger<TData = Awaited<ReturnType<typeof exportGeneralLedger>>, TError = ErrorBody>(
+ orgId: string,
+    params: ExportGeneralLedgerParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportGeneralLedger>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportGeneralLedger>>,
+          TError,
+          Awaited<ReturnType<typeof exportGeneralLedger>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Every account's ledger lines from `from` to `to` (one account with
+`account_id`), flat, ordered by account code, date, entry number and
+position, with the running balance per account starting from its opening
+balance (profit and loss accounts from the fiscal year start). No row cap.
+With a `branch_id`, org-level lines are excluded.
+ */
+export function useExportGeneralLedger<TData = Awaited<ReturnType<typeof exportGeneralLedger>>, TError = ErrorBody>(
+ orgId: string,
+    params: ExportGeneralLedgerParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportGeneralLedger>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportGeneralLedger>>,
+          TError,
+          Awaited<ReturnType<typeof exportGeneralLedger>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Every account's ledger lines from `from` to `to` (one account with
+`account_id`), flat, ordered by account code, date, entry number and
+position, with the running balance per account starting from its opening
+balance (profit and loss accounts from the fiscal year start). No row cap.
+With a `branch_id`, org-level lines are excluded.
+ */
+export function useExportGeneralLedger<TData = Awaited<ReturnType<typeof exportGeneralLedger>>, TError = ErrorBody>(
+ orgId: string,
+    params: ExportGeneralLedgerParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportGeneralLedger>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Every account's ledger lines from `from` to `to` (one account with
+`account_id`), flat, ordered by account code, date, entry number and
+position, with the running balance per account starting from its opening
+balance (profit and loss accounts from the fiscal year start). No row cap.
+With a `branch_id`, org-level lines are excluded.
+ */
+export function useExportGeneralLedger<TData = Awaited<ReturnType<typeof exportGeneralLedger>>, TError = ErrorBody>(
+ orgId: string,
+    params: ExportGeneralLedgerParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportGeneralLedger>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getExportGeneralLedgerQueryOptions(orgId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+/**
+ * @summary Every line of every posted or reversed entry from `from` to `to`, flat,
+ordered by date, entry number and line position. No row cap. With a
+`branch_id`, org-level lines are excluded.
+ */
+export const exportJournal = (
+    orgId: string,
+    params: ExportJournalParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<JournalExportRow[]>(
+      {url: `/accounting/orgs/${orgId}/export/journal`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getExportJournalQueryKey = (orgId: string,
+    params?: ExportJournalParams,) => {
+    return [
+    `/accounting/orgs/${orgId}/export/journal`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getExportJournalQueryOptions = <TData = Awaited<ReturnType<typeof exportJournal>>, TError = ErrorBody>(orgId: string,
+    params: ExportJournalParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportJournal>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getExportJournalQueryKey(orgId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof exportJournal>>> = ({ signal }) => exportJournal(orgId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportJournal>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ExportJournalQueryResult = NonNullable<Awaited<ReturnType<typeof exportJournal>>>
+export type ExportJournalQueryError = ErrorBody
+
+
+/**
+ * @summary Every line of every posted or reversed entry from `from` to `to`, flat,
+ordered by date, entry number and line position. No row cap. With a
+`branch_id`, org-level lines are excluded.
+ */
+export function useExportJournal<TData = Awaited<ReturnType<typeof exportJournal>>, TError = ErrorBody>(
+ orgId: string,
+    params: ExportJournalParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportJournal>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportJournal>>,
+          TError,
+          Awaited<ReturnType<typeof exportJournal>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Every line of every posted or reversed entry from `from` to `to`, flat,
+ordered by date, entry number and line position. No row cap. With a
+`branch_id`, org-level lines are excluded.
+ */
+export function useExportJournal<TData = Awaited<ReturnType<typeof exportJournal>>, TError = ErrorBody>(
+ orgId: string,
+    params: ExportJournalParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportJournal>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportJournal>>,
+          TError,
+          Awaited<ReturnType<typeof exportJournal>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Every line of every posted or reversed entry from `from` to `to`, flat,
+ordered by date, entry number and line position. No row cap. With a
+`branch_id`, org-level lines are excluded.
+ */
+export function useExportJournal<TData = Awaited<ReturnType<typeof exportJournal>>, TError = ErrorBody>(
+ orgId: string,
+    params: ExportJournalParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportJournal>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Every line of every posted or reversed entry from `from` to `to`, flat,
+ordered by date, entry number and line position. No row cap. With a
+`branch_id`, org-level lines are excluded.
+ */
+export function useExportJournal<TData = Awaited<ReturnType<typeof exportJournal>>, TError = ErrorBody>(
+ orgId: string,
+    params: ExportJournalParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportJournal>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getExportJournalQueryOptions(orgId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getAccountMapping = (
+    orgId: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<AccountMapping>(
+      {url: `/accounting/orgs/${orgId}/mapping`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getGetAccountMappingQueryKey = (orgId: string,) => {
+    return [
+    `/accounting/orgs/${orgId}/mapping`
+    ] as const;
+    }
+
+
+export const getGetAccountMappingQueryOptions = <TData = Awaited<ReturnType<typeof getAccountMapping>>, TError = ErrorBody>(orgId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAccountMapping>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAccountMappingQueryKey(orgId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAccountMapping>>> = ({ signal }) => getAccountMapping(orgId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAccountMapping>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAccountMappingQueryResult = NonNullable<Awaited<ReturnType<typeof getAccountMapping>>>
+export type GetAccountMappingQueryError = ErrorBody
+
+
+export function useGetAccountMapping<TData = Awaited<ReturnType<typeof getAccountMapping>>, TError = ErrorBody>(
+ orgId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAccountMapping>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAccountMapping>>,
+          TError,
+          Awaited<ReturnType<typeof getAccountMapping>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAccountMapping<TData = Awaited<ReturnType<typeof getAccountMapping>>, TError = ErrorBody>(
+ orgId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAccountMapping>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAccountMapping>>,
+          TError,
+          Awaited<ReturnType<typeof getAccountMapping>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAccountMapping<TData = Awaited<ReturnType<typeof getAccountMapping>>, TError = ErrorBody>(
+ orgId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAccountMapping>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAccountMapping<TData = Awaited<ReturnType<typeof getAccountMapping>>, TError = ErrorBody>(
+ orgId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAccountMapping>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAccountMappingQueryOptions(orgId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const putAccountMapping = (
+    orgId: string,
+    putAccountMappingBody: PutAccountMapping,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<AccountMapping>(
+      {url: `/accounting/orgs/${orgId}/mapping`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: putAccountMappingBody, signal
+    },
+      options);
+    }
+
+
+
+
+export const getPutAccountMappingMutationKey = () => ['putAccountMapping'] as const;
+
+export const getPutAccountMappingMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putAccountMapping>>, TError,PutAccountMappingMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof putAccountMapping>>, TError,PutAccountMappingMutationVariables, TContext> => {
+
+const mutationKey = getPutAccountMappingMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putAccountMapping>>, PutAccountMappingMutationVariables> = (props) => {
+          const {orgId,data} = props ?? {};
+
+          return  putAccountMapping(orgId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PutAccountMappingMutationResult = NonNullable<Awaited<ReturnType<typeof putAccountMapping>>>
+    export type PutAccountMappingMutationBody = PutAccountMapping
+    export type PutAccountMappingMutationError = ErrorBody
+    export type PutAccountMappingMutationVariables = {orgId: string;data: PutAccountMapping}
+
+    export const usePutAccountMapping = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putAccountMapping>>, TError,PutAccountMappingMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof putAccountMapping>>,
+        TError,
+        PutAccountMappingMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPutAccountMappingMutationOptions(options), queryClient);
+    }
+
+export const runAccountingPoster = (
+    orgId: string,
+    postNowRequest: PostNowRequest,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<PosterRunResult>(
+      {url: `/accounting/orgs/${orgId}/post-now`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postNowRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getRunAccountingPosterMutationKey = () => ['runAccountingPoster'] as const;
+
+export const getRunAccountingPosterMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runAccountingPoster>>, TError,RunAccountingPosterMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof runAccountingPoster>>, TError,RunAccountingPosterMutationVariables, TContext> => {
+
+const mutationKey = getRunAccountingPosterMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof runAccountingPoster>>, RunAccountingPosterMutationVariables> = (props) => {
+          const {orgId,data} = props ?? {};
+
+          return  runAccountingPoster(orgId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RunAccountingPosterMutationResult = NonNullable<Awaited<ReturnType<typeof runAccountingPoster>>>
+    export type RunAccountingPosterMutationBody = PostNowRequest
+    export type RunAccountingPosterMutationError = ErrorBody
+    export type RunAccountingPosterMutationVariables = {orgId: string;data: PostNowRequest}
+
+    export const useRunAccountingPoster = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runAccountingPoster>>, TError,RunAccountingPosterMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof runAccountingPoster>>,
+        TError,
+        RunAccountingPosterMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRunAccountingPosterMutationOptions(options), queryClient);
+    }
+
+/**
+ * @summary Balance sheet as of a day: assets, liabilities and equity from the
+beginning to `as_of`; **current-year earnings** = profit and loss from the
+fiscal year start of `as_of` to `as_of`; **prior years' earnings** = profit
+and loss before that fiscal year start (no closing entry exists, so it is
+shown here instead of in retained earnings). `balanced` = assets =
+liabilities + equity. With a `branch_id`, org-level lines are excluded
+(so a single branch rarely balances: AP and VAT sit at org level).
+ */
+export const reportBalanceSheet = (
+    orgId: string,
+    params: ReportBalanceSheetParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<BalanceSheet>(
+      {url: `/accounting/orgs/${orgId}/reports/balance-sheet`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getReportBalanceSheetQueryKey = (orgId: string,
+    params?: ReportBalanceSheetParams,) => {
+    return [
+    `/accounting/orgs/${orgId}/reports/balance-sheet`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getReportBalanceSheetQueryOptions = <TData = Awaited<ReturnType<typeof reportBalanceSheet>>, TError = ErrorBody>(orgId: string,
+    params: ReportBalanceSheetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportBalanceSheet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getReportBalanceSheetQueryKey(orgId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof reportBalanceSheet>>> = ({ signal }) => reportBalanceSheet(orgId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof reportBalanceSheet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ReportBalanceSheetQueryResult = NonNullable<Awaited<ReturnType<typeof reportBalanceSheet>>>
+export type ReportBalanceSheetQueryError = ErrorBody
+
+
+/**
+ * @summary Balance sheet as of a day: assets, liabilities and equity from the
+beginning to `as_of`; **current-year earnings** = profit and loss from the
+fiscal year start of `as_of` to `as_of`; **prior years' earnings** = profit
+and loss before that fiscal year start (no closing entry exists, so it is
+shown here instead of in retained earnings). `balanced` = assets =
+liabilities + equity. With a `branch_id`, org-level lines are excluded
+(so a single branch rarely balances: AP and VAT sit at org level).
+ */
+export function useReportBalanceSheet<TData = Awaited<ReturnType<typeof reportBalanceSheet>>, TError = ErrorBody>(
+ orgId: string,
+    params: ReportBalanceSheetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportBalanceSheet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof reportBalanceSheet>>,
+          TError,
+          Awaited<ReturnType<typeof reportBalanceSheet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Balance sheet as of a day: assets, liabilities and equity from the
+beginning to `as_of`; **current-year earnings** = profit and loss from the
+fiscal year start of `as_of` to `as_of`; **prior years' earnings** = profit
+and loss before that fiscal year start (no closing entry exists, so it is
+shown here instead of in retained earnings). `balanced` = assets =
+liabilities + equity. With a `branch_id`, org-level lines are excluded
+(so a single branch rarely balances: AP and VAT sit at org level).
+ */
+export function useReportBalanceSheet<TData = Awaited<ReturnType<typeof reportBalanceSheet>>, TError = ErrorBody>(
+ orgId: string,
+    params: ReportBalanceSheetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportBalanceSheet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof reportBalanceSheet>>,
+          TError,
+          Awaited<ReturnType<typeof reportBalanceSheet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Balance sheet as of a day: assets, liabilities and equity from the
+beginning to `as_of`; **current-year earnings** = profit and loss from the
+fiscal year start of `as_of` to `as_of`; **prior years' earnings** = profit
+and loss before that fiscal year start (no closing entry exists, so it is
+shown here instead of in retained earnings). `balanced` = assets =
+liabilities + equity. With a `branch_id`, org-level lines are excluded
+(so a single branch rarely balances: AP and VAT sit at org level).
+ */
+export function useReportBalanceSheet<TData = Awaited<ReturnType<typeof reportBalanceSheet>>, TError = ErrorBody>(
+ orgId: string,
+    params: ReportBalanceSheetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportBalanceSheet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Balance sheet as of a day: assets, liabilities and equity from the
+beginning to `as_of`; **current-year earnings** = profit and loss from the
+fiscal year start of `as_of` to `as_of`; **prior years' earnings** = profit
+and loss before that fiscal year start (no closing entry exists, so it is
+shown here instead of in retained earnings). `balanced` = assets =
+liabilities + equity. With a `branch_id`, org-level lines are excluded
+(so a single branch rarely balances: AP and VAT sit at org level).
+ */
+export function useReportBalanceSheet<TData = Awaited<ReturnType<typeof reportBalanceSheet>>, TError = ErrorBody>(
+ orgId: string,
+    params: ReportBalanceSheetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportBalanceSheet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getReportBalanceSheetQueryOptions(orgId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+/**
+ * @summary One account's ledger from `from` to `to`: the opening balance (profit and
+loss accounts from the fiscal year start), every line in date and entry
+number order with a running balance signed by the account's normal side,
+the period totals and the closing balance. 404 when the account is not
+this org's. `branch_id` and `supplier_id` narrow the lines (and the
+opening); with `branch_id`, org-level lines are excluded.
+ */
+export const reportGeneralLedger = (
+    orgId: string,
+    params: ReportGeneralLedgerParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<GeneralLedger>(
+      {url: `/accounting/orgs/${orgId}/reports/general-ledger`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getReportGeneralLedgerQueryKey = (orgId: string,
+    params?: ReportGeneralLedgerParams,) => {
+    return [
+    `/accounting/orgs/${orgId}/reports/general-ledger`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getReportGeneralLedgerQueryOptions = <TData = Awaited<ReturnType<typeof reportGeneralLedger>>, TError = ErrorBody>(orgId: string,
+    params: ReportGeneralLedgerParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportGeneralLedger>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getReportGeneralLedgerQueryKey(orgId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof reportGeneralLedger>>> = ({ signal }) => reportGeneralLedger(orgId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof reportGeneralLedger>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ReportGeneralLedgerQueryResult = NonNullable<Awaited<ReturnType<typeof reportGeneralLedger>>>
+export type ReportGeneralLedgerQueryError = ErrorBody
+
+
+/**
+ * @summary One account's ledger from `from` to `to`: the opening balance (profit and
+loss accounts from the fiscal year start), every line in date and entry
+number order with a running balance signed by the account's normal side,
+the period totals and the closing balance. 404 when the account is not
+this org's. `branch_id` and `supplier_id` narrow the lines (and the
+opening); with `branch_id`, org-level lines are excluded.
+ */
+export function useReportGeneralLedger<TData = Awaited<ReturnType<typeof reportGeneralLedger>>, TError = ErrorBody>(
+ orgId: string,
+    params: ReportGeneralLedgerParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportGeneralLedger>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof reportGeneralLedger>>,
+          TError,
+          Awaited<ReturnType<typeof reportGeneralLedger>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary One account's ledger from `from` to `to`: the opening balance (profit and
+loss accounts from the fiscal year start), every line in date and entry
+number order with a running balance signed by the account's normal side,
+the period totals and the closing balance. 404 when the account is not
+this org's. `branch_id` and `supplier_id` narrow the lines (and the
+opening); with `branch_id`, org-level lines are excluded.
+ */
+export function useReportGeneralLedger<TData = Awaited<ReturnType<typeof reportGeneralLedger>>, TError = ErrorBody>(
+ orgId: string,
+    params: ReportGeneralLedgerParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportGeneralLedger>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof reportGeneralLedger>>,
+          TError,
+          Awaited<ReturnType<typeof reportGeneralLedger>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary One account's ledger from `from` to `to`: the opening balance (profit and
+loss accounts from the fiscal year start), every line in date and entry
+number order with a running balance signed by the account's normal side,
+the period totals and the closing balance. 404 when the account is not
+this org's. `branch_id` and `supplier_id` narrow the lines (and the
+opening); with `branch_id`, org-level lines are excluded.
+ */
+export function useReportGeneralLedger<TData = Awaited<ReturnType<typeof reportGeneralLedger>>, TError = ErrorBody>(
+ orgId: string,
+    params: ReportGeneralLedgerParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportGeneralLedger>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary One account's ledger from `from` to `to`: the opening balance (profit and
+loss accounts from the fiscal year start), every line in date and entry
+number order with a running balance signed by the account's normal side,
+the period totals and the closing balance. 404 when the account is not
+this org's. `branch_id` and `supplier_id` narrow the lines (and the
+opening); with `branch_id`, org-level lines are excluded.
+ */
+export function useReportGeneralLedger<TData = Awaited<ReturnType<typeof reportGeneralLedger>>, TError = ErrorBody>(
+ orgId: string,
+    params: ReportGeneralLedgerParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportGeneralLedger>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getReportGeneralLedgerQueryOptions(orgId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+/**
+ * Sections: revenue (sales less discounts and refunds), cost of sales,
+ * operating expenses, other income, other expenses. With `by_branch=true`
+ * every row carries its per-branch amounts and `branches` lists them; lines
+ * with no branch (org-level) appear under the nil-UUID branch "Unassigned",
+ * so the split always sums to the consolidated figure. With a `branch_id`,
+ * org-level lines are excluded.
+ * @summary Profit and loss for `from..=to`, optionally against a comparison range
+(`compare_from` and `compare_to` together) and split by branch.
+ */
+export const reportProfitLoss = (
+    orgId: string,
+    params: ReportProfitLossParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<ProfitLoss>(
+      {url: `/accounting/orgs/${orgId}/reports/profit-loss`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getReportProfitLossQueryKey = (orgId: string,
+    params?: ReportProfitLossParams,) => {
+    return [
+    `/accounting/orgs/${orgId}/reports/profit-loss`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getReportProfitLossQueryOptions = <TData = Awaited<ReturnType<typeof reportProfitLoss>>, TError = ErrorBody>(orgId: string,
+    params: ReportProfitLossParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportProfitLoss>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getReportProfitLossQueryKey(orgId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof reportProfitLoss>>> = ({ signal }) => reportProfitLoss(orgId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof reportProfitLoss>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ReportProfitLossQueryResult = NonNullable<Awaited<ReturnType<typeof reportProfitLoss>>>
+export type ReportProfitLossQueryError = ErrorBody
+
+
+/**
+ * Sections: revenue (sales less discounts and refunds), cost of sales,
+ * operating expenses, other income, other expenses. With `by_branch=true`
+ * every row carries its per-branch amounts and `branches` lists them; lines
+ * with no branch (org-level) appear under the nil-UUID branch "Unassigned",
+ * so the split always sums to the consolidated figure. With a `branch_id`,
+ * org-level lines are excluded.
+ * @summary Profit and loss for `from..=to`, optionally against a comparison range
+(`compare_from` and `compare_to` together) and split by branch.
+ */
+export function useReportProfitLoss<TData = Awaited<ReturnType<typeof reportProfitLoss>>, TError = ErrorBody>(
+ orgId: string,
+    params: ReportProfitLossParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportProfitLoss>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof reportProfitLoss>>,
+          TError,
+          Awaited<ReturnType<typeof reportProfitLoss>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Sections: revenue (sales less discounts and refunds), cost of sales,
+ * operating expenses, other income, other expenses. With `by_branch=true`
+ * every row carries its per-branch amounts and `branches` lists them; lines
+ * with no branch (org-level) appear under the nil-UUID branch "Unassigned",
+ * so the split always sums to the consolidated figure. With a `branch_id`,
+ * org-level lines are excluded.
+ * @summary Profit and loss for `from..=to`, optionally against a comparison range
+(`compare_from` and `compare_to` together) and split by branch.
+ */
+export function useReportProfitLoss<TData = Awaited<ReturnType<typeof reportProfitLoss>>, TError = ErrorBody>(
+ orgId: string,
+    params: ReportProfitLossParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportProfitLoss>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof reportProfitLoss>>,
+          TError,
+          Awaited<ReturnType<typeof reportProfitLoss>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Sections: revenue (sales less discounts and refunds), cost of sales,
+ * operating expenses, other income, other expenses. With `by_branch=true`
+ * every row carries its per-branch amounts and `branches` lists them; lines
+ * with no branch (org-level) appear under the nil-UUID branch "Unassigned",
+ * so the split always sums to the consolidated figure. With a `branch_id`,
+ * org-level lines are excluded.
+ * @summary Profit and loss for `from..=to`, optionally against a comparison range
+(`compare_from` and `compare_to` together) and split by branch.
+ */
+export function useReportProfitLoss<TData = Awaited<ReturnType<typeof reportProfitLoss>>, TError = ErrorBody>(
+ orgId: string,
+    params: ReportProfitLossParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportProfitLoss>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Sections: revenue (sales less discounts and refunds), cost of sales,
+ * operating expenses, other income, other expenses. With `by_branch=true`
+ * every row carries its per-branch amounts and `branches` lists them; lines
+ * with no branch (org-level) appear under the nil-UUID branch "Unassigned",
+ * so the split always sums to the consolidated figure. With a `branch_id`,
+ * org-level lines are excluded.
+ * @summary Profit and loss for `from..=to`, optionally against a comparison range
+(`compare_from` and `compare_to` together) and split by branch.
+ */
+export function useReportProfitLoss<TData = Awaited<ReturnType<typeof reportProfitLoss>>, TError = ErrorBody>(
+ orgId: string,
+    params: ReportProfitLossParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportProfitLoss>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getReportProfitLossQueryOptions(orgId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+/**
+ * Opening = everything before `from` (income and expense accounts only from
+ * the fiscal year start of `from`); period = `from..=to`; closing = opening +
+ * period. Prior years' income and expense (before the fiscal year start, never
+ * closed by an entry) open in Retained earnings, so the opening balances.
+ * Opening and closing are shown on the account's net side (debit
+ * column when the net is a debit, credit column when it is a credit); the
+ * period columns are the raw period debit and credit. With a `branch_id`,
+ * org-level lines (no branch) are excluded.
+ * @summary Trial balance of the accounts with any figure from `from` to `to`.
+ */
+export const reportTrialBalance = (
+    orgId: string,
+    params: ReportTrialBalanceParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<TrialBalance>(
+      {url: `/accounting/orgs/${orgId}/reports/trial-balance`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getReportTrialBalanceQueryKey = (orgId: string,
+    params?: ReportTrialBalanceParams,) => {
+    return [
+    `/accounting/orgs/${orgId}/reports/trial-balance`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getReportTrialBalanceQueryOptions = <TData = Awaited<ReturnType<typeof reportTrialBalance>>, TError = ErrorBody>(orgId: string,
+    params: ReportTrialBalanceParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportTrialBalance>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getReportTrialBalanceQueryKey(orgId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof reportTrialBalance>>> = ({ signal }) => reportTrialBalance(orgId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof reportTrialBalance>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ReportTrialBalanceQueryResult = NonNullable<Awaited<ReturnType<typeof reportTrialBalance>>>
+export type ReportTrialBalanceQueryError = ErrorBody
+
+
+/**
+ * Opening = everything before `from` (income and expense accounts only from
+ * the fiscal year start of `from`); period = `from..=to`; closing = opening +
+ * period. Prior years' income and expense (before the fiscal year start, never
+ * closed by an entry) open in Retained earnings, so the opening balances.
+ * Opening and closing are shown on the account's net side (debit
+ * column when the net is a debit, credit column when it is a credit); the
+ * period columns are the raw period debit and credit. With a `branch_id`,
+ * org-level lines (no branch) are excluded.
+ * @summary Trial balance of the accounts with any figure from `from` to `to`.
+ */
+export function useReportTrialBalance<TData = Awaited<ReturnType<typeof reportTrialBalance>>, TError = ErrorBody>(
+ orgId: string,
+    params: ReportTrialBalanceParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportTrialBalance>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof reportTrialBalance>>,
+          TError,
+          Awaited<ReturnType<typeof reportTrialBalance>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Opening = everything before `from` (income and expense accounts only from
+ * the fiscal year start of `from`); period = `from..=to`; closing = opening +
+ * period. Prior years' income and expense (before the fiscal year start, never
+ * closed by an entry) open in Retained earnings, so the opening balances.
+ * Opening and closing are shown on the account's net side (debit
+ * column when the net is a debit, credit column when it is a credit); the
+ * period columns are the raw period debit and credit. With a `branch_id`,
+ * org-level lines (no branch) are excluded.
+ * @summary Trial balance of the accounts with any figure from `from` to `to`.
+ */
+export function useReportTrialBalance<TData = Awaited<ReturnType<typeof reportTrialBalance>>, TError = ErrorBody>(
+ orgId: string,
+    params: ReportTrialBalanceParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportTrialBalance>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof reportTrialBalance>>,
+          TError,
+          Awaited<ReturnType<typeof reportTrialBalance>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Opening = everything before `from` (income and expense accounts only from
+ * the fiscal year start of `from`); period = `from..=to`; closing = opening +
+ * period. Prior years' income and expense (before the fiscal year start, never
+ * closed by an entry) open in Retained earnings, so the opening balances.
+ * Opening and closing are shown on the account's net side (debit
+ * column when the net is a debit, credit column when it is a credit); the
+ * period columns are the raw period debit and credit. With a `branch_id`,
+ * org-level lines (no branch) are excluded.
+ * @summary Trial balance of the accounts with any figure from `from` to `to`.
+ */
+export function useReportTrialBalance<TData = Awaited<ReturnType<typeof reportTrialBalance>>, TError = ErrorBody>(
+ orgId: string,
+    params: ReportTrialBalanceParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportTrialBalance>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Opening = everything before `from` (income and expense accounts only from
+ * the fiscal year start of `from`); period = `from..=to`; closing = opening +
+ * period. Prior years' income and expense (before the fiscal year start, never
+ * closed by an entry) open in Retained earnings, so the opening balances.
+ * Opening and closing are shown on the account's net side (debit
+ * column when the net is a debit, credit column when it is a credit); the
+ * period columns are the raw period debit and credit. With a `branch_id`,
+ * org-level lines (no branch) are excluded.
+ * @summary Trial balance of the accounts with any figure from `from` to `to`.
+ */
+export function useReportTrialBalance<TData = Awaited<ReturnType<typeof reportTrialBalance>>, TError = ErrorBody>(
+ orgId: string,
+    params: ReportTrialBalanceParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportTrialBalance>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getReportTrialBalanceQueryOptions(orgId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+/**
+ * @summary VAT by month: output VAT (credits less debits of `vat_output` accounts)
+and input VAT (debits less credits of `vat_input` accounts), and what is
+due (output less input), with totals. With a `branch_id`, org-level lines
+(central bills' input VAT) are excluded.
+ */
+export const reportVatSummary = (
+    orgId: string,
+    params: ReportVatSummaryParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<VatSummary>(
+      {url: `/accounting/orgs/${orgId}/reports/vat`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getReportVatSummaryQueryKey = (orgId: string,
+    params?: ReportVatSummaryParams,) => {
+    return [
+    `/accounting/orgs/${orgId}/reports/vat`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getReportVatSummaryQueryOptions = <TData = Awaited<ReturnType<typeof reportVatSummary>>, TError = ErrorBody>(orgId: string,
+    params: ReportVatSummaryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportVatSummary>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getReportVatSummaryQueryKey(orgId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof reportVatSummary>>> = ({ signal }) => reportVatSummary(orgId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof reportVatSummary>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ReportVatSummaryQueryResult = NonNullable<Awaited<ReturnType<typeof reportVatSummary>>>
+export type ReportVatSummaryQueryError = ErrorBody
+
+
+/**
+ * @summary VAT by month: output VAT (credits less debits of `vat_output` accounts)
+and input VAT (debits less credits of `vat_input` accounts), and what is
+due (output less input), with totals. With a `branch_id`, org-level lines
+(central bills' input VAT) are excluded.
+ */
+export function useReportVatSummary<TData = Awaited<ReturnType<typeof reportVatSummary>>, TError = ErrorBody>(
+ orgId: string,
+    params: ReportVatSummaryParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportVatSummary>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof reportVatSummary>>,
+          TError,
+          Awaited<ReturnType<typeof reportVatSummary>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary VAT by month: output VAT (credits less debits of `vat_output` accounts)
+and input VAT (debits less credits of `vat_input` accounts), and what is
+due (output less input), with totals. With a `branch_id`, org-level lines
+(central bills' input VAT) are excluded.
+ */
+export function useReportVatSummary<TData = Awaited<ReturnType<typeof reportVatSummary>>, TError = ErrorBody>(
+ orgId: string,
+    params: ReportVatSummaryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportVatSummary>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof reportVatSummary>>,
+          TError,
+          Awaited<ReturnType<typeof reportVatSummary>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary VAT by month: output VAT (credits less debits of `vat_output` accounts)
+and input VAT (debits less credits of `vat_input` accounts), and what is
+due (output less input), with totals. With a `branch_id`, org-level lines
+(central bills' input VAT) are excluded.
+ */
+export function useReportVatSummary<TData = Awaited<ReturnType<typeof reportVatSummary>>, TError = ErrorBody>(
+ orgId: string,
+    params: ReportVatSummaryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportVatSummary>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary VAT by month: output VAT (credits less debits of `vat_output` accounts)
+and input VAT (debits less credits of `vat_input` accounts), and what is
+due (output less input), with totals. With a `branch_id`, org-level lines
+(central bills' input VAT) are excluded.
+ */
+export function useReportVatSummary<TData = Awaited<ReturnType<typeof reportVatSummary>>, TError = ErrorBody>(
+ orgId: string,
+    params: ReportVatSummaryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportVatSummary>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getReportVatSummaryQueryOptions(orgId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getAccountingSettings = (
+    orgId: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<AccountingSettings>(
+      {url: `/accounting/orgs/${orgId}/settings`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getGetAccountingSettingsQueryKey = (orgId: string,) => {
+    return [
+    `/accounting/orgs/${orgId}/settings`
+    ] as const;
+    }
+
+
+export const getGetAccountingSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getAccountingSettings>>, TError = ErrorBody>(orgId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAccountingSettings>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAccountingSettingsQueryKey(orgId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAccountingSettings>>> = ({ signal }) => getAccountingSettings(orgId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAccountingSettings>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAccountingSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getAccountingSettings>>>
+export type GetAccountingSettingsQueryError = ErrorBody
+
+
+export function useGetAccountingSettings<TData = Awaited<ReturnType<typeof getAccountingSettings>>, TError = ErrorBody>(
+ orgId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAccountingSettings>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAccountingSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getAccountingSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAccountingSettings<TData = Awaited<ReturnType<typeof getAccountingSettings>>, TError = ErrorBody>(
+ orgId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAccountingSettings>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAccountingSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getAccountingSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAccountingSettings<TData = Awaited<ReturnType<typeof getAccountingSettings>>, TError = ErrorBody>(
+ orgId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAccountingSettings>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAccountingSettings<TData = Awaited<ReturnType<typeof getAccountingSettings>>, TError = ErrorBody>(
+ orgId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAccountingSettings>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAccountingSettingsQueryOptions(orgId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const putAccountingSettings = (
+    orgId: string,
+    updateAccountingSettings: UpdateAccountingSettings,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<AccountingSettings>(
+      {url: `/accounting/orgs/${orgId}/settings`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: updateAccountingSettings, signal
+    },
+      options);
+    }
+
+
+
+
+export const getPutAccountingSettingsMutationKey = () => ['putAccountingSettings'] as const;
+
+export const getPutAccountingSettingsMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putAccountingSettings>>, TError,PutAccountingSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof putAccountingSettings>>, TError,PutAccountingSettingsMutationVariables, TContext> => {
+
+const mutationKey = getPutAccountingSettingsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putAccountingSettings>>, PutAccountingSettingsMutationVariables> = (props) => {
+          const {orgId,data} = props ?? {};
+
+          return  putAccountingSettings(orgId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PutAccountingSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof putAccountingSettings>>>
+    export type PutAccountingSettingsMutationBody = UpdateAccountingSettings
+    export type PutAccountingSettingsMutationError = ErrorBody
+    export type PutAccountingSettingsMutationVariables = {orgId: string;data: UpdateAccountingSettings}
+
+    export const usePutAccountingSettings = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putAccountingSettings>>, TError,PutAccountingSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof putAccountingSettings>>,
+        TError,
+        PutAccountingSettingsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPutAccountingSettingsMutationOptions(options), queryClient);
+    }
+
+export const listUnpostedDocuments = (
+    orgId: string,
+    params?: ListUnpostedDocumentsParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<UnpostedDocument[]>(
+      {url: `/accounting/orgs/${orgId}/unposted`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getListUnpostedDocumentsQueryKey = (orgId: string,
+    params?: ListUnpostedDocumentsParams,) => {
+    return [
+    `/accounting/orgs/${orgId}/unposted`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListUnpostedDocumentsQueryOptions = <TData = Awaited<ReturnType<typeof listUnpostedDocuments>>, TError = ErrorBody>(orgId: string,
+    params?: ListUnpostedDocumentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listUnpostedDocuments>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListUnpostedDocumentsQueryKey(orgId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listUnpostedDocuments>>> = ({ signal }) => listUnpostedDocuments(orgId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listUnpostedDocuments>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListUnpostedDocumentsQueryResult = NonNullable<Awaited<ReturnType<typeof listUnpostedDocuments>>>
+export type ListUnpostedDocumentsQueryError = ErrorBody
+
+
+export function useListUnpostedDocuments<TData = Awaited<ReturnType<typeof listUnpostedDocuments>>, TError = ErrorBody>(
+ orgId: string,
+    params: undefined |  ListUnpostedDocumentsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listUnpostedDocuments>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listUnpostedDocuments>>,
+          TError,
+          Awaited<ReturnType<typeof listUnpostedDocuments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListUnpostedDocuments<TData = Awaited<ReturnType<typeof listUnpostedDocuments>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ListUnpostedDocumentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listUnpostedDocuments>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listUnpostedDocuments>>,
+          TError,
+          Awaited<ReturnType<typeof listUnpostedDocuments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListUnpostedDocuments<TData = Awaited<ReturnType<typeof listUnpostedDocuments>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ListUnpostedDocumentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listUnpostedDocuments>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListUnpostedDocuments<TData = Awaited<ReturnType<typeof listUnpostedDocuments>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ListUnpostedDocumentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listUnpostedDocuments>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListUnpostedDocumentsQueryOptions(orgId,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -40093,6 +42349,120 @@ export function useReorderSuggestions<TData = Awaited<ReturnType<typeof reorderS
 
 
 /**
+ * @summary Supplier returns of a branch (the nil UUID: every branch the caller may
+read), newest first, optionally one supplier and a time window.
+ */
+export const listPurchaseReturns = (
+    branchId: string,
+    params?: ListPurchaseReturnsParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<GoodsReceipt[]>(
+      {url: `/purchasing/branches/${branchId}/returns`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getListPurchaseReturnsQueryKey = (branchId: string,
+    params?: ListPurchaseReturnsParams,) => {
+    return [
+    `/purchasing/branches/${branchId}/returns`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListPurchaseReturnsQueryOptions = <TData = Awaited<ReturnType<typeof listPurchaseReturns>>, TError = ErrorBody>(branchId: string,
+    params?: ListPurchaseReturnsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPurchaseReturns>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPurchaseReturnsQueryKey(branchId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPurchaseReturns>>> = ({ signal }) => listPurchaseReturns(branchId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: branchId !== null && branchId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPurchaseReturns>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListPurchaseReturnsQueryResult = NonNullable<Awaited<ReturnType<typeof listPurchaseReturns>>>
+export type ListPurchaseReturnsQueryError = ErrorBody
+
+
+/**
+ * @summary Supplier returns of a branch (the nil UUID: every branch the caller may
+read), newest first, optionally one supplier and a time window.
+ */
+export function useListPurchaseReturns<TData = Awaited<ReturnType<typeof listPurchaseReturns>>, TError = ErrorBody>(
+ branchId: string,
+    params: undefined |  ListPurchaseReturnsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPurchaseReturns>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPurchaseReturns>>,
+          TError,
+          Awaited<ReturnType<typeof listPurchaseReturns>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Supplier returns of a branch (the nil UUID: every branch the caller may
+read), newest first, optionally one supplier and a time window.
+ */
+export function useListPurchaseReturns<TData = Awaited<ReturnType<typeof listPurchaseReturns>>, TError = ErrorBody>(
+ branchId: string,
+    params?: ListPurchaseReturnsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPurchaseReturns>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPurchaseReturns>>,
+          TError,
+          Awaited<ReturnType<typeof listPurchaseReturns>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Supplier returns of a branch (the nil UUID: every branch the caller may
+read), newest first, optionally one supplier and a time window.
+ */
+export function useListPurchaseReturns<TData = Awaited<ReturnType<typeof listPurchaseReturns>>, TError = ErrorBody>(
+ branchId: string,
+    params?: ListPurchaseReturnsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPurchaseReturns>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Supplier returns of a branch (the nil UUID: every branch the caller may
+read), newest first, optionally one supplier and a time window.
+ */
+export function useListPurchaseReturns<TData = Awaited<ReturnType<typeof listPurchaseReturns>>, TError = ErrorBody>(
+ branchId: string,
+    params?: ListPurchaseReturnsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPurchaseReturns>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListPurchaseReturnsQueryOptions(branchId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+/**
  * @summary Return stock to a supplier: decrements branch stock and posts a
 'purchase_return' movement per line, recorded as a goods receipt with
 is_return = true. Returns remove stock at its current cost (WAC unchanged).
@@ -40163,6 +42533,553 @@ export const useCreateReturn = <TError = ErrorBody,
         TContext
       > => {
       return useMutation(getCreateReturnMutationOptions(options), queryClient);
+    }
+
+export const getSupplierDoc = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<SupplierDocFull>(
+      {url: `/purchasing/docs/${id}`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getGetSupplierDocQueryKey = (id: string,) => {
+    return [
+    `/purchasing/docs/${id}`
+    ] as const;
+    }
+
+
+export const getGetSupplierDocQueryOptions = <TData = Awaited<ReturnType<typeof getSupplierDoc>>, TError = ErrorBody>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplierDoc>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSupplierDocQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSupplierDoc>>> = ({ signal }) => getSupplierDoc(id, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSupplierDoc>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetSupplierDocQueryResult = NonNullable<Awaited<ReturnType<typeof getSupplierDoc>>>
+export type GetSupplierDocQueryError = ErrorBody
+
+
+export function useGetSupplierDoc<TData = Awaited<ReturnType<typeof getSupplierDoc>>, TError = ErrorBody>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplierDoc>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSupplierDoc>>,
+          TError,
+          Awaited<ReturnType<typeof getSupplierDoc>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSupplierDoc<TData = Awaited<ReturnType<typeof getSupplierDoc>>, TError = ErrorBody>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplierDoc>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSupplierDoc>>,
+          TError,
+          Awaited<ReturnType<typeof getSupplierDoc>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSupplierDoc<TData = Awaited<ReturnType<typeof getSupplierDoc>>, TError = ErrorBody>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplierDoc>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSupplierDoc<TData = Awaited<ReturnType<typeof getSupplierDoc>>, TError = ErrorBody>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplierDoc>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetSupplierDocQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const updateSupplierDoc = (
+    id: string,
+    updateSupplierDocBody: UpdateSupplierDoc,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<SupplierDocFull>(
+      {url: `/purchasing/docs/${id}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: updateSupplierDocBody, signal
+    },
+      options);
+    }
+
+
+
+
+export const getUpdateSupplierDocMutationKey = () => ['updateSupplierDoc'] as const;
+
+export const getUpdateSupplierDocMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSupplierDoc>>, TError,UpdateSupplierDocMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateSupplierDoc>>, TError,UpdateSupplierDocMutationVariables, TContext> => {
+
+const mutationKey = getUpdateSupplierDocMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateSupplierDoc>>, UpdateSupplierDocMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateSupplierDoc(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateSupplierDocMutationResult = NonNullable<Awaited<ReturnType<typeof updateSupplierDoc>>>
+    export type UpdateSupplierDocMutationBody = UpdateSupplierDoc
+    export type UpdateSupplierDocMutationError = ErrorBody
+    export type UpdateSupplierDocMutationVariables = {id: string;data: UpdateSupplierDoc}
+
+    export const useUpdateSupplierDoc = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSupplierDoc>>, TError,UpdateSupplierDocMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateSupplierDoc>>,
+        TError,
+        UpdateSupplierDocMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateSupplierDocMutationOptions(options), queryClient);
+    }
+
+export const putDocAllocations = (
+    id: string,
+    putAllocations: PutAllocations,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<SupplierDocFull>(
+      {url: `/purchasing/docs/${id}/allocations`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: putAllocations, signal
+    },
+      options);
+    }
+
+
+
+
+export const getPutDocAllocationsMutationKey = () => ['putDocAllocations'] as const;
+
+export const getPutDocAllocationsMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putDocAllocations>>, TError,PutDocAllocationsMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof putDocAllocations>>, TError,PutDocAllocationsMutationVariables, TContext> => {
+
+const mutationKey = getPutDocAllocationsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putDocAllocations>>, PutDocAllocationsMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  putDocAllocations(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PutDocAllocationsMutationResult = NonNullable<Awaited<ReturnType<typeof putDocAllocations>>>
+    export type PutDocAllocationsMutationBody = PutAllocations
+    export type PutDocAllocationsMutationError = ErrorBody
+    export type PutDocAllocationsMutationVariables = {id: string;data: PutAllocations}
+
+    export const usePutDocAllocations = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putDocAllocations>>, TError,PutDocAllocationsMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof putDocAllocations>>,
+        TError,
+        PutDocAllocationsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPutDocAllocationsMutationOptions(options), queryClient);
+    }
+
+export const cancelSupplierDoc = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<SupplierDocFull>(
+      {url: `/purchasing/docs/${id}/cancel`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getCancelSupplierDocMutationKey = () => ['cancelSupplierDoc'] as const;
+
+export const getCancelSupplierDocMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelSupplierDoc>>, TError,CancelSupplierDocMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelSupplierDoc>>, TError,CancelSupplierDocMutationVariables, TContext> => {
+
+const mutationKey = getCancelSupplierDocMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelSupplierDoc>>, CancelSupplierDocMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  cancelSupplierDoc(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelSupplierDocMutationResult = NonNullable<Awaited<ReturnType<typeof cancelSupplierDoc>>>
+
+    export type CancelSupplierDocMutationError = ErrorBody
+    export type CancelSupplierDocMutationVariables = {id: string}
+
+    export const useCancelSupplierDoc = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelSupplierDoc>>, TError,CancelSupplierDocMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cancelSupplierDoc>>,
+        TError,
+        CancelSupplierDocMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCancelSupplierDocMutationOptions(options), queryClient);
+    }
+
+export const holdSupplierDoc = (
+    id: string,
+    holdRequest: HoldRequest,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<SupplierDocFull>(
+      {url: `/purchasing/docs/${id}/hold`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: holdRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getHoldSupplierDocMutationKey = () => ['holdSupplierDoc'] as const;
+
+export const getHoldSupplierDocMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof holdSupplierDoc>>, TError,HoldSupplierDocMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof holdSupplierDoc>>, TError,HoldSupplierDocMutationVariables, TContext> => {
+
+const mutationKey = getHoldSupplierDocMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof holdSupplierDoc>>, HoldSupplierDocMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  holdSupplierDoc(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type HoldSupplierDocMutationResult = NonNullable<Awaited<ReturnType<typeof holdSupplierDoc>>>
+    export type HoldSupplierDocMutationBody = HoldRequest
+    export type HoldSupplierDocMutationError = ErrorBody
+    export type HoldSupplierDocMutationVariables = {id: string;data: HoldRequest}
+
+    export const useHoldSupplierDoc = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof holdSupplierDoc>>, TError,HoldSupplierDocMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof holdSupplierDoc>>,
+        TError,
+        HoldSupplierDocMutationVariables,
+        TContext
+      > => {
+      return useMutation(getHoldSupplierDocMutationOptions(options), queryClient);
+    }
+
+export const getDocMatch = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<DocMatch>(
+      {url: `/purchasing/docs/${id}/match`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getGetDocMatchQueryKey = (id: string,) => {
+    return [
+    `/purchasing/docs/${id}/match`
+    ] as const;
+    }
+
+
+export const getGetDocMatchQueryOptions = <TData = Awaited<ReturnType<typeof getDocMatch>>, TError = ErrorBody>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDocMatch>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDocMatchQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDocMatch>>> = ({ signal }) => getDocMatch(id, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDocMatch>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetDocMatchQueryResult = NonNullable<Awaited<ReturnType<typeof getDocMatch>>>
+export type GetDocMatchQueryError = ErrorBody
+
+
+export function useGetDocMatch<TData = Awaited<ReturnType<typeof getDocMatch>>, TError = ErrorBody>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDocMatch>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDocMatch>>,
+          TError,
+          Awaited<ReturnType<typeof getDocMatch>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDocMatch<TData = Awaited<ReturnType<typeof getDocMatch>>, TError = ErrorBody>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDocMatch>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDocMatch>>,
+          TError,
+          Awaited<ReturnType<typeof getDocMatch>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDocMatch<TData = Awaited<ReturnType<typeof getDocMatch>>, TError = ErrorBody>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDocMatch>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDocMatch<TData = Awaited<ReturnType<typeof getDocMatch>>, TError = ErrorBody>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDocMatch>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetDocMatchQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const postSupplierDoc = (
+    id: string,
+    postDocRequest: PostDocRequest,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<SupplierDocFull>(
+      {url: `/purchasing/docs/${id}/post`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postDocRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getPostSupplierDocMutationKey = () => ['postSupplierDoc'] as const;
+
+export const getPostSupplierDocMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postSupplierDoc>>, TError,PostSupplierDocMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof postSupplierDoc>>, TError,PostSupplierDocMutationVariables, TContext> => {
+
+const mutationKey = getPostSupplierDocMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postSupplierDoc>>, PostSupplierDocMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  postSupplierDoc(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostSupplierDocMutationResult = NonNullable<Awaited<ReturnType<typeof postSupplierDoc>>>
+    export type PostSupplierDocMutationBody = PostDocRequest
+    export type PostSupplierDocMutationError = ErrorBody
+    export type PostSupplierDocMutationVariables = {id: string;data: PostDocRequest}
+
+    export const usePostSupplierDoc = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postSupplierDoc>>, TError,PostSupplierDocMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postSupplierDoc>>,
+        TError,
+        PostSupplierDocMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPostSupplierDocMutationOptions(options), queryClient);
+    }
+
+export const reverseSupplierDoc = (
+    id: string,
+    reverseRequest: ReverseRequest,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<ReverseDocResult>(
+      {url: `/purchasing/docs/${id}/reverse`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: reverseRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getReverseSupplierDocMutationKey = () => ['reverseSupplierDoc'] as const;
+
+export const getReverseSupplierDocMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reverseSupplierDoc>>, TError,ReverseSupplierDocMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof reverseSupplierDoc>>, TError,ReverseSupplierDocMutationVariables, TContext> => {
+
+const mutationKey = getReverseSupplierDocMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reverseSupplierDoc>>, ReverseSupplierDocMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  reverseSupplierDoc(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReverseSupplierDocMutationResult = NonNullable<Awaited<ReturnType<typeof reverseSupplierDoc>>>
+    export type ReverseSupplierDocMutationBody = ReverseRequest
+    export type ReverseSupplierDocMutationError = ErrorBody
+    export type ReverseSupplierDocMutationVariables = {id: string;data: ReverseRequest}
+
+    export const useReverseSupplierDoc = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reverseSupplierDoc>>, TError,ReverseSupplierDocMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reverseSupplierDoc>>,
+        TError,
+        ReverseSupplierDocMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReverseSupplierDocMutationOptions(options), queryClient);
     }
 
 export const getPurchaseOrder = (
@@ -40251,14 +43168,267 @@ export function useGetPurchaseOrder<TData = Awaited<ReturnType<typeof getPurchas
 
 
 
-export const cancelPurchaseOrder = (
+/**
+ * @summary Edit a draft, or an order waiting for approval (which goes back to draft:
+submit it again). A field left out is unchanged, a nullable one sent as
+`null` is cleared; `lines`, when sent, replaces every line.
+ */
+export const updatePurchaseOrder = (
+    id: string,
+    updatePurchaseOrderRequest: UpdatePurchaseOrderRequest,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<PurchaseOrderFull>(
+      {url: `/purchasing/orders/${id}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: updatePurchaseOrderRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getUpdatePurchaseOrderMutationKey = () => ['updatePurchaseOrder'] as const;
+
+export const getUpdatePurchaseOrderMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePurchaseOrder>>, TError,UpdatePurchaseOrderMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof updatePurchaseOrder>>, TError,UpdatePurchaseOrderMutationVariables, TContext> => {
+
+const mutationKey = getUpdatePurchaseOrderMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updatePurchaseOrder>>, UpdatePurchaseOrderMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updatePurchaseOrder(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdatePurchaseOrderMutationResult = NonNullable<Awaited<ReturnType<typeof updatePurchaseOrder>>>
+    export type UpdatePurchaseOrderMutationBody = UpdatePurchaseOrderRequest
+    export type UpdatePurchaseOrderMutationError = ErrorBody
+    export type UpdatePurchaseOrderMutationVariables = {id: string;data: UpdatePurchaseOrderRequest}
+
+    /**
+ * @summary Edit a draft, or an order waiting for approval (which goes back to draft:
+submit it again). A field left out is unchanged, a nullable one sent as
+`null` is cleared; `lines`, when sent, replaces every line.
+ */
+export const useUpdatePurchaseOrder = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePurchaseOrder>>, TError,UpdatePurchaseOrderMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updatePurchaseOrder>>,
+        TError,
+        UpdatePurchaseOrderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdatePurchaseOrderMutationOptions(options), queryClient);
+    }
+
+/**
+ * @summary The order and the competing quotes of the same need (one group), each with
+its total, so they can be compared side by side.
+ */
+export const listPurchaseOrderAlternatives = (
     id: string,
  options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
 ) => {
 
 
+      return customInstance<PurchaseOrder[]>(
+      {url: `/purchasing/orders/${id}/alternatives`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getListPurchaseOrderAlternativesQueryKey = (id: string,) => {
+    return [
+    `/purchasing/orders/${id}/alternatives`
+    ] as const;
+    }
+
+
+export const getListPurchaseOrderAlternativesQueryOptions = <TData = Awaited<ReturnType<typeof listPurchaseOrderAlternatives>>, TError = ErrorBody>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPurchaseOrderAlternatives>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPurchaseOrderAlternativesQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPurchaseOrderAlternatives>>> = ({ signal }) => listPurchaseOrderAlternatives(id, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPurchaseOrderAlternatives>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListPurchaseOrderAlternativesQueryResult = NonNullable<Awaited<ReturnType<typeof listPurchaseOrderAlternatives>>>
+export type ListPurchaseOrderAlternativesQueryError = ErrorBody
+
+
+/**
+ * @summary The order and the competing quotes of the same need (one group), each with
+its total, so they can be compared side by side.
+ */
+export function useListPurchaseOrderAlternatives<TData = Awaited<ReturnType<typeof listPurchaseOrderAlternatives>>, TError = ErrorBody>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPurchaseOrderAlternatives>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPurchaseOrderAlternatives>>,
+          TError,
+          Awaited<ReturnType<typeof listPurchaseOrderAlternatives>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary The order and the competing quotes of the same need (one group), each with
+its total, so they can be compared side by side.
+ */
+export function useListPurchaseOrderAlternatives<TData = Awaited<ReturnType<typeof listPurchaseOrderAlternatives>>, TError = ErrorBody>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPurchaseOrderAlternatives>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPurchaseOrderAlternatives>>,
+          TError,
+          Awaited<ReturnType<typeof listPurchaseOrderAlternatives>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary The order and the competing quotes of the same need (one group), each with
+its total, so they can be compared side by side.
+ */
+export function useListPurchaseOrderAlternatives<TData = Awaited<ReturnType<typeof listPurchaseOrderAlternatives>>, TError = ErrorBody>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPurchaseOrderAlternatives>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary The order and the competing quotes of the same need (one group), each with
+its total, so they can be compared side by side.
+ */
+export function useListPurchaseOrderAlternatives<TData = Awaited<ReturnType<typeof listPurchaseOrderAlternatives>>, TError = ErrorBody>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPurchaseOrderAlternatives>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListPurchaseOrderAlternativesQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+/**
+ * @summary Approve an order that waits for approval: `to_approve → ordered`. The
+order's competing quotes are cancelled.
+ */
+export const approvePurchaseOrder = (
+    id: string,
+    approvePurchaseOrderRequest: ApprovePurchaseOrderRequest,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<PurchaseOrderFull>(
+      {url: `/purchasing/orders/${id}/approve`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: approvePurchaseOrderRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getApprovePurchaseOrderMutationKey = () => ['approvePurchaseOrder'] as const;
+
+export const getApprovePurchaseOrderMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approvePurchaseOrder>>, TError,ApprovePurchaseOrderMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof approvePurchaseOrder>>, TError,ApprovePurchaseOrderMutationVariables, TContext> => {
+
+const mutationKey = getApprovePurchaseOrderMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof approvePurchaseOrder>>, ApprovePurchaseOrderMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  approvePurchaseOrder(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ApprovePurchaseOrderMutationResult = NonNullable<Awaited<ReturnType<typeof approvePurchaseOrder>>>
+    export type ApprovePurchaseOrderMutationBody = ApprovePurchaseOrderRequest
+    export type ApprovePurchaseOrderMutationError = ErrorBody
+    export type ApprovePurchaseOrderMutationVariables = {id: string;data: ApprovePurchaseOrderRequest}
+
+    /**
+ * @summary Approve an order that waits for approval: `to_approve → ordered`. The
+order's competing quotes are cancelled.
+ */
+export const useApprovePurchaseOrder = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approvePurchaseOrder>>, TError,ApprovePurchaseOrderMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof approvePurchaseOrder>>,
+        TError,
+        ApprovePurchaseOrderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getApprovePurchaseOrderMutationOptions(options), queryClient);
+    }
+
+export const cancelPurchaseOrder = (
+    id: string,
+    cancelPurchaseOrderRequestNull?: CancelPurchaseOrderRequest | null,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
       return customInstance<PurchaseOrder>(
-      {url: `/purchasing/orders/${id}/cancel`, method: 'POST', signal
+      {url: `/purchasing/orders/${id}/cancel`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: cancelPurchaseOrderRequestNull, signal
     },
       options);
     }
@@ -40283,9 +43453,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelPurchaseOrder>>, CancelPurchaseOrderMutationVariables> = (props) => {
-          const {id} = props ?? {};
+          const {id,data} = props ?? {};
 
-          return  cancelPurchaseOrder(id,requestOptions)
+          return  cancelPurchaseOrder(id,data,requestOptions)
         }
 
 
@@ -40296,9 +43466,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type CancelPurchaseOrderMutationResult = NonNullable<Awaited<ReturnType<typeof cancelPurchaseOrder>>>
-
+    export type CancelPurchaseOrderMutationBody = CancelPurchaseOrderRequest | null | undefined
     export type CancelPurchaseOrderMutationError = ErrorBody
-    export type CancelPurchaseOrderMutationVariables = {id: string}
+    export type CancelPurchaseOrderMutationVariables = {id: string;data?: CancelPurchaseOrderRequest | null}
 
     export const useCancelPurchaseOrder = <TError = ErrorBody,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelPurchaseOrder>>, TError,CancelPurchaseOrderMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
@@ -40309,6 +43479,77 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getCancelPurchaseOrderMutationOptions(options), queryClient);
+    }
+
+/**
+ * @summary Close a part-received order without the rest: `partially_received →
+received`, with the reason. What is missing stays recorded as not received.
+ */
+export const closePurchaseOrderShort = (
+    id: string,
+    closePurchaseOrderShortRequest: ClosePurchaseOrderShortRequest,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<PurchaseOrderFull>(
+      {url: `/purchasing/orders/${id}/close-short`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: closePurchaseOrderShortRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getClosePurchaseOrderShortMutationKey = () => ['closePurchaseOrderShort'] as const;
+
+export const getClosePurchaseOrderShortMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof closePurchaseOrderShort>>, TError,ClosePurchaseOrderShortMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof closePurchaseOrderShort>>, TError,ClosePurchaseOrderShortMutationVariables, TContext> => {
+
+const mutationKey = getClosePurchaseOrderShortMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof closePurchaseOrderShort>>, ClosePurchaseOrderShortMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  closePurchaseOrderShort(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ClosePurchaseOrderShortMutationResult = NonNullable<Awaited<ReturnType<typeof closePurchaseOrderShort>>>
+    export type ClosePurchaseOrderShortMutationBody = ClosePurchaseOrderShortRequest
+    export type ClosePurchaseOrderShortMutationError = ErrorBody
+    export type ClosePurchaseOrderShortMutationVariables = {id: string;data: ClosePurchaseOrderShortRequest}
+
+    /**
+ * @summary Close a part-received order without the rest: `partially_received →
+received`, with the reason. What is missing stays recorded as not received.
+ */
+export const useClosePurchaseOrderShort = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof closePurchaseOrderShort>>, TError,ClosePurchaseOrderShortMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof closePurchaseOrderShort>>,
+        TError,
+        ClosePurchaseOrderShortMutationVariables,
+        TContext
+      > => {
+      return useMutation(getClosePurchaseOrderShortMutationOptions(options), queryClient);
     }
 
 /**
@@ -40481,6 +43722,152 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     }
 
 /**
+ * @summary Send an order that waits for approval back to its author with a note:
+`to_approve → draft`.
+ */
+export const rejectPurchaseOrder = (
+    id: string,
+    rejectPurchaseOrderRequest: RejectPurchaseOrderRequest,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<PurchaseOrderFull>(
+      {url: `/purchasing/orders/${id}/reject`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: rejectPurchaseOrderRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getRejectPurchaseOrderMutationKey = () => ['rejectPurchaseOrder'] as const;
+
+export const getRejectPurchaseOrderMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rejectPurchaseOrder>>, TError,RejectPurchaseOrderMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof rejectPurchaseOrder>>, TError,RejectPurchaseOrderMutationVariables, TContext> => {
+
+const mutationKey = getRejectPurchaseOrderMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof rejectPurchaseOrder>>, RejectPurchaseOrderMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  rejectPurchaseOrder(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RejectPurchaseOrderMutationResult = NonNullable<Awaited<ReturnType<typeof rejectPurchaseOrder>>>
+    export type RejectPurchaseOrderMutationBody = RejectPurchaseOrderRequest
+    export type RejectPurchaseOrderMutationError = ErrorBody
+    export type RejectPurchaseOrderMutationVariables = {id: string;data: RejectPurchaseOrderRequest}
+
+    /**
+ * @summary Send an order that waits for approval back to its author with a note:
+`to_approve → draft`.
+ */
+export const useRejectPurchaseOrder = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rejectPurchaseOrder>>, TError,RejectPurchaseOrderMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof rejectPurchaseOrder>>,
+        TError,
+        RejectPurchaseOrderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRejectPurchaseOrderMutationOptions(options), queryClient);
+    }
+
+/**
+ * @summary Record that the order (or the quote request, while it is a draft) was sent to
+the supplier. The status does not change.
+ */
+export const sendPurchaseOrder = (
+    id: string,
+    sendPurchaseOrderRequest: SendPurchaseOrderRequest,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<PurchaseOrderFull>(
+      {url: `/purchasing/orders/${id}/send`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: sendPurchaseOrderRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getSendPurchaseOrderMutationKey = () => ['sendPurchaseOrder'] as const;
+
+export const getSendPurchaseOrderMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendPurchaseOrder>>, TError,SendPurchaseOrderMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof sendPurchaseOrder>>, TError,SendPurchaseOrderMutationVariables, TContext> => {
+
+const mutationKey = getSendPurchaseOrderMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sendPurchaseOrder>>, SendPurchaseOrderMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  sendPurchaseOrder(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SendPurchaseOrderMutationResult = NonNullable<Awaited<ReturnType<typeof sendPurchaseOrder>>>
+    export type SendPurchaseOrderMutationBody = SendPurchaseOrderRequest
+    export type SendPurchaseOrderMutationError = ErrorBody
+    export type SendPurchaseOrderMutationVariables = {id: string;data: SendPurchaseOrderRequest}
+
+    /**
+ * @summary Record that the order (or the quote request, while it is a draft) was sent to
+the supplier. The status does not change.
+ */
+export const useSendPurchaseOrder = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendPurchaseOrder>>, TError,SendPurchaseOrderMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof sendPurchaseOrder>>,
+        TError,
+        SendPurchaseOrderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSendPurchaseOrderMutationOptions(options), queryClient);
+    }
+
+/**
+ * With Suppliers and payables on, an order whose total is above the
+ * organisation's approval line goes to `to_approve` unless the caller may
+ * approve; submitting stamps who and when, and confirming the order cancels the
+ * other open quotes of its group.
  * @summary Place a draft PO with the supplier: `draft → ordered`. Makes "ordered,
 awaiting goods" a distinct, queryable state (outstanding-orders views) vs a
 draft still being built. Receiving is still allowed directly from draft for
@@ -40488,12 +43875,15 @@ workflows that don't formally place orders first.
  */
 export const submitPurchaseOrder = (
     id: string,
+    submitPurchaseOrderRequestNull?: SubmitPurchaseOrderRequest | null,
  options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
 ) => {
 
 
       return customInstance<PurchaseOrder>(
-      {url: `/purchasing/orders/${id}/submit`, method: 'POST', signal
+      {url: `/purchasing/orders/${id}/submit`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: submitPurchaseOrderRequestNull, signal
     },
       options);
     }
@@ -40518,9 +43908,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitPurchaseOrder>>, SubmitPurchaseOrderMutationVariables> = (props) => {
-          const {id} = props ?? {};
+          const {id,data} = props ?? {};
 
-          return  submitPurchaseOrder(id,requestOptions)
+          return  submitPurchaseOrder(id,data,requestOptions)
         }
 
 
@@ -40531,11 +43921,15 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type SubmitPurchaseOrderMutationResult = NonNullable<Awaited<ReturnType<typeof submitPurchaseOrder>>>
-
+    export type SubmitPurchaseOrderMutationBody = SubmitPurchaseOrderRequest | null | undefined
     export type SubmitPurchaseOrderMutationError = ErrorBody
-    export type SubmitPurchaseOrderMutationVariables = {id: string}
+    export type SubmitPurchaseOrderMutationVariables = {id: string;data?: SubmitPurchaseOrderRequest | null}
 
     /**
+ * With Suppliers and payables on, an order whose total is above the
+ * organisation's approval line goes to `to_approve` unless the caller may
+ * approve; submitting stamps who and when, and confirming the order cancels the
+ * other open quotes of its group.
  * @summary Place a draft PO with the supplier: `draft → ordered`. Makes "ordered,
 awaiting goods" a distinct, queryable state (outstanding-orders views) vs a
 draft still being built. Receiving is still allowed directly from draft for
@@ -40551,6 +43945,414 @@ export const useSubmitPurchaseOrder = <TError = ErrorBody,
       > => {
       return useMutation(getSubmitPurchaseOrderMutationOptions(options), queryClient);
     }
+
+export const getPayablesAging = (
+    orgId: string,
+    params?: GetPayablesAgingParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<AgingReport>(
+      {url: `/purchasing/orgs/${orgId}/aging`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getGetPayablesAgingQueryKey = (orgId: string,
+    params?: GetPayablesAgingParams,) => {
+    return [
+    `/purchasing/orgs/${orgId}/aging`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetPayablesAgingQueryOptions = <TData = Awaited<ReturnType<typeof getPayablesAging>>, TError = ErrorBody>(orgId: string,
+    params?: GetPayablesAgingParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPayablesAging>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPayablesAgingQueryKey(orgId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPayablesAging>>> = ({ signal }) => getPayablesAging(orgId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPayablesAging>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPayablesAgingQueryResult = NonNullable<Awaited<ReturnType<typeof getPayablesAging>>>
+export type GetPayablesAgingQueryError = ErrorBody
+
+
+export function useGetPayablesAging<TData = Awaited<ReturnType<typeof getPayablesAging>>, TError = ErrorBody>(
+ orgId: string,
+    params: undefined |  GetPayablesAgingParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPayablesAging>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPayablesAging>>,
+          TError,
+          Awaited<ReturnType<typeof getPayablesAging>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPayablesAging<TData = Awaited<ReturnType<typeof getPayablesAging>>, TError = ErrorBody>(
+ orgId: string,
+    params?: GetPayablesAgingParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPayablesAging>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPayablesAging>>,
+          TError,
+          Awaited<ReturnType<typeof getPayablesAging>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPayablesAging<TData = Awaited<ReturnType<typeof getPayablesAging>>, TError = ErrorBody>(
+ orgId: string,
+    params?: GetPayablesAgingParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPayablesAging>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPayablesAging<TData = Awaited<ReturnType<typeof getPayablesAging>>, TError = ErrorBody>(
+ orgId: string,
+    params?: GetPayablesAgingParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPayablesAging>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPayablesAgingQueryOptions(orgId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const listSupplierDocs = (
+    orgId: string,
+    params?: ListSupplierDocsParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<SupplierDocPage>(
+      {url: `/purchasing/orgs/${orgId}/docs`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getListSupplierDocsQueryKey = (orgId: string,
+    params?: ListSupplierDocsParams,) => {
+    return [
+    `/purchasing/orgs/${orgId}/docs`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListSupplierDocsQueryOptions = <TData = Awaited<ReturnType<typeof listSupplierDocs>>, TError = ErrorBody>(orgId: string,
+    params?: ListSupplierDocsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSupplierDocs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSupplierDocsQueryKey(orgId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSupplierDocs>>> = ({ signal }) => listSupplierDocs(orgId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSupplierDocs>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListSupplierDocsQueryResult = NonNullable<Awaited<ReturnType<typeof listSupplierDocs>>>
+export type ListSupplierDocsQueryError = ErrorBody
+
+
+export function useListSupplierDocs<TData = Awaited<ReturnType<typeof listSupplierDocs>>, TError = ErrorBody>(
+ orgId: string,
+    params: undefined |  ListSupplierDocsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSupplierDocs>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSupplierDocs>>,
+          TError,
+          Awaited<ReturnType<typeof listSupplierDocs>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListSupplierDocs<TData = Awaited<ReturnType<typeof listSupplierDocs>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ListSupplierDocsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSupplierDocs>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSupplierDocs>>,
+          TError,
+          Awaited<ReturnType<typeof listSupplierDocs>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListSupplierDocs<TData = Awaited<ReturnType<typeof listSupplierDocs>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ListSupplierDocsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSupplierDocs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListSupplierDocs<TData = Awaited<ReturnType<typeof listSupplierDocs>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ListSupplierDocsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSupplierDocs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListSupplierDocsQueryOptions(orgId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const createSupplierDoc = (
+    orgId: string,
+    createSupplierDocBody: CreateSupplierDoc,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<SupplierDocFull>(
+      {url: `/purchasing/orgs/${orgId}/docs`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: createSupplierDocBody, signal
+    },
+      options);
+    }
+
+
+
+
+export const getCreateSupplierDocMutationKey = () => ['createSupplierDoc'] as const;
+
+export const getCreateSupplierDocMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSupplierDoc>>, TError,CreateSupplierDocMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof createSupplierDoc>>, TError,CreateSupplierDocMutationVariables, TContext> => {
+
+const mutationKey = getCreateSupplierDocMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createSupplierDoc>>, CreateSupplierDocMutationVariables> = (props) => {
+          const {orgId,data} = props ?? {};
+
+          return  createSupplierDoc(orgId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateSupplierDocMutationResult = NonNullable<Awaited<ReturnType<typeof createSupplierDoc>>>
+    export type CreateSupplierDocMutationBody = CreateSupplierDoc
+    export type CreateSupplierDocMutationError = ErrorBody
+    export type CreateSupplierDocMutationVariables = {orgId: string;data: CreateSupplierDoc}
+
+    export const useCreateSupplierDoc = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSupplierDoc>>, TError,CreateSupplierDocMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createSupplierDoc>>,
+        TError,
+        CreateSupplierDocMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateSupplierDocMutationOptions(options), queryClient);
+    }
+
+export const billFromOrders = (
+    orgId: string,
+    billFromOrdersBody: BillFromOrders,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<SupplierDocFull>(
+      {url: `/purchasing/orgs/${orgId}/docs/from-orders`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: billFromOrdersBody, signal
+    },
+      options);
+    }
+
+
+
+
+export const getBillFromOrdersMutationKey = () => ['billFromOrders'] as const;
+
+export const getBillFromOrdersMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof billFromOrders>>, TError,BillFromOrdersMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof billFromOrders>>, TError,BillFromOrdersMutationVariables, TContext> => {
+
+const mutationKey = getBillFromOrdersMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof billFromOrders>>, BillFromOrdersMutationVariables> = (props) => {
+          const {orgId,data} = props ?? {};
+
+          return  billFromOrders(orgId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BillFromOrdersMutationResult = NonNullable<Awaited<ReturnType<typeof billFromOrders>>>
+    export type BillFromOrdersMutationBody = BillFromOrders
+    export type BillFromOrdersMutationError = ErrorBody
+    export type BillFromOrdersMutationVariables = {orgId: string;data: BillFromOrders}
+
+    export const useBillFromOrders = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof billFromOrders>>, TError,BillFromOrdersMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof billFromOrders>>,
+        TError,
+        BillFromOrdersMutationVariables,
+        TContext
+      > => {
+      return useMutation(getBillFromOrdersMutationOptions(options), queryClient);
+    }
+
+export const getPayablesDue = (
+    orgId: string,
+    params?: GetPayablesDueParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<DueSchedule>(
+      {url: `/purchasing/orgs/${orgId}/due`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getGetPayablesDueQueryKey = (orgId: string,
+    params?: GetPayablesDueParams,) => {
+    return [
+    `/purchasing/orgs/${orgId}/due`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetPayablesDueQueryOptions = <TData = Awaited<ReturnType<typeof getPayablesDue>>, TError = ErrorBody>(orgId: string,
+    params?: GetPayablesDueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPayablesDue>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPayablesDueQueryKey(orgId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPayablesDue>>> = ({ signal }) => getPayablesDue(orgId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPayablesDue>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPayablesDueQueryResult = NonNullable<Awaited<ReturnType<typeof getPayablesDue>>>
+export type GetPayablesDueQueryError = ErrorBody
+
+
+export function useGetPayablesDue<TData = Awaited<ReturnType<typeof getPayablesDue>>, TError = ErrorBody>(
+ orgId: string,
+    params: undefined |  GetPayablesDueParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPayablesDue>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPayablesDue>>,
+          TError,
+          Awaited<ReturnType<typeof getPayablesDue>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPayablesDue<TData = Awaited<ReturnType<typeof getPayablesDue>>, TError = ErrorBody>(
+ orgId: string,
+    params?: GetPayablesDueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPayablesDue>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPayablesDue>>,
+          TError,
+          Awaited<ReturnType<typeof getPayablesDue>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPayablesDue<TData = Awaited<ReturnType<typeof getPayablesDue>>, TError = ErrorBody>(
+ orgId: string,
+    params?: GetPayablesDueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPayablesDue>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPayablesDue<TData = Awaited<ReturnType<typeof getPayablesDue>>, TError = ErrorBody>(
+ orgId: string,
+    params?: GetPayablesDueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPayablesDue>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPayablesDueQueryOptions(orgId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 /**
  * For each ingredient: the most recent PO line from `supplier_id`, preferring
@@ -40686,6 +44488,100 @@ export function useListPurchaseLastPrices<TData = Awaited<ReturnType<typeof list
 
 
 
+export const getPayablesLedger = (
+    orgId: string,
+    params: GetPayablesLedgerParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<LedgerRow[]>(
+      {url: `/purchasing/orgs/${orgId}/ledger`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getGetPayablesLedgerQueryKey = (orgId: string,
+    params?: GetPayablesLedgerParams,) => {
+    return [
+    `/purchasing/orgs/${orgId}/ledger`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetPayablesLedgerQueryOptions = <TData = Awaited<ReturnType<typeof getPayablesLedger>>, TError = ErrorBody>(orgId: string,
+    params: GetPayablesLedgerParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPayablesLedger>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPayablesLedgerQueryKey(orgId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPayablesLedger>>> = ({ signal }) => getPayablesLedger(orgId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPayablesLedger>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPayablesLedgerQueryResult = NonNullable<Awaited<ReturnType<typeof getPayablesLedger>>>
+export type GetPayablesLedgerQueryError = ErrorBody
+
+
+export function useGetPayablesLedger<TData = Awaited<ReturnType<typeof getPayablesLedger>>, TError = ErrorBody>(
+ orgId: string,
+    params: GetPayablesLedgerParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPayablesLedger>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPayablesLedger>>,
+          TError,
+          Awaited<ReturnType<typeof getPayablesLedger>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPayablesLedger<TData = Awaited<ReturnType<typeof getPayablesLedger>>, TError = ErrorBody>(
+ orgId: string,
+    params: GetPayablesLedgerParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPayablesLedger>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPayablesLedger>>,
+          TError,
+          Awaited<ReturnType<typeof getPayablesLedger>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPayablesLedger<TData = Awaited<ReturnType<typeof getPayablesLedger>>, TError = ErrorBody>(
+ orgId: string,
+    params: GetPayablesLedgerParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPayablesLedger>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPayablesLedger<TData = Awaited<ReturnType<typeof getPayablesLedger>>, TError = ErrorBody>(
+ orgId: string,
+    params: GetPayablesLedgerParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPayablesLedger>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPayablesLedgerQueryOptions(orgId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export const listOrgPurchaseOrders = (
     orgId: string,
     params?: ListOrgPurchaseOrdersParams,
@@ -40768,6 +44664,1463 @@ export function useListOrgPurchaseOrders<TData = Awaited<ReturnType<typeof listO
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getListOrgPurchaseOrdersQueryOptions(orgId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const listPaymentTerms = (
+    orgId: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<PaymentTerm[]>(
+      {url: `/purchasing/orgs/${orgId}/payment-terms`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getListPaymentTermsQueryKey = (orgId: string,) => {
+    return [
+    `/purchasing/orgs/${orgId}/payment-terms`
+    ] as const;
+    }
+
+
+export const getListPaymentTermsQueryOptions = <TData = Awaited<ReturnType<typeof listPaymentTerms>>, TError = ErrorBody>(orgId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPaymentTerms>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPaymentTermsQueryKey(orgId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPaymentTerms>>> = ({ signal }) => listPaymentTerms(orgId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPaymentTerms>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListPaymentTermsQueryResult = NonNullable<Awaited<ReturnType<typeof listPaymentTerms>>>
+export type ListPaymentTermsQueryError = ErrorBody
+
+
+export function useListPaymentTerms<TData = Awaited<ReturnType<typeof listPaymentTerms>>, TError = ErrorBody>(
+ orgId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPaymentTerms>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPaymentTerms>>,
+          TError,
+          Awaited<ReturnType<typeof listPaymentTerms>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListPaymentTerms<TData = Awaited<ReturnType<typeof listPaymentTerms>>, TError = ErrorBody>(
+ orgId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPaymentTerms>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPaymentTerms>>,
+          TError,
+          Awaited<ReturnType<typeof listPaymentTerms>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListPaymentTerms<TData = Awaited<ReturnType<typeof listPaymentTerms>>, TError = ErrorBody>(
+ orgId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPaymentTerms>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListPaymentTerms<TData = Awaited<ReturnType<typeof listPaymentTerms>>, TError = ErrorBody>(
+ orgId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPaymentTerms>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListPaymentTermsQueryOptions(orgId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const createPaymentTerm = (
+    orgId: string,
+    paymentTermInput: PaymentTermInput,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<PaymentTerm>(
+      {url: `/purchasing/orgs/${orgId}/payment-terms`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: paymentTermInput, signal
+    },
+      options);
+    }
+
+
+
+
+export const getCreatePaymentTermMutationKey = () => ['createPaymentTerm'] as const;
+
+export const getCreatePaymentTermMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPaymentTerm>>, TError,CreatePaymentTermMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof createPaymentTerm>>, TError,CreatePaymentTermMutationVariables, TContext> => {
+
+const mutationKey = getCreatePaymentTermMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createPaymentTerm>>, CreatePaymentTermMutationVariables> = (props) => {
+          const {orgId,data} = props ?? {};
+
+          return  createPaymentTerm(orgId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreatePaymentTermMutationResult = NonNullable<Awaited<ReturnType<typeof createPaymentTerm>>>
+    export type CreatePaymentTermMutationBody = PaymentTermInput
+    export type CreatePaymentTermMutationError = ErrorBody
+    export type CreatePaymentTermMutationVariables = {orgId: string;data: PaymentTermInput}
+
+    export const useCreatePaymentTerm = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPaymentTerm>>, TError,CreatePaymentTermMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createPaymentTerm>>,
+        TError,
+        CreatePaymentTermMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreatePaymentTermMutationOptions(options), queryClient);
+    }
+
+export const listSupplierPayments = (
+    orgId: string,
+    params?: ListSupplierPaymentsParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<SupplierPaymentPage>(
+      {url: `/purchasing/orgs/${orgId}/payments`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getListSupplierPaymentsQueryKey = (orgId: string,
+    params?: ListSupplierPaymentsParams,) => {
+    return [
+    `/purchasing/orgs/${orgId}/payments`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListSupplierPaymentsQueryOptions = <TData = Awaited<ReturnType<typeof listSupplierPayments>>, TError = ErrorBody>(orgId: string,
+    params?: ListSupplierPaymentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSupplierPayments>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSupplierPaymentsQueryKey(orgId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSupplierPayments>>> = ({ signal }) => listSupplierPayments(orgId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSupplierPayments>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListSupplierPaymentsQueryResult = NonNullable<Awaited<ReturnType<typeof listSupplierPayments>>>
+export type ListSupplierPaymentsQueryError = ErrorBody
+
+
+export function useListSupplierPayments<TData = Awaited<ReturnType<typeof listSupplierPayments>>, TError = ErrorBody>(
+ orgId: string,
+    params: undefined |  ListSupplierPaymentsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSupplierPayments>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSupplierPayments>>,
+          TError,
+          Awaited<ReturnType<typeof listSupplierPayments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListSupplierPayments<TData = Awaited<ReturnType<typeof listSupplierPayments>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ListSupplierPaymentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSupplierPayments>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSupplierPayments>>,
+          TError,
+          Awaited<ReturnType<typeof listSupplierPayments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListSupplierPayments<TData = Awaited<ReturnType<typeof listSupplierPayments>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ListSupplierPaymentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSupplierPayments>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListSupplierPayments<TData = Awaited<ReturnType<typeof listSupplierPayments>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ListSupplierPaymentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSupplierPayments>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListSupplierPaymentsQueryOptions(orgId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const createSupplierPayment = (
+    orgId: string,
+    createSupplierPaymentBody: CreateSupplierPayment,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<SupplierPayment>(
+      {url: `/purchasing/orgs/${orgId}/payments`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: createSupplierPaymentBody, signal
+    },
+      options);
+    }
+
+
+
+
+export const getCreateSupplierPaymentMutationKey = () => ['createSupplierPayment'] as const;
+
+export const getCreateSupplierPaymentMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSupplierPayment>>, TError,CreateSupplierPaymentMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof createSupplierPayment>>, TError,CreateSupplierPaymentMutationVariables, TContext> => {
+
+const mutationKey = getCreateSupplierPaymentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createSupplierPayment>>, CreateSupplierPaymentMutationVariables> = (props) => {
+          const {orgId,data} = props ?? {};
+
+          return  createSupplierPayment(orgId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateSupplierPaymentMutationResult = NonNullable<Awaited<ReturnType<typeof createSupplierPayment>>>
+    export type CreateSupplierPaymentMutationBody = CreateSupplierPayment
+    export type CreateSupplierPaymentMutationError = ErrorBody
+    export type CreateSupplierPaymentMutationVariables = {orgId: string;data: CreateSupplierPayment}
+
+    export const useCreateSupplierPayment = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSupplierPayment>>, TError,CreateSupplierPaymentMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createSupplierPayment>>,
+        TError,
+        CreateSupplierPaymentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateSupplierPaymentMutationOptions(options), queryClient);
+    }
+
+export const scheduleSupplierPayments = (
+    orgId: string,
+    schedulePayments: SchedulePayments,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<SupplierPayment[]>(
+      {url: `/purchasing/orgs/${orgId}/payments/schedule`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: schedulePayments, signal
+    },
+      options);
+    }
+
+
+
+
+export const getScheduleSupplierPaymentsMutationKey = () => ['scheduleSupplierPayments'] as const;
+
+export const getScheduleSupplierPaymentsMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof scheduleSupplierPayments>>, TError,ScheduleSupplierPaymentsMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof scheduleSupplierPayments>>, TError,ScheduleSupplierPaymentsMutationVariables, TContext> => {
+
+const mutationKey = getScheduleSupplierPaymentsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof scheduleSupplierPayments>>, ScheduleSupplierPaymentsMutationVariables> = (props) => {
+          const {orgId,data} = props ?? {};
+
+          return  scheduleSupplierPayments(orgId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ScheduleSupplierPaymentsMutationResult = NonNullable<Awaited<ReturnType<typeof scheduleSupplierPayments>>>
+    export type ScheduleSupplierPaymentsMutationBody = SchedulePayments
+    export type ScheduleSupplierPaymentsMutationError = ErrorBody
+    export type ScheduleSupplierPaymentsMutationVariables = {orgId: string;data: SchedulePayments}
+
+    export const useScheduleSupplierPayments = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof scheduleSupplierPayments>>, TError,ScheduleSupplierPaymentsMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof scheduleSupplierPayments>>,
+        TError,
+        ScheduleSupplierPaymentsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getScheduleSupplierPaymentsMutationOptions(options), queryClient);
+    }
+
+/**
+ * @summary What an order line should cost: the supplier price list, else the item's
+last price, else nothing. `qty` is in `purchase_unit`; the list is asked in
+stock units (`qty × the unit's factor`), so a minimum set in sacks is met
+by the same amount asked in kilos.
+ */
+export const getPurchasePrice = (
+    orgId: string,
+    params: GetPurchasePriceParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<PriceQuote>(
+      {url: `/purchasing/orgs/${orgId}/price`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getGetPurchasePriceQueryKey = (orgId: string,
+    params?: GetPurchasePriceParams,) => {
+    return [
+    `/purchasing/orgs/${orgId}/price`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetPurchasePriceQueryOptions = <TData = Awaited<ReturnType<typeof getPurchasePrice>>, TError = ErrorBody>(orgId: string,
+    params: GetPurchasePriceParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPurchasePrice>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPurchasePriceQueryKey(orgId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPurchasePrice>>> = ({ signal }) => getPurchasePrice(orgId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPurchasePrice>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPurchasePriceQueryResult = NonNullable<Awaited<ReturnType<typeof getPurchasePrice>>>
+export type GetPurchasePriceQueryError = ErrorBody
+
+
+/**
+ * @summary What an order line should cost: the supplier price list, else the item's
+last price, else nothing. `qty` is in `purchase_unit`; the list is asked in
+stock units (`qty × the unit's factor`), so a minimum set in sacks is met
+by the same amount asked in kilos.
+ */
+export function useGetPurchasePrice<TData = Awaited<ReturnType<typeof getPurchasePrice>>, TError = ErrorBody>(
+ orgId: string,
+    params: GetPurchasePriceParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPurchasePrice>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPurchasePrice>>,
+          TError,
+          Awaited<ReturnType<typeof getPurchasePrice>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary What an order line should cost: the supplier price list, else the item's
+last price, else nothing. `qty` is in `purchase_unit`; the list is asked in
+stock units (`qty × the unit's factor`), so a minimum set in sacks is met
+by the same amount asked in kilos.
+ */
+export function useGetPurchasePrice<TData = Awaited<ReturnType<typeof getPurchasePrice>>, TError = ErrorBody>(
+ orgId: string,
+    params: GetPurchasePriceParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPurchasePrice>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPurchasePrice>>,
+          TError,
+          Awaited<ReturnType<typeof getPurchasePrice>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary What an order line should cost: the supplier price list, else the item's
+last price, else nothing. `qty` is in `purchase_unit`; the list is asked in
+stock units (`qty × the unit's factor`), so a minimum set in sacks is met
+by the same amount asked in kilos.
+ */
+export function useGetPurchasePrice<TData = Awaited<ReturnType<typeof getPurchasePrice>>, TError = ErrorBody>(
+ orgId: string,
+    params: GetPurchasePriceParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPurchasePrice>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary What an order line should cost: the supplier price list, else the item's
+last price, else nothing. `qty` is in `purchase_unit`; the list is asked in
+stock units (`qty × the unit's factor`), so a minimum set in sacks is met
+by the same amount asked in kilos.
+ */
+export function useGetPurchasePrice<TData = Awaited<ReturnType<typeof getPurchasePrice>>, TError = ErrorBody>(
+ orgId: string,
+    params: GetPurchasePriceParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPurchasePrice>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPurchasePriceQueryOptions(orgId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const listPriceLines = (
+    orgId: string,
+    params?: ListPriceLinesParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<SupplierPriceLine[]>(
+      {url: `/purchasing/orgs/${orgId}/price-lines`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getListPriceLinesQueryKey = (orgId: string,
+    params?: ListPriceLinesParams,) => {
+    return [
+    `/purchasing/orgs/${orgId}/price-lines`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListPriceLinesQueryOptions = <TData = Awaited<ReturnType<typeof listPriceLines>>, TError = ErrorBody>(orgId: string,
+    params?: ListPriceLinesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPriceLines>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPriceLinesQueryKey(orgId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPriceLines>>> = ({ signal }) => listPriceLines(orgId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPriceLines>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListPriceLinesQueryResult = NonNullable<Awaited<ReturnType<typeof listPriceLines>>>
+export type ListPriceLinesQueryError = ErrorBody
+
+
+export function useListPriceLines<TData = Awaited<ReturnType<typeof listPriceLines>>, TError = ErrorBody>(
+ orgId: string,
+    params: undefined |  ListPriceLinesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPriceLines>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPriceLines>>,
+          TError,
+          Awaited<ReturnType<typeof listPriceLines>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListPriceLines<TData = Awaited<ReturnType<typeof listPriceLines>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ListPriceLinesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPriceLines>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPriceLines>>,
+          TError,
+          Awaited<ReturnType<typeof listPriceLines>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListPriceLines<TData = Awaited<ReturnType<typeof listPriceLines>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ListPriceLinesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPriceLines>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListPriceLines<TData = Awaited<ReturnType<typeof listPriceLines>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ListPriceLinesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPriceLines>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListPriceLinesQueryOptions(orgId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const createPriceLine = (
+    orgId: string,
+    createPriceLineRequest: CreatePriceLineRequest,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<SupplierPriceLine>(
+      {url: `/purchasing/orgs/${orgId}/price-lines`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: createPriceLineRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getCreatePriceLineMutationKey = () => ['createPriceLine'] as const;
+
+export const getCreatePriceLineMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPriceLine>>, TError,CreatePriceLineMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof createPriceLine>>, TError,CreatePriceLineMutationVariables, TContext> => {
+
+const mutationKey = getCreatePriceLineMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createPriceLine>>, CreatePriceLineMutationVariables> = (props) => {
+          const {orgId,data} = props ?? {};
+
+          return  createPriceLine(orgId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreatePriceLineMutationResult = NonNullable<Awaited<ReturnType<typeof createPriceLine>>>
+    export type CreatePriceLineMutationBody = CreatePriceLineRequest
+    export type CreatePriceLineMutationError = ErrorBody
+    export type CreatePriceLineMutationVariables = {orgId: string;data: CreatePriceLineRequest}
+
+    export const useCreatePriceLine = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPriceLine>>, TError,CreatePriceLineMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createPriceLine>>,
+        TError,
+        CreatePriceLineMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreatePriceLineMutationOptions(options), queryClient);
+    }
+
+export const reportPurchases = (
+    orgId: string,
+    params?: ReportPurchasesParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<PurchaseReportRow[]>(
+      {url: `/purchasing/orgs/${orgId}/reports/by-supplier`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getReportPurchasesQueryKey = (orgId: string,
+    params?: ReportPurchasesParams,) => {
+    return [
+    `/purchasing/orgs/${orgId}/reports/by-supplier`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getReportPurchasesQueryOptions = <TData = Awaited<ReturnType<typeof reportPurchases>>, TError = ErrorBody>(orgId: string,
+    params?: ReportPurchasesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportPurchases>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getReportPurchasesQueryKey(orgId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof reportPurchases>>> = ({ signal }) => reportPurchases(orgId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof reportPurchases>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ReportPurchasesQueryResult = NonNullable<Awaited<ReturnType<typeof reportPurchases>>>
+export type ReportPurchasesQueryError = ErrorBody
+
+
+export function useReportPurchases<TData = Awaited<ReturnType<typeof reportPurchases>>, TError = ErrorBody>(
+ orgId: string,
+    params: undefined |  ReportPurchasesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportPurchases>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof reportPurchases>>,
+          TError,
+          Awaited<ReturnType<typeof reportPurchases>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReportPurchases<TData = Awaited<ReturnType<typeof reportPurchases>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ReportPurchasesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportPurchases>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof reportPurchases>>,
+          TError,
+          Awaited<ReturnType<typeof reportPurchases>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReportPurchases<TData = Awaited<ReturnType<typeof reportPurchases>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ReportPurchasesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportPurchases>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReportPurchases<TData = Awaited<ReturnType<typeof reportPurchases>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ReportPurchasesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportPurchases>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getReportPurchasesQueryOptions(orgId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const reportInputVat = (
+    orgId: string,
+    params?: ReportInputVatParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<InputVatRow[]>(
+      {url: `/purchasing/orgs/${orgId}/reports/input-vat`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getReportInputVatQueryKey = (orgId: string,
+    params?: ReportInputVatParams,) => {
+    return [
+    `/purchasing/orgs/${orgId}/reports/input-vat`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getReportInputVatQueryOptions = <TData = Awaited<ReturnType<typeof reportInputVat>>, TError = ErrorBody>(orgId: string,
+    params?: ReportInputVatParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportInputVat>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getReportInputVatQueryKey(orgId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof reportInputVat>>> = ({ signal }) => reportInputVat(orgId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof reportInputVat>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ReportInputVatQueryResult = NonNullable<Awaited<ReturnType<typeof reportInputVat>>>
+export type ReportInputVatQueryError = ErrorBody
+
+
+export function useReportInputVat<TData = Awaited<ReturnType<typeof reportInputVat>>, TError = ErrorBody>(
+ orgId: string,
+    params: undefined |  ReportInputVatParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportInputVat>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof reportInputVat>>,
+          TError,
+          Awaited<ReturnType<typeof reportInputVat>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReportInputVat<TData = Awaited<ReturnType<typeof reportInputVat>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ReportInputVatParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportInputVat>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof reportInputVat>>,
+          TError,
+          Awaited<ReturnType<typeof reportInputVat>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReportInputVat<TData = Awaited<ReturnType<typeof reportInputVat>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ReportInputVatParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportInputVat>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReportInputVat<TData = Awaited<ReturnType<typeof reportInputVat>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ReportInputVatParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportInputVat>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getReportInputVatQueryOptions(orgId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const reportMatchExceptions = (
+    orgId: string,
+    params?: ReportMatchExceptionsParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<MatchExceptions>(
+      {url: `/purchasing/orgs/${orgId}/reports/match-exceptions`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getReportMatchExceptionsQueryKey = (orgId: string,
+    params?: ReportMatchExceptionsParams,) => {
+    return [
+    `/purchasing/orgs/${orgId}/reports/match-exceptions`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getReportMatchExceptionsQueryOptions = <TData = Awaited<ReturnType<typeof reportMatchExceptions>>, TError = ErrorBody>(orgId: string,
+    params?: ReportMatchExceptionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportMatchExceptions>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getReportMatchExceptionsQueryKey(orgId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof reportMatchExceptions>>> = ({ signal }) => reportMatchExceptions(orgId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof reportMatchExceptions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ReportMatchExceptionsQueryResult = NonNullable<Awaited<ReturnType<typeof reportMatchExceptions>>>
+export type ReportMatchExceptionsQueryError = ErrorBody
+
+
+export function useReportMatchExceptions<TData = Awaited<ReturnType<typeof reportMatchExceptions>>, TError = ErrorBody>(
+ orgId: string,
+    params: undefined |  ReportMatchExceptionsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportMatchExceptions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof reportMatchExceptions>>,
+          TError,
+          Awaited<ReturnType<typeof reportMatchExceptions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReportMatchExceptions<TData = Awaited<ReturnType<typeof reportMatchExceptions>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ReportMatchExceptionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportMatchExceptions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof reportMatchExceptions>>,
+          TError,
+          Awaited<ReturnType<typeof reportMatchExceptions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReportMatchExceptions<TData = Awaited<ReturnType<typeof reportMatchExceptions>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ReportMatchExceptionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportMatchExceptions>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReportMatchExceptions<TData = Awaited<ReturnType<typeof reportMatchExceptions>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ReportMatchExceptionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportMatchExceptions>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getReportMatchExceptionsQueryOptions(orgId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const reportOpenPos = (
+    orgId: string,
+    params?: ReportOpenPosParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<OpenPoRow[]>(
+      {url: `/purchasing/orgs/${orgId}/reports/open-pos`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getReportOpenPosQueryKey = (orgId: string,
+    params?: ReportOpenPosParams,) => {
+    return [
+    `/purchasing/orgs/${orgId}/reports/open-pos`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getReportOpenPosQueryOptions = <TData = Awaited<ReturnType<typeof reportOpenPos>>, TError = ErrorBody>(orgId: string,
+    params?: ReportOpenPosParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportOpenPos>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getReportOpenPosQueryKey(orgId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof reportOpenPos>>> = ({ signal }) => reportOpenPos(orgId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof reportOpenPos>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ReportOpenPosQueryResult = NonNullable<Awaited<ReturnType<typeof reportOpenPos>>>
+export type ReportOpenPosQueryError = ErrorBody
+
+
+export function useReportOpenPos<TData = Awaited<ReturnType<typeof reportOpenPos>>, TError = ErrorBody>(
+ orgId: string,
+    params: undefined |  ReportOpenPosParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportOpenPos>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof reportOpenPos>>,
+          TError,
+          Awaited<ReturnType<typeof reportOpenPos>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReportOpenPos<TData = Awaited<ReturnType<typeof reportOpenPos>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ReportOpenPosParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportOpenPos>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof reportOpenPos>>,
+          TError,
+          Awaited<ReturnType<typeof reportOpenPos>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReportOpenPos<TData = Awaited<ReturnType<typeof reportOpenPos>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ReportOpenPosParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportOpenPos>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReportOpenPos<TData = Awaited<ReturnType<typeof reportOpenPos>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ReportOpenPosParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportOpenPos>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getReportOpenPosQueryOptions(orgId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const reportSupplierPerformance = (
+    orgId: string,
+    params?: ReportSupplierPerformanceParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<SupplierPerformanceRow[]>(
+      {url: `/purchasing/orgs/${orgId}/reports/performance`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getReportSupplierPerformanceQueryKey = (orgId: string,
+    params?: ReportSupplierPerformanceParams,) => {
+    return [
+    `/purchasing/orgs/${orgId}/reports/performance`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getReportSupplierPerformanceQueryOptions = <TData = Awaited<ReturnType<typeof reportSupplierPerformance>>, TError = ErrorBody>(orgId: string,
+    params?: ReportSupplierPerformanceParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportSupplierPerformance>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getReportSupplierPerformanceQueryKey(orgId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof reportSupplierPerformance>>> = ({ signal }) => reportSupplierPerformance(orgId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof reportSupplierPerformance>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ReportSupplierPerformanceQueryResult = NonNullable<Awaited<ReturnType<typeof reportSupplierPerformance>>>
+export type ReportSupplierPerformanceQueryError = ErrorBody
+
+
+export function useReportSupplierPerformance<TData = Awaited<ReturnType<typeof reportSupplierPerformance>>, TError = ErrorBody>(
+ orgId: string,
+    params: undefined |  ReportSupplierPerformanceParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportSupplierPerformance>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof reportSupplierPerformance>>,
+          TError,
+          Awaited<ReturnType<typeof reportSupplierPerformance>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReportSupplierPerformance<TData = Awaited<ReturnType<typeof reportSupplierPerformance>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ReportSupplierPerformanceParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportSupplierPerformance>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof reportSupplierPerformance>>,
+          TError,
+          Awaited<ReturnType<typeof reportSupplierPerformance>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReportSupplierPerformance<TData = Awaited<ReturnType<typeof reportSupplierPerformance>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ReportSupplierPerformanceParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportSupplierPerformance>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReportSupplierPerformance<TData = Awaited<ReturnType<typeof reportSupplierPerformance>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ReportSupplierPerformanceParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportSupplierPerformance>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getReportSupplierPerformanceQueryOptions(orgId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const reportPpv = (
+    orgId: string,
+    params?: ReportPpvParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<PpvRow[]>(
+      {url: `/purchasing/orgs/${orgId}/reports/ppv`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getReportPpvQueryKey = (orgId: string,
+    params?: ReportPpvParams,) => {
+    return [
+    `/purchasing/orgs/${orgId}/reports/ppv`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getReportPpvQueryOptions = <TData = Awaited<ReturnType<typeof reportPpv>>, TError = ErrorBody>(orgId: string,
+    params?: ReportPpvParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportPpv>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getReportPpvQueryKey(orgId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof reportPpv>>> = ({ signal }) => reportPpv(orgId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof reportPpv>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ReportPpvQueryResult = NonNullable<Awaited<ReturnType<typeof reportPpv>>>
+export type ReportPpvQueryError = ErrorBody
+
+
+export function useReportPpv<TData = Awaited<ReturnType<typeof reportPpv>>, TError = ErrorBody>(
+ orgId: string,
+    params: undefined |  ReportPpvParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportPpv>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof reportPpv>>,
+          TError,
+          Awaited<ReturnType<typeof reportPpv>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReportPpv<TData = Awaited<ReturnType<typeof reportPpv>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ReportPpvParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportPpv>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof reportPpv>>,
+          TError,
+          Awaited<ReturnType<typeof reportPpv>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReportPpv<TData = Awaited<ReturnType<typeof reportPpv>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ReportPpvParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportPpv>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReportPpv<TData = Awaited<ReturnType<typeof reportPpv>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ReportPpvParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportPpv>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getReportPpvQueryOptions(orgId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getPurchasingSettings = (
+    orgId: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<PurchasingSettings>(
+      {url: `/purchasing/orgs/${orgId}/settings`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getGetPurchasingSettingsQueryKey = (orgId: string,) => {
+    return [
+    `/purchasing/orgs/${orgId}/settings`
+    ] as const;
+    }
+
+
+export const getGetPurchasingSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getPurchasingSettings>>, TError = ErrorBody>(orgId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPurchasingSettings>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPurchasingSettingsQueryKey(orgId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPurchasingSettings>>> = ({ signal }) => getPurchasingSettings(orgId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPurchasingSettings>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPurchasingSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getPurchasingSettings>>>
+export type GetPurchasingSettingsQueryError = ErrorBody
+
+
+export function useGetPurchasingSettings<TData = Awaited<ReturnType<typeof getPurchasingSettings>>, TError = ErrorBody>(
+ orgId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPurchasingSettings>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPurchasingSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getPurchasingSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPurchasingSettings<TData = Awaited<ReturnType<typeof getPurchasingSettings>>, TError = ErrorBody>(
+ orgId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPurchasingSettings>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPurchasingSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getPurchasingSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPurchasingSettings<TData = Awaited<ReturnType<typeof getPurchasingSettings>>, TError = ErrorBody>(
+ orgId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPurchasingSettings>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPurchasingSettings<TData = Awaited<ReturnType<typeof getPurchasingSettings>>, TError = ErrorBody>(
+ orgId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPurchasingSettings>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPurchasingSettingsQueryOptions(orgId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const putPurchasingSettings = (
+    orgId: string,
+    updatePurchasingSettings: UpdatePurchasingSettings,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<PurchasingSettings>(
+      {url: `/purchasing/orgs/${orgId}/settings`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: updatePurchasingSettings, signal
+    },
+      options);
+    }
+
+
+
+
+export const getPutPurchasingSettingsMutationKey = () => ['putPurchasingSettings'] as const;
+
+export const getPutPurchasingSettingsMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putPurchasingSettings>>, TError,PutPurchasingSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof putPurchasingSettings>>, TError,PutPurchasingSettingsMutationVariables, TContext> => {
+
+const mutationKey = getPutPurchasingSettingsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putPurchasingSettings>>, PutPurchasingSettingsMutationVariables> = (props) => {
+          const {orgId,data} = props ?? {};
+
+          return  putPurchasingSettings(orgId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PutPurchasingSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof putPurchasingSettings>>>
+    export type PutPurchasingSettingsMutationBody = UpdatePurchasingSettings
+    export type PutPurchasingSettingsMutationError = ErrorBody
+    export type PutPurchasingSettingsMutationVariables = {orgId: string;data: UpdatePurchasingSettings}
+
+    export const usePutPurchasingSettings = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putPurchasingSettings>>, TError,PutPurchasingSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof putPurchasingSettings>>,
+        TError,
+        PutPurchasingSettingsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPutPurchasingSettingsMutationOptions(options), queryClient);
+    }
+
+export const listSupplierBalances = (
+    orgId: string,
+    params?: ListSupplierBalancesParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<SupplierBalances>(
+      {url: `/purchasing/orgs/${orgId}/supplier-balances`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getListSupplierBalancesQueryKey = (orgId: string,
+    params?: ListSupplierBalancesParams,) => {
+    return [
+    `/purchasing/orgs/${orgId}/supplier-balances`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListSupplierBalancesQueryOptions = <TData = Awaited<ReturnType<typeof listSupplierBalances>>, TError = ErrorBody>(orgId: string,
+    params?: ListSupplierBalancesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSupplierBalances>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSupplierBalancesQueryKey(orgId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSupplierBalances>>> = ({ signal }) => listSupplierBalances(orgId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSupplierBalances>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListSupplierBalancesQueryResult = NonNullable<Awaited<ReturnType<typeof listSupplierBalances>>>
+export type ListSupplierBalancesQueryError = ErrorBody
+
+
+export function useListSupplierBalances<TData = Awaited<ReturnType<typeof listSupplierBalances>>, TError = ErrorBody>(
+ orgId: string,
+    params: undefined |  ListSupplierBalancesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSupplierBalances>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSupplierBalances>>,
+          TError,
+          Awaited<ReturnType<typeof listSupplierBalances>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListSupplierBalances<TData = Awaited<ReturnType<typeof listSupplierBalances>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ListSupplierBalancesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSupplierBalances>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSupplierBalances>>,
+          TError,
+          Awaited<ReturnType<typeof listSupplierBalances>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListSupplierBalances<TData = Awaited<ReturnType<typeof listSupplierBalances>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ListSupplierBalancesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSupplierBalances>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListSupplierBalances<TData = Awaited<ReturnType<typeof listSupplierBalances>>, TError = ErrorBody>(
+ orgId: string,
+    params?: ListSupplierBalancesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSupplierBalances>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListSupplierBalancesQueryOptions(orgId,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -40929,6 +46282,587 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getCreateSupplierMutationOptions(options), queryClient);
     }
 
+export const deletePaymentTerm = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<void>(
+      {url: `/purchasing/payment-terms/${id}`, method: 'DELETE', signal
+    },
+      options);
+    }
+
+
+
+
+export const getDeletePaymentTermMutationKey = () => ['deletePaymentTerm'] as const;
+
+export const getDeletePaymentTermMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePaymentTerm>>, TError,DeletePaymentTermMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof deletePaymentTerm>>, TError,DeletePaymentTermMutationVariables, TContext> => {
+
+const mutationKey = getDeletePaymentTermMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deletePaymentTerm>>, DeletePaymentTermMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deletePaymentTerm(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeletePaymentTermMutationResult = NonNullable<Awaited<ReturnType<typeof deletePaymentTerm>>>
+
+    export type DeletePaymentTermMutationError = ErrorBody
+    export type DeletePaymentTermMutationVariables = {id: string}
+
+    export const useDeletePaymentTerm = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePaymentTerm>>, TError,DeletePaymentTermMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deletePaymentTerm>>,
+        TError,
+        DeletePaymentTermMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeletePaymentTermMutationOptions(options), queryClient);
+    }
+
+export const updatePaymentTerm = (
+    id: string,
+    paymentTermInput: PaymentTermInput,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<PaymentTerm>(
+      {url: `/purchasing/payment-terms/${id}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: paymentTermInput, signal
+    },
+      options);
+    }
+
+
+
+
+export const getUpdatePaymentTermMutationKey = () => ['updatePaymentTerm'] as const;
+
+export const getUpdatePaymentTermMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePaymentTerm>>, TError,UpdatePaymentTermMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof updatePaymentTerm>>, TError,UpdatePaymentTermMutationVariables, TContext> => {
+
+const mutationKey = getUpdatePaymentTermMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updatePaymentTerm>>, UpdatePaymentTermMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updatePaymentTerm(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdatePaymentTermMutationResult = NonNullable<Awaited<ReturnType<typeof updatePaymentTerm>>>
+    export type UpdatePaymentTermMutationBody = PaymentTermInput
+    export type UpdatePaymentTermMutationError = ErrorBody
+    export type UpdatePaymentTermMutationVariables = {id: string;data: PaymentTermInput}
+
+    export const useUpdatePaymentTerm = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePaymentTerm>>, TError,UpdatePaymentTermMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updatePaymentTerm>>,
+        TError,
+        UpdatePaymentTermMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdatePaymentTermMutationOptions(options), queryClient);
+    }
+
+export const getSupplierPayment = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<SupplierPayment>(
+      {url: `/purchasing/payments/${id}`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getGetSupplierPaymentQueryKey = (id: string,) => {
+    return [
+    `/purchasing/payments/${id}`
+    ] as const;
+    }
+
+
+export const getGetSupplierPaymentQueryOptions = <TData = Awaited<ReturnType<typeof getSupplierPayment>>, TError = ErrorBody>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplierPayment>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSupplierPaymentQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSupplierPayment>>> = ({ signal }) => getSupplierPayment(id, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSupplierPayment>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetSupplierPaymentQueryResult = NonNullable<Awaited<ReturnType<typeof getSupplierPayment>>>
+export type GetSupplierPaymentQueryError = ErrorBody
+
+
+export function useGetSupplierPayment<TData = Awaited<ReturnType<typeof getSupplierPayment>>, TError = ErrorBody>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplierPayment>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSupplierPayment>>,
+          TError,
+          Awaited<ReturnType<typeof getSupplierPayment>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSupplierPayment<TData = Awaited<ReturnType<typeof getSupplierPayment>>, TError = ErrorBody>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplierPayment>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSupplierPayment>>,
+          TError,
+          Awaited<ReturnType<typeof getSupplierPayment>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSupplierPayment<TData = Awaited<ReturnType<typeof getSupplierPayment>>, TError = ErrorBody>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplierPayment>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSupplierPayment<TData = Awaited<ReturnType<typeof getSupplierPayment>>, TError = ErrorBody>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplierPayment>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetSupplierPaymentQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const putPaymentAllocations = (
+    id: string,
+    putAllocations: PutAllocations,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<SupplierPayment>(
+      {url: `/purchasing/payments/${id}/allocations`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: putAllocations, signal
+    },
+      options);
+    }
+
+
+
+
+export const getPutPaymentAllocationsMutationKey = () => ['putPaymentAllocations'] as const;
+
+export const getPutPaymentAllocationsMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putPaymentAllocations>>, TError,PutPaymentAllocationsMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof putPaymentAllocations>>, TError,PutPaymentAllocationsMutationVariables, TContext> => {
+
+const mutationKey = getPutPaymentAllocationsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putPaymentAllocations>>, PutPaymentAllocationsMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  putPaymentAllocations(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PutPaymentAllocationsMutationResult = NonNullable<Awaited<ReturnType<typeof putPaymentAllocations>>>
+    export type PutPaymentAllocationsMutationBody = PutAllocations
+    export type PutPaymentAllocationsMutationError = ErrorBody
+    export type PutPaymentAllocationsMutationVariables = {id: string;data: PutAllocations}
+
+    export const usePutPaymentAllocations = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putPaymentAllocations>>, TError,PutPaymentAllocationsMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof putPaymentAllocations>>,
+        TError,
+        PutPaymentAllocationsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPutPaymentAllocationsMutationOptions(options), queryClient);
+    }
+
+export const cancelSupplierPayment = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<SupplierPayment>(
+      {url: `/purchasing/payments/${id}/cancel`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+
+export const getCancelSupplierPaymentMutationKey = () => ['cancelSupplierPayment'] as const;
+
+export const getCancelSupplierPaymentMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelSupplierPayment>>, TError,CancelSupplierPaymentMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelSupplierPayment>>, TError,CancelSupplierPaymentMutationVariables, TContext> => {
+
+const mutationKey = getCancelSupplierPaymentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelSupplierPayment>>, CancelSupplierPaymentMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  cancelSupplierPayment(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelSupplierPaymentMutationResult = NonNullable<Awaited<ReturnType<typeof cancelSupplierPayment>>>
+
+    export type CancelSupplierPaymentMutationError = ErrorBody
+    export type CancelSupplierPaymentMutationVariables = {id: string}
+
+    export const useCancelSupplierPayment = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelSupplierPayment>>, TError,CancelSupplierPaymentMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cancelSupplierPayment>>,
+        TError,
+        CancelSupplierPaymentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCancelSupplierPaymentMutationOptions(options), queryClient);
+    }
+
+export const postSupplierPayment = (
+    id: string,
+    postPaymentRequest: PostPaymentRequest,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<SupplierPayment>(
+      {url: `/purchasing/payments/${id}/post`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: postPaymentRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getPostSupplierPaymentMutationKey = () => ['postSupplierPayment'] as const;
+
+export const getPostSupplierPaymentMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postSupplierPayment>>, TError,PostSupplierPaymentMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof postSupplierPayment>>, TError,PostSupplierPaymentMutationVariables, TContext> => {
+
+const mutationKey = getPostSupplierPaymentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postSupplierPayment>>, PostSupplierPaymentMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  postSupplierPayment(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostSupplierPaymentMutationResult = NonNullable<Awaited<ReturnType<typeof postSupplierPayment>>>
+    export type PostSupplierPaymentMutationBody = PostPaymentRequest
+    export type PostSupplierPaymentMutationError = ErrorBody
+    export type PostSupplierPaymentMutationVariables = {id: string;data: PostPaymentRequest}
+
+    export const usePostSupplierPayment = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postSupplierPayment>>, TError,PostSupplierPaymentMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postSupplierPayment>>,
+        TError,
+        PostSupplierPaymentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPostSupplierPaymentMutationOptions(options), queryClient);
+    }
+
+export const reverseSupplierPayment = (
+    id: string,
+    reverseRequest: ReverseRequest,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<SupplierPayment>(
+      {url: `/purchasing/payments/${id}/reverse`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: reverseRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getReverseSupplierPaymentMutationKey = () => ['reverseSupplierPayment'] as const;
+
+export const getReverseSupplierPaymentMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reverseSupplierPayment>>, TError,ReverseSupplierPaymentMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof reverseSupplierPayment>>, TError,ReverseSupplierPaymentMutationVariables, TContext> => {
+
+const mutationKey = getReverseSupplierPaymentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reverseSupplierPayment>>, ReverseSupplierPaymentMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  reverseSupplierPayment(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReverseSupplierPaymentMutationResult = NonNullable<Awaited<ReturnType<typeof reverseSupplierPayment>>>
+    export type ReverseSupplierPaymentMutationBody = ReverseRequest
+    export type ReverseSupplierPaymentMutationError = ErrorBody
+    export type ReverseSupplierPaymentMutationVariables = {id: string;data: ReverseRequest}
+
+    export const useReverseSupplierPayment = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reverseSupplierPayment>>, TError,ReverseSupplierPaymentMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reverseSupplierPayment>>,
+        TError,
+        ReverseSupplierPaymentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReverseSupplierPaymentMutationOptions(options), queryClient);
+    }
+
+export const deletePriceLine = (
+    id: string,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<void>(
+      {url: `/purchasing/price-lines/${id}`, method: 'DELETE', signal
+    },
+      options);
+    }
+
+
+
+
+export const getDeletePriceLineMutationKey = () => ['deletePriceLine'] as const;
+
+export const getDeletePriceLineMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePriceLine>>, TError,DeletePriceLineMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof deletePriceLine>>, TError,DeletePriceLineMutationVariables, TContext> => {
+
+const mutationKey = getDeletePriceLineMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deletePriceLine>>, DeletePriceLineMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deletePriceLine(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeletePriceLineMutationResult = NonNullable<Awaited<ReturnType<typeof deletePriceLine>>>
+
+    export type DeletePriceLineMutationError = ErrorBody
+    export type DeletePriceLineMutationVariables = {id: string}
+
+    export const useDeletePriceLine = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePriceLine>>, TError,DeletePriceLineMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deletePriceLine>>,
+        TError,
+        DeletePriceLineMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeletePriceLineMutationOptions(options), queryClient);
+    }
+
+export const updatePriceLine = (
+    id: string,
+    updatePriceLineRequest: UpdatePriceLineRequest,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<SupplierPriceLine>(
+      {url: `/purchasing/price-lines/${id}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: updatePriceLineRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getUpdatePriceLineMutationKey = () => ['updatePriceLine'] as const;
+
+export const getUpdatePriceLineMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePriceLine>>, TError,UpdatePriceLineMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof updatePriceLine>>, TError,UpdatePriceLineMutationVariables, TContext> => {
+
+const mutationKey = getUpdatePriceLineMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updatePriceLine>>, UpdatePriceLineMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updatePriceLine(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdatePriceLineMutationResult = NonNullable<Awaited<ReturnType<typeof updatePriceLine>>>
+    export type UpdatePriceLineMutationBody = UpdatePriceLineRequest
+    export type UpdatePriceLineMutationError = ErrorBody
+    export type UpdatePriceLineMutationVariables = {id: string;data: UpdatePriceLineRequest}
+
+    export const useUpdatePriceLine = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePriceLine>>, TError,UpdatePriceLineMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updatePriceLine>>,
+        TError,
+        UpdatePriceLineMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdatePriceLineMutationOptions(options), queryClient);
+    }
+
 export const deleteSupplier = (
     id: string,
  options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
@@ -41051,6 +46985,100 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getUpdateSupplierMutationOptions(options), queryClient);
     }
+
+export const getSupplierStatement = (
+    id: string,
+    params: GetSupplierStatementParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<SupplierStatement>(
+      {url: `/purchasing/suppliers/${id}/statement`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getGetSupplierStatementQueryKey = (id: string,
+    params?: GetSupplierStatementParams,) => {
+    return [
+    `/purchasing/suppliers/${id}/statement`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetSupplierStatementQueryOptions = <TData = Awaited<ReturnType<typeof getSupplierStatement>>, TError = ErrorBody>(id: string,
+    params: GetSupplierStatementParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplierStatement>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSupplierStatementQueryKey(id,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSupplierStatement>>> = ({ signal }) => getSupplierStatement(id,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSupplierStatement>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetSupplierStatementQueryResult = NonNullable<Awaited<ReturnType<typeof getSupplierStatement>>>
+export type GetSupplierStatementQueryError = ErrorBody
+
+
+export function useGetSupplierStatement<TData = Awaited<ReturnType<typeof getSupplierStatement>>, TError = ErrorBody>(
+ id: string,
+    params: GetSupplierStatementParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplierStatement>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSupplierStatement>>,
+          TError,
+          Awaited<ReturnType<typeof getSupplierStatement>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSupplierStatement<TData = Awaited<ReturnType<typeof getSupplierStatement>>, TError = ErrorBody>(
+ id: string,
+    params: GetSupplierStatementParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplierStatement>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSupplierStatement>>,
+          TError,
+          Awaited<ReturnType<typeof getSupplierStatement>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSupplierStatement<TData = Awaited<ReturnType<typeof getSupplierStatement>>, TError = ErrorBody>(
+ id: string,
+    params: GetSupplierStatementParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplierStatement>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSupplierStatement<TData = Awaited<ReturnType<typeof getSupplierStatement>>, TError = ErrorBody>(
+ id: string,
+    params: GetSupplierStatementParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplierStatement>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetSupplierStatementQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const setPushToken = (
     registerPushDevice: RegisterPushDevice,
