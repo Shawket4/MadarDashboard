@@ -66,7 +66,8 @@ export function TransfersPage() {
   const here = active.find((b) => b.id === branchId) ?? null;
   // A person at one location still sends to, and asks from, the rest of the org.
   const canCreate = can(Cap.inventoryTransfersCreate);
-  const locations = useTransferLocations(orgId ?? "", { query: { enabled: !!orgId && canCreate } });
+  // Factories only on request: an older dashboard would read one as a selling branch (main decision C).
+  const locations = useTransferLocations(orgId ?? "", { include_factories: true }, { query: { enabled: !!orgId && canCreate } });
   const selling = useMemo(() => (locations.data ?? []).filter((b) => b.kind === "branch"), [locations.data]);
   const canCreateHere = useAuthzAt(here?.id).can(Cap.inventoryTransfersCreate);
 
