@@ -9682,5 +9682,43 @@
     "saved": "Who's serving saved",
     "overrides": "Branches with their own rule",
     "overridesHint": "Change a branch's own rule in Branches."
+  },
+  "org": {
+    "moduleFactory": "Factory"
+  },
+  "tillClose": {
+    "title": "Till report after close",
+    "nav": "Tills",
+    "navDesc": "What a till shows when it is closed.",
+    "paneDesc": "What a till shows the moment the teller closes it. The full report always stays here, in Tills.",
+    "business": "The business",
+    "show": "Show",
+    "hide": "Hide",
+    "ruleShow": "show",
+    "ruleHide": "hide",
+    "followBusiness": "Follow the business: {{rule}}",
+    "followBranch": "Follow the branch: {{rule}}",
+    "followBranchPlain": "Follow the branch",
+    "sentenceShow": "the till shows its report and the Print button.",
+    "sentenceHide": "the till shows “Till closed” and the teller's own count only.",
+    "hintFollowsBusiness": "Follows the business: {{sentence}}",
+    "hintFollowsBranch": "Follows {{branch}}: {{sentence}}",
+    "hintFollowsBranches": "Follows each branch's setting.",
+    "hintOwn": "Own setting, it wins: {{sentence}}",
+    "hintShown": "Shown: {{sentence}}",
+    "hintHidden": "Hidden: {{sentence}}",
+    "versionNote": "Hide needs POS 0.28 or later. Older tills keep showing the report.",
+    "who": "Who",
+    "setting": "Setting",
+    "afterClosing": "The till, after closing",
+    "businessRow": "Business · applies where nothing is set below",
+    "allBranches": "All branches",
+    "branches": "Branches",
+    "tellers": "Tellers · their own setting wins over the branch",
+    "noTellers": "No one has their own setting. Set one on the person's card in Users.",
+    "outcomeShow": "The report and the Print button",
+    "outcomeHide": "Till closed, own count only",
+    "saved": "Saved.",
+    "readOnly": "Only the owner can change this."
   }
 }

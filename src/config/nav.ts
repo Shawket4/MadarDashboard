@@ -80,8 +80,11 @@ export interface NavLeaf {
   href?: string;
 }
 
-/** `pos` = selling, catalog, stock and their reports; `dawam` = attendance, roster, payroll. */
-export type OrgModule = "pos" | "dawam";
+/**
+ * `pos` = selling, catalog, stock and their reports; `dawam` = attendance, roster, payroll;
+ * `factory` = the factory back office (production orders, bills of materials; Release D S1).
+ */
+export type OrgModule = "pos" | "dawam" | "factory";
 
 export interface NavParent {
   labelKey: string;
@@ -360,6 +363,7 @@ const EXTRA_MODULE_ROUTES: Array<[string, OrgModule]> = [
   ["/settings/qr", "pos"],
   ["/settings/who-serving", "pos"],
   ["/settings/printing", "pos"],
+  ["/settings/tills", "pos"],
 ];
 
 const MODULE_ROUTES: Array<[string, OrgModule]> = [

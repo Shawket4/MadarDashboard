@@ -22,6 +22,7 @@ import {
   Palette,
   Plug,
   Printer,
+  ReceiptText,
   QrCode,
   Truck,
   Utensils,
@@ -211,6 +212,18 @@ export const SETTINGS_NAV: SettingsGroup[] = [
         descKey: "settings.printingDesc",
         desc: "When the till prints kitchen chits.",
         icon: Printer,
+        caps: [Cap.orgSettingsRead],
+      },
+      // What the till shows after a teller closes it (Release D S13): a business
+      // setting like Printing, so it sits with the other till rules.
+      {
+        to: "/settings/tills",
+        module: "pos",
+        labelKey: "tillClose.nav",
+        fallback: "Tills",
+        descKey: "tillClose.navDesc",
+        desc: "What a till shows when it is closed.",
+        icon: ReceiptText,
         caps: [Cap.orgSettingsRead],
       },
     ],
