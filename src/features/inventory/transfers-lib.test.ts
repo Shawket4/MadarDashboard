@@ -73,7 +73,7 @@ describe("pill, grouping, age", () => {
   });
 
   it("words ages through t()", () => {
-    const t = ((k: string, o: { m: number; h?: number; defaultValue: string }) => o.defaultValue) as never;
+    const t = ((_k: string, o: { m: number; h?: number; defaultValue: string }) => o.defaultValue) as never;
     expect(fmtAgeMinutes(t, 40)).toBe("40 m");
     expect(fmtAgeMinutes(t, 60)).toBe("1 h 0 m");
     expect(fmtAgeMinutes(t, 26 * 60 + 30)).toBe("26 h 30 m");

@@ -246,7 +246,7 @@ export function TransfersPage() {
         onDone={(tr) => { setOpenedSnapshot(tr); setOpenId(tr.id); }}
       />
 
-      {isStockLocation(here?.kind) ? (
+      {here && isStockLocation(here.kind) ? (
         <ReplenishDialog
           open={replenishOpen}
           onOpenChange={setReplenishOpen}
