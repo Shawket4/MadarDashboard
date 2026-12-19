@@ -89,6 +89,34 @@ describe("OrgDialog modules", () => {
     await waitFor(() => expect(updateOrg).toHaveBeenCalledWith("o1", expect.objectContaining({ modules: ["pos", "factory"] })));
   });
 
+  it("Release D: a super admin sets the factory limit; empty lifts it; untouched sends nothing", async () => {
+    as("super_admin");
+    const user = userEvent.setup();
+    const org = { ...(ORG as object), max_factories: 1 } as never;
+    const { unmount } = wrap(<OrgDialog org={org} open onOpenChange={vi.fn()} />);
+    const box = screen.getByRole("textbox", { name: "Factories allowed" });
+    expect(box).toHaveValue("1");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(updateOrg).toHaveBeenCalled());
+    expect(updateOrg.mock.calls[0][1]).not.toHaveProperty("max_factories");
+
+    await user.clear(box);
+    await user.type(box, "3");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(updateOrg).toHaveBeenLastCalledWith("o1", expect.objectContaining({ max_factories: 3 })));
+
+    await user.clear(box);
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(updateOrg).toHaveBeenLastCalledWith("o1", expect.objectContaining({ max_factories: null })));
+    unmount();
+  });
+
+  it("the factory limit is a super admin's alone", () => {
+    as("org_admin");
+    wrap(<OrgDialog org={ORG} open onOpenChange={vi.fn()} />);
+    expect(screen.queryByRole("textbox", { name: "Factories allowed" })).toBeNull();
+  });
+
   it("needs at least one module", async () => {
     as("super_admin");
     const user = userEvent.setup();
