@@ -84,8 +84,13 @@ export function PaymentDialog({ open, onOpenChange, supplierId: initialSupplier 
     try {
       const act = {
         supplier_id: supplierId, method, amount: amt, branch_id: branchId, till_id: isTill ? tillId : null,
-        paid_on: paidOn, reference: reference.trim() || null, post: posts, auto_allocate: false,
-        allocations: allocationsPayload(preview.rows),
+        paid_on: paidOn, reference: reference.trim() || null, post: posts,
+        // Untouched preview = the intent "oldest due first": the server applies it
+        // when the payment posts, over every open bill of the supplier (including
+        // central ones a branch manager cannot list). Edited = this exact list.
+        ...(Object.keys(edits).length === 0
+          ? { auto_allocate: true }
+          : { auto_allocate: false, allocations: allocationsPayload(preview.rows) }),
       };
       await createSupplierPayment(orgId, { ...act, client_ref: keys.keyFor(act) } as never);
       keys.settle(act);
