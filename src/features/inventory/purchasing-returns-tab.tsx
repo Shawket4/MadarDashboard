@@ -71,15 +71,18 @@ export function PurchasingReturnsTab({ orgId, branchId, scopeBranchId, isAllBran
       header: t("inventory.purchasing.supplier", "Supplier"),
       meta: { label: t("inventory.purchasing.supplier", "Supplier") },
       cell: ({ row: { original: r } }) => {
-        // The return's date and place, then why: the delivery it came out of is on the return's lines.
+        // "From the delivery of {when} · place · reason"; an old return without the date shows its own.
+        const from = r.returned_from_received_at
+          ? t("inventory.purchasing.fromDelivery", "From the delivery of {{when}}", { when: fmtDate(r.returned_from_received_at) })
+          : fmtDate(r.received_at);
         const sub = [
-          fmtDate(r.received_at),
+          from,
           isAllBranches ? placeOf.get(r.branch_id) : undefined,
           r.reason ?? undefined,
         ].filter(Boolean).join(" · ");
         return (
           <div>
-            <span>{r.supplier_name ?? "—"}</span>
+            <span>{r.supplier_name ?? "—"}{r.po_reference ? <span className="text-muted-foreground"> · {r.po_reference}</span> : null}</span>
             {sub ? <div className="text-xs text-muted-foreground">{sub}</div> : null}
           </div>
         );

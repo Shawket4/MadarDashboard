@@ -32,6 +32,7 @@ export function PurchasingPriceListsTab({ orgId }: { orgId: string }) {
   const { t } = useTranslation();
   const confirm = useConfirm();
   const authz = useAuthz();
+  const canRead = authz.can(Cap.purchasingPricesRead);
   const canEdit = authz.can(Cap.purchasingPricesEdit);
   const logoUrl = useExportLogo();
 
@@ -50,7 +51,7 @@ export function PurchasingPriceListsTab({ orgId }: { orgId: string }) {
       ...(supplierFilter !== ALL ? { supplier_id: supplierFilter } : {}),
       ...(itemFilter !== ALL ? { org_ingredient_id: itemFilter } : {}),
     },
-    { query: { enabled: !!orgId } },
+    { query: { enabled: !!orgId && canRead } },
   );
 
   const supplierName = useMemo(() => new Map((suppliers.data ?? []).map((s) => [s.id, s.name])), [suppliers.data]);
@@ -235,6 +236,8 @@ export function PurchasingPriceListsTab({ orgId }: { orgId: string }) {
       </div>
     </div>
   );
+
+  if (!canRead) return <EmptyState icon={Tag} title={t("inventory.purchasing.noPriceLines", "No price lists yet")} />;
 
   return (
     <div className="space-y-3">
