@@ -29,7 +29,9 @@ describe("nav by module", () => {
   });
 
   it("an unknown module list hides nothing", () => {
-    expect(leaves.filter((l) => leafVisible(l, everyone)).length).toBe(shown(["pos", "dawam"]).length);
+    // Every module any leaf names (pos, dawam, and Release D's factory and the rest).
+    const all = [...new Set(leaves.flatMap((l) => (l.module ? [l.module] : [])))];
+    expect(leaves.filter((l) => leafVisible(l, everyone)).length).toBe(shown(all).length);
   });
 });
 
