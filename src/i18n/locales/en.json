@@ -3413,27 +3413,26 @@
       "PRODUCTION_VOID_WINDOW": "The 24-hour window to void this order has passed.",
       "PRODUCTION_WRONG_STATUS": "This order has moved on. Refresh to see where it is.",
       "PRODUCTION_ZERO_OUTPUT": "A batch with no good output cannot be completed.",
-      "MODULE_OFF": "This part of Madar is switched off for this business. Ask Madar to switch it on."
+      "MODULE_OFF": "This part of Madar is switched off for this business. Ask Madar to switch it on.",
+      "DOC_NOT_DRAFT": "Only a draft can be changed. Reload to see where it stands.",
+      "DOC_NOT_POSTED": "Only a posted document can do that. Reload to see where it stands.",
+      "DOC_EMPTY": "Add at least one line with an amount.",
+      "BILL_NEEDS_APPROVAL": "This bill has match warnings. An approver must post it.",
+      "BILL_ON_HOLD": "That bill is on hold. Take it off hold first.",
+      "BILL_MIXED_SUPPLIERS": "One bill covers one supplier. Pick orders from the same supplier.",
+      "NOTHING_TO_BILL": "Nothing is left to bill on those orders.",
+      "PAYMENT_NOT_DRAFT": "Only a draft payment can be changed. Reload to see where it stands.",
+      "PAYMENT_NOT_POSTED": "Only a posted payment can be reversed.",
+      "ALLOCATION_TOO_LARGE": "That is more than is open. At most {{available}} can be set against it.",
+      "ALLOCATION_NOT_OPEN": "That bill is not open for this supplier any more. Reload.",
+      "TILL_REQUIRED": "Pick the till the cash comes from."
     },
     "tooManyRequests": "Too many requests just now. Try again in a moment.",
     "contact": "Contact Madar",
     "contactMessage": {
       "field": "Hello Madar, I would like to change a setting on my shop that only Madar can change.",
       "currency": "Hello Madar, I would like to change my shop's currency."
-    },
-    "MODULE_OFF": "This needs a module your business hasn't switched on. Ask Madar support to switch it on.",
-    "DOC_NOT_DRAFT": "Only a draft can be changed. Reload to see where it stands.",
-    "DOC_NOT_POSTED": "Only a posted document can do that. Reload to see where it stands.",
-    "DOC_EMPTY": "Add at least one line with an amount.",
-    "BILL_NEEDS_APPROVAL": "This bill has match warnings. An approver must post it.",
-    "BILL_ON_HOLD": "That bill is on hold. Take it off hold first.",
-    "BILL_MIXED_SUPPLIERS": "One bill covers one supplier. Pick orders from the same supplier.",
-    "NOTHING_TO_BILL": "Nothing is left to bill on those orders.",
-    "PAYMENT_NOT_DRAFT": "Only a draft payment can be changed. Reload to see where it stands.",
-    "PAYMENT_NOT_POSTED": "Only a posted payment can be reversed.",
-    "ALLOCATION_TOO_LARGE": "That is more than is open. At most {{available}} can be set against it.",
-    "ALLOCATION_NOT_OPEN": "That bill is not open for this supplier any more. Reload.",
-    "TILL_REQUIRED": "Pick the till the cash comes from."
+    }
   },
   "theme": {
     "light": "Light",
