@@ -13,6 +13,7 @@ import type { ProductionOrder } from "@/data/api/generated/models";
 import { getErrorMessage, isStaleRefusal } from "@/data/api/errors";
 import { useDialogAttemptKeys } from "@/lib/attempt-key";
 import { fmtMoney, fmtNumber } from "@/lib/format";
+import { ltrIsolate } from "@/lib/phone";
 import { invalidateFactory, parseQty, previewTotals, scaleBomLines, shortBy, unitLabel } from "./lib";
 
 interface Props {
@@ -82,7 +83,7 @@ export function OrderDialog({ open, onOpenChange, orgId, factoryId, defaultProdu
       });
       keys.settle(act);
       await invalidateFactory();
-      toast.success(t("factory.orders.created", { ref: order.reference, defaultValue: `${order.reference} created` }));
+      toast.success(t("factory.orders.created", { ref: ltrIsolate(order.reference), defaultValue: `${order.reference} created` }));
       onDone?.(order);
       onOpenChange(false);
     } catch (e) {

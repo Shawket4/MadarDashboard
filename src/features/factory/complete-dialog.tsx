@@ -13,6 +13,7 @@ import type { CompleteProductionRequest, ProductionOrder, ProductionPreview, Pro
 import { getErrorMessage, isStaleRefusal } from "@/data/api/errors";
 import { useDialogAttemptKeys } from "@/lib/attempt-key";
 import { fmtMoney, fmtNumber, fmtPercent, fmtTime } from "@/lib/format";
+import { ltrIsolate } from "@/lib/phone";
 import { inputEdits, invalidateFactory, unitLabel } from "./lib";
 
 interface Props {
@@ -105,7 +106,7 @@ export function CompleteDialog({ order, open, onOpenChange, onDone }: Props) {
       const done = await completeProductionOrder(order.id, { ...body, client_ref: keys.keyFor({ id: order.id, ...body }) });
       keys.settle({ id: order.id, ...body });
       await invalidateFactory();
-      toast.success(t("factory.complete.posted", { ref: done.order.reference, defaultValue: `${done.order.reference} posted` }));
+      toast.success(t("factory.complete.posted", { ref: ltrIsolate(done.order.reference), defaultValue: `${done.order.reference} posted` }));
       for (const w of done.warnings) toast.warning(warningText(t, w, unitOf));
       onDone(done.order);
       onOpenChange(false);
@@ -122,7 +123,7 @@ export function CompleteDialog({ order, open, onOpenChange, onDone }: Props) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{t("factory.complete.title", { ref: order.reference, defaultValue: `Complete ${order.reference}` })}</DialogTitle>
+          <DialogTitle>{t("factory.complete.title", { ref: ltrIsolate(order.reference), defaultValue: `Complete ${order.reference}` })}</DialogTitle>
           <DialogDescription>
             {t("factory.complete.intro", {
               product: order.output_name,
