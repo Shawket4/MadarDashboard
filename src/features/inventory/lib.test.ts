@@ -6,6 +6,8 @@ import { describe, expect, it } from "vitest";
 
 import { rules } from "@/lib/rules";
 import {
+  poActions,
+  poLineBackorder,
   formatUnitCost,
   estimateLineTotal,
   unitsForFamily,
@@ -304,5 +306,39 @@ describe("last price (a new PO line's default)", () => {
     expect(lastPriceLineTotal(4500, 0.0004)).toBe(0); // 0.0004 kg is 0.000 as stored
     expect(lastPriceLineTotal(4500, 0)).toBeNull();
     expect(lastPriceLineTotal(4500, Number.NaN)).toBeNull();
+  });
+});
+
+describe("poActions: what each status allows", () => {
+  const on = { payables: true, canEdit: true, canApprove: false };
+  const off = { payables: false, canEdit: true, canApprove: false };
+
+  it("payables off is today's: Place order, Receive, Cancel", () => {
+    expect(poActions({ status: "draft" }, off)).toEqual(["submit", "receive", "cancel"]);
+    expect(poActions({ status: "ordered" }, off)).toEqual(["receive", "cancel"]);
+    expect(poActions({ status: "partially_received" }, off)).toEqual(["receive"]);
+    expect(poActions({ status: "to_approve" }, off)).toEqual([]);
+    expect(poActions({ status: "draft" }, { ...off, canEdit: false })).toEqual([]);
+  });
+
+  it("payables on: per status", () => {
+    expect(poActions({ status: "draft" }, on)).toEqual(["edit", "submit", "send", "receive", "cancel"]);
+    expect(poActions({ status: "to_approve" }, on)).toEqual(["edit", "send", "cancel"]);
+    expect(poActions({ status: "to_approve" }, { ...on, canApprove: true })).toEqual(["approve", "reject", "edit", "send", "receive", "cancel"]);
+    expect(poActions({ status: "ordered" }, on)).toEqual(["send", "receive", "cancel"]);
+    expect(poActions({ status: "partially_received" }, on)).toEqual(["send", "receive", "close_short", "return"]);
+    expect(poActions({ status: "received" }, on)).toEqual(["return"]);
+    expect(poActions({ status: "cancelled" }, on)).toEqual([]);
+  });
+
+  it("only an approver approves or sends back", () => {
+    expect(poActions({ status: "to_approve" }, on)).not.toContain("approve");
+    expect(poActions({ status: "to_approve" }, { payables: true, canEdit: false, canApprove: true })).toEqual(["approve", "reject"]);
+  });
+
+  it("the backorder is what is left, plus what went back for replacement", () => {
+    expect(poLineBackorder({ quantity_ordered: 10, quantity_received: 4 })).toBe(6);
+    expect(poLineBackorder({ quantity_ordered: 10, quantity_received: 10, quantity_to_replace: 3 })).toBe(3);
+    expect(poLineBackorder({ quantity_ordered: 10, quantity_received: 12 })).toBe(0);
   });
 });
