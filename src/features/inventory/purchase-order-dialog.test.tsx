@@ -44,7 +44,14 @@ const LAST: Record<string, LastPrice[]> = {
   ],
 };
 
+const BRANCHES = [
+  { id: "f1", name: "Main Factory", kind: "warehouse", produces: true, is_active: true },
+  { id: "w1", name: "Cold Store", kind: "warehouse", produces: false, is_active: true },
+  { id: "b1", name: "Zamalek", kind: "branch", is_active: true },
+];
+
 const customInstance = vi.fn((config: { url: string; params?: { supplier_id?: string } }) => {
+  if (config.url === "/branches") return Promise.resolve(BRANCHES);
   if (config.url === "/purchasing/orgs/org-1/last-prices") {
     return Promise.resolve(LAST[config.params?.supplier_id ?? ""] ?? []);
   }
@@ -182,5 +189,60 @@ describe("PurchaseOrderDialog: a line without a total", () => {
     await waitFor(() => expect(posted()).toHaveLength(1));
     const body = (posted()[0][0] as unknown as { data: { lines: { org_ingredient_id: string; line_cost: number }[] } }).data;
     expect(body.lines.map((l) => [l.org_ingredient_id, l.line_cost])).toEqual([["flour", 9000], ["salt", 1250]]);
+  });
+});
+
+describe("PurchaseOrderDialog: Deliver to", () => {
+  const posted = () => customInstance.mock.calls.filter(([c]) => (c as { method?: string }).method === "POST");
+  const withFinishedGood = (props: Record<string, unknown>) => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    return render(
+      <QueryClientProvider client={qc}>
+        <PurchaseOrderDialog
+          open
+          onOpenChange={vi.fn()}
+          suppliers={suppliers}
+          // A finished good (producible) is as buyable as a raw material.
+          catalog={[{ ...(ingredient("cake", "Cake") as object), is_producible: true } as never]}
+          prefillSupplierId="s1"
+          prefillLines={[{ org_ingredient_id: "cake", quantity_ordered: 400 }]}
+          {...props}
+        />
+      </QueryClientProvider>,
+    );
+  };
+
+  it("groups Factories, Warehouses and Branches", async () => {
+    withFinishedGood({ branchId: "b1" });
+    fireEvent.click(screen.getByRole("combobox", { name: "Deliver to" }));
+    expect(await screen.findByText("Factories")).toBeInTheDocument();
+    expect(screen.getByText("Warehouses")).toBeInTheDocument();
+    expect(screen.getByText("Branches")).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Main Factory" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Cold Store" })).toBeInTheDocument();
+  });
+
+  it("under All branches Save waits for a place, then posts to the chosen one", async () => {
+    customInstance.mockClear();
+    withFinishedGood({ branchId: null, prefillSupplierId: "s1" });
+    await screen.findByDisplayValue("12.00");
+    const place = screen.getByRole("button", { name: "Place order" });
+    expect(place).toBeDisabled();
+    fireEvent.click(screen.getByRole("combobox", { name: "Deliver to" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Cold Store" }));
+    await waitFor(() => expect(place).not.toBeDisabled());
+    fireEvent.click(place);
+    await waitFor(() => expect(posted()).toHaveLength(1));
+    expect((posted()[0][0] as { url: string }).url).toBe("/purchasing/branches/w1/orders");
+  });
+
+  it("a finished good is pickable and its line goes out", async () => {
+    customInstance.mockClear();
+    withFinishedGood({ branchId: "b1" });
+    expect(await screen.findByDisplayValue("12.00")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Place order" }));
+    await waitFor(() => expect(posted()).toHaveLength(1));
+    const body = (posted()[0][0] as unknown as { data: { lines: { org_ingredient_id: string }[] } }).data;
+    expect(body.lines.map((l) => l.org_ingredient_id)).toEqual(["cake"]);
   });
 });

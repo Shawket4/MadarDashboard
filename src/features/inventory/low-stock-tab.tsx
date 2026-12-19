@@ -47,6 +47,12 @@ export function LowStockTab({ orgId, branchId }: { orgId: string; branchId: stri
     } as ColumnDef<LowStockRow>]),
     { id: "onHand", header: t("inventory.today.onHand", "On hand"), meta: { label: t("inventory.today.onHand", "On hand"), numeric: true }, cell: ({ row: { original: r } }) => <OnHand qty={r.on_hand} unit={r.unit} /> },
     { id: "par", header: t("inventory.today.reorderPoint", "Reorder point"), meta: { label: t("inventory.today.reorderPoint", "Reorder point"), numeric: true }, cell: ({ row: { original: r } }) => `${fmtNumber(r.par_min)} ${fmtUnit(r.unit)}` },
+    { id: "onOrder", header: t("inventory.today.onOrder", "On order"), meta: { label: t("inventory.today.onOrder", "On order"), numeric: true }, cell: ({ row: { original: r } }) => (
+      <span>
+        {fmtNumber(r.on_order)} {fmtUnit(r.unit)}
+        {r.in_transit > 0 ? <span className="block text-xs text-muted-foreground">{t("inventory.purchasing.inTransit", "On the way")}: {fmtNumber(r.in_transit)} {fmtUnit(r.unit)}</span> : null}
+      </span>
+    ) },
     { id: "suggested", header: t("inventory.today.suggested", "Order"), meta: { label: t("inventory.today.suggested", "Order"), numeric: true }, cell: ({ row: { original: r } }) => `${fmtNumber(r.suggested_qty)} ${fmtUnit(r.unit)}` },
     { id: "supplier", header: t("inventory.catalog.supplier", "Supplier"), meta: { label: t("inventory.catalog.supplier", "Supplier") }, cell: ({ row }) => row.original.supplier_name ?? <span className="text-muted-foreground">—</span> },
   ], [t, branchId]);
@@ -58,13 +64,15 @@ export function LowStockTab({ orgId, branchId }: { orgId: string; branchId: stri
       ...(branchId ? [] : [{ header: t("inventory.reports.branchName", "Branch"), accessor: (r: Row) => r.branch, type: "text" as const, width: 20 }]),
       { header: t("inventory.today.onHand", "On hand"), accessor: (r) => r.onHand, type: "number", width: 14 },
       { header: t("inventory.today.reorderPoint", "Reorder point"), accessor: (r) => r.parMin, type: "number", width: 16 },
+      { header: t("inventory.today.onOrder", "On order"), accessor: (r) => r.onOrder, type: "number", width: 14 },
+      { header: t("inventory.purchasing.inTransit", "On the way"), accessor: (r) => r.inTransit, type: "number", width: 14 },
       { header: t("inventory.today.suggested", "Order"), accessor: (r) => r.suggested, type: "number", width: 14 },
       { header: t("inventory.catalog.unit", "Unit"), accessor: (r) => r.unit, type: "text", width: 10 },
       { header: t("inventory.catalog.supplier", "Supplier"), accessor: (r) => r.supplier, type: "text", width: 20 },
     ];
     const data: Row[] = rows.map((r) => ({
       name: r.ingredient_name, branch: r.branch_name, onHand: r.on_hand, parMin: r.par_min,
-      suggested: r.suggested_qty, unit: fmtUnit(r.unit), supplier: r.supplier_name ?? "",
+      onOrder: r.on_order, inTransit: r.in_transit, suggested: r.suggested_qty, unit: fmtUnit(r.unit), supplier: r.supplier_name ?? "",
     }));
     const title = t("reports.operations.tabs.lowStock", "Low stock");
     return { title, rows: data as Record<string, unknown>[], columns: cols as unknown as ExcelColumn<Record<string, unknown>>[] };
