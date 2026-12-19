@@ -146,9 +146,14 @@ export function PurchaseOrderDialog({ branchId, prefillBranchId, open, onOpenCha
     if (!ing) return { ...l, total: "" };
     const qty = parseFloat(l.qty);
     const last = lastPriceIn(lastById.get(ing.id), l.purchaseUnit || ing.unit);
+    // A line bought in the item's named pack ("sack") is estimated as pack size × qty in stock units
+    // (the Flutter dialog does the same).
+    const inPack = !!ing.pack_unit && l.purchaseUnit === ing.pack_unit && (ing.pack_size ?? 0) > 0;
     const est = last != null
       ? lastPriceLineTotal(last, qty)
-      : estimateLineTotal(ing.cost_per_unit, qty, l.purchaseUnit, ing.unit);
+      : inPack
+        ? estimateLineTotal(ing.cost_per_unit, qty * (ing.pack_size ?? 0), ing.unit, ing.unit)
+        : estimateLineTotal(ing.cost_per_unit, qty, l.purchaseUnit, ing.unit);
     return { ...l, total: est != null ? piastresToEgp(est).toFixed(2) : "" };
   }
 
