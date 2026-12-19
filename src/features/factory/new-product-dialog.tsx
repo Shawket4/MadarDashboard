@@ -34,7 +34,7 @@ export function NewProductDialog({ open, onOpenChange, orgId, excludeIds, onPick
     setBusy(true);
     try {
       const act = { orgId, ...value };
-      const item = await resolvePicker(orgId, value, catalog.data ?? [], keys.keyFor(act));
+      const item = await resolvePicker(orgId, value, catalog.data ?? [], keys, act);
       keys.settle(act);
       if (value.mode === "new") await invalidateInventory();
       onOpenChange(false);
