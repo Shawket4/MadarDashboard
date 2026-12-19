@@ -276,7 +276,9 @@ export function PurchaseOrderDialog({ branchId, prefillBranchId, open, onOpenCha
             <Label>{t("inventory.purchasing.lines", "Lines")}</Label>
             {lines.map((l) => {
               const ing = l.ingredientId ? catalogById.get(l.ingredientId) : undefined;
-              const puOptions = ing ? unitsForFamily(ing.unit) : [];
+              // The item's named pack ("sack") is a unit too: a Reorder draft is ordered in packs.
+              const familyUnits = ing ? unitsForFamily(ing.unit) : [];
+              const puOptions = ing?.pack_unit && !familyUnits.includes(ing.pack_unit) ? [...familyUnits, ing.pack_unit] : familyUnits;
               const unitCost = unitCostFromTotal(linePiastres(l), parseFloat(l.qty));
               const last = ing ? lastById.get(ing.id) : undefined;
               const lastUnit = l.purchaseUnit || ing?.unit || "";
