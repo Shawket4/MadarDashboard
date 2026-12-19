@@ -112,7 +112,8 @@ export function TransferDialog({
 
   const orgId = useOrgId();
   // The other side can be any location of the org, not only where this person works.
-  const locations = useTransferLocations(orgId ?? "", { query: { enabled: open && !!orgId } });
+  // A factory is a transfer source and destination like a warehouse; it is listed only on request.
+  const locations = useTransferLocations(orgId ?? "", { include_factories: true }, { query: { enabled: open && !!orgId } });
   const sourceStock = useListBranchStock(sourceId, undefined, { query: { enabled: open && !!sourceId && !asRequest } });
   // The asking side can't read the source's stock, so it picks from the catalog.
   const catalog = useListCatalog(orgId ?? "", undefined, { query: { enabled: open && asRequest && !!orgId } });
