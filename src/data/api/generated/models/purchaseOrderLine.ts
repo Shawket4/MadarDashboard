@@ -10,10 +10,24 @@ export interface PurchaseOrderLine {
      */
   line_cost: number;
   org_ingredient_id: string;
+  /**
+     * The price-list line the price came from.
+     * @nullable
+     */
+  price_line_id?: string | null;
+  /**
+     * `auto` follows the price list, `typed` is the person's own price.
+     * @nullable
+     */
+  price_source?: string | null;
   purchase_order_id: string;
   purchase_unit: string;
   quantity_ordered: number;
   quantity_received: number;
+  /** Purchase units sent back to the supplier from this line. */
+  quantity_returned?: number;
+  /** Purchase units a return for replacement still owes (the order stays open for them). */
+  quantity_to_replace?: number;
   /** Ingredient's base stock unit. */
   unit: string;
   /**

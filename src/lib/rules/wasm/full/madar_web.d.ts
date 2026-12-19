@@ -853,10 +853,20 @@ export interface ChoiceFacts {
 }
 
 /**
+ * How a difference (received − sent) on a closed transfer is settled.
+ */
+export type DifferenceResolution = "loss" | "resend" | "not_sent" | "sender_correction" | "keep";
+
+/**
  * How an option is recorded on the sale (`legacy_source`). Set when the
  * option is made and never changed: `addon` for every new option.
  */
 export type SaleRecord = "addon" | "optional";
+
+/**
+ * How an organisation lets stock move between its locations.
+ */
+export type TransferRule = "open" | "request_accept";
 
 /**
  * How many options the customer may pick. Required = `min >= 1`; single =
@@ -1021,6 +1031,29 @@ export interface Event {
 export interface HourGroup {
     hour: number;
     figures: Figures;
+}
+
+/**
+ * One ingredient at one location, for a supplier reorder. All quantities are
+ * in the ingredient's base stock unit.
+ */
+export interface SupplierReorderInput {
+    on_hand: number;
+    par_min: number;
+    par_max: number | null;
+    /**
+     * Σ open quantity of this location's purchase orders that are not
+     * received or cancelled (drafts included).
+     */
+    on_order: number;
+    /**
+     * Σ still-on-the-way quantity of dispatched transfers to this location.
+     */
+    in_transit: number;
+    /**
+     * Base units per pack; `None` or `<= 0` means no pack rounding.
+     */
+    pack_size: number | null;
 }
 
 /**
@@ -1908,6 +1941,11 @@ export interface ChoiceView {
 }
 
 /**
+ * What a transfer is priced at between two locations.
+ */
+export type TransferPricing = "cost" | "cost_plus";
+
+/**
  * What a unit is.
  */
 export type Kind = "counter" | "round" | "online";
@@ -2028,7 +2066,13 @@ export type Step = "preparing" | "ready" | "handed_over" | "closed_at_till_close
 export type Source = "till" | "kitchen" | "dashboard" | "system";
 
 /**
- * Whose location the caller must work at to take an action.
+ * Who bears a transit loss.
+ */
+export type ChargedTo = "source" | "destination" | "carrier";
+
+/**
+ * Whose location the caller must work at to take an action. Also "who
+ * started the transfer" (`StockTransfer::initiated_by`).
  */
 export type Side = "source" | "destination";
 
@@ -2081,7 +2125,33 @@ export interface SizeSurcharge {
     surcharge: number;
 }
 
-export type Action = "edit" | "accept" | "decline" | "dispatch" | "receive" | "cancel";
+export interface SupplierReorder {
+    /**
+     * `par_min > 0 && on_hand <= par_min`: the low-stock rule.
+     */
+    low: boolean;
+    /**
+     * `low && suggested == 0`: what is on order or on the way already covers it.
+     */
+    covered: boolean;
+    /**
+     * When `on_hand + on_order + in_transit <= par_min`: the shortfall to the
+     * target (`par_max`, else `par_min`), never negative; otherwise 0.
+     */
+    need: number;
+    /**
+     * `need` rounded UP to whole packs (no pack: `need`).
+     */
+    suggested: number;
+    /**
+     * `suggested / pack_size` when a pack is set (0 when nothing is needed).
+     */
+    packs: number | null;
+}
+
+export type Action = "edit" | "accept" | "decline" | "dispatch" | "receive" | "cancel" | "close" | "resolve";
+
+export type DifferenceState = "open" | "resolved";
 
 export type ReceiveRefusal = "negative" | "over_needs_note";
 

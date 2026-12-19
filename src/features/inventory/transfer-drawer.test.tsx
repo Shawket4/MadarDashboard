@@ -7,6 +7,9 @@ vi.mock("@/data/api/generated/api", () => ({
   declineTransfer: vi.fn(),
   dispatchTransfer: vi.fn(),
   receiveTransfer: vi.fn(),
+  closeTransfer: vi.fn(),
+  resolveTransferDifference: vi.fn(),
+  useGetInventorySettings: () => ({ data: undefined }),
 }));
 vi.mock("@/data/authz/use-authz", () => ({ useAuthzAt: () => ({ can: () => false }) }));
 vi.mock("@/hooks/use-org-id", () => ({ useOrgId: () => "org-1" }));
@@ -48,5 +51,20 @@ describe("TransferDrawer side", () => {
     const cls = document.querySelector("[data-slot=sheet-content]")!.className;
     expect(cls).toContain("left-0");
     expect(cls).not.toContain("right-0");
+  });
+});
+
+describe("TransferDrawer v2 words", () => {
+  const proposal = { ...(transfer as object), id: "t2", initiated_by: "source" } as never;
+  it("a source-initiated request reads Proposed", async () => {
+    await i18n.changeLanguage("en");
+    render(<TransferDrawer transfer={proposal} onOpenChange={() => {}} onChanged={() => {}} branches={[]} myBranchIds={new Set()} />);
+    expect(document.body.textContent).toContain("Proposed");
+  });
+  it("a dispatched transfer with a receipt shows Part received", async () => {
+    await i18n.changeLanguage("en");
+    const part = { ...(transfer as object), status: "dispatched", receipts: [{ at: "2026-12-01T11:00:00Z", by_name: "Sara", lines: [] }] } as never;
+    render(<TransferDrawer transfer={part} onOpenChange={() => {}} onChanged={() => {}} branches={[]} myBranchIds={new Set()} />);
+    expect(document.body.textContent).toContain("Part received");
   });
 });

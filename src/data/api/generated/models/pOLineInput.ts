@@ -1,5 +1,6 @@
 /* eslint-disable */
 // @ts-nocheck
+import type { LinePriceSource } from './linePriceSource';
 
 export interface POLineInput {
   /**
@@ -10,6 +11,12 @@ export interface POLineInput {
      */
   line_cost?: number | null;
   org_ingredient_id: string;
+  /**
+     * The price-list line the price came from. Needs Suppliers and payables.
+     * @nullable
+     */
+  price_line_id?: string | null;
+  price_source?: LinePriceSource | null;
   purchase_unit: string;
   quantity_ordered: number;
   /**

@@ -15,6 +15,16 @@ export interface GoodsReceiptLine {
   /** Base stock units received (+) or returned (−). */
   quantity: number;
   /**
+     * A delivery line: base stock units already returned against it, so the
+     * return dialog can cap what is left (D2). 0 for a return line.
+     */
+  returned_qty: number;
+  /**
+     * A return line: the receipt line it sends back (D2).
+     * @nullable
+     */
+  returns_line_id?: string | null;
+  /**
      * Piastres per base stock unit (actual), rounded to whole piastres.
      * @nullable
      */

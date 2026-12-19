@@ -106,6 +106,23 @@ describe("DataTable states", () => {
     vi.mocked(useIsMobile).mockReturnValue(false);
   });
 
+  it("on a phone a labelless actions column reads Actions, named with the row, never its id", () => {
+    // Walk (AR 412): the purchasing cards showed the raw column id "actions".
+    vi.mocked(useIsMobile).mockReturnValue(true);
+    const withActions: ColumnDef<Row, unknown>[] = [
+      ...columns,
+      { id: "actions", cell: ({ row }) => <button type="button">more {row.original.name}</button> },
+      { id: "flag", cell: () => <span>x</span> },
+    ];
+    render(<DataTable columns={withActions} data={rows} getRowId={(r) => r.id} />);
+    expect(screen.queryByText("actions")).toBeNull();
+    expect(screen.queryByText("flag")).toBeNull();
+    expect(screen.getAllByText("Actions").length).toBe(rows.length);
+    const group = screen.getByRole("group", { name: "Actions Latte" });
+    expect(within(group).getByRole("button", { name: "more Latte" })).toBeInTheDocument();
+    vi.mocked(useIsMobile).mockReturnValue(false);
+  });
+
   it("on a phone never nests a cell's button inside the row's button, and both still work", () => {
     // E2E: Payroll's phone cards wrapped each row's "Mark paid" cell button.
     vi.mocked(useIsMobile).mockReturnValue(true);

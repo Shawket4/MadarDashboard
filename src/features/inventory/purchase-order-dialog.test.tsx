@@ -44,7 +44,17 @@ const LAST: Record<string, LastPrice[]> = {
   ],
 };
 
+let PRICE: Record<string, unknown> = { source: "none" };
+const BRANCHES = [
+  { id: "f1", name: "Main Factory", kind: "factory", is_active: true },
+  { id: "w1", name: "Cold Store", kind: "warehouse", is_active: true },
+  { id: "b1", name: "Zamalek", kind: "branch", is_active: true },
+];
+
+let modules: string[] = [];
 const customInstance = vi.fn((config: { url: string; params?: { supplier_id?: string } }) => {
+  if (config.url === "/branches") return Promise.resolve(BRANCHES);
+  if (config.url === "/purchasing/orgs/org-1/price") return Promise.resolve(PRICE);
   if (config.url === "/purchasing/orgs/org-1/last-prices") {
     return Promise.resolve(LAST[config.params?.supplier_id ?? ""] ?? []);
   }
@@ -52,6 +62,7 @@ const customInstance = vi.fn((config: { url: string; params?: { supplier_id?: st
 });
 vi.mock("@/data/api/custom-instance", () => ({ customInstance: (c: never) => customInstance(c) }));
 vi.mock("@/hooks/use-org-id", () => ({ useOrgId: () => "org-1" }));
+vi.mock("@/hooks/use-org-modules", () => ({ useOrgModules: () => modules }));
 
 const i18n = (await import("@/i18n")).default;
 await i18n.changeLanguage("en");
@@ -111,7 +122,7 @@ describe("PurchaseOrderDialog: the last price is the default", () => {
     expect(screen.getByDisplayValue("70")).toBeInTheDocument();
 
     // Switch the supplier to Beta.
-    fireEvent.click(screen.getAllByRole("combobox")[0]);
+    fireEvent.click(screen.getByRole("combobox", { name: "Supplier" }));
     fireEvent.click(await screen.findByText("Beta"));
 
     // Flour (untouched) follows: Beta never sold it, so Gamma's 5 piastres a
@@ -182,5 +193,135 @@ describe("PurchaseOrderDialog: a line without a total", () => {
     await waitFor(() => expect(posted()).toHaveLength(1));
     const body = (posted()[0][0] as unknown as { data: { lines: { org_ingredient_id: string; line_cost: number }[] } }).data;
     expect(body.lines.map((l) => [l.org_ingredient_id, l.line_cost])).toEqual([["flour", 9000], ["salt", 1250]]);
+  });
+});
+
+describe("PurchaseOrderDialog: Deliver to", () => {
+  const posted = () => customInstance.mock.calls.filter(([c]) => (c as { method?: string }).method === "POST");
+  const withFinishedGood = (props: Record<string, unknown>) => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    return render(
+      <QueryClientProvider client={qc}>
+        <PurchaseOrderDialog
+          open
+          onOpenChange={vi.fn()}
+          suppliers={suppliers}
+          // A finished good (producible) is as buyable as a raw material.
+          catalog={[{ ...(ingredient("cake", "Cake") as object), is_producible: true } as never]}
+          prefillSupplierId="s1"
+          prefillLines={[{ org_ingredient_id: "cake", quantity_ordered: 400 }]}
+          {...props}
+        />
+      </QueryClientProvider>,
+    );
+  };
+
+  it("groups Factories, Warehouses and Branches", async () => {
+    withFinishedGood({ branchId: "b1" });
+    fireEvent.click(screen.getByRole("combobox", { name: "Deliver to" }));
+    expect(await screen.findByText("Factories")).toBeInTheDocument();
+    expect(screen.getByText("Warehouses")).toBeInTheDocument();
+    expect(screen.getByText("Branches")).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Main Factory" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Cold Store" })).toBeInTheDocument();
+  });
+
+  it("under All branches Save waits for a place, then posts to the chosen one", async () => {
+    customInstance.mockClear();
+    withFinishedGood({ branchId: null, prefillSupplierId: "s1" });
+    await screen.findByDisplayValue("12.00");
+    const place = screen.getByRole("button", { name: "Place order" });
+    expect(place).toBeDisabled();
+    fireEvent.click(screen.getByRole("combobox", { name: "Deliver to" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Cold Store" }));
+    await waitFor(() => expect(place).not.toBeDisabled());
+    fireEvent.click(place);
+    await waitFor(() => expect(posted()).toHaveLength(1));
+    expect((posted()[0][0] as { url: string }).url).toBe("/purchasing/branches/w1/orders");
+  });
+
+  it("a finished good is pickable and its line goes out", async () => {
+    customInstance.mockClear();
+    withFinishedGood({ branchId: "b1" });
+    expect(await screen.findByDisplayValue("12.00")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Place order" }));
+    await waitFor(() => expect(posted()).toHaveLength(1));
+    const body = (posted()[0][0] as unknown as { data: { lines: { org_ingredient_id: string }[] } }).data;
+    expect(body.lines.map((l) => l.org_ingredient_id)).toEqual(["cake"]);
+  });
+});
+
+describe("PurchaseOrderDialog: price lists and edit (payables on)", () => {
+  const calls = (method: string) => customInstance.mock.calls.filter(([c]) => (c as { method?: string }).method === method);
+  const open = (props: Record<string, unknown> = {}) => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    return render(
+      <QueryClientProvider client={qc}>
+        <PurchaseOrderDialog branchId="b1" open onOpenChange={vi.fn()} suppliers={suppliers} catalog={catalog} prefillSupplierId="s2" {...props} />
+      </QueryClientProvider>,
+    );
+  };
+
+  it("a list price fills the untouched total and is sent as auto, with its line", async () => {
+    modules = ["payables"];
+    PRICE = { source: "price_list", supplier_id: "s2", supplier_name: "Beta", price_line_id: "pl-1", price_exact: 5, min_qty: 0 };
+    customInstance.mockClear();
+    open({ prefillLines: [{ org_ingredient_id: "flour", quantity_ordered: 2000 }] });
+    // 5 piastres a gram x 2000 g = 100.00, from the list.
+    expect(await screen.findByDisplayValue("100.00")).toBeInTheDocument();
+    expect(await screen.findByTestId("po-line-price-from-list")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Place order" }));
+    await waitFor(() => expect(calls("POST")).toHaveLength(1));
+    const body = (calls("POST")[0][0] as unknown as { data: { lines: { price_source?: string; price_line_id?: string }[] } }).data;
+    expect(body.lines[0]).toMatchObject({ price_source: "auto", price_line_id: "pl-1" });
+  });
+
+  it("a typed total is never overwritten and goes out as typed", async () => {
+    modules = ["payables"];
+    PRICE = { source: "price_list", supplier_id: "s2", price_line_id: "pl-1", price_exact: 5, min_qty: 0 };
+    customInstance.mockClear();
+    open({ prefillLines: [{ org_ingredient_id: "flour", quantity_ordered: 2000 }] });
+    await screen.findByDisplayValue("100.00");
+    fireEvent.change(screen.getByDisplayValue("100.00"), { target: { value: "80" } });
+    fireEvent.change(screen.getByDisplayValue("2000"), { target: { value: "1000" } });
+    await new Promise((r) => setTimeout(r, 30));
+    expect(screen.getByDisplayValue("80")).toBeInTheDocument();
+    expect(screen.queryByTestId("po-line-price-from-list")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Place order" }));
+    await waitFor(() => expect(calls("POST")).toHaveLength(1));
+    const body = (calls("POST")[0][0] as unknown as { data: { lines: { price_source?: string; price_line_id?: string }[] } }).data;
+    expect(body.lines[0].price_source).toBe("typed");
+    expect(body.lines[0].price_line_id).toBeUndefined();
+  });
+
+  it("payables off: the price list is never asked and no price fields go out", async () => {
+    modules = [];
+    customInstance.mockClear();
+    open({ prefillLines: [{ org_ingredient_id: "flour", quantity_ordered: 2000 }] });
+    await screen.findByDisplayValue("60.00");
+    expect(customInstance.mock.calls.some(([c]) => (c as { url: string }).url.endsWith("/price"))).toBe(false);
+    expect(screen.queryByLabelText(/Supplier's reference/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Place order" }));
+    await waitFor(() => expect(calls("POST")).toHaveLength(1));
+    const body = (calls("POST")[0][0] as unknown as { data: { lines: Record<string, unknown>[] } }).data;
+    expect(body.lines[0]).not.toHaveProperty("price_source");
+  });
+
+  it("editing sends a PATCH with every line, and warns a waiting order goes back to draft", async () => {
+    modules = ["payables"];
+    customInstance.mockClear();
+    const editPo = {
+      id: "po-9", branch_id: "b1", status: "to_approve", supplier_id: "s1", reference: "PO-9", supplier_ref: null,
+      expected_at: null, created_at: "2026-12-01T08:00:00Z",
+      lines: [{ id: "ln-1", org_ingredient_id: "flour", purchase_unit: "g", quantity_ordered: 2000, line_cost: 9000, price_source: "typed", price_line_id: null }],
+    };
+    open({ editPo, prefillSupplierId: null });
+    expect(await screen.findByTestId("po-edit-back-to-draft")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(calls("PATCH")).toHaveLength(1));
+    const req = calls("PATCH")[0][0] as unknown as { url: string; data: { lines: { id?: string; line_cost: number }[] } };
+    expect(req.url).toBe("/purchasing/orders/po-9");
+    expect(req.data.lines).toEqual([expect.objectContaining({ id: "ln-1", line_cost: 9000 })]);
+    expect(calls("POST")).toHaveLength(0);
   });
 });

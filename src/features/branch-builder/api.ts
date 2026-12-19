@@ -12,6 +12,7 @@ import type {
 } from "@/data/api/generated/models";
 import { queryClient } from "@/data/api/query";
 import { asKitchenChitPrint, type KitchenChitPrint } from "@/features/printing/rule";
+import { asTillCloseReport, ownTillCloseReport, type TillCloseReport } from "@/features/till-close/rule";
 
 import type { DeviceKind, Plan, PrinterRole, Connection } from "./plan";
 
@@ -39,8 +40,18 @@ export const chitRuleOf = (view: BranchPlanView): KitchenChitPrint | null => {
 export const orgChitRuleOf = (view: BranchPlanView | undefined): KitchenChitPrint =>
   asKitchenChitPrint((view as ViewWithChitRule | undefined)?.org_kitchen_chit_print);
 
-/** The saved plan the draft starts from: the wire plan plus the branch's own chit rule. */
-export const fromView = (view: BranchPlanView): Plan => ({ ...fromWire(view.plan), kitchen_chit_print: chitRuleOf(view) });
+/** The branch's own till-report rule; null = follows the business (also what a view without the field means). */
+export const tillCloseRuleOf = (view: BranchPlanView): TillCloseReport | null => ownTillCloseReport(view.till_close_report);
+
+/** The business's till-report rule, for the "Follow the business" line. */
+export const orgTillCloseRuleOf = (view: BranchPlanView | undefined): TillCloseReport => asTillCloseReport(view?.org_till_close_report);
+
+/** The saved plan the draft starts from: the wire plan plus the branch's own chit and till-report rules. */
+export const fromView = (view: BranchPlanView): Plan => ({
+  ...fromWire(view.plan),
+  kitchen_chit_print: chitRuleOf(view),
+  till_close_report: tillCloseRuleOf(view),
+});
 
 export const fromWire = (p: BranchPlan): Plan => ({
   devices: (p.devices ?? []).map((d) => ({
@@ -79,7 +90,7 @@ export const fromWire = (p: BranchPlan): Plan => ({
 });
 
 /** The wire shape is the plan itself; names are trimmed on the way out. */
-const toWire = ({ kitchen_chit_print: _rule, ...plan }: Plan): BranchPlan => ({
+const toWire = ({ kitchen_chit_print: _rule, till_close_report: _tillRule, ...plan }: Plan): BranchPlan => ({
   ...plan,
   devices: plan.devices.map((d) => ({ ...d, name: d.name.trim() })),
   printers: plan.printers.map((p) => ({
@@ -108,6 +119,9 @@ export async function saveBranchPlan(branchId: string, expectedVersion: number, 
     expected_version: expectedVersion,
     plan: toWire(plan),
     kitchen_chit_print: plan.kitchen_chit_print ?? null,
+    // Absent keeps what the server has; null follows the business. A draft that
+    // never knew the field sends nothing.
+    ...(plan.till_close_report === undefined ? {} : { till_close_report: plan.till_close_report }),
   };
   const view = await savePlan(body);
   queryClient.setQueryData(getGetPlanQueryKey({ branch_id: branchId }), view);

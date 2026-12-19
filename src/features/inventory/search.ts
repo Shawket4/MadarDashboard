@@ -27,9 +27,9 @@ export const countsSearch = defineListSearch("/inventory/counts", {
 
 /** Purchasing: tab, PO status filter, both tables' sort/page, supplier search. */
 export const purchasingSearch = defineListSearch("/inventory/purchasing", {
-  tab: param.enum(["orders", "suppliers", "reorder"] as const, "orders", { keepsPage: true }),
+  tab: param.enum(["orders", "suppliers", "reorder", "prices", "returns"] as const, "orders", { keepsPage: true }),
   // Mirrors lib.ts PO_STATUSES (kept literal: route files load eagerly).
-  status: param.enum(["all", "draft", "ordered", "partially_received", "received", "cancelled"] as const, "all"),
+  status: param.enum(["all", "draft", "to_approve", "ordered", "partially_received", "received", "cancelled"] as const, "all"),
   sort: param.sort(),
   page: param.page(),
   sq: param.string(),
@@ -39,7 +39,7 @@ export const purchasingSearch = defineListSearch("/inventory/purchasing", {
 
 /** Transfers: status tab, direction, sort and page. */
 export const transfersSearch = defineListSearch("/inventory/transfers", {
-  tab: param.enum(["all", "requested", "draft", "dispatched", "received", "cancelled", "differences"] as const, "all"),
+  tab: param.enum(["all", "requested", "draft", "dispatched", "received", "cancelled", "differences", "charges"] as const, "all"),
   dir: param.enum(["all", "incoming", "outgoing"] as const, "all"),
   sort: param.sort(),
   page: param.page(),

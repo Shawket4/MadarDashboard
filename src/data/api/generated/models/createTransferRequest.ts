@@ -18,10 +18,20 @@ export interface CreateTransferRequest {
      */
   client_ref?: string | null;
   destination_branch_id: string;
+  /**
+     * When the goods are expected to arrive (optional).
+     * @nullable
+     */
+  expected_at?: string | null;
   /** At least one; each ingredient once. */
   lines: TransferLineInput[];
   /** @nullable */
   note?: string | null;
+  /**
+     * The SOURCE offers stock the destination has not asked for (status
+     * `requested`, accepted by the destination). Not together with `request`.
+     */
+  propose?: boolean;
   request?: boolean;
   source_branch_id: string;
 }

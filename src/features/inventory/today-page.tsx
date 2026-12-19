@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { toast } from "@/components/ui/toast";
 import { ArchivedBadge } from "./archive";
 import { useTranslation } from "react-i18next";
 import { Link } from "@/components/app/link";
@@ -91,10 +92,16 @@ export function TodayPage() {
   const due = useMemo(() => (branchId ? countsDue(branchStock.data ?? []) : null), [branchStock.data, branchId]);
   const firstRun = !!branchId && !stocktakes.isLoading && needsFirstCount(stocktakes.data);
 
+  // suggested_qty already nets what is on order and on the way (and rounds to a pack): 0 = nothing to order.
   const openReorderPo = (row: LowStockRow) => {
+    if (!(row.suggested_qty > 0)) {
+      toast.info(t("inventory.purchasing.nothingToOrder", "Nothing to order"));
+      return;
+    }
     setPoBranchId(row.branch_id);
     setPoPrefill({
       supplierId: row.supplier_id ?? null,
+      // Whole base units, as before Release D (the Flutter dashboard does the same).
       lines: [{ org_ingredient_id: row.org_ingredient_id, quantity_ordered: Math.max(1, Math.ceil(row.suggested_qty)) }],
     });
   };
@@ -116,6 +123,12 @@ export function TodayPage() {
     { id: "branch", header: t("inventory.reports.branchName", "Branch"), meta: { label: t("inventory.reports.branchName", "Branch") }, cell: ({ row }) => row.original.branch_name },
     { id: "onHand", header: t("inventory.today.onHand", "On hand"), meta: { label: t("inventory.today.onHand", "On hand"), numeric: true }, cell: ({ row: { original: r } }) => <OnHand qty={r.on_hand} unit={r.unit} /> },
     { id: "par", header: t("inventory.today.reorderPoint", "Reorder point"), meta: { label: t("inventory.today.reorderPoint", "Reorder point"), numeric: true }, cell: ({ row: { original: r } }) => `${fmtNumber(r.par_min)} ${fmtUnit(r.unit)}` },
+    { id: "onOrder", header: t("inventory.today.onOrder", "On order"), meta: { label: t("inventory.today.onOrder", "On order"), numeric: true }, cell: ({ row: { original: r } }) => (
+      <span>
+        {fmtNumber(r.on_order ?? 0)} {fmtUnit(r.unit)}
+        {(r.in_transit ?? 0) > 0 ? <span className="block text-xs text-muted-foreground">{t("inventory.purchasing.inTransit", "On the way")}: {fmtNumber(r.in_transit ?? 0)} {fmtUnit(r.unit)}</span> : null}
+      </span>
+    ) },
     { id: "suggested", header: t("inventory.today.suggested", "Order"), meta: { label: t("inventory.today.suggested", "Order"), numeric: true }, cell: ({ row: { original: r } }) => `${fmtNumber(r.suggested_qty)} ${fmtUnit(r.unit)}` },
     { id: "supplier", header: t("inventory.catalog.supplier", "Supplier"), meta: { label: t("inventory.catalog.supplier", "Supplier") }, cell: ({ row }) => row.original.supplier_name ?? <span className="text-muted-foreground">—</span> },
   ], [t]);

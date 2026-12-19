@@ -22,6 +22,9 @@ import {
   Palette,
   Plug,
   Printer,
+  ShoppingCart,
+  ReceiptText,
+  Landmark,
   QrCode,
   Truck,
   Utensils,
@@ -213,6 +216,18 @@ export const SETTINGS_NAV: SettingsGroup[] = [
         icon: Printer,
         caps: [Cap.orgSettingsRead],
       },
+      // What the till shows after a teller closes it (Release D S13): a business
+      // setting like Printing, so it sits with the other till rules.
+      {
+        to: "/settings/tills",
+        module: "pos",
+        labelKey: "tillClose.nav",
+        fallback: "Tills",
+        descKey: "tillClose.navDesc",
+        desc: "What a till shows when it is closed.",
+        icon: ReceiptText,
+        caps: [Cap.orgSettingsRead],
+      },
     ],
   },
   {
@@ -240,6 +255,44 @@ export const SETTINGS_NAV: SettingsGroup[] = [
         descKey: "settings.routingDesc",
         desc: "Which items print or show where.",
         icon: Layers,
+      },
+    ],
+  },
+  {
+    // Stock rules that are not the till's or the kitchen's: purchasing approval
+    // and supplier bill rules (Release D S8), owner-only like the other business rules.
+    labelKey: "settings.groupStock",
+    fallback: "Stock and suppliers",
+    items: [
+      {
+        to: "/settings/purchasing",
+        module: "payables",
+        feature: "inventory",
+        labelKey: "nav.settingsPurchasing",
+        fallback: "Purchasing",
+        descKey: "nav.settingsPurchasingDesc",
+        desc: "Order approval and supplier bill rules.",
+        icon: ShoppingCart,
+        caps: [Cap.orgSettingsEdit, Cap.purchasingOrdersRead],
+      },
+    ],
+  },
+  {
+    // The books (Release D3 S15): start and lock dates, account mapping, and
+    // the documents not posted yet. The owner's.
+    labelKey: "settings.groupAccounting",
+    fallback: "Accounting",
+    items: [
+      {
+        to: "/settings/accounting",
+        module: "accounting",
+        feature: "inventory",
+        labelKey: "nav.settingsAccounting",
+        fallback: "Accounting",
+        descKey: "nav.settingsAccountingDesc",
+        desc: "Start and lock dates, account mapping and documents not posted.",
+        icon: Landmark,
+        caps: [Cap.accountingSettingsEdit],
       },
     ],
   },

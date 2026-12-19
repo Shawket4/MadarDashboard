@@ -3,6 +3,7 @@
 import type { BranchKind } from './branchKind';
 import type { PrinterBrand } from './printerBrand';
 import type { ServePick } from './servePick';
+import type { TillCloseReport } from './tillCloseReport';
 
 export interface Branch {
   /** @nullable */
@@ -22,7 +23,10 @@ export interface Branch {
   geo_radius_meters?: number | null;
   id: string;
   is_active: boolean;
-  /** `branch` sells; `warehouse` only holds stock (WAREHOUSE_DESIGN.md). */
+  /**
+     * `branch` sells; `warehouse` only holds stock (WAREHOUSE_DESIGN.md); `factory`
+     * holds stock and makes goods. Neither sells.
+     */
   kind: BranchKind;
   /**
      * WGS-84 latitude for geofenced branch resolution.
@@ -123,6 +127,12 @@ export interface Branch {
      * @nullable
      */
   tax_rate?: number | null;
+  till_close_report?: TillCloseReport | null;
+  /**
+     * The rule that applies here: the branch's own, else the
+     * organisation's. Additive.
+     */
+  till_close_report_effective?: TillCloseReport;
   /**
      * Effective IANA timezone name for this branch, resolved as
      * `branch.timezone → org.timezone → Africa/Cairo`. Always present;

@@ -7,7 +7,7 @@ export type ListBranchesParams = {
   org_id: string;
   /**
    * Only this kind. Omitted: selling branches, plus warehouses when
-   * `include_warehouses` is set.
+   * `include_warehouses` is set and factories when `include_factories` is.
    */
   kind?: BranchKind;
   /**
@@ -16,4 +16,10 @@ export type ListBranchesParams = {
    * app) never offers one as a branch to sell from.
    */
   include_warehouses?: boolean;
+  /**
+   * Also list factories (when `kind` is omitted). New dashboards (Release D)
+   * send true; older clients never see a factory, because they treat any
+   * kind that is not `warehouse` as a shop.
+   */
+  include_factories?: boolean;
 };

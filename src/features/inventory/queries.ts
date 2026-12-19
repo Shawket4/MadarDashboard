@@ -16,6 +16,9 @@ import {
   getOrgWasteReportQueryOptions,
   getReorderSuggestionsQueryOptions,
   getTransferDifferencesQueryOptions,
+  // Transfers v2 (generated names guessed from the op ids; regenerated at integration).
+  getInTransitQueryOptions,
+  getGetInventorySettingsQueryOptions,
 } from "@/data/api/generated/api";
 import type {
   ListMovementsParams, ListPurchaseLastPricesParams, ListPurchaseOrdersParams, ListTransfersParams, ListWasteParams,
@@ -54,9 +57,11 @@ export const itemMovementsParams = (orgIngredientId: string | undefined): ListMo
 
 type PurchasingValues = ListValues<typeof purchasingSearch.spec>;
 
-/** The tab shown: Reorder needs one branch, so a remembered Reorder tab under "All branches" shows orders. */
-export const purchasingTab = (f: PurchasingValues, branchId: string | null) =>
-  f.tab === "reorder" && !branchId ? "orders" : f.tab;
+/** The tab shown. Reorder works under "All branches" too (the nil UUID), so nothing falls back any more. */
+export const purchasingTab = (f: PurchasingValues, _branchId?: string | null) => f.tab;
+
+/** The Reorder tab also lists low items already covered by an order or a transfer, marked "Nothing to order". */
+export const reorderParams = { include_covered: true } as const;
 
 export const purchaseOrdersParams = (f: PurchasingValues): ListPurchaseOrdersParams => ({
   status: f.status === "all" ? undefined : f.status,
@@ -72,7 +77,7 @@ export function prefetchPurchasing(qc: QueryClient, { orgId, branchId, search }:
   void qc.prefetchQuery(getListSuppliersQueryOptions(orgId));
   void qc.prefetchQuery(getListCatalogQueryOptions(orgId));
   void qc.prefetchQuery(getListPurchaseOrdersQueryOptions(branchId ?? ALL_BRANCHES_ID, purchaseOrdersParams(f)));
-  if (branchId && purchasingTab(f, branchId) === "reorder") void qc.prefetchQuery(getReorderSuggestionsQueryOptions(branchId));
+  if (purchasingTab(f) === "reorder") void qc.prefetchQuery(getReorderSuggestionsQueryOptions(branchId ?? ALL_BRANCHES_ID, reorderParams));
 }
 
 // ── Transfers ────────────────────────────────────────────────────────────────
@@ -91,10 +96,13 @@ export const TRANSFERS_WINDOW_MAX = 500;
 
 export const transfersListParams = (f: TransfersValues, limit: number = TRANSFERS_WINDOW): ListTransfersParams => ({
   direction: f.dir === "all" ? undefined : f.dir,
-  status: f.tab === "all" || f.tab === "differences" ? undefined : f.tab,
+  status: f.tab === "all" || f.tab === "differences" || f.tab === "charges" ? undefined : f.tab,
   limit,
   offset: 0,
 });
+
+/** The internal-charges tab's range: ISO instants from the scope period (the server reads them by receipt time). */
+export const internalChargesParams = ({ from, to }: { from: string | null; to: string | null }) => periodParams({ from, to });
 
 // ── Waste ────────────────────────────────────────────────────────────────────
 
@@ -114,8 +122,12 @@ export function prefetchTransfers(qc: QueryClient, { orgId, branchId, from, to, 
   if (!orgId) return;
   const f = transfersSearch.entryValues(branchId, search);
   void qc.prefetchQuery(getListBranchesQueryOptions({ org_id: orgId }));
+  // The org's transfer switches (Release D): the tab bar, dialogs and drawer read them on open.
+  void qc.prefetchQuery(getGetInventorySettingsQueryOptions(orgId));
   // Transfer locations load only with the create capability, which the prefetch can't see.
-  if (f.tab === "differences") void qc.prefetchQuery(getTransferDifferencesQueryOptions(orgId, periodParams({ from, to })));
+  if (f.tab === "dispatched") void qc.prefetchQuery(getInTransitQueryOptions(orgId));
+  else if (f.tab === "charges") return;
+  else if (f.tab === "differences") void qc.prefetchQuery(getTransferDifferencesQueryOptions(orgId, periodParams({ from, to })));
   else void qc.prefetchQuery(getListTransfersQueryOptions(branchId ?? ALL_BRANCHES_ID, transfersListParams(f)));
 }
 

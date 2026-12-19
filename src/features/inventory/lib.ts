@@ -1,7 +1,7 @@
 import type { StatusTone } from "@/components/app/status-pill";
 import type { Capability } from "@/generated/capabilities";
 import { queryClient } from "@/data/api/query";
-import type { BranchStockRow, ItemCountInput, LastPrice, StockTransfer, Stocktake, StocktakeItem } from "@/data/api/generated/models";
+import type { Branch, BranchStockRow, ItemCountInput, LastPrice, ReorderSuggestion, StockTransfer, Stocktake, StocktakeItem } from "@/data/api/generated/models";
 import { fmtNumber } from "@/lib/format";
 import { rules, type Action, type LineCheck, type ReceiveRefusal, type Side, type TransferStatus } from "@/lib/rules";
 
@@ -41,7 +41,7 @@ export const VARIANCE_REASONS = [
   "other",
 ] as const;
 export const WASTE_REASONS = ["expired", "spoiled", "damaged", "overproduction", "theft", "other"] as const;
-export const PO_STATUSES = ["draft", "ordered", "partially_received", "received", "cancelled"] as const;
+export const PO_STATUSES = ["draft", "to_approve", "ordered", "partially_received", "received", "cancelled"] as const;
 /** Stock units the catalog supports. */
 export const UNITS = ["g", "kg", "ml", "l", "pcs"] as const;
 
@@ -203,6 +203,7 @@ export function countsDue(rows: Pick<BranchStockRow, "last_counted_at">[], now =
 
 export const PO_STATUS_TONES: Record<string, StatusTone> = {
   draft: "neutral",
+  to_approve: "warning",
   ordered: "accent",
   partially_received: "warning",
   received: "success",
@@ -325,3 +326,76 @@ export const TRANSFER_TONES: Record<string, StatusTone> = {
   received: "success",
   cancelled: "danger",
 };
+
+// ── Purchasing: where it is delivered, and what a reorder suggests ────────────
+
+export type PlaceGroupKey = "factory" | "warehouse" | "branch";
+
+/** The live locations a PO can be delivered to, grouped Factories / Warehouses / Branches (empty groups left out). */
+export function groupPlaces(places: Branch[]): { key: PlaceGroupKey; items: Branch[] }[] {
+  const live = places.filter((b) => b.is_active);
+  const groups: { key: PlaceGroupKey; items: Branch[] }[] = [
+    // A factory is its own kind (owner, 2026-12-19, RELEASE-D §5.1b).
+    { key: "factory", items: live.filter((b) => b.kind === "factory") },
+    { key: "warehouse", items: live.filter((b) => b.kind === "warehouse") },
+    { key: "branch", items: live.filter((b) => b.kind === "branch") },
+  ];
+  return groups.filter((g) => g.items.length > 0);
+}
+
+type ReorderLineRow = ReorderSuggestion["lines"][number];
+
+/** The PO lines a reorder group prefills: covered and zero lines are skipped;
+ *  an item with a pack is ordered in packs ("10 sacks"), else in its base unit. */
+export function reorderPrefillLines(
+  lines: ReorderLineRow[],
+): { org_ingredient_id: string; quantity_ordered: number; purchase_unit?: string }[] {
+  return lines
+    .filter((l) => !l.covered && l.suggested_qty > 0)
+    .map((l) =>
+      l.pack_unit && l.suggested_packs != null
+        ? { org_ingredient_id: l.org_ingredient_id, quantity_ordered: l.suggested_packs, purchase_unit: l.pack_unit }
+        : { org_ingredient_id: l.org_ingredient_id, quantity_ordered: l.suggested_qty },
+    );
+}
+
+// ── Purchase orders: what each status allows (the rows' and the sheet's one list) ──
+
+export type PoAction = "edit" | "submit" | "approve" | "reject" | "send" | "receive" | "close_short" | "cancel" | "return";
+
+/**
+ * The steps open to this person on this order, in display order. With the
+ * `payables` module off it is today's screen exactly: Place order, Receive,
+ * Cancel. With it on: Edit, Submit, Approve / Send back, Send, Close short,
+ * Return too. Mirrors madar-shared's PO status step table (the server decides).
+ */
+export function poActions(
+  po: { status: string },
+  o: { payables: boolean; canEdit: boolean; canApprove: boolean },
+): PoAction[] {
+  const s = po.status;
+  const out: PoAction[] = [];
+  if (!o.payables) {
+    if (!o.canEdit) return out;
+    if (s === "draft") out.push("submit");
+    if (s === "ordered" || s === "partially_received" || s === "draft") out.push("receive");
+    if (s === "draft" || s === "ordered") out.push("cancel");
+    return out;
+  }
+  if (s === "to_approve" && o.canApprove) out.push("approve", "reject");
+  if (o.canEdit) {
+    if (s === "draft" || s === "to_approve") out.push("edit");
+    if (s === "draft") out.push("submit");
+    if (s !== "received" && s !== "cancelled") out.push("send");
+    if (s === "ordered" || s === "partially_received" || s === "draft" || (s === "to_approve" && o.canApprove)) out.push("receive");
+    if (s === "partially_received") out.push("close_short");
+    if (s === "received" || s === "partially_received") out.push("return");
+    if (s === "draft" || s === "to_approve" || s === "ordered") out.push("cancel");
+  }
+  return out;
+}
+
+/** What is still to arrive on a line (madar_inventory::po::open_qty): what is not yet received of the order,
+ *  plus what was sent back for replacement (still owed even after an accepted over-delivery). */
+export const poLineBackorder = (l: { quantity_ordered: number; quantity_received: number; quantity_to_replace?: number | null }): number =>
+  Math.max(l.quantity_ordered - l.quantity_received, 0) + Math.max(l.quantity_to_replace ?? 0, 0);

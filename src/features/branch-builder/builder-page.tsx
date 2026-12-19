@@ -41,7 +41,7 @@ import {
   type PrinterRole, type Setup,
 } from "./plan";
 import {
-  fromView, fromWire, orgChitRuleOf, presenceOf, refusalCode, reloadBranchPlan, saveBranchPlan, useBranchPlan, usePlanVersions,
+  fromView, fromWire, orgChitRuleOf, orgTillCloseRuleOf, presenceOf, refusalCode, reloadBranchPlan, saveBranchPlan, useBranchPlan, usePlanVersions,
 } from "./api";
 import { BuilderCanvas, LINK_STYLE, type PieceView } from "./builder-canvas";
 import { ReviewDialog, SetupPicker } from "./dialogs";
@@ -287,11 +287,15 @@ function BranchBuilder({ branchId }: { branchId: string | null }) {
         screenA: t("builder.names.hotScreen", "Hot screen"),
         screenB: t("builder.names.coldScreen", "Cold screen"),
       };
-      draft.replace({ ...planForSetup(setup, names, categories, newId), kitchen_chit_print: plan.kitchen_chit_print ?? null });
+      draft.replace({
+        ...planForSetup(setup, names, categories, newId),
+        kitchen_chit_print: plan.kitchen_chit_print ?? null,
+        till_close_report: plan.till_close_report ?? null,
+      });
       setEditable(true);
       framedFor.current = null;
     },
-    [draft, t, view?.categories, plan.kitchen_chit_print],
+    [draft, t, view?.categories, plan.kitchen_chit_print, plan.till_close_report],
   );
 
   // ── Saving ────────────────────────────────────────────────────────────────
@@ -455,6 +459,7 @@ function BranchBuilder({ branchId }: { branchId: string | null }) {
                         ...earlier,
                         // The branch's own chit rule is not part of a plan version: keep the current one.
                         kitchen_chit_print: plan.kitchen_chit_print ?? null,
+                        till_close_report: plan.till_close_report ?? null,
                         devices: earlier.devices.map((d) => (d.device_id && !registered.has(d.device_id) ? { ...d, device_id: null } : d)),
                         sections: earlier.sections.map((s) => ({ ...s, category_ids: s.category_ids.filter((c) => live.has(c)) })),
                       });
@@ -650,6 +655,7 @@ function BranchBuilder({ branchId }: { branchId: string | null }) {
                   openItems={openItems}
                   itemOverrides={itemOverrides}
                   orgChitRule={orgChitRuleOf(view)}
+                  orgTillCloseRule={orgTillCloseRuleOf(view)}
                 />
               </Reveal>
             ) : null}
@@ -668,6 +674,7 @@ function BranchBuilder({ branchId }: { branchId: string | null }) {
           openItems={openItems}
           saving={saving}
           onConfirm={() => void save()}
+          orgTillCloseRule={orgTillCloseRuleOf(view)}
         />
       ) : null}
     </Page>

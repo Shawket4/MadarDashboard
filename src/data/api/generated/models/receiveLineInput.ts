@@ -3,6 +3,12 @@
 
 export interface ReceiveLineInput {
   /**
+     * Accept more than the line still waits for. Needs a note, Suppliers and
+     * payables, and someone who may approve purchase orders.
+     * @nullable
+     */
+  accept_over?: boolean | null;
+  /**
      * Optional ACTUAL invoice total (piastres) for what this delivery brought,
      * when it differs from the ordered price. Preferred over `unit_cost`.
      * Drives weighted-average cost + the ledger; omitted (with `unit_cost`)

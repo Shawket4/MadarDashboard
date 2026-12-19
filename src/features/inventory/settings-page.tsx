@@ -29,6 +29,7 @@ import { getErrorMessage } from "@/data/api/errors";
 import { useFlip, usePop, useShake } from "@/lib/motion";
 import { invalidateInventory } from "./lib";
 import { OverflowText } from "@/components/ui/overflow-text";
+import { TransferSettingsSection } from "./transfer-settings-section";
 
 /** Inventory ▸ Settings — org-wide rules: variance tolerance and categories. */
 export function SettingsPage() {
@@ -172,6 +173,8 @@ export function SettingsPage() {
             </Button>
           </CardContent>
         </Card>
+
+        <TransferSettingsSection orgId={orgId} settings={settings.data} />
 
         <Card className="shadow-none">
           <CardHeader>

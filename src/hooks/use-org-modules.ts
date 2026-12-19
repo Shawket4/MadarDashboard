@@ -8,7 +8,7 @@ import { useOrgId } from "@/hooks/use-org-id";
 import { safeStorage } from "@/lib/safe-storage";
 
 /** Every module: what a platform user with no org pinned sees. */
-const ALL_MODULES: readonly string[] = ["pos", "dawam"];
+const ALL_MODULES: readonly string[] = ["pos", "dawam", "factory", "payables", "accounting"];
 
 /**
  * The current org, when this person may read it (`orgs:read`, the owner's).

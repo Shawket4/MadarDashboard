@@ -19,6 +19,7 @@ import {
   CalendarRange,
   ClipboardList,
   Combine,
+  Factory,
   Tablet,
   Coins,
   CupSoda,
@@ -31,6 +32,10 @@ import {
   Receipt,
   Sandwich,
   Scale,
+  Landmark,
+  BookOpen,
+  BookText,
+  ListTree,
   Settings,
   Settings2,
   SlidersHorizontal,
@@ -80,8 +85,13 @@ export interface NavLeaf {
   href?: string;
 }
 
-/** `pos` = selling, catalog, stock and their reports; `dawam` = attendance, roster, payroll. */
-export type OrgModule = "pos" | "dawam";
+/**
+ * `pos` = selling, catalog, stock and their reports; `dawam` = attendance, roster, payroll;
+ * `factory` = the factory back office (production orders, bills of materials; Release D S1);
+ * `payables` = suppliers and payables (supplier bills, payments, statements; Release D S8);
+ * `accounting` = the double-entry ledger (journal, general ledger, statements; Release D3 S15).
+ */
+export type OrgModule = "pos" | "dawam" | "factory" | "payables" | "accounting";
 
 export interface NavParent {
   labelKey: string;
@@ -202,6 +212,7 @@ export const NAV: NavGroup[] = [
       { caps: [Cap.ordersRead], module: "pos", to: "/reports/operations", labelKey: "nav.reportsOperations", fallback: "Operations", icon: TrendingUp },
       { caps: [Cap.ordersRead, Cap.inventoryRead, Cap.purchasingOrdersRead], module: "pos", to: "/reports/financial", labelKey: "nav.reportsFinancial", fallback: "Financial", icon: Coins },
       { caps: [Cap.inventoryRead], module: "pos", feature: "inventory", to: "/reports/inventory", labelKey: "nav.reportsInventory", fallback: "Inventory", icon: FileBarChart },
+      { caps: [Cap.purchasingOrdersRead, Cap.purchasingBillsRead], module: "payables", feature: "inventory", to: "/reports/purchasing", labelKey: "nav.reportsPurchasing", fallback: "Purchasing", icon: ShoppingCart },
       // Tax and the audit trail: reports.legal, owner and manager by default, a manager's own branches.
       { caps: [Cap.reportsLegal], to: "/reports/legal", labelKey: "nav.reportsLegal", fallback: "Legal", icon: Scale },
       { caps: [Cap.loyaltyMembersList], module: "pos", feature: "loyalty", to: "/reports/loyalty", labelKey: "nav.reportsLoyalty", fallback: "Loyalty", icon: Star },
@@ -237,9 +248,51 @@ export const NAV: NavGroup[] = [
           { caps: [Cap.inventoryCountsRead], module: "pos", feature: "inventory", to: "/inventory/counts", labelKey: "nav.invCounts", fallback: "Stock counts", icon: ClipboardList },
           { caps: [Cap.inventoryRead], module: "pos", feature: "inventory", to: "/inventory/ingredients", labelKey: "nav.ingredients", fallback: "Ingredients", icon: Package },
           { caps: [Cap.purchasingOrdersRead, Cap.purchasingSuppliersRead], module: "pos", feature: "inventory", to: "/inventory/purchasing", labelKey: "nav.invPurchasing", fallback: "Purchasing", icon: ShoppingCart },
+          { caps: [Cap.purchasingBillsRead, Cap.purchasingPaymentsRead, Cap.purchasingStatementsRead], module: "payables", feature: "inventory", to: "/inventory/payables", labelKey: "nav.invPayables", fallback: "Payables", icon: HandCoins },
           { caps: [Cap.inventoryWasteRead], module: "pos", feature: "inventory", to: "/inventory/waste", labelKey: "nav.invWaste", fallback: "Waste", icon: Trash2 },
           { caps: [Cap.inventoryTransfersRead], module: "pos", feature: "inventory", to: "/inventory/transfers", labelKey: "nav.invTransfers", fallback: "Transfers", icon: ArrowLeftRight },
           { caps: [Cap.inventoryAdjust], module: "pos", feature: "inventory", to: "/inventory/settings", labelKey: "nav.invSettings", fallback: "Settings", icon: Settings2 },
+        ],
+      },
+    ],
+  },
+  {
+    // The factory back office (Release D S1): its own module, paid with the
+    // rest of stock (feature "inventory"), so it sits right after Inventory.
+    labelKey: "nav.factory",
+    fallback: "Factory",
+    entries: [
+      {
+        labelKey: "nav.factory",
+        fallback: "Factory",
+        icon: Factory,
+        basePath: "/factory",
+        children: [
+          { caps: [Cap.productionOrdersRead], module: "factory", feature: "inventory", to: "/factory/today", labelKey: "nav.factoryToday", fallback: "Today", icon: Home },
+          { caps: [Cap.productionOrdersRead], module: "factory", feature: "inventory", to: "/factory/orders", labelKey: "nav.factoryOrders", fallback: "Production orders", icon: ClipboardList },
+          { caps: [Cap.productionBomsRead], module: "factory", feature: "inventory", to: "/factory/products", labelKey: "nav.factoryProducts", fallback: "Products and BOMs", icon: Layers },
+          { caps: [Cap.productionOrdersCreate], module: "factory", feature: "inventory", to: "/factory/plan", labelKey: "nav.factoryPlan", fallback: "Plan", icon: CalendarRange },
+          { caps: [Cap.productionOrdersRead], module: "factory", feature: "inventory", to: "/factory/reports", labelKey: "nav.factoryReports", fallback: "Reports", icon: FileBarChart },
+        ],
+      },
+    ],
+  },
+  {
+    // The accounting ledger (Release D3 S15): its own module, paid with stock
+    // and purchasing (feature "inventory"), after the factory.
+    labelKey: "nav.accounting",
+    fallback: "Accounting",
+    entries: [
+      {
+        labelKey: "nav.accounting",
+        fallback: "Accounting",
+        icon: Landmark,
+        basePath: "/accounting",
+        children: [
+          { caps: [Cap.accountingRead], module: "accounting", feature: "inventory", to: "/accounting/journal", labelKey: "nav.accJournal", fallback: "Journal", icon: BookOpen },
+          { caps: [Cap.accountingReportsRead], module: "accounting", feature: "inventory", to: "/accounting/ledger", labelKey: "nav.accLedger", fallback: "General ledger", icon: BookText },
+          { caps: [Cap.accountingReportsRead], module: "accounting", feature: "inventory", to: "/accounting/statements", labelKey: "nav.accStatements", fallback: "Financial statements", icon: Scale },
+          { caps: [Cap.accountingRead], module: "accounting", feature: "inventory", to: "/accounting/accounts", labelKey: "nav.accAccounts", fallback: "Chart of accounts", icon: ListTree },
         ],
       },
     ],
@@ -339,6 +392,12 @@ const EXTRA_MODULE_ROUTES: Array<[string, OrgModule]> = [
   ["/analytics", "pos"],
   ["/insights", "pos"],
   ["/inventory", "pos"],
+  ["/factory", "factory"],
+  ["/inventory/payables", "payables"],
+  ["/reports/purchasing", "payables"],
+  ["/settings/purchasing", "payables"],
+  ["/accounting", "accounting"],
+  ["/settings/accounting", "accounting"],
   ["/menu", "pos"],
   ["/delivery", "pos"],
   ["/kitchen", "pos"],
@@ -360,6 +419,7 @@ const EXTRA_MODULE_ROUTES: Array<[string, OrgModule]> = [
   ["/settings/qr", "pos"],
   ["/settings/who-serving", "pos"],
   ["/settings/printing", "pos"],
+  ["/settings/tills", "pos"],
 ];
 
 const MODULE_ROUTES: Array<[string, OrgModule]> = [
@@ -394,6 +454,12 @@ export function moduleOfPath(pathname: string): OrgModule | undefined {
 const EXTRA_FEATURE_ROUTES: Array<[string, Feature]> = [
   ["/staff", "dawam"],
   ["/inventory", "inventory"],
+  ["/factory", "inventory"],
+  ["/inventory/payables", "inventory"],
+  ["/reports/purchasing", "inventory"],
+  ["/settings/purchasing", "inventory"],
+  ["/accounting", "inventory"],
+  ["/settings/accounting", "inventory"],
   ["/insights/inventory-reports", "inventory"],
   ["/menu/recipes", "inventory"],
   ["/delivery", "online"],

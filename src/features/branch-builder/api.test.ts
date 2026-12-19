@@ -20,7 +20,7 @@ vi.mock("@/data/api/query", () => ({
   queryClient: { setQueryData: (...a: unknown[]) => setQueryData(...a), invalidateQueries: vi.fn() },
 }));
 
-const { saveBranchPlan, fromView, chitRuleOf, orgChitRuleOf } = await import("./api");
+const { saveBranchPlan, fromView, chitRuleOf, orgChitRuleOf, tillCloseRuleOf, orgTillCloseRuleOf } = await import("./api");
 const { EMPTY_PLAN, samePlan } = await import("./plan");
 
 const lastBody = () => savePlan.mock.calls[savePlan.mock.calls.length - 1][0] as Record<string, unknown>;
@@ -73,5 +73,36 @@ describe("reading the rule off the plan view", () => {
 
   it("the business's rule labels the follow line", () => {
     expect(orgChitRuleOf({ org_kitchen_chit_print: "on_tap" } as never)).toBe("on_tap");
+  });
+});
+
+describe("the branch's till-report rule on save", () => {
+  it("a change to hide goes at the top level, never inside the plan", async () => {
+    await saveBranchPlan("b1", 1, { ...EMPTY_PLAN, till_close_report: "hide" });
+    const body = lastBody();
+    expect(body.till_close_report).toBe("hide");
+    expect(body.plan).not.toHaveProperty("till_close_report");
+  });
+
+  it("back to follow sends null", async () => {
+    await saveBranchPlan("b1", 1, { ...EMPTY_PLAN, till_close_report: null });
+    expect(lastBody()).toHaveProperty("till_close_report", null);
+  });
+
+  it("a draft that never knew the rule sends nothing, so the server keeps its own", async () => {
+    await saveBranchPlan("b1", 1, EMPTY_PLAN);
+    expect(lastBody()).not.toHaveProperty("till_close_report");
+  });
+
+  it("is read off the view; the business's rule labels the follow line; a missing field reads as follow / show", () => {
+    const wire = { devices: [], printers: [], sections: [], till_prints_kitchen: false };
+    const view = { branch_id: "b1", plan: wire, till_close_report: "hide", org_till_close_report: "show" } as never;
+    expect(tillCloseRuleOf(view)).toBe("hide");
+    expect(fromView(view).till_close_report).toBe("hide");
+    expect(orgTillCloseRuleOf(view)).toBe("show");
+    const old = { branch_id: "b1", plan: wire } as never;
+    expect(tillCloseRuleOf(old)).toBeNull();
+    expect(orgTillCloseRuleOf(old)).toBe("show");
+    expect(orgTillCloseRuleOf(undefined)).toBe("show");
   });
 });
