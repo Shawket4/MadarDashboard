@@ -9065,6 +9065,32 @@ export const RecordWasteResponse = zod.object({
 })
 
 
+/**
+ * @summary "Send to kitchen" on a counter cart: puts it on the branch's kitchen
+screens now, and pushes a screen that is not watching. Sending the same
+cart again updates its ticket; the sale takes it over. Needs
+`orders.create` at the branch.
+ */
+export const SendCartBody = zod.object({
+  "branch_id": zod.uuid(),
+  "cart_key": zod.uuid(),
+  "kitchen_ref": zod.string().nullish().describe('The order number the board calls out, when the till has one yet.'),
+  "lines": zod.array(zod.object({
+  "menu_item_id": zod.uuid().nullish().describe('Routes the line to its station; `None` for a line the menu no longer has.'),
+  "modifiers": zod.array(zod.string()).optional(),
+  "name": zod.string(),
+  "notes": zod.string().nullish(),
+  "qty": zod.int(),
+  "size_label": zod.string().nullish()
+}).describe('One line of a sent cart, as the kitchen reads it. Display only: no price.')),
+  "sent_at": zod.string().nullish().describe('When the till sent it (RFC 3339, on the server\'s clock), so a send that\nwaited in a queue is aged from then, as a replayed sale is from when it\nwas sold; one too old to be work any more is history and does nothing.\n`None` reads as now.')
+}).describe('`POST /kitchen/cart-sends` (and the `send_cart_to_kitchen` replay op\'s\n`request`): a counter cart sent to the kitchen before it is paid. The\nkitchen ticket is keyed by `cart_key`, the key the till will sell the order\nunder: its id is [`derive_kitchen_ticket_id`]`(cart_key)` and the line at\n`index` is [`derive_kitchen_item_id`]. Sending the same cart again updates\nthat ticket; the sale takes it over. Gated by `orders.create` at the\nbranch: whoever may sell the order may send it ahead.')
+
+export const SendCartResponse = zod.object({
+  "kitchen_ticket_id": zod.uuid().nullish()
+}).describe('The answer to a cart send: the kitchen ticket it is on, `null` when the\nbranch has no kitchen screen to take it (the rule for a counter sale: `kds`\nor `both` and a registered screen), when no line routes in `kds`, or when\nthe send is too old to be work (it waited in a till\'s queue).')
+
+
 export const BumpParams = zod.object({
   "item_id": zod.uuid().describe('Kitchen line ID')
 })
