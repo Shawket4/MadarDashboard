@@ -36,7 +36,7 @@ export function TransfersInTransitTab({ onOpenTransfer }: { onOpenTransfer: (tra
         cell: ({ row }) => (
           <span className="flex items-center gap-1.5">
             {row.original.overdue ? <StatusPill tone="danger">{t("inventory.transfers.overdue", "Overdue")}</StatusPill> : null}
-            <span className="tabular">{fmtAgeMinutes(row.original.age_minutes)}</span>
+            <span className="tabular">{fmtAgeMinutes(t, row.original.age_minutes)}</span>
           </span>
         ),
       },
