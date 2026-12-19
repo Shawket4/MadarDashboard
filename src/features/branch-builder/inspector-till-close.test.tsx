@@ -5,7 +5,7 @@
  */
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/components/app/link", () => ({ Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a> }));
@@ -20,11 +20,16 @@ type Plan = import("./plan").Plan;
 
 stubSelectDom();
 
-let latest: Plan = EMPTY_PLAN;
+// Every plan the draft holds, newest last (reported from an effect: a render
+// must not write outside the component).
+const seen = vi.fn<(p: Plan) => void>();
+const latest = (): Plan => seen.mock.calls.at(-1)?.[0] ?? EMPTY_PLAN;
 
 function Harness({ start, org }: { start: Plan; org: "show" | "hide" }) {
   const [plan, setPlan] = useState(start);
-  latest = plan;
+  useEffect(() => {
+    seen(plan);
+  }, [plan]);
   return (
     <Inspector
       branchId="b1"
@@ -68,16 +73,16 @@ describe("Inspector: till report after close", () => {
     const user = userEvent.setup();
     render(<Harness start={{ ...EMPTY_PLAN, till_close_report: null }} org="show" />);
     await pick(user, /^Hide$/);
-    expect(latest.till_close_report).toBe("hide");
+    expect(latest().till_close_report).toBe("hide");
     expect(screen.getByText(/Hidden: the till shows “Till closed”/)).toBeInTheDocument();
     await pick(user, /^Follow the business/);
-    expect(latest.till_close_report).toBeNull();
+    expect(latest().till_close_report).toBeNull();
   });
 
   it("an untouched draft keeps what it loaded with", () => {
     render(<Harness start={{ ...EMPTY_PLAN, till_close_report: "show" }} org="hide" />);
     expect(select()).toHaveTextContent("Show");
     expect(screen.getByText(/Shown: the till shows its report/)).toBeInTheDocument();
-    expect(latest.till_close_report).toBe("show");
+    expect(latest().till_close_report).toBe("show");
   });
 });
