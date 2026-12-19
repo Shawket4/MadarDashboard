@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { useGetSupplierStatement } from "@/data/api/generated/api";
+import type { SupplierStatement } from "@/data/api/generated/models";
 import { getErrorMessage } from "@/data/api/errors";
 import { useListFilters } from "@/data/scope/use-list-filters";
 import { useExportLogo } from "@/hooks/use-export-logo";
@@ -84,7 +85,7 @@ export function StatementTab() {
   );
 }
 
-export function StatementTable({ s }: { s: NonNullable<ReturnType<typeof useGetSupplierStatement>["data"]> }) {
+export function StatementTable({ s }: { s: SupplierStatement }) {
   const { t } = useTranslation();
   const totals = statementTotals(s);
   return (
