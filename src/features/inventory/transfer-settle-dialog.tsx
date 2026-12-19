@@ -22,6 +22,9 @@ const KEY: Record<Resolution, string> = {
 const CHARGES: ChargedTo[] = ["source", "destination", "carrier"];
 
 /** "Settle the difference": the way it ends, who pays a loss, an optional note. Source side, `.approve`. */
+/** Who closed the transfer (`closed_by_name`, added in D1; read structurally so an older generated client compiles). */
+const closerOf = (d: TransferDifference): string | null => (d as TransferDifference & { closed_by_name?: string | null }).closed_by_name ?? null;
+
 export function TransferSettleDialog({ difference: d, closedBy, onClose, onDone }: {
   difference: TransferDifference | null;
   /** Who closed the transfer, for the context line when the row doesn't say. */
@@ -84,7 +87,7 @@ export function TransferSettleDialog({ difference: d, closedBy, onClose, onDone 
           <DialogDescription>
             {t("inventory.transfers.settleContext", {
               ref: d.reference, from: d.source_branch_name, to: d.destination_branch_name,
-              name: closedBy ?? d.resolved?.by_name ?? "—", time: fmtDateTime(d.closed_at),
+              name: closedBy ?? closerOf(d) ?? "—", time: fmtDateTime(d.closed_at),
               defaultValue: `${d.reference} · ${d.source_branch_name} → ${d.destination_branch_name}. Closed at ${fmtDateTime(d.closed_at)}.`,
             })}
           </DialogDescription>
