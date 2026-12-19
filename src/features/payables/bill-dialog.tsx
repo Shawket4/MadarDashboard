@@ -27,7 +27,7 @@ import { useDialogAttemptKeys } from "@/lib/attempt-key";
 import { useOrgId } from "@/hooks/use-org-id";
 import { businessDate, fmtMoney } from "@/lib/format";
 import { invalidatePayables } from "./lib";
-import { BranchTagSelect, SupplierPicker } from "./parts";
+import { BranchTagSelect, SupplierPicker, useDefaultBranchTag } from "./parts";
 
 type LineKind = "item" | "freight" | "service" | "other";
 
@@ -58,7 +58,7 @@ interface Props {
   /** A draft being edited. */
   doc?: SupplierDocFull | null;
   /** A debit note started from this bill. */
-  appliesTo?: { id: string; supplier_id: string } | null;
+  appliesTo?: { id: string; supplier_id: string; branch_id?: string | null } | null;
   onSaved?: (doc: SupplierDocFull) => void;
 }
 
@@ -77,6 +77,9 @@ export function BillDialog({ open, onOpenChange, kind, doc, appliesTo, onSaved }
   const [applies, setApplies] = useState<string>("none");
   const [lines, setLines] = useState<Line[]>([]);
   const [busy, setBusy] = useState(false);
+  const [refusal, setRefusal] = useState<string | null>(null);
+  // A branch manager tags their own branch (central is the owner's).
+  const defaultBranch = useDefaultBranchTag();
 
   const catalog = useListCatalog(orgId, undefined, { query: { enabled: open && !!orgId } });
   const terms = useListPaymentTerms(orgId, { query: { enabled: open && !!orgId } });
@@ -92,7 +95,9 @@ export function BillDialog({ open, onOpenChange, kind, doc, appliesTo, onSaved }
     setSupplierId(doc?.supplier_id ?? appliesTo?.supplier_id ?? null);
     setNumber(doc?.supplier_number ?? "");
     setDate(doc?.doc_date ?? businessDate());
-    setBranchId(doc?.branch_id ?? null);
+    // A debit note for a bill follows that bill's branch.
+    setBranchId(doc ? (doc.branch_id ?? null) : (appliesTo?.branch_id ?? defaultBranch));
+    setRefusal(null);
     setTermId(doc?.payment_term_id ?? "none");
     setApplies(doc?.applies_to_doc_id ?? appliesTo?.id ?? "none");
     setLines(
@@ -111,6 +116,11 @@ export function BillDialog({ open, onOpenChange, kind, doc, appliesTo, onSaved }
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+  // The branches arrive after the dialog opens: a branch-scoped caller (no
+  // central) gets their default as soon as it is known.
+  useEffect(() => {
+    if (open && !doc && branchId === null && defaultBranch) setBranchId(defaultBranch);
+  }, [open, doc, branchId, defaultBranch]);
 
   const setLine = (key: number, patch: Partial<Line>) => setLines((p) => p.map((l) => (l.key === key ? { ...l, ...patch } : l)));
   const totals = lineTotals(lines);
@@ -151,7 +161,10 @@ export function BillDialog({ open, onOpenChange, kind, doc, appliesTo, onSaved }
       onSaved?.(saved);
       onOpenChange(false);
     } catch (e) {
-      toast.error(getErrorMessage(e));
+      // Said in the dialog too, which stays open to fix it (walk 2026-12-19).
+      const message = getErrorMessage(e);
+      setRefusal(message);
+      toast.error(message);
     } finally {
       setBusy(false);
     }
@@ -265,6 +278,7 @@ export function BillDialog({ open, onOpenChange, kind, doc, appliesTo, onSaved }
           </div>
         </div>
 
+        {refusal ? <p role="alert" className="text-sm text-destructive" data-testid="doc-refusal">{refusal}</p> : null}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>{t("common.cancel", "Cancel")}</Button>
           <Button loading={busy} disabled={!canSave} onClick={() => void save()}>{t("payables.action.saveDraft", "Save draft")}</Button>

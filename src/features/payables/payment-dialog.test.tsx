@@ -23,6 +23,7 @@ vi.mock("@/data/api/generated/api", () => ({
 vi.mock("./parts", () => ({
   SupplierPicker: () => <span>Delta Mills</span>,
   BranchTagSelect: () => null,
+  useDefaultBranchTag: () => "b1",
 }));
 vi.mock("@/hooks/use-org-id", () => ({ useOrgId: () => "org-1" }));
 vi.mock("@/data/authz/use-authz", async () => {
@@ -52,6 +53,18 @@ describe("payment dialog", () => {
     expect(rows[0]).toHaveTextContent("EGP 5,000.00");
     expect(rows[1]).toHaveTextContent("BL-124");
     expect(screen.getByTestId("alloc-note")).toHaveTextContent("Nothing is left on account.");
+    expect(screen.getByRole("button", { name: "Post payment" })).toBeInTheDocument();
+  });
+
+  it("says a refusal inside the dialog, which stays open to fix it", async () => {
+    held = ["purchasing.payments.create", "purchasing.payments.post"] as Capability[];
+    const api = await import("@/data/api/generated/api");
+    vi.mocked(api.createSupplierPayment).mockRejectedValueOnce(new Error("Pick one of your own branches."));
+    renderDialog();
+    await userEvent.type(screen.getByRole("spinbutton", { name: "Amount" }), "100");
+    await userEvent.tab();
+    await userEvent.click(screen.getByRole("button", { name: "Post payment" }));
+    expect(await screen.findByTestId("pay-refusal")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Post payment" })).toBeInTheDocument();
   });
 

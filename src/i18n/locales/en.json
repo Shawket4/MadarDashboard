@@ -3631,7 +3631,8 @@
       "ACC_MAPPING_TYPE": "This account kind cannot be used for this mapping.",
       "ACC_POSTER_BUSY": "Posting is already running. Try again in a minute.",
       "ACC_MAPPING_MISSING": "No account is mapped for this.",
-      "ACC_RULE_FAILED": "This document could not be posted."
+      "ACC_RULE_FAILED": "This document could not be posted.",
+      "BRANCH_TAG_REQUIRED": "Pick one of your own branches. You can only record supplier documents and payments for the branches you work at."
     },
     "tooManyRequests": "Too many requests just now. Try again in a moment.",
     "contact": "Contact Madar",

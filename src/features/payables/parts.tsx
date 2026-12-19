@@ -5,6 +5,8 @@ import { Combobox } from "@/components/app/combobox";
 import { StatusPill } from "@/components/app/status-pill";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useListBranches, useListSuppliers } from "@/data/api/generated/api";
+import { useAuthz } from "@/data/authz/use-authz";
+import { useScope } from "@/data/scope/use-scope";
 import type { DocStatus, PayState, PaymentStatus, SupplierDoc } from "@/data/api/generated/models";
 import { useOrgId } from "@/hooks/use-org-id";
 import { DOC_STATUS_TONES, PAYMENT_STATUS_TONES, PAY_STATE_TONES } from "./lib";
@@ -53,14 +55,39 @@ export function SupplierPicker({ value, onChange, placeholder, disabled }: { val
 }
 
 /** Central (no branch) or one branch. `value` null = central. */
+/**
+ * May this person leave a document central (no branch)? Only an org-wide
+ * caller: the owner, the platform or an org admin. Anyone else must tag one
+ * of their own branches (the server refuses otherwise, BRANCH_TAG_REQUIRED).
+ */
+export function useCentralAllowed(): boolean {
+  const authz = useAuthz();
+  return authz.owner || authz.platform || authz.roleKinds.includes("org_admin");
+}
+
+/**
+ * The branch tag a new document or payment starts with: the dashboard's
+ * current branch; with "All branches", central for an org-wide caller, else
+ * the first branch the picker lists (the same rule as the Flutter dashboard).
+ */
+export function useDefaultBranchTag(): string | null {
+  const central = useCentralAllowed();
+  const { branchId } = useScope();
+  const { options } = useBranchOptions();
+  if (branchId) return branchId;
+  if (central) return null;
+  return options[0]?.value ?? null;
+}
+
 export function BranchTagSelect({ value, onChange, disabled }: { value: string | null; onChange: (id: string | null) => void; disabled?: boolean }) {
   const { t } = useTranslation();
   const { options } = useBranchOptions();
+  const central = useCentralAllowed();
   return (
     <Select value={value ?? CENTRAL} onValueChange={(v) => onChange(v === CENTRAL ? null : v)} disabled={disabled}>
-      <SelectTrigger><SelectValue /></SelectTrigger>
+      <SelectTrigger aria-label={t("payables.field.branch", "Branch tag")}><SelectValue /></SelectTrigger>
       <SelectContent>
-        <SelectItem value={CENTRAL}>{t("payables.field.central", "Central (no branch)")}</SelectItem>
+        {central ? <SelectItem value={CENTRAL}>{t("payables.field.central", "Central (no branch)")}</SelectItem> : null}
         {options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
       </SelectContent>
     </Select>
