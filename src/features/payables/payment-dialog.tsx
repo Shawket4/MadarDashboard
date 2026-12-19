@@ -25,7 +25,7 @@ import { useOrgId } from "@/hooks/use-org-id";
 import { businessDate, fmtDate, fmtMoney } from "@/lib/format";
 import { allocationsPayload, autoAllocate, invalidatePayables, withEdits } from "./lib";
 import { openLinesOf } from "./open-lines";
-import { BranchTagSelect, SupplierPicker, useDefaultBranchTag } from "./parts";
+import { BranchTagSelect, SupplierPicker, useCentralAllowed, useDefaultBranchTag } from "./parts";
 
 export const METHODS: PaymentMethod[] = ["till_cash", "safe_cash", "bank_transfer", "instapay", "cheque", "wallet"];
 const METHOD_FALLBACK: Record<PaymentMethod, string> = {
@@ -51,6 +51,9 @@ export function PaymentDialog({ open, onOpenChange, supplierId: initialSupplier 
   const [refusal, setRefusal] = useState<string | null>(null);
   // A branch manager tags their own branch (central is the owner's).
   const defaultBranch = useDefaultBranchTag();
+  // A branch-scoped caller cannot list central bills; posting still sets the
+  // money against them (oldest due first over every open bill).
+  const central = useCentralAllowed();
 
   useEffect(() => {
     if (!open) return;
@@ -178,6 +181,11 @@ export function PaymentDialog({ open, onOpenChange, supplierId: initialSupplier 
                   ? t("payables.pay.nothingOnAccount", "Nothing is left on account.")
                   : t("payables.pay.leftOnAccount", "{{amount}} stays on account.", { amount: fmtMoney(preview.onAccount) })}
               {" "}{t("payables.pay.derivedStatus", "The bill's status is worked out from what is set against it.")}
+            </p>
+          ) : null}
+          {supplierId && !central && Object.keys(edits).length === 0 ? (
+            <p className="text-xs text-muted-foreground" data-testid="pay-hidden-central">
+              {t("payables.pay.hiddenCentral", "Bills you can't see here (central ones) count too: when the payment is posted it is set against the oldest due bills of all.")}
             </p>
           ) : null}
           {isTill ? <p className="text-xs text-muted-foreground">{t("payables.pay.tillPostsNow", "Cash from a till posts at once and writes a pay-out on that till. The till must be open.")}</p> : null}

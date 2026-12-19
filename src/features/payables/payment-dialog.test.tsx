@@ -8,6 +8,7 @@ import type { Capability } from "@/generated/capabilities";
 if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = vi.fn();
 
 let held: Capability[] = [];
+let central = true;
 const line = (id: string, ref: string, due: string, residual: number) => ({
   installment_id: id, doc_id: ref, ref, supplier_id: "s1", supplier_name: "Delta Mills", branch_name: null, due_date: due, seq: 1, installments_of: 1, amount: residual, residual, scheduled: 0,
 });
@@ -24,6 +25,7 @@ vi.mock("./parts", () => ({
   SupplierPicker: () => <span>Delta Mills</span>,
   BranchTagSelect: () => null,
   useDefaultBranchTag: () => "b1",
+  useCentralAllowed: () => central,
 }));
 vi.mock("@/hooks/use-org-id", () => ({ useOrgId: () => "org-1" }));
 vi.mock("@/data/authz/use-authz", async () => {
@@ -39,7 +41,7 @@ const renderDialog = () =>
   render(<QueryClientProvider client={new QueryClient()}><PaymentDialog open onOpenChange={vi.fn()} supplierId="s1" /></QueryClientProvider>);
 
 describe("payment dialog", () => {
-  beforeEach(() => { held = []; });
+  beforeEach(() => { held = []; central = true; });
 
   it("previews the oldest due bill first, and what stays on account", async () => {
     held = ["purchasing.payments.create", "purchasing.payments.post"] as Capability[];
@@ -53,6 +55,9 @@ describe("payment dialog", () => {
     expect(rows[0]).toHaveTextContent("EGP 5,000.00");
     expect(rows[1]).toHaveTextContent("BL-124");
     expect(screen.getByTestId("alloc-note")).toHaveTextContent("Nothing is left on account.");
+    // The untouched preview SHOWS the plan in its inputs (walk 7b), not only in "Open after".
+    expect(screen.getByRole("spinbutton", { name: "Set against BL-118" })).toHaveValue("10,000.00");
+    expect(screen.getByRole("spinbutton", { name: "Set against BL-124" })).toHaveValue("0.00");
     expect(screen.getByRole("button", { name: "Post payment" })).toBeInTheDocument();
   });
 
@@ -68,6 +73,13 @@ describe("payment dialog", () => {
     const body = vi.mocked(api.createSupplierPayment).mock.calls[0]?.[1] as unknown as Record<string, unknown>;
     expect(body.auto_allocate).toBe(true);
     expect(body.allocations).toBeUndefined();
+  });
+
+  it("tells a branch-scoped person that central bills count when the payment posts", () => {
+    held = ["purchasing.payments.create"] as Capability[];
+    central = false;
+    renderDialog();
+    expect(screen.getByTestId("pay-hidden-central")).toBeInTheDocument();
   });
 
   it("says a refusal inside the dialog, which stays open to fix it", async () => {
