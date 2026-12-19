@@ -3425,7 +3425,14 @@
       "PAYMENT_NOT_POSTED": "Only a posted payment can be reversed.",
       "ALLOCATION_TOO_LARGE": "That is more than is open. At most {{available}} can be set against it.",
       "ALLOCATION_NOT_OPEN": "That bill is not open for this supplier any more. Reload.",
-      "TILL_REQUIRED": "Pick the till the cash comes from."
+      "TILL_REQUIRED": "Pick the till the cash comes from.",
+      "DIFFERENCE_RESOLVED": "This difference was already settled.",
+      "DISPATCH_LESS_NEEDS_NOTE": "Say why you're sending less.",
+      "DISPATCH_MORE_THAN_ACCEPTED": "You can't send more than was accepted.",
+      "PARTIAL_RECEIPTS_OFF": "Partial receipts are off for this organization.",
+      "RESOLUTION_DOESNT_FIT": "That way of settling doesn't fit this difference.",
+      "TRANSFER_LINES_FIXED": "Quantities are fixed once accepted. Make a new offer for more.",
+      "TRANSFER_NEEDS_ACCEPTANCE": "This organization needs the other side to accept every transfer. Send it as an offer."
     },
     "tooManyRequests": "Too many requests just now. Try again in a moment.",
     "contact": "Contact Madar",
