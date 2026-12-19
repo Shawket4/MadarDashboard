@@ -10613,7 +10613,8 @@
       "onAccountOnly": "On account",
       "overAmount": "The lines set against bills add up to more than the payment.",
       "noOpenTill": "No till is open here",
-      "noOpenBills": "This supplier has no open bills. The whole amount stays on account."
+      "noOpenBills": "This supplier has no open bills. The whole amount stays on account.",
+      "hiddenCentral": "Bills you can't see here (central ones) count too: when the payment is posted it is set against the oldest due bills of all."
     },
     "schedule": {
       "overdue": "Overdue",
