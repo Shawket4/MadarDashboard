@@ -2,7 +2,7 @@
 /* eslint-disable */
 
 export const SPEC_VERSION = 2;
-export const SPEC_HASH = "1d7457f6930a3c23";
+export const SPEC_HASH = "1821aa6d68358687";
 
 export type RoleKind = 'org_admin' | 'branch_manager' | 'teller' | 'waiter' | 'kitchen';
 export type CapabilityTier = 'core' | 'configurable' | 'advanced' | 'legacy';
@@ -192,6 +192,11 @@ export type Capability =
   | "purchasing.payments.create"
   | "purchasing.payments.post"
   | "purchasing.statements.read"
+  | "accounting.read"
+  | "accounting.reports.read"
+  | "accounting.entries.create"
+  | "accounting.entries.post"
+  | "accounting.settings.edit"
   | "pos.sign_in"
   | "till.force_close"
   | "till.read.branch"
@@ -417,6 +422,11 @@ export const Cap = {
   purchasingPaymentsCreate: "purchasing.payments.create" as Capability,
   purchasingPaymentsPost: "purchasing.payments.post" as Capability,
   purchasingStatementsRead: "purchasing.statements.read" as Capability,
+  accountingRead: "accounting.read" as Capability,
+  accountingReportsRead: "accounting.reports.read" as Capability,
+  accountingEntriesCreate: "accounting.entries.create" as Capability,
+  accountingEntriesPost: "accounting.entries.post" as Capability,
+  accountingSettingsEdit: "accounting.settings.edit" as Capability,
   posSignIn: "pos.sign_in" as Capability,
   tillForceClose: "till.force_close" as Capability,
   tillReadBranch: "till.read.branch" as Capability,
@@ -660,6 +670,11 @@ export const CAPABILITIES: readonly CapabilityMeta[] = [
   { id: 178, key: "purchasing.payments.create", legacy: null, group: "purchasing", tier: "configurable", risk: "money", defaults: ["org_admin", "branch_manager"], core: [], approval: false, limits: [], pos: false, protected: false, en: "Record supplier payments", ar: "تسجيل مدفوعات الموردين", hintEn: null, hintAr: null },
   { id: 179, key: "purchasing.payments.post", legacy: null, group: "purchasing", tier: "configurable", risk: "money", defaults: ["org_admin"], core: [], approval: false, limits: [], pos: false, protected: false, en: "Post supplier payments", ar: "ترحيل مدفوعات الموردين", hintEn: null, hintAr: null },
   { id: 180, key: "purchasing.statements.read", legacy: null, group: "purchasing", tier: "configurable", risk: "normal", defaults: ["org_admin", "branch_manager"], core: [], approval: false, limits: [], pos: false, protected: false, en: "See supplier statements, balances and aging", ar: "عرض كشوف حساب الموردين وأرصدتهم وأعمار الديون", hintEn: null, hintAr: null },
+  { id: 186, key: "accounting.read", legacy: null, group: "accounting", tier: "configurable", risk: "normal", defaults: ["org_admin"], core: [], approval: false, limits: [], pos: false, protected: false, en: "See the chart of accounts and the journal", ar: "عرض دليل الحسابات وقيود اليومية", hintEn: null, hintAr: null },
+  { id: 187, key: "accounting.reports.read", legacy: null, group: "accounting", tier: "configurable", risk: "normal", defaults: ["org_admin"], core: [], approval: false, limits: [], pos: false, protected: false, en: "See the general ledger and the financial statements", ar: "عرض دفتر الأستاذ والقوائم المالية", hintEn: null, hintAr: null },
+  { id: 188, key: "accounting.entries.create", legacy: null, group: "accounting", tier: "configurable", risk: "money", defaults: ["org_admin"], core: [], approval: false, limits: [], pos: false, protected: false, en: "Write manual journal entries", ar: "إنشاء قيود يومية يدوية", hintEn: null, hintAr: null },
+  { id: 189, key: "accounting.entries.post", legacy: null, group: "accounting", tier: "configurable", risk: "money", defaults: ["org_admin"], core: [], approval: false, limits: [], pos: false, protected: false, en: "Post and reverse journal entries", ar: "ترحيل قيود اليومية وعكسها", hintEn: null, hintAr: null },
+  { id: 190, key: "accounting.settings.edit", legacy: null, group: "accounting", tier: "configurable", risk: "money", defaults: ["org_admin"], core: [], approval: false, limits: [], pos: false, protected: false, en: "Set up the books: accounts, mapping, start and lock dates", ar: "إعداد الدفاتر: الحسابات والربط وتاريخ البدء وتاريخ الإقفال", hintEn: null, hintAr: null },
   { id: 200, key: "pos.sign_in", legacy: null, group: "till", tier: "core", risk: "normal", defaults: ["org_admin", "branch_manager", "teller", "waiter", "kitchen"], core: ["teller", "waiter"], approval: false, limits: [], pos: true, protected: false, en: "Sign in at a till with a PIN", ar: "تسجيل الدخول على نقطة البيع برقم سري", hintEn: null, hintAr: null },
   { id: 201, key: "till.force_close", legacy: null, group: "till", tier: "configurable", risk: "money", defaults: ["org_admin", "branch_manager"], core: [], approval: false, limits: [], pos: true, protected: false, en: "Force-close someone else's till", ar: "إغلاق درج موظف آخر إجباريًا", hintEn: null, hintAr: null },
   { id: 202, key: "till.read.branch", legacy: null, group: "till", tier: "configurable", risk: "money", defaults: ["org_admin", "branch_manager"], core: [], approval: false, limits: [], pos: true, protected: false, en: "See every till at the branch", ar: "عرض كل أدراج الفرع", hintEn: null, hintAr: null },
@@ -707,6 +722,7 @@ export const CAPABILITIES: readonly CapabilityMeta[] = [
 ];
 
 export const CAPABILITY_GROUPS: readonly { key: string; en: string; ar: string }[] = [
+  { key: "accounting", en: "Accounting", ar: "المحاسبة" },
   { key: "customers", en: "Customers and loyalty", ar: "العملاء والولاء" },
   { key: "delivery", en: "Delivery", ar: "التوصيل" },
   { key: "floor", en: "Tables and bills", ar: "الطاولات والفواتير" },
