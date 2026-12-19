@@ -60,13 +60,13 @@ export function TransferTimeline({ transfer: tr, settings }: { transfer: StockTr
   };
 
   const events = buildTimeline(tr);
-  let lastDay = "";
+  // A day heading before the first event of each day (no variable carried across the map).
+  const days = events.map((e) => fmtDate(e.at));
   return (
     <ol className="space-y-2">
       {events.map((e, i) => {
-        const day = fmtDate(e.at);
-        const head = day !== lastDay ? <li key={`d-${i}`} className="pt-1 text-xs font-medium text-muted-foreground">{day}</li> : null;
-        lastDay = day;
+        const day = days[i];
+        const head = i === 0 || days[i - 1] !== day ? <li key={`d-${i}`} className="pt-1 text-xs font-medium text-muted-foreground">{day}</li> : null;
         const d = detail(e);
         return (
           <Fragment key={i}>
