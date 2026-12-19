@@ -39,7 +39,7 @@ export const purchasingSearch = defineListSearch("/inventory/purchasing", {
 
 /** Transfers: status tab, direction, sort and page. */
 export const transfersSearch = defineListSearch("/inventory/transfers", {
-  tab: param.enum(["all", "requested", "draft", "dispatched", "received", "cancelled", "differences"] as const, "all"),
+  tab: param.enum(["all", "requested", "draft", "dispatched", "received", "cancelled", "differences", "charges"] as const, "all"),
   dir: param.enum(["all", "incoming", "outgoing"] as const, "all"),
   sort: param.sort(),
   page: param.page(),

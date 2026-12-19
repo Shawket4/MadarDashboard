@@ -3,6 +3,7 @@
 import type { KitchenChitPrint } from './kitchenChitPrint';
 import type { OrgSocialLinks } from './orgSocialLinks';
 import type { ServePick } from './servePick';
+import type { TillCloseReport } from './tillCloseReport';
 
 export interface Org {
   /** @nullable */
@@ -46,13 +47,20 @@ export interface Org {
   /** @nullable */
   logo_url?: string | null;
   /**
+     * How many factories this org may have (Release D, a location of kind
+     * `factory`); `null` = unlimited. Default 1. Set by a super admin, like
+     * `max_warehouses`. Additive.
+     * @nullable
+     */
+  max_factories?: number | null;
+  /**
      * How many warehouses this org may have; `null` = unlimited. Set by a
      * super admin (WAREHOUSE_DESIGN.md).
      * @nullable
      */
   max_warehouses?: number | null;
   /**
-     * Switched-on modules: `pos`, `dawam` (PS-2). Switching one off hides it
+     * Switched-on modules: `pos`, `dawam`, `factory` (PS-2). Switching one off hides it
      * and keeps every record.
      */
   modules: string[];
@@ -101,6 +109,12 @@ export interface Org {
      * Stored as `BigDecimal` internally; transmitted as a JSON number.
      */
   tax_rate: number;
+  /**
+     * What a till shows when a teller closes it: the business rule, which
+     * every branch without its own follows (and every person without theirs
+     * follows the branch). The owner sets it. Additive.
+     */
+  till_close_report?: TillCloseReport;
   /**
      * IANA timezone name. The org-level default that branches inherit when
      * their own timezone is unset. Defaults to `Africa/Cairo`.
