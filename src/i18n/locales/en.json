@@ -3535,7 +3535,7 @@
       "NOTHING_TO_BILL": "Nothing is left to bill on those orders.",
       "PAYMENT_NOT_DRAFT": "Only a draft payment can be changed. Reload to see where it stands.",
       "PAYMENT_NOT_POSTED": "Only a posted payment can be reversed.",
-      "ALLOCATION_TOO_LARGE": "That is more than is open. At most {{available}} can be set against it.",
+      "ALLOCATION_TOO_LARGE": "That is more than is still open on that bill. Reload and try a smaller amount.",
       "ALLOCATION_NOT_OPEN": "That bill is not open for this supplier any more. Reload.",
       "TILL_REQUIRED": "Pick the till the cash comes from.",
       "DIFFERENCE_RESOLVED": "This difference was already settled.",
