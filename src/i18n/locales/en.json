@@ -1838,7 +1838,9 @@
         "transfer_out": "Transfer out",
         "transfer_in": "Transfer in",
         "purchase_in": "Purchase",
-        "stock_count": "Stock count"
+        "stock_count": "Stock count",
+        "production_consume": "Used in production",
+        "production_output": "Made in production"
       },
       "loadFailed": "Couldn't load stock history"
     },
@@ -2350,6 +2352,7 @@
         "keep": "Keep, flagged",
         "keepHint": "No stock change. The line stays flagged."
       },
+      "chargedToLabel": "Charge to",
       "chargedTo": {
         "source": "Sender",
         "destination": "Receiver",
@@ -2506,10 +2509,6 @@
         "stocktake": "Open stock counts",
         "transfer": "Open transfers"
       }
-    },
-    "movementTypes": {
-      "production_consume": "Used in production",
-      "production_output": "Made in production"
     }
   },
   "floor": {
