@@ -3,6 +3,7 @@
 import type { BranchKind } from './branchKind';
 import type { PrinterBrand } from './printerBrand';
 import type { ServePick } from './servePick';
+import type { TillCloseReport } from './tillCloseReport';
 
 /**
  * PATCH-style update. Fields fall into three categories:
@@ -87,6 +88,7 @@ export interface UpdateBranchRequest {
   tax_inclusive?: boolean | null;
   /** @nullable */
   tax_rate?: number | null;
+  till_close_report?: TillCloseReport | null;
   /**
      * Absent (or `""`) = leave the zone as it is; an IANA name = the branch's
      * own zone; explicit `null` = follow the organisation's zone again (sweep

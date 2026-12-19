@@ -2692,6 +2692,7 @@ export const UpdateBranchBody = zod.object({
   "standard_float": zod.int().min(updateBranchBodyStandardFloatMin).nullish().describe('Standard opening float in minor units (>= 0); explicit `null` clears it.'),
   "tax_inclusive": zod.boolean().nullish(),
   "tax_rate": zod.number().nullish(),
+  "till_close_report": zod.union([zod.enum(['show', 'hide']).describe('What a till here shows after a close (Release D, A1). Absent leaves it\nas it is; an explicit `null` returns the branch to the business\'s rule;\na value overrides it. The same column the branch plan\'s save writes.'),zod.null()]).optional(),
   "timezone": zod.string().nullish().describe('Absent (or `""`) = leave the zone as it is; an IANA name = the branch\'s\nown zone; explicit `null` = follow the organisation\'s zone again (sweep\nFDASH-U7: `null` used to be ignored like absent, so no client sent it).')
 }).describe('PATCH-style update. Fields fall into three categories:\n\n- **Absent** from JSON → keep existing value.\n- **Present as `null`** (only the `printer_*` fields) → clear the column.\n- **Present as a value** → set to that value.\n\nOpenAPI cannot express the absent-vs-null distinction cleanly, so all\nfields are documented as optional and nullable. Clients targeting this\nendpoint should send only the fields they want to change.')
 
@@ -2793,6 +2794,7 @@ export const PatchBranchBody = zod.object({
   "standard_float": zod.int().min(patchBranchBodyStandardFloatMin).nullish().describe('Standard opening float in minor units (>= 0); explicit `null` clears it.'),
   "tax_inclusive": zod.boolean().nullish(),
   "tax_rate": zod.number().nullish(),
+  "till_close_report": zod.union([zod.enum(['show', 'hide']).describe('What a till here shows after a close (Release D, A1). Absent leaves it\nas it is; an explicit `null` returns the branch to the business\'s rule;\na value overrides it. The same column the branch plan\'s save writes.'),zod.null()]).optional(),
   "timezone": zod.string().nullish().describe('Absent (or `""`) = leave the zone as it is; an IANA name = the branch\'s\nown zone; explicit `null` = follow the organisation\'s zone again (sweep\nFDASH-U7: `null` used to be ignored like absent, so no client sent it).')
 }).describe('PATCH-style update. Fields fall into three categories:\n\n- **Absent** from JSON → keep existing value.\n- **Present as `null`** (only the `printer_*` fields) → clear the column.\n- **Present as a value** → set to that value.\n\nOpenAPI cannot express the absent-vs-null distinction cleanly, so all\nfields are documented as optional and nullable. Clients targeting this\nendpoint should send only the fields they want to change.')
 
