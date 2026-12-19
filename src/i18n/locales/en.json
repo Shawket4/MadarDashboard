@@ -10243,7 +10243,8 @@
       "void": "Void",
       "voidUntil": "Can be voided until {{time}}",
       "shortfallOf": "Shortfall of {{ref}}",
-      "costMissing": "An ingredient has no cost yet, so this output carries no cost."
+      "costMissing": "An ingredient has no cost yet, so this output carries no cost.",
+      "usedSaved": "Saved"
     },
     "complete": {
       "title": "Complete {{ref}}",
@@ -10336,7 +10337,8 @@
       "versions": "Versions",
       "makeActive": "Make active",
       "versionNote": "Open orders keep the version they were made with.",
-      "stopProducing": "Stop making this product"
+      "stopProducing": "Stop making this product",
+      "saved": "Recipe saved"
     },
     "sell": {
       "title": "Sell this product",
