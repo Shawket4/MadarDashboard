@@ -2,7 +2,7 @@
 /* eslint-disable */
 
 export const SPEC_VERSION = 2;
-export const SPEC_HASH = "43524700faad24f4";
+export const SPEC_HASH = "8e129b182140abfd";
 
 export type RoleKind = 'org_admin' | 'branch_manager' | 'teller' | 'waiter' | 'kitchen';
 export type CapabilityTier = 'core' | 'configurable' | 'advanced' | 'legacy';
@@ -173,6 +173,14 @@ export type Capability =
   | "hr.payroll.delete"
   | "orders.service_charge.waive"
   | "loyalty.tap.manage"
+  | "production.orders.read"
+  | "production.orders.create"
+  | "production.orders.edit"
+  | "production.orders.complete"
+  | "production.orders.void"
+  | "production.boms.read"
+  | "production.boms.edit"
+  | "inventory.transfers.approve"
   | "pos.sign_in"
   | "till.force_close"
   | "till.read.branch"
@@ -379,6 +387,14 @@ export const Cap = {
   hrPayrollDelete: "hr.payroll.delete" as Capability,
   ordersServiceChargeWaive: "orders.service_charge.waive" as Capability,
   loyaltyTapManage: "loyalty.tap.manage" as Capability,
+  productionOrdersRead: "production.orders.read" as Capability,
+  productionOrdersCreate: "production.orders.create" as Capability,
+  productionOrdersEdit: "production.orders.edit" as Capability,
+  productionOrdersComplete: "production.orders.complete" as Capability,
+  productionOrdersVoid: "production.orders.void" as Capability,
+  productionBomsRead: "production.boms.read" as Capability,
+  productionBomsEdit: "production.boms.edit" as Capability,
+  inventoryTransfersApprove: "inventory.transfers.approve" as Capability,
   posSignIn: "pos.sign_in" as Capability,
   tillForceClose: "till.force_close" as Capability,
   tillReadBranch: "till.read.branch" as Capability,
@@ -603,6 +619,14 @@ export const CAPABILITIES: readonly CapabilityMeta[] = [
   { id: 156, key: "hr.payroll.delete", legacy: "payroll:delete", group: "hr", tier: "advanced", risk: "money", defaults: ["org_admin"], core: [], approval: false, limits: [], pos: false, protected: false, en: "Delete payroll records", ar: "حذف سجلات الرواتب", hintEn: null, hintAr: null },
   { id: 157, key: "orders.service_charge.waive", legacy: "orders:waive_service", group: "floor", tier: "configurable", risk: "money", defaults: ["org_admin", "branch_manager"], core: [], approval: true, limits: [], pos: true, protected: false, en: "Remove the service charge", ar: "إزالة رسوم الخدمة", hintEn: null, hintAr: null },
   { id: 158, key: "loyalty.tap.manage", legacy: null, group: "customers", tier: "configurable", risk: "normal", defaults: ["org_admin", "branch_manager"], core: [], approval: false, limits: [], pos: false, protected: false, en: "Set up tap to identify (NFC stands)", ar: "إعداد التعرّف باللمس (حوامل NFC)", hintEn: "Switches tap stands on or off for a branch and chooses which till each one rings. Replacing a stand's address stops its printed tag working.", hintAr: "يشغّل حوامل اللمس أو يوقفها للفرع ويحدّد الكاشير الذي ينبّهه كل حامل. استبدال عنوان الحامل يوقف الملصق المطبوع عن العمل." },
+  { id: 159, key: "production.orders.read", legacy: null, group: "inventory", tier: "configurable", risk: "normal", defaults: ["org_admin", "branch_manager"], core: [], approval: false, limits: [], pos: false, protected: false, en: "See production orders and the factory", ar: "عرض أوامر الإنتاج والمصنع", hintEn: null, hintAr: null },
+  { id: 160, key: "production.orders.create", legacy: null, group: "inventory", tier: "configurable", risk: "normal", defaults: ["org_admin", "branch_manager"], core: [], approval: false, limits: [], pos: false, protected: false, en: "Create production orders", ar: "إنشاء أوامر الإنتاج", hintEn: null, hintAr: null },
+  { id: 161, key: "production.orders.edit", legacy: null, group: "inventory", tier: "configurable", risk: "normal", defaults: ["org_admin", "branch_manager"], core: [], approval: false, limits: [], pos: false, protected: false, en: "Edit, start and cancel production orders", ar: "تعديل أوامر الإنتاج وبدؤها وإلغاؤها", hintEn: null, hintAr: null },
+  { id: 162, key: "production.orders.complete", legacy: null, group: "inventory", tier: "configurable", risk: "money", defaults: ["org_admin", "branch_manager"], core: [], approval: false, limits: [], pos: false, protected: false, en: "Complete production orders and post the stock", ar: "إنهاء أوامر الإنتاج وترحيل المخزون", hintEn: null, hintAr: null },
+  { id: 163, key: "production.orders.void", legacy: null, group: "inventory", tier: "configurable", risk: "money", defaults: ["org_admin"], core: [], approval: false, limits: [], pos: false, protected: false, en: "Void a completed production order", ar: "إبطال أمر إنتاج مكتمل", hintEn: null, hintAr: null },
+  { id: 164, key: "production.boms.read", legacy: null, group: "inventory", tier: "configurable", risk: "normal", defaults: ["org_admin", "branch_manager"], core: [], approval: false, limits: [], pos: false, protected: false, en: "See products and bills of materials", ar: "عرض المنتجات وقوائم المواد", hintEn: null, hintAr: null },
+  { id: 165, key: "production.boms.edit", legacy: null, group: "inventory", tier: "configurable", risk: "normal", defaults: ["org_admin", "branch_manager"], core: [], approval: false, limits: [], pos: false, protected: false, en: "Edit products, bills of materials and factory locations", ar: "تعديل المنتجات وقوائم المواد ومواقع المصنع", hintEn: null, hintAr: null },
+  { id: 166, key: "inventory.transfers.approve", legacy: null, group: "inventory", tier: "configurable", risk: "money", defaults: ["org_admin"], core: [], approval: false, limits: [], pos: false, protected: false, en: "Approve stock transfers over the value limit and settle transfer differences", ar: "اعتماد التحويلات فوق حد القيمة وتسوية فروقات التحويلات", hintEn: null, hintAr: null },
   { id: 200, key: "pos.sign_in", legacy: null, group: "till", tier: "core", risk: "normal", defaults: ["org_admin", "branch_manager", "teller", "waiter", "kitchen"], core: ["teller", "waiter"], approval: false, limits: [], pos: true, protected: false, en: "Sign in at a till with a PIN", ar: "تسجيل الدخول على نقطة البيع برقم سري", hintEn: null, hintAr: null },
   { id: 201, key: "till.force_close", legacy: null, group: "till", tier: "configurable", risk: "money", defaults: ["org_admin", "branch_manager"], core: [], approval: false, limits: [], pos: true, protected: false, en: "Force-close someone else's till", ar: "إغلاق درج موظف آخر إجباريًا", hintEn: null, hintAr: null },
   { id: 202, key: "till.read.branch", legacy: null, group: "till", tier: "configurable", risk: "money", defaults: ["org_admin", "branch_manager"], core: [], approval: false, limits: [], pos: true, protected: false, en: "See every till at the branch", ar: "عرض كل أدراج الفرع", hintEn: null, hintAr: null },
