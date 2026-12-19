@@ -30,7 +30,9 @@ describe("change what it is set against", () => {
   });
 
   it("checks capacity: over the payment is refused, the rest stays on account", () => {
-    const lines = linesWithCurrent([], [{ installment_id: "i1", to_ref: "BL-118", amount: 1_000_000 }, { installment_id: "i2", to_ref: "BL-124", amount: 0 }]);
+    // BL-118: the 10,000.00 this payment holds (nothing else open); BL-124: 21,560.00 open.
+    const open: OpenLine[] = [{ installment_id: "i2", doc_id: "d2", ref: "BL-124", due_date: "2027-01-01", residual: 2_156_000 }];
+    const lines = linesWithCurrent(open, [{ installment_id: "i1", to_ref: "BL-118", amount: 1_000_000 }]);
     const ok = reallocationPreview(lines, 1_000_000, { i1: 600_000 });
     expect(ok.over).toBe(false);
     expect(ok.onAccount).toBe(400_000);

@@ -11,25 +11,14 @@ import { DataTable } from "@/components/app/data-table";
 import { EmptyState } from "@/components/app/empty-state";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useListSupplierDocs } from "@/data/api/generated/api";
-import type { DocKind, SupplierDoc } from "@/data/api/generated/models";
+import type { SupplierDoc } from "@/data/api/generated/models";
 import { useListFilters, tableStateFrom } from "@/data/scope/use-list-filters";
 import { useScope } from "@/data/scope/use-scope";
 import { useOrgId } from "@/hooks/use-org-id";
 import { fmtDate, fmtMoney } from "@/lib/format";
 import { DocStatusPill, docSource, useSupplierOptions } from "./parts";
+import { docsParams } from "./queries";
 import { payablesSearch } from "./search";
-
-export function docsParams(kind: DocKind, f: { status: string; pay: string; supplier: string; q: string }, branchId: string | null) {
-  return {
-    kind,
-    ...(f.status !== "all" ? { status: f.status } : {}),
-    ...(f.pay !== "all" ? { pay_state: f.pay } : {}),
-    ...(f.supplier ? { supplier_id: f.supplier } : {}),
-    ...(f.q ? { q: f.q } : {}),
-    ...(branchId ? { branch_id: branchId } : {}),
-    limit: 500,
-  };
-}
 
 export function DocsTab({ kind, onOpen }: { kind: "bill" | "debit_note"; onOpen: (id: string) => void }) {
   const { t } = useTranslation();
