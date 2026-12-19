@@ -88,6 +88,13 @@ describe("visibleSettings", () => {
     expect(visibleSettings(nobody, ["pos"]).flatMap((g) => g.items.map((i) => i.to))).not.toContain("/settings/printing");
   });
 
+  it("Tills sits right after Printing for whoever may read the business's settings", () => {
+    const all = visibleSettings(owner, ["pos"]).flatMap((g) => g.items.map((i) => i.to));
+    expect(all.indexOf("/settings/tills")).toBe(all.indexOf("/settings/printing") + 1);
+    const nobody = authzFrom({ ...BASE, capabilities: [] as never });
+    expect(visibleSettings(nobody, ["pos"]).flatMap((g) => g.items.map((i) => i.to))).not.toContain("/settings/tills");
+  });
+
   it("nothing module-tagged shows until the modules are known", () => {
     expect(paths([])).toEqual(["/settings"]);
   });

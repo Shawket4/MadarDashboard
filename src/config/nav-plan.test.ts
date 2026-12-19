@@ -9,7 +9,7 @@ import { authzFrom } from "@/data/authz/use-authz";
 import { FEATURES } from "@/generated/plans";
 import { setOrgAddons } from "@/lib/plan-features";
 
-import { NAV, featureOfPath, isParent, leafVisible, type NavLeaf } from "./nav";
+import { NAV, featureOfPath, moduleOfPath, isParent, leafVisible, type NavLeaf } from "./nav";
 
 const everything = authzFrom(null, { platform: true });
 const leaves: NavLeaf[] = NAV.flatMap((g) => g.entries.flatMap((e) => (isParent(e) ? e.children : [e])));
@@ -19,6 +19,14 @@ const shown = (plan: string | null | undefined) =>
 describe("nav features", () => {
   it("only names features the plan spec knows", () => {
     for (const l of leaves) if (l.feature) expect(FEATURES, l.to).toContain(l.feature);
+  });
+
+  it("the factory pages need the factory module and the paid inventory feature", () => {
+    const factory = leaves.filter((l) => l.to.startsWith("/factory"));
+    expect(factory.map((l) => l.to)).toEqual(["/factory/today", "/factory/orders", "/factory/products", "/factory/plan", "/factory/reports"]);
+    for (const l of factory) expect([l.module, l.feature], l.to).toEqual(["factory", "inventory"]);
+    expect(shown("paid")).not.toContain("/factory/today");
+    expect(shown("free")).not.toContain("/factory/today");
   });
 
   it("a Free org loses bookings, inventory, loyalty, Basira, kitchen setup and Dawam", () => {
@@ -66,6 +74,8 @@ describe("nav features", () => {
     expect(featureOfPath("/inventory")).toBe("inventory");
     expect(featureOfPath("/settings/brand/")).toBe("branding");
     expect(featureOfPath("/staff/employees")).toBe("dawam");
+    expect(featureOfPath("/factory/orders/abc")).toBe("inventory");
+    expect(moduleOfPath("/factory/orders/abc")).toBe("factory");
     expect(featureOfPath("/orders")).toBeUndefined();
     expect(featureOfPath("/settings")).toBeUndefined();
     expect(featureOfPath("/settings/payment-methods")).toBeUndefined();

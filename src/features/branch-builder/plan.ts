@@ -11,6 +11,7 @@
  * editor uses, so the viewport maths in `features/floor/util.ts` applies as is.
  */
 import type { KitchenChitPrint } from "@/features/printing/rule";
+import type { TillCloseReport } from "@/features/till-close/rule";
 
 export type DeviceKind = "pos" | "waiter" | "kitchen";
 
@@ -69,6 +70,12 @@ export interface Plan {
    * business. Not part of the wire `plan`: it is sent beside it on save.
    */
   kitchen_chit_print?: KitchenChitPrint | null;
+  /**
+   * This branch's own "till report after close" rule; null follows the
+   * business, undefined = the draft never knew it (nothing is sent). Beside
+   * `plan` on save, like the chit rule.
+   */
+  till_close_report?: TillCloseReport | null;
 }
 
 export const EMPTY_PLAN: Plan = { devices: [], printers: [], sections: [], till_prints_kitchen: false };
@@ -505,8 +512,8 @@ export const diffPlans = (prev: Plan, next: Plan): PlanChange => {
 };
 
 export const samePlan = (a: Plan, b: Plan): boolean =>
-  JSON.stringify({ ...a, kitchen_chit_print: a.kitchen_chit_print ?? null }) ===
-  JSON.stringify({ ...b, kitchen_chit_print: b.kitchen_chit_print ?? null });
+  JSON.stringify({ ...a, kitchen_chit_print: a.kitchen_chit_print ?? null, till_close_report: a.till_close_report ?? null }) ===
+  JSON.stringify({ ...b, kitchen_chit_print: b.kitchen_chit_print ?? null, till_close_report: b.till_close_report ?? null });
 
 // ── Routing mode (KS-8) ─────────────────────────────────────────────────────
 
