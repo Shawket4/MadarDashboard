@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Boxes, MoreHorizontal, MinusCircle, PackageCheck, PlusCircle, SendHorizonal, Truck, TrendingDown, Users, Warehouse, XCircle } from "lucide-react";
+import { Boxes, Factory, MoreHorizontal, MinusCircle, PackageCheck, PlusCircle, SendHorizonal, Truck, TrendingDown, Users, Warehouse, XCircle } from "lucide-react";
 import { toast } from "@/components/ui/toast";
 
 import { Page, PageHeader } from "@/components/app/page";
@@ -93,11 +93,12 @@ export function PurchasingPage() {
   // Same params as the sidebar prefetch (./queries.ts).
   const orders = useListPurchaseOrders(scopeBranchId, purchaseOrdersParams(filters.values), { query: { enabled: !!scopeBranchId } });
   const reorder = useReorderSuggestions(scopeBranchId, reorderParams, { query: { enabled: tab === "reorder" && !!scopeBranchId } });
-  // Which locations are warehouses, for the "Delivers to" icon.
+  // Each location's kind (branch, warehouse, factory), for the "Delivers to" icon.
   const branchList = useListBranches({ org_id: orgId ?? "" }, { query: { enabled: !!orgId && isAllBranches } });
-  const warehouseIds = useMemo(
-    () => new Set((Array.isArray(branchList.data) ? branchList.data : []).filter((b) => b.kind === "warehouse").map((b) => b.id)),
+  const kindById = useMemo(
+    () => new Map((Array.isArray(branchList.data) ? branchList.data : []).map((b) => [b.id, b.kind as string])),
     [branchList.data],
+  );
   );
   const anyCovered = (reorder.data ?? []).some((g) => g.lines.some((l) => l.covered));
 
@@ -170,7 +171,8 @@ export function PurchasingPage() {
           meta: { label: t("inventory.purchasing.deliversTo", "Delivers to") },
           cell: ({ row }) => (
             <span className="inline-flex items-center gap-1.5">
-              {warehouseIds.has(row.original.branch_id) ? <Warehouse className="size-3.5 text-muted-foreground" aria-hidden /> : null}
+              {kindById.get(row.original.branch_id) === "factory" ? <Factory className="size-3.5 text-muted-foreground" aria-hidden /> : null}
+              {kindById.get(row.original.branch_id) === "warehouse" ? <Warehouse className="size-3.5 text-muted-foreground" aria-hidden /> : null}
               {row.original.branch_name ?? "—"}
             </span>
           ),
@@ -252,7 +254,7 @@ export function PurchasingPage() {
       },
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  ], [t, isAllBranches, canEditPo, warehouseIds]);
+  ], [t, isAllBranches, canEditPo, kindById]);
 
   const supplierColumns = useMemo<ColumnDef<Supplier>[]>(() => [
     { accessorKey: "name", header: t("inventory.purchasing.supplier", "Supplier"), meta: { label: t("inventory.purchasing.supplier", "Supplier"), phone: "title" }, cell: ({ row }) => <span className="font-medium">{row.original.name}</span> },

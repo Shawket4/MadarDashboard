@@ -45,8 +45,8 @@ const LAST: Record<string, LastPrice[]> = {
 };
 
 const BRANCHES = [
-  { id: "f1", name: "Main Factory", kind: "warehouse", produces: true, is_active: true },
-  { id: "w1", name: "Cold Store", kind: "warehouse", produces: false, is_active: true },
+  { id: "f1", name: "Main Factory", kind: "factory", is_active: true },
+  { id: "w1", name: "Cold Store", kind: "warehouse", is_active: true },
   { id: "b1", name: "Zamalek", kind: "branch", is_active: true },
 ];
 

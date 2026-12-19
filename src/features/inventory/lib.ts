@@ -334,8 +334,9 @@ export type PlaceGroupKey = "factory" | "warehouse" | "branch";
 export function groupPlaces(places: Branch[]): { key: PlaceGroupKey; items: Branch[] }[] {
   const live = places.filter((b) => b.is_active);
   const groups: { key: PlaceGroupKey; items: Branch[] }[] = [
-    { key: "factory", items: live.filter((b) => b.kind === "warehouse" && (b.produces ?? false)) },
-    { key: "warehouse", items: live.filter((b) => b.kind === "warehouse" && !(b.produces ?? false)) },
+    // A factory is its own kind (owner, 2026-12-19, RELEASE-D §5.1b).
+    { key: "factory", items: live.filter((b) => b.kind === "factory") },
+    { key: "warehouse", items: live.filter((b) => b.kind === "warehouse") },
     { key: "branch", items: live.filter((b) => b.kind === "branch") },
   ];
   return groups.filter((g) => g.items.length > 0);
