@@ -30262,12 +30262,13 @@ export const BranchInventoryValuationParams = zod.object({
 
 export const BranchInventoryValuationResponse = zod.object({
   "items": zod.array(zod.object({
+  "cost_missing": zod.boolean().optional().describe('Some location holding the item has no known cost: `value` counts only\nthe others (Release D: a made product is costed per location, so one\ncostless location no longer blanks the org\'s figure). Older servers omit it.'),
   "cost_per_unit": zod.int().nullish().describe('Piastres per unit; `null` ⟺ unknown.'),
   "ingredient_name": zod.string(),
   "on_hand": zod.number(),
   "org_ingredient_id": zod.uuid(),
   "unit": zod.string(),
-  "value": zod.int().nullish().describe('on_hand × cost_per_unit in piastres; `null` when cost unknown.')
+  "value": zod.int().nullish().describe('on_hand × cost_per_unit in piastres, summed over the locations whose\ncost is known; `null` when no location\'s cost is known.')
 })),
   "total_value": zod.int(),
   "unknown_cost_count": zod.int()
@@ -31278,12 +31279,13 @@ export const OrgInventoryValuationParams = zod.object({
 
 export const OrgInventoryValuationResponse = zod.object({
   "items": zod.array(zod.object({
+  "cost_missing": zod.boolean().optional().describe('Some location holding the item has no known cost: `value` counts only\nthe others (Release D: a made product is costed per location, so one\ncostless location no longer blanks the org\'s figure). Older servers omit it.'),
   "cost_per_unit": zod.int().nullish().describe('Piastres per unit; `null` ⟺ unknown.'),
   "ingredient_name": zod.string(),
   "on_hand": zod.number(),
   "org_ingredient_id": zod.uuid(),
   "unit": zod.string(),
-  "value": zod.int().nullish().describe('on_hand × cost_per_unit in piastres; `null` when cost unknown.')
+  "value": zod.int().nullish().describe('on_hand × cost_per_unit in piastres, summed over the locations whose\ncost is known; `null` when no location\'s cost is known.')
 })),
   "total_value": zod.int(),
   "unknown_cost_count": zod.int()

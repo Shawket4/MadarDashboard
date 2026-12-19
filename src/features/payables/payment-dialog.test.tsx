@@ -56,6 +56,20 @@ describe("payment dialog", () => {
     expect(screen.getByRole("button", { name: "Post payment" })).toBeInTheDocument();
   });
 
+  it("an untouched preview sends the intent (oldest due first at posting), not a list", async () => {
+    held = ["purchasing.payments.create"] as Capability[];
+    const api = await import("@/data/api/generated/api");
+    vi.mocked(api.createSupplierPayment).mockClear();
+    vi.mocked(api.createSupplierPayment).mockResolvedValueOnce({} as never);
+    renderDialog();
+    await userEvent.type(screen.getByRole("spinbutton", { name: "Amount" }), "100");
+    await userEvent.tab();
+    await userEvent.click(screen.getByRole("button", { name: "Record payment" }));
+    const body = vi.mocked(api.createSupplierPayment).mock.calls[0]?.[1] as unknown as Record<string, unknown>;
+    expect(body.auto_allocate).toBe(true);
+    expect(body.allocations).toBeUndefined();
+  });
+
   it("says a refusal inside the dialog, which stays open to fix it", async () => {
     held = ["purchasing.payments.create", "purchasing.payments.post"] as Capability[];
     const api = await import("@/data/api/generated/api");
