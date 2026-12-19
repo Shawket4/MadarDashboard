@@ -25,7 +25,7 @@ import { useOrgId } from "@/hooks/use-org-id";
 import { businessDate, fmtDate, fmtMoney } from "@/lib/format";
 import { allocationsPayload, autoAllocate, invalidatePayables, withEdits } from "./lib";
 import { openLinesOf } from "./open-lines";
-import { BranchTagSelect, SupplierPicker } from "./parts";
+import { BranchTagSelect, SupplierPicker, useDefaultBranchTag } from "./parts";
 
 export const METHODS: PaymentMethod[] = ["till_cash", "safe_cash", "bank_transfer", "instapay", "cheque", "wallet"];
 const METHOD_FALLBACK: Record<PaymentMethod, string> = {
@@ -48,12 +48,22 @@ export function PaymentDialog({ open, onOpenChange, supplierId: initialSupplier 
   const [reference, setReference] = useState("");
   const [paidOn, setPaidOn] = useState(businessDate());
   const [busy, setBusy] = useState(false);
+  const [refusal, setRefusal] = useState<string | null>(null);
+  // A branch manager tags their own branch (central is the owner's).
+  const defaultBranch = useDefaultBranchTag();
 
   useEffect(() => {
     if (!open) return;
     setSupplierId(initialSupplier ?? null); setMethod("bank_transfer"); setAmount(null); setEdits({});
-    setBranchId(null); setTillId(""); setReference(""); setPaidOn(businessDate());
+    setBranchId(defaultBranch); setTillId(""); setReference(""); setPaidOn(businessDate()); setRefusal(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset on open only; the default fills in below
   }, [open, initialSupplier]);
+  // The branches arrive after the dialog opens: a branch-scoped caller (no
+  // central) gets their default as soon as it is known.
+  useEffect(() => {
+    if (open && branchId === null && defaultBranch) setBranchId(defaultBranch);
+  }, [open, branchId, defaultBranch]);
+
   useEffect(() => setEdits({}), [supplierId, amount]);
 
   const due = useGetPayablesDue(orgId, { supplier_id: supplierId ?? undefined, until: "2099-12-31" } as never, { query: { enabled: open && !!orgId && !!supplierId } });
@@ -70,6 +80,7 @@ export function PaymentDialog({ open, onOpenChange, supplierId: initialSupplier 
   const submit = async () => {
     if (!ready || !supplierId) return;
     setBusy(true);
+    setRefusal(null);
     try {
       const act = {
         supplier_id: supplierId, method, amount: amt, branch_id: branchId, till_id: isTill ? tillId : null,
@@ -82,7 +93,10 @@ export function PaymentDialog({ open, onOpenChange, supplierId: initialSupplier 
       toast.success(posts ? t("payables.toast.posted", "Posted.") : t("payables.toast.saved", "Saved."));
       onOpenChange(false);
     } catch (e) {
-      toast.error(getErrorMessage(e));
+      // Said in the dialog too, which stays open to fix it (walk 2026-12-19).
+      const message = getErrorMessage(e);
+      setRefusal(message);
+      toast.error(message);
     } finally {
       setBusy(false);
     }
@@ -108,9 +122,9 @@ export function PaymentDialog({ open, onOpenChange, supplierId: initialSupplier 
             </div>
             <div className="space-y-1.5"><Label>{t("payables.field.amount", "Amount")}</Label><MoneyField value={amount} onChange={setAmount} allowEmpty aria-label={t("payables.field.amount", "Amount")} /></div>
             <div className="space-y-1.5"><Label>{t("payables.field.paidOn", "Paid on")}</Label><DatePicker dateOnly value={paidOn} onChange={setPaidOn} triggerClassName="w-full" /></div>
+            <div className="space-y-1.5"><Label>{t("payables.field.branch", "Branch tag")}</Label><BranchTagSelect value={branchId} onChange={(b) => { setBranchId(b); setTillId(""); }} /></div>
             {isTill ? (
               <>
-                <div className="space-y-1.5"><Label>{t("payables.field.branch", "Branch tag")}</Label><BranchTagSelect value={branchId} onChange={(b) => { setBranchId(b); setTillId(""); }} /></div>
                 <div className="space-y-1.5">
                   <Label>{t("payables.field.till", "Till")}</Label>
                   <Select value={tillId} onValueChange={setTillId} disabled={!branchId}>
@@ -163,6 +177,7 @@ export function PaymentDialog({ open, onOpenChange, supplierId: initialSupplier 
           ) : null}
           {isTill ? <p className="text-xs text-muted-foreground">{t("payables.pay.tillPostsNow", "Cash from a till posts at once and writes a pay-out on that till. The till must be open.")}</p> : null}
           {!isTill && !canPost ? <p className="text-xs text-muted-foreground">{t("payables.pay.recordOnly", "You can record this payment. The owner or an admin posts it.")}</p> : null}
+          {refusal ? <p role="alert" className="text-sm text-destructive" data-testid="pay-refusal">{refusal}</p> : null}
         </div>
 
         <DialogFooter>

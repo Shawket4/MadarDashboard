@@ -95,14 +95,14 @@ export function TermDialog({ open, onOpenChange, term }: { open: boolean; onOpen
           {lines.map((l, i) => {
             const last = i === lines.length - 1;
             return (
-              <div key={l.key} className="grid grid-cols-2 items-end gap-2 rounded-lg border p-2 sm:grid-cols-5" data-testid="term-line">
-                <div className="space-y-1">
+              <div key={l.key} className="grid grid-cols-2 items-end gap-2 rounded-lg border p-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,2fr)_minmax(0,5rem)_auto]" data-testid="term-line">
+                <div className="min-w-0 space-y-1">
                   <Label className="text-xs">{t("payables.terms.kind.percent", "Percent")}</Label>
                   {last ? (
                     <p className="flex h-9 items-center text-sm text-muted-foreground">{t("payables.terms.rest", "The rest")}</p>
                   ) : (
                     <Select value={l.kind} onValueChange={(v) => set(l.key, { kind: v as TermLineKind })}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectTrigger className="w-full min-w-0"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="percent">{t("payables.terms.kind.percent", "Percent")}</SelectItem>
                         <SelectItem value="fixed">{t("payables.terms.kind.fixed", "Fixed amount")}</SelectItem>
@@ -110,18 +110,19 @@ export function TermDialog({ open, onOpenChange, term }: { open: boolean; onOpen
                     </Select>
                   )}
                 </div>
-                <div className="space-y-1">
+                <div className="min-w-0 space-y-1">
                   <Label className="text-xs">{l.kind === "percent" ? "%" : t("payables.field.amount", "Amount")}</Label>
                   {last ? <div className="h-9" /> : l.kind === "percent" ? <Input inputMode="decimal" value={l.percent} onChange={(e) => set(l.key, { percent: e.target.value })} aria-label="%" /> : <MoneyField value={l.amount} onChange={(v) => set(l.key, { amount: v })} allowEmpty />}
                 </div>
-                <div className="space-y-1">
+                <div className="col-span-2 min-w-0 space-y-1 sm:col-span-1">
                   <Label className="text-xs">{t("payables.terms.dueMode", "When due")}</Label>
                   <Select value={l.mode} onValueChange={(v) => set(l.key, { mode: v as DueMode })}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    {/* Its own flexible column (min-w-0): the long mode names stay inside it, never under the Days field. */}
+                    <SelectTrigger className="w-full min-w-0" aria-label={t("payables.terms.dueMode", "When due")}><SelectValue /></SelectTrigger>
                     <SelectContent>{MODES.map((m) => <SelectItem key={m} value={m}>{t(`payables.terms.mode.${m}`, MODE_FB[m])}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
-                <div className="space-y-1">
+                <div className="min-w-0 space-y-1">
                   <Label className="text-xs">{l.mode === "day_of_next_month" ? t("payables.terms.dayOfMonth", "Day of month") : t("payables.terms.days", "Days")}</Label>
                   <Input type="number" min="0" max={l.mode === "day_of_next_month" ? 28 : 365} value={l.mode === "day_of_next_month" ? l.dom : l.days} onChange={(e) => set(l.key, l.mode === "day_of_next_month" ? { dom: e.target.value } : { days: e.target.value })} />
                 </div>
