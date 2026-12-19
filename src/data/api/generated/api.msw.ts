@@ -7481,8 +7481,8 @@ export const getApprovePurchaseOrderMockHandler = (overrideResponse?: PurchaseOr
   }, options)
 }
 
-export const getCancelPurchaseOrderMockHandler = (overrideResponse?: PurchaseOrder | ((info: Parameters<HttpResponseResolver<{ id: string }, CancelPurchaseOrderRequest>>[0]) => Promise<PurchaseOrder> | PurchaseOrder), options?: RequestHandlerOptions) => {
-  return http.post<{ id: string }, CancelPurchaseOrderRequest>('*/purchasing/orders/:id/cancel', async (info: Parameters<HttpResponseResolver<{ id: string }, CancelPurchaseOrderRequest>>[0]) => {
+export const getCancelPurchaseOrderMockHandler = (overrideResponse?: PurchaseOrder | ((info: Parameters<HttpResponseResolver<{ id: string }, CancelPurchaseOrderRequest | null>>[0]) => Promise<PurchaseOrder> | PurchaseOrder), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }, CancelPurchaseOrderRequest | null>('*/purchasing/orders/:id/cancel', async (info: Parameters<HttpResponseResolver<{ id: string }, CancelPurchaseOrderRequest | null>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -7553,8 +7553,8 @@ export const getSendPurchaseOrderMockHandler = (overrideResponse?: PurchaseOrder
   }, options)
 }
 
-export const getSubmitPurchaseOrderMockHandler = (overrideResponse?: PurchaseOrder | ((info: Parameters<HttpResponseResolver<{ id: string }, SubmitPurchaseOrderRequest>>[0]) => Promise<PurchaseOrder> | PurchaseOrder), options?: RequestHandlerOptions) => {
-  return http.post<{ id: string }, SubmitPurchaseOrderRequest>('*/purchasing/orders/:id/submit', async (info: Parameters<HttpResponseResolver<{ id: string }, SubmitPurchaseOrderRequest>>[0]) => {
+export const getSubmitPurchaseOrderMockHandler = (overrideResponse?: PurchaseOrder | ((info: Parameters<HttpResponseResolver<{ id: string }, SubmitPurchaseOrderRequest | null>>[0]) => Promise<PurchaseOrder> | PurchaseOrder), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }, SubmitPurchaseOrderRequest | null>('*/purchasing/orders/:id/submit', async (info: Parameters<HttpResponseResolver<{ id: string }, SubmitPurchaseOrderRequest | null>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined

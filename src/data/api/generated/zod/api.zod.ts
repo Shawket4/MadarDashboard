@@ -26616,9 +26616,9 @@ export const CancelPurchaseOrderParams = zod.object({
   "id": zod.uuid().describe('Purchase order ID')
 })
 
-export const CancelPurchaseOrderBody = zod.object({
+export const CancelPurchaseOrderBody = zod.union([zod.object({
   "note": zod.string().nullish().describe('Why it was cancelled.')
-}).describe('`POST /purchasing/orders/{id}/cancel`\'s optional body.')
+}).describe('`POST /purchasing/orders/{id}/cancel`\'s optional body.'),zod.null()])
 
 export const CancelPurchaseOrderResponse = zod.object({
   "alternative_group_id": zod.uuid().nullish().describe('Quotes for the same need share this id.'),
@@ -27029,9 +27029,9 @@ export const SubmitPurchaseOrderParams = zod.object({
   "id": zod.uuid().describe('Purchase order ID')
 })
 
-export const SubmitPurchaseOrderBody = zod.object({
+export const SubmitPurchaseOrderBody = zod.union([zod.object({
   "cancel_alternatives_note": zod.string().nullish().describe('Why the group\'s other draft alternatives are cancelled on confirming.')
-}).describe('`POST /purchasing/orders/{id}/submit`\'s optional body.')
+}).describe('`POST /purchasing/orders/{id}/submit`\'s optional body.'),zod.null()])
 
 export const SubmitPurchaseOrderResponse = zod.object({
   "alternative_group_id": zod.uuid().nullish().describe('Quotes for the same need share this id.'),

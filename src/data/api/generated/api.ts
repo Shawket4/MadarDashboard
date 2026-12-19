@@ -41222,7 +41222,7 @@ export const useApprovePurchaseOrder = <TError = ErrorBody,
 
 export const cancelPurchaseOrder = (
     id: string,
-    cancelPurchaseOrderRequest: CancelPurchaseOrderRequest,
+    cancelPurchaseOrderRequestNull?: CancelPurchaseOrderRequest | null,
  options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
 ) => {
 
@@ -41230,7 +41230,7 @@ export const cancelPurchaseOrder = (
       return customInstance<PurchaseOrder>(
       {url: `/purchasing/orders/${id}/cancel`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
-      data: cancelPurchaseOrderRequest, signal
+      data: cancelPurchaseOrderRequestNull, signal
     },
       options);
     }
@@ -41268,9 +41268,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type CancelPurchaseOrderMutationResult = NonNullable<Awaited<ReturnType<typeof cancelPurchaseOrder>>>
-    export type CancelPurchaseOrderMutationBody = CancelPurchaseOrderRequest
+    export type CancelPurchaseOrderMutationBody = CancelPurchaseOrderRequest | null | undefined
     export type CancelPurchaseOrderMutationError = ErrorBody
-    export type CancelPurchaseOrderMutationVariables = {id: string;data: CancelPurchaseOrderRequest}
+    export type CancelPurchaseOrderMutationVariables = {id: string;data?: CancelPurchaseOrderRequest | null}
 
     export const useCancelPurchaseOrder = <TError = ErrorBody,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelPurchaseOrder>>, TError,CancelPurchaseOrderMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
@@ -41677,7 +41677,7 @@ workflows that don't formally place orders first.
  */
 export const submitPurchaseOrder = (
     id: string,
-    submitPurchaseOrderRequest: SubmitPurchaseOrderRequest,
+    submitPurchaseOrderRequestNull?: SubmitPurchaseOrderRequest | null,
  options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
 ) => {
 
@@ -41685,7 +41685,7 @@ export const submitPurchaseOrder = (
       return customInstance<PurchaseOrder>(
       {url: `/purchasing/orders/${id}/submit`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
-      data: submitPurchaseOrderRequest, signal
+      data: submitPurchaseOrderRequestNull, signal
     },
       options);
     }
@@ -41723,9 +41723,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type SubmitPurchaseOrderMutationResult = NonNullable<Awaited<ReturnType<typeof submitPurchaseOrder>>>
-    export type SubmitPurchaseOrderMutationBody = SubmitPurchaseOrderRequest
+    export type SubmitPurchaseOrderMutationBody = SubmitPurchaseOrderRequest | null | undefined
     export type SubmitPurchaseOrderMutationError = ErrorBody
-    export type SubmitPurchaseOrderMutationVariables = {id: string;data: SubmitPurchaseOrderRequest}
+    export type SubmitPurchaseOrderMutationVariables = {id: string;data?: SubmitPurchaseOrderRequest | null}
 
     /**
  * With Suppliers and payables on, an order whose total is above the
