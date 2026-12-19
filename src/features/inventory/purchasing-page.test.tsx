@@ -10,6 +10,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { toast } from "@/components/ui/toast";
 
 import { Cap, type Capability } from "@/generated/capabilities";
 
@@ -23,7 +24,6 @@ const api = {
   closePurchaseOrderShort: vi.fn(async () => ({})),
   cancelPurchaseOrder: vi.fn(async () => ({})),
 };
-const toastSuccess = vi.fn();
 let reorderData: unknown[] = [{ supplier_id: "s-1", supplier_name: "Test Supplies", lines: [] }];
 let dialogProps: Record<string, unknown> | null = null;
 let scope = { branchId: "b-1" as string | null, scopeBranchId: "b-1", isAllBranches: false };
@@ -61,7 +61,6 @@ vi.mock("@/data/authz/use-authz", async () => {
 });
 vi.mock("@/hooks/use-org-id", () => ({ useOrgId: () => "org-1" }));
 vi.mock("@/hooks/use-org-modules", () => ({ useOrgModules: () => modules, useCurrentOrg: () => ({ name: "Acme" }) }));
-vi.mock("@/components/ui/toast", () => ({ toast: { success: (m: string) => toastSuccess(m), error: vi.fn(), info: vi.fn() } }));
 vi.mock("./po-detail-sheet", () => ({ PoDetailSheet: () => null }));
 vi.mock("./purchasing-price-lists-tab", () => ({ PurchasingPriceListsTab: () => <div>price lists tab</div> }));
 vi.mock("./purchasing-returns-tab", () => ({ PurchasingReturnsTab: () => <div>returns tab</div> }));
@@ -107,7 +106,6 @@ beforeEach(() => {
   modules = [];
   ordersData = [po, ordered];
   Object.values(api).forEach((f) => f.mockClear());
-  toastSuccess.mockClear();
   reorderData = [{ supplier_id: "s-1", supplier_name: "Test Supplies", lines: [] }];
   dialogProps = null;
   scope = { branchId: "b-1", scopeBranchId: "b-1", isAllBranches: false };
@@ -231,7 +229,7 @@ describe("PurchasingPage: payables (approval, send, close short)", () => {
     expect(within(waiting).getByText("Waiting for you")).toBeInTheDocument();
     await userEvent.click(within(waiting).getByRole("button", { name: "Approve" }));
     expect(api.approvePurchaseOrder).toHaveBeenCalledWith("po-3", {});
-    await vi.waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("Approved and ordered"));
+    await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith("Approved and ordered"));
   });
 
   it("someone who cannot approve sees no Waiting for you and no Approve", () => {
@@ -264,7 +262,7 @@ describe("PurchasingPage: payables (approval, send, close short)", () => {
     mount();
     const row = screen.getAllByText("Test Supplies")[0].closest("tr") as HTMLElement;
     await userEvent.click(within(row).getByRole("button", { name: "Place order" }));
-    await vi.waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("Sent for approval"));
+    await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith("Sent for approval"));
   });
 
   it("a partly received order offers Close short, which needs a reason; a late order wears the Late pill", async () => {
