@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronRight, Factory } from "lucide-react";
 
-import { EmptyState, ErrorState } from "@/components/app/empty-state";
+import { ErrorState } from "@/components/app/empty-state";
 import { Link } from "@/components/app/link";
 import { Page, PageHeader } from "@/components/app/page";
 import { StatusPill } from "@/components/app/status-pill";
