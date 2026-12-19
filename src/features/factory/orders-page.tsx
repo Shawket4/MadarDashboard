@@ -49,7 +49,7 @@ export function OrdersPage() {
         accessorKey: "reference",
         header: t("factory.orders.cols.ref", "Ref"),
         meta: { label: t("factory.orders.cols.ref", "Ref"), phone: "title" },
-        cell: ({ row }) => <span className="font-mono text-sm font-medium">{row.original.reference}</span>,
+        cell: ({ row }) => <span dir="ltr" className="font-mono text-sm font-medium">{row.original.reference}</span>,
       },
       {
         id: "product",

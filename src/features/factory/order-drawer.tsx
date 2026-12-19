@@ -23,6 +23,7 @@ import { useAuthzAt } from "@/data/authz/use-authz";
 import { Cap } from "@/generated/capabilities";
 import { downloadBlob } from "@/lib/download";
 import { fmtDate, fmtDateTime, fmtMoney, fmtNumber } from "@/lib/format";
+import { ltrIsolate } from "@/lib/phone";
 import { CompleteDialog } from "./complete-dialog";
 import { ORDER_TONES, inputEdits, invalidateFactory, orderStatusLabel, parseQty, shortBy, unitLabel } from "./lib";
 import { PostingSummary } from "./posting-summary";
@@ -121,7 +122,7 @@ function OrderBody({ order, today }: { order: ProductionOrder; today: string }) 
   const onCancel = async () => {
     if (await confirm({
       title: t("factory.order.cancelOrder", "Cancel order"),
-      description: t("factory.order.cancelConfirm", { ref: order.reference, defaultValue: `Cancel ${order.reference}? Nothing has been posted, so no stock changes.` }),
+      description: t("factory.order.cancelConfirm", { ref: ltrIsolate(order.reference), defaultValue: `Cancel ${order.reference}? Nothing has been posted, so no stock changes.` }),
       confirmLabel: t("factory.order.cancelOrder", "Cancel order"),
       destructive: true,
     })) await act(() => cancelProductionOrder(order.id, {}), t("factory.status.cancelled", "Cancelled"));
@@ -161,7 +162,7 @@ function OrderBody({ order, today }: { order: ProductionOrder; today: string }) 
     <>
       <SheetHeader>
         <SheetTitle className="flex items-center gap-2">
-          <span className="font-mono">{order.reference}</span>
+          <span dir="ltr" className="font-mono">{order.reference}</span>
           <StatusPill popOn={order.status} tone={ORDER_TONES[order.status] ?? "neutral"}>{orderStatusLabel(t, order.status)}</StatusPill>
         </SheetTitle>
         <SheetDescription>
@@ -312,7 +313,7 @@ function OrderBody({ order, today }: { order: ProductionOrder; today: string }) 
         {order.status === "done" ? (
           <>
             {canVoid ? <Button variant="outline" disabled={busy} onClick={() => setVoiding(true)}><RotateCcw className="size-4" />{t("factory.order.void", "Void")}</Button> : null}
-            <Input type="number" inputMode="numeric" min="1" max="500" value={copies} onChange={(e) => setCopies(e.target.value)} className="tabular h-9 w-20" placeholder={t("factory.labels.copies", "Copies")} aria-label={t("factory.labels.copies", "Copies")} />
+            <Input type="number" inputMode="numeric" min="1" max="500" value={copies} onChange={(e) => setCopies(e.target.value)} className="tabular h-9 w-28" placeholder={t("factory.labels.copies", "Copies")} aria-label={t("factory.labels.copies", "Copies")} />
             <Button loading={busy} onClick={() => void printLabels()}><Printer className="size-4" />{t("factory.order.printLabels", "Print batch labels")}</Button>
           </>
         ) : null}
@@ -358,7 +359,7 @@ function EditDialog({ order, open, onOpenChange }: { order: ProductionOrder; ope
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
-        <DialogHeader><DialogTitle>{t("factory.order.edit", "Edit")} {order.reference}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{t("factory.order.edit", "Edit")} <bdi>{order.reference}</bdi></DialogTitle></DialogHeader>
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
