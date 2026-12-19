@@ -24,6 +24,7 @@ import {
   Printer,
   ShoppingCart,
   ReceiptText,
+  Landmark,
   QrCode,
   Truck,
   Utensils,
@@ -273,6 +274,25 @@ export const SETTINGS_NAV: SettingsGroup[] = [
         desc: "Order approval and supplier bill rules.",
         icon: ShoppingCart,
         caps: [Cap.orgSettingsEdit, Cap.purchasingOrdersRead],
+      },
+    ],
+  },
+  {
+    // The books (Release D3 S15): start and lock dates, account mapping, and
+    // the documents not posted yet. The owner's.
+    labelKey: "settings.groupAccounting",
+    fallback: "Accounting",
+    items: [
+      {
+        to: "/settings/accounting",
+        module: "accounting",
+        feature: "inventory",
+        labelKey: "nav.settingsAccounting",
+        fallback: "Accounting",
+        descKey: "nav.settingsAccountingDesc",
+        desc: "Start and lock dates, account mapping and documents not posted.",
+        icon: Landmark,
+        caps: [Cap.accountingSettingsEdit],
       },
     ],
   },
