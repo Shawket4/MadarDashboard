@@ -60,6 +60,8 @@ vi.mock("@/data/authz/use-authz", async () => {
   };
 });
 vi.mock("@/hooks/use-org-id", () => ({ useOrgId: () => "org-1" }));
+let mobile = false;
+vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => mobile }));
 vi.mock("@/hooks/use-org-modules", () => ({ useOrgModules: () => modules, useCurrentOrg: () => ({ name: "Acme" }) }));
 vi.mock("./po-detail-sheet", () => ({ PoDetailSheet: () => null }));
 vi.mock("./purchasing-price-lists-tab", () => ({ PurchasingPriceListsTab: () => <div>price lists tab</div> }));
@@ -110,6 +112,7 @@ beforeEach(() => {
   dialogProps = null;
   scope = { branchId: "b-1", scopeBranchId: "b-1", isAllBranches: false };
   urlSearch.reset();
+  mobile = false;
 });
 
 describe("PurchasingPage — orders", () => {
@@ -294,5 +297,22 @@ describe("PurchasingPage: payables (approval, send, close short)", () => {
     await userEvent.type(within(dialog).getByRole("textbox"), "Wrong item");
     await userEvent.click(within(dialog).getByRole("button", { name: "Cancel order" }));
     expect(api.cancelPurchaseOrder).toHaveBeenCalledWith("po-5", { note: "Wrong item" });
+  });
+});
+
+describe("PurchasingPage — phone cards", () => {
+  it("no card names its actions column (\"actions\") in English or Arabic", async () => {
+    held = [Cap.purchasingOrdersRead, Cap.purchasingOrdersCreate, Cap.purchasingOrdersEdit, Cap.purchasingSuppliersRead, Cap.purchasingSuppliersEdit];
+    mobile = true;
+    try {
+      await i18n.changeLanguage("ar");
+      mount();
+      await screen.findAllByText("Test Supplies");
+      expect(screen.queryByText(/^actions$/i)).toBeNull();
+      urlSearch.reset({ tab: "suppliers" });
+      expect(screen.queryByText(/^actions$/i)).toBeNull();
+    } finally {
+      await i18n.changeLanguage("en");
+    }
   });
 });
