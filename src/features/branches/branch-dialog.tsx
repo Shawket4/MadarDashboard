@@ -126,6 +126,7 @@ export function BranchDialog({ orgId, branch, defaultKind = "branch", open, onOp
   // A warehouse holds stock and never sells: no till, printer or tax settings.
   // A warehouse and a factory only hold stock: no tills, devices or menu.
   const isWarehouse = form.watch("kind") !== "branch";
+  const isFactory = form.watch("kind") === "factory";
   const isSuperAdmin = useAuthStore((s) => s.user?.role) === "super_admin";
   const taxShown = isSuperAdmin && !isWarehouse;
   // Dawam is on as its pages are (nav: module + feature): the plan has it (or an add-on) AND the module is switched on.
@@ -279,8 +280,8 @@ export function BranchDialog({ orgId, branch, defaultKind = "branch", open, onOp
         <DialogHeader>
           <DialogTitle>
             {editing
-              ? isWarehouse ? t("branches.editWarehouseTitle", "Edit warehouse") : t("branches.editTitle", "Edit Branch")
-              : isWarehouse ? t("branches.newWarehouseTitle", "New warehouse") : t("branches.newTitle", "New Branch")}
+              ? isFactory ? t("branches.editFactoryTitle", "Edit factory") : isWarehouse ? t("branches.editWarehouseTitle", "Edit warehouse") : t("branches.editTitle", "Edit Branch")
+              : isFactory ? t("branches.newFactoryTitle", "New factory") : isWarehouse ? t("branches.newWarehouseTitle", "New warehouse") : t("branches.newTitle", "New Branch")}
           </DialogTitle>
           <DialogDescription>{t("branches.subtitle", "Manage your branch locations and printer config")}</DialogDescription>
         </DialogHeader>
@@ -302,7 +303,7 @@ export function BranchDialog({ orgId, branch, defaultKind = "branch", open, onOp
                 />
                 <p className="text-xs text-muted-foreground">
                   {field.value === "factory"
-                    ? t("branches.kindFactoryHint", "Makes products from ingredients and holds them as stock. It never sells: no tills, devices or menu.")
+                    ? t("branches.kindFactoryHint", "Makes products and holds them as stock. It never sells: no tills, devices or menu.")
                     : field.value === "warehouse"
                     ? t("branches.kindWarehouseHint", "Holds stock and sends it to branches. It never sells: no tills, devices or menu.")
                     : t("branches.kindBranchHint", "Sells through tills and devices, and keeps its own stock.")}
@@ -318,7 +319,7 @@ export function BranchDialog({ orgId, branch, defaultKind = "branch", open, onOp
             )} />
             <FormField control={form.control} name="name" render={({ field }) => (
               <FormItem>
-                <FormLabel>{isWarehouse ? t("branches.warehouseName", "Warehouse name") : t("branches.branchName", "Branch Name")}</FormLabel>
+                <FormLabel>{isFactory ? t("branches.factoryName", "Factory name") : isWarehouse ? t("branches.warehouseName", "Warehouse name") : t("branches.branchName", "Branch Name")}</FormLabel>
                 <FormControl><Input {...field} /></FormControl>
                 <FormMessage />
               </FormItem>
