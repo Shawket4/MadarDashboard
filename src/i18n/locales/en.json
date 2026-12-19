@@ -3409,7 +3409,14 @@
       "PRODUCTION_VOID_WINDOW": "The 24-hour window to void this order has passed.",
       "PRODUCTION_WRONG_STATUS": "This order has moved on. Refresh to see where it is.",
       "PRODUCTION_ZERO_OUTPUT": "A batch with no good output cannot be completed.",
-      "MODULE_OFF": "This part of Madar is switched off for this business. Ask Madar to switch it on."
+      "MODULE_OFF": "This part of Madar is switched off for this business. Ask Madar to switch it on.",
+      "DIFFERENCE_RESOLVED": "This difference was already settled.",
+      "DISPATCH_LESS_NEEDS_NOTE": "Say why you're sending less.",
+      "DISPATCH_MORE_THAN_ACCEPTED": "You can't send more than was accepted.",
+      "PARTIAL_RECEIPTS_OFF": "Partial receipts are off for this organization.",
+      "RESOLUTION_DOESNT_FIT": "That way of settling doesn't fit this difference.",
+      "TRANSFER_LINES_FIXED": "Quantities are fixed once accepted. Make a new offer for more.",
+      "TRANSFER_NEEDS_ACCEPTANCE": "This organization needs the other side to accept every transfer. Send it as an offer."
     },
     "tooManyRequests": "Too many requests just now. Try again in a moment.",
     "contact": "Contact Madar",
