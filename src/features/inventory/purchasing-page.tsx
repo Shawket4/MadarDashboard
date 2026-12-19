@@ -99,7 +99,6 @@ export function PurchasingPage() {
     () => new Map((Array.isArray(branchList.data) ? branchList.data : []).map((b) => [b.id, b.kind as string])),
     [branchList.data],
   );
-  );
   const anyCovered = (reorder.data ?? []).some((g) => g.lines.some((l) => l.covered));
 
   const logoUrl = useExportLogo();
