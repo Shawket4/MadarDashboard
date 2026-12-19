@@ -12,7 +12,7 @@ import type { OrgInventorySettings } from "@/data/api/generated/models";
 import { updateInventorySettings } from "@/data/api/generated/api";
 import { getErrorMessage } from "@/data/api/errors";
 import { invalidateInventory } from "./lib";
-import { bpToPct, buildSettingsPatch, pctToBp, type TransferSettingsForm } from "./transfers-lib";
+import { groupByKind, bpToPct, buildSettingsPatch, pctToBp, type TransferSettingsForm } from "./transfers-lib";
 
 // The transfer fields of OrgInventorySettings arrive with the regenerated client (C4).
 interface Wire {
@@ -23,7 +23,7 @@ interface Wire {
   transfer_pricing?: string;
   transfer_markup_bp?: number;
   transfer_overdue_hours?: number;
-  transfer_location_markups?: { branch_id: string; branch_name: string; markup_bp: number | null }[];
+  transfer_location_markups?: { branch_id: string; branch_name: string; kind?: string; markup_bp: number | null }[];
   stocktake_variance_threshold_pct: number;
 }
 
@@ -141,8 +141,11 @@ export function TransferSettingsSection({ orgId, settings }: { orgId: string; se
             {places.length ? (
               <div className="space-y-2">
                 <Label>{t("inventory.settings.transfers.markupByLocation", "Markup per sending place")}</Label>
+                {groupByKind(places.map((p) => ({ ...p, id: p.branch_id }))).map((g) => (
+                  <div key={g.kind} className="space-y-1">
+                    <p className="text-xs font-medium text-muted-foreground">{({ factory: t("inventory.transfers.group.factories", "Factories"), warehouse: t("inventory.transfers.group.warehouses", "Warehouses"), branch: t("inventory.transfers.group.branches", "Branches") })[g.kind]}</p>
                 <ul className="divide-y rounded-lg border">
-                  {places.map((p) => {
+                  {g.items.map((p) => {
                     const own = form.markups[p.branch_id] ?? null;
                     return (
                       <li key={p.branch_id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
@@ -160,6 +163,8 @@ export function TransferSettingsSection({ orgId, settings }: { orgId: string; se
                     );
                   })}
                 </ul>
+                  </div>
+                ))}
               </div>
             ) : null}
           </div>

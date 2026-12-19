@@ -1,6 +1,6 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import type { TFunction } from "i18next";
-import { ArrowRight, Warehouse } from "lucide-react";
+import { ArrowRight, Factory, Warehouse } from "lucide-react";
 
 import { StatusPill } from "@/components/app/status-pill";
 import type { StockTransfer } from "@/data/api/generated/models";
@@ -12,14 +12,19 @@ export const lineSummary = (tr: StockTransfer) =>
     ? `${tr.lines[0].ingredient_name} · ${fmtNumber(tr.lines[0].qty_requested ?? tr.lines[0].qty_sent)} ${fmtUnit(tr.lines[0].unit)}`
     : tr.lines.map((l) => l.ingredient_name).join(", ");
 
-export function RouteCell({ from, to, fromWarehouse, toWarehouse, sub }: { from: string; to: string; fromWarehouse?: boolean; toWarehouse?: boolean; sub?: string }) {
+/** Factory and warehouse get an icon; a branch none. */
+export function KindIcon({ kind, className = "size-3.5 text-muted-foreground" }: { kind?: string | null; className?: string }) {
+  return kind === "factory" ? <Factory className={className} /> : kind === "warehouse" ? <Warehouse className={className} /> : null;
+}
+
+export function RouteCell({ from, to, fromKind, toKind, sub }: { from: string; to: string; fromKind?: string | null; toKind?: string | null; sub?: string }) {
   return (
     <span className="block">
       <span className="flex items-center gap-1.5 text-sm">
-        {fromWarehouse ? <Warehouse className="size-3.5 text-muted-foreground" /> : null}
+        <KindIcon kind={fromKind} />
         {from}
         <ArrowRight className="size-3.5 text-muted-foreground rtl:rotate-180" />
-        {toWarehouse ? <Warehouse className="size-3.5 text-muted-foreground" /> : null}
+        <KindIcon kind={toKind} />
         {to}
       </span>
       {sub ? <span className="block text-xs text-muted-foreground">{sub}</span> : null}
@@ -28,7 +33,7 @@ export function RouteCell({ from, to, fromWarehouse, toWarehouse, sub }: { from:
 }
 
 const routeOf = (tr: StockTransfer, sub?: string) => (
-  <RouteCell from={tr.source_branch_name} to={tr.destination_branch_name} fromWarehouse={tr.source_kind === "warehouse"} toWarehouse={tr.destination_kind === "warehouse"} sub={sub} />
+  <RouteCell from={tr.source_branch_name} to={tr.destination_branch_name} fromKind={tr.source_kind} toKind={tr.destination_kind} sub={sub} />
 );
 
 /** "Requested by {loc} · date" / "Proposed by …" ("by you" when it's yours). */

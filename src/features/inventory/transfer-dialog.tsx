@@ -28,6 +28,7 @@ import { fmtMoney, fmtNumber, fmtUnit } from "@/lib/format";
 import { checkReceiveLine, invalidateInventory } from "./lib";
 import { isPickable } from "./archive";
 import { approvalCaptionKey, isRequestAccept, linesFixed } from "./transfers-lib";
+import { LocationSelectItems } from "./transfer-location-items";
 import { useTransferSettings } from "./transfers-settings";
 import { transferErrorMessage } from "./transfers-errors";
 
@@ -218,7 +219,7 @@ export function TransferDialog({
     : asRequest ? t("inventory.transfers.requestTitle", "Request stock")
     : t("inventory.transfers.createTitle", "New transfer");
   // Your own side is where you work; the other side, any location (both, once fixed).
-  const all: { id: string; name: string }[] = locations.data ?? branches;
+  const all: { id: string; name: string; kind?: string }[] = locations.data ?? branches;
   const fixed = locked || !!made;
   const sourceList = fixed || asRequest ? all : branches;
   const destList = fixed || !asRequest ? all : branches;
@@ -265,7 +266,7 @@ export function TransferDialog({
               <Label>{t("inventory.transfers.from", "From")}</Label>
               <Select value={sourceId} onValueChange={(v) => setSourceId(v)} disabled={fixed}>
                 <SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
-                <SelectContent>{sourceList.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}</SelectContent>
+                <SelectContent><LocationSelectItems locations={sourceList} /></SelectContent>
               </Select>
             </div>
             <ArrowRight className="mb-2.5 size-4 shrink-0 text-muted-foreground rtl:rotate-180" />
@@ -273,7 +274,7 @@ export function TransferDialog({
               <Label>{t("inventory.transfers.to", "To")}</Label>
               <Select value={destId} onValueChange={setDestId} disabled={fixed}>
                 <SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
-                <SelectContent>{destList.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}</SelectContent>
+                <SelectContent><LocationSelectItems locations={destList} /></SelectContent>
               </Select>
             </div>
           </div>

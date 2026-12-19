@@ -7,7 +7,7 @@ import { buildTimeline, isRequestAccept, lineOpenQty, type TimelineEvent, type T
 
 /** Newest last, grouped by day, times in the org zone (the house helpers). */
 export function TransferTimeline({ transfer: tr, settings }: { transfer: StockTransfer; settings?: TransferSettings | null }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const byLine = new Map(tr.lines.map((l) => [l.id, l]));
   const qtyOf = (l: StockTransfer["lines"][number], q: number) => `${fmtNumber(q)} ${l.ingredient_name}`;
   const list = (parts: string[]) => parts.join(" · ");
@@ -33,7 +33,7 @@ export function TransferTimeline({ transfer: tr, settings }: { transfer: StockTr
         return list(tr.lines.map((l) => qtyOf(l, l.qty_requested ?? l.qty_sent)));
       case "accepted":
         return isRequestAccept(settings)
-          ? t("inventory.transfers.quantitiesFixed", { list: tr.lines.map((l) => fmtNumber(l.qty_sent)).join(` ${t("common.and", "and")} `), defaultValue: `Quantities fixed at ${tr.lines.map((l) => fmtNumber(l.qty_sent)).join(" and ")}` })
+          ? t("inventory.transfers.quantitiesFixed", { list: new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(tr.lines.map((l) => fmtNumber(l.qty_sent))), defaultValue: "Quantities fixed at {{list}}" })
           : null;
       case "sent": {
         const base = list(tr.lines.map((l) => qtyOf(l, l.qty_sent)));

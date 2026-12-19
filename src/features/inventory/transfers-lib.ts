@@ -267,3 +267,15 @@ export function buildSettingsPatch(
   if (changed.length) body.transfer_location_markups = Object.keys(next.markups).map((id) => ({ branch_id: id, markup_bp: next.markups[id] ?? null }));
   return body;
 }
+
+// ── Location kinds: factory | warehouse | branch ─────────────────────────────
+
+/** A stock location that is not a selling branch (a warehouse or a factory). */
+export const isStockLocation = (kind: string | null | undefined) => !!kind && kind !== "branch";
+
+export const KIND_ORDER = ["factory", "warehouse", "branch"] as const;
+
+/** Locations grouped Factories, Warehouses, Branches (empty groups left out). */
+export function groupByKind<T extends { kind?: string | null }>(items: T[]): { kind: (typeof KIND_ORDER)[number]; items: T[] }[] {
+  return KIND_ORDER.map((k) => ({ kind: k, items: items.filter((i) => (i.kind === "factory" || i.kind === "warehouse" ? i.kind : "branch") === k) })).filter((g) => g.items.length);
+}

@@ -77,7 +77,7 @@ export function TransferDispatchDialog({ transfer: tr, onClose, onDone }: Props)
         <DialogHeader>
           <DialogTitle>{t("inventory.transfers.sendTitle", { ref: tr.reference, defaultValue: `Send ${tr.reference}` })}</DialogTitle>
           <DialogDescription>
-            {t("inventory.transfers.dispatchConsequence", {
+            {t("inventory.transfers.dispatchConsequenceTo", {
               from: tr.source_branch_name, to: tr.destination_branch_name,
               defaultValue: `The stock leaves ${tr.source_branch_name} now and is in transit until ${tr.destination_branch_name} receives it.`,
             })}

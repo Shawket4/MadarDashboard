@@ -4,7 +4,7 @@ import { Cap } from "@/generated/capabilities";
 import { transferActions } from "./lib";
 import {
   buildDispatchBody, buildSettingsPatch, buildTimeline, checkDispatchLine, fmtAgeMinutes, groupRequests, lineOpenQty,
-  resolutionsFor, settleValid, transferActionsV2, transferPill, type TransferSettingsForm,
+  groupByKind, isStockLocation, resolutionsFor, settleValid, transferActionsV2, transferPill, type TransferSettingsForm,
 } from "./transfers-lib";
 
 const base = { source_branch_id: "wh", destination_branch_id: "shop" };
@@ -139,5 +139,23 @@ describe("settings patch", () => {
     expect(buildSettingsPatch(cur, { ...cur, markups: { b1: 2000 } }, 5)).toEqual({
       stocktake_variance_threshold_pct: 5, transfer_location_markups: [{ branch_id: "b1", markup_bp: 2000 }],
     });
+  });
+});
+
+describe("location kinds", () => {
+  it("a factory is a stock location like a warehouse (so Replenish shows for it); a branch is not", () => {
+    expect(isStockLocation("factory")).toBe(true);
+    expect(isStockLocation("warehouse")).toBe(true);
+    expect(isStockLocation("branch")).toBe(false);
+    expect(isStockLocation(undefined)).toBe(false);
+  });
+
+  it("pickers group Factories, Warehouses, Branches in that order", () => {
+    const g = groupByKind([
+      { id: "b", kind: "branch" }, { id: "w", kind: "warehouse" }, { id: "f", kind: "factory" }, { id: "b2" },
+    ]);
+    expect(g.map((x) => x.kind)).toEqual(["factory", "warehouse", "branch"]);
+    expect(g[2].items.map((i) => i.id)).toEqual(["b", "b2"]);
+    expect(groupByKind([{ id: "b", kind: "branch" }]).map((x) => x.kind)).toEqual(["branch"]);
   });
 });

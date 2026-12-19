@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { ArrowRight, Ban, Check, PackageCheck, Pencil, Scale, Send, Warehouse, X, XCircle } from "lucide-react";
+import { ArrowRight, Ban, Check, PackageCheck, Pencil, Scale, Send, X, XCircle } from "lucide-react";
 import { toast } from "@/components/ui/toast";
 
 import {
@@ -29,6 +29,7 @@ import { TransferReceiveDialog } from "./transfer-receive-dialog";
 import { TransferCloseDialog } from "./transfer-close-dialog";
 import { TransferSettleDialog } from "./transfer-settle-dialog";
 import { TransferTimeline } from "./transfer-timeline";
+import { KindIcon } from "./transfers-columns";
 import { transferErrorMessage } from "./transfers-errors";
 import { TransferDialog, type TransferDialogMode } from "./transfer-dialog";
 import { ArchivedBadge, useArchivedIngredientIds } from "./archive";
@@ -101,10 +102,10 @@ export function TransferDrawer({ transfer: tr, onOpenChange, onChanged, branches
               ) : null}
             </SheetTitle>
             <SheetDescription className="flex items-center gap-1.5">
-              {tr.source_kind === "warehouse" ? <Warehouse className="size-3.5" /> : null}
+              <KindIcon kind={tr.source_kind} className="size-3.5" />
               {tr.source_branch_name}
               <ArrowRight className="size-3.5 rtl:rotate-180" />
-              {tr.destination_kind === "warehouse" ? <Warehouse className="size-3.5" /> : null}
+              <KindIcon kind={tr.destination_kind} className="size-3.5" />
               {tr.destination_branch_name}
             </SheetDescription>
           </SheetHeader>

@@ -25,7 +25,7 @@ import { exportFile, type ExcelColumn, toastExportError } from "@/lib/excel";
 import { EXPORT_REQUEST, fetchAllPages } from "@/lib/export-all";
 import { TransferDialog } from "./transfer-dialog";
 import { TransferDrawer } from "./transfer-drawer";
-import { transferPillLabel, groupRequests } from "./transfers-lib";
+import { transferPillLabel, groupRequests, isStockLocation } from "./transfers-lib";
 import { useTransferSettings } from "./transfers-settings";
 import { listColumns } from "./transfers-columns";
 import { TransfersRequestsTab, TransfersPreparingTab } from "./transfers-requests-tab";
@@ -141,7 +141,7 @@ export function TransfersPage() {
         actions={
           <>
             <ExportButton onExport={handleExport} loading={exporting} disabled={!listTab || !(transfers.data?.length)} />
-            {here?.kind === "warehouse" && canCreateHere && selling.length ? (
+            {isStockLocation(here?.kind) && canCreateHere && selling.length ? (
               <Button variant="outline" onClick={() => setReplenishOpen(true)}>
                 <PackageSearch className="size-4" />
                 {t("inventory.transfers.replenish", "Replenish a branch")}
@@ -234,7 +234,7 @@ export function TransfersPage() {
         onDone={(tr) => { setOpenedSnapshot(tr); setOpenId(tr.id); }}
       />
 
-      {here?.kind === "warehouse" ? (
+      {isStockLocation(here?.kind) ? (
         <ReplenishDialog
           open={replenishOpen}
           onOpenChange={setReplenishOpen}
