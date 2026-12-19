@@ -3602,7 +3602,8 @@
       "RETURN_OVER_RECEIVED": "Only {{max}} can be returned from that delivery.",
       "PRICE_LINE_INVALID": "Check the price line: {{field}}.",
       "FACTORY_CANNOT_SELL": "This is a factory: it makes and holds stock and doesn't sell.",
-      "FACTORY_LIMIT": "This business already has as many factories as it can have. Ask Madar support to raise the limit."
+      "FACTORY_LIMIT": "This business already has as many factories as it can have. Ask Madar support to raise the limit.",
+      "BRANCH_TAG_REQUIRED": "Pick one of your own branches. You can only record supplier documents and payments for the branches you work at."
     },
     "tooManyRequests": "Too many requests just now. Try again in a moment.",
     "contact": "Contact Madar",
