@@ -14,6 +14,7 @@ import type { SupplierDocFull } from "@/data/api/generated/models";
 import { getErrorMessage } from "@/data/api/errors";
 import { ALL_BRANCHES_ID } from "@/data/scope/use-scope";
 import { useDialogAttemptKeys } from "@/lib/attempt-key";
+import { useOrgId } from "@/hooks/use-org-id";
 import { businessDate, fmtDate } from "@/lib/format";
 import { invalidatePayables } from "./lib";
 import { SupplierPicker } from "./parts";
@@ -22,6 +23,7 @@ const BILLABLE = new Set(["ordered", "partially_received", "received"]);
 
 export function BillFromOrdersDialog({ open, onOpenChange, onCreated }: { open: boolean; onOpenChange: (o: boolean) => void; onCreated?: (d: SupplierDocFull) => void }) {
   const { t } = useTranslation();
+  const orgId = useOrgId() ?? "";
   const keys = useDialogAttemptKeys(open);
   const [supplierId, setSupplierId] = useState<string | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -40,7 +42,7 @@ export function BillFromOrdersDialog({ open, onOpenChange, onCreated }: { open: 
     setBusy(true);
     try {
       const act = { purchase_order_ids: [...picked].sort(), supplier_number: number.trim() || null, doc_date: date || null };
-      const doc = await billFromOrders(orgIdOf(), { ...act, client_ref: keys.keyFor(act) } as never);
+      const doc = await billFromOrders(orgId, { ...act, client_ref: keys.keyFor(act) } as never);
       keys.settle(act);
       await invalidatePayables();
       toast.success(t("payables.toast.saved", "Saved."));
@@ -52,8 +54,6 @@ export function BillFromOrdersDialog({ open, onOpenChange, onCreated }: { open: 
       setBusy(false);
     }
   };
-  // The org is the first order's own.
-  const orgIdOf = () => (orders.data ?? []).find((p) => picked.has(p.id))?.org_id ?? "";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
