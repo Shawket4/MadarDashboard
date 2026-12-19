@@ -17,6 +17,908 @@ marketing site's /.well-known/mcp/server-card.json redirects here.
 export const McpServerCardResponse = zod.unknown()
 
 
+export const DeleteAccountParams = zod.object({
+  "id": zod.uuid().describe('Account ID')
+})
+
+export const DeleteAccountResponse = zod.void()
+
+
+export const UpdateAccountParams = zod.object({
+  "id": zod.uuid().describe('Account ID')
+})
+
+export const UpdateAccountBody = zod.object({
+  "code": zod.string().nullish().describe('The new code.'),
+  "is_active": zod.boolean().nullish().describe('Archive (false) or restore (true) the account.'),
+  "name_ar": zod.string().nullish().describe('The new Arabic name.'),
+  "name_en": zod.string().nullish().describe('The new English name.'),
+  "parent_id": zod.uuid().nullish().describe('The new parent; `null` clears it.'),
+  "subtype": zod.union([zod.enum(['cash', 'bank', 'clearing', 'receivable', 'inventory', 'vat_input', 'current_asset', 'fixed_asset', 'payable', 'grni', 'vat_output', 'current_liability', 'long_term_liability', 'equity', 'retained_earnings', 'opening_balance', 'sales', 'contra_sales', 'other_income', 'cost_of_sales', 'operating_expense', 'other_expense']).describe('The new subtype (refused when it changes the type of a used account).'),zod.null()]).optional()
+}).describe('`PATCH /accounting/accounts/{id}`. Every field optional; an absent field is\nunchanged and `parent_id: null` clears the parent.')
+
+export const UpdateAccountResponse = zod.object({
+  "balance": zod.int().describe('The all-time balance, signed by the account\'s normal side.'),
+  "code": zod.string().describe('The account code (`1110`), unique per org.'),
+  "id": zod.uuid().describe('The account.'),
+  "is_active": zod.boolean().describe('False once archived.'),
+  "mapped_roles": zod.array(zod.string()).describe('The mapping roles that point at this account.'),
+  "name": zod.string().describe('The name in the caller\'s language (`Accept-Language: ar` gives `name_ar`).'),
+  "name_ar": zod.string().describe('Arabic name.'),
+  "name_en": zod.string().describe('English name.'),
+  "org_id": zod.uuid().describe('The organisation.'),
+  "parent_id": zod.uuid().nullish().describe('The parent account (display grouping only).'),
+  "subtype": zod.enum(['cash', 'bank', 'clearing', 'receivable', 'inventory', 'vat_input', 'current_asset', 'fixed_asset', 'payable', 'grni', 'vat_output', 'current_liability', 'long_term_liability', 'equity', 'retained_earnings', 'opening_balance', 'sales', 'contra_sales', 'other_income', 'cost_of_sales', 'operating_expense', 'other_expense']).describe('The subtype.'),
+  "template_key": zod.string().nullish().describe('The template key of a seeded account.'),
+  "type": zod.enum(['asset', 'liability', 'equity', 'income', 'expense']).describe('The type, which follows the subtype.'),
+  "used": zod.boolean().describe('True when any journal line uses the account.')
+}).describe('One account of the chart.')
+
+
+export const GetJournalEntryParams = zod.object({
+  "id": zod.uuid().describe('Journal entry ID')
+})
+
+export const GetJournalEntryResponse = zod.object({
+  "branch_id": zod.uuid().nullish().describe('The location of a day-stream entry.'),
+  "branch_name": zod.string().nullish().describe('The location\'s name.'),
+  "created_at": zod.iso.datetime({"offset":true}).describe('When it was created.'),
+  "created_by": zod.uuid().nullish().describe('Who created it (absent for the poster).'),
+  "created_by_name": zod.string().nullish().describe('That person\'s name.'),
+  "date": zod.iso.date().describe('The accounting date.'),
+  "event_date": zod.iso.date().nullish().describe('When the event happened, if the entry was moved past the lock date.'),
+  "id": zod.uuid().describe('The entry.'),
+  "kind": zod.enum(['original', 'adjustment', 'reversal', 'manual', 'opening']).describe('What kind of entry.'),
+  "lines": zod.array(zod.object({
+  "account_code": zod.string().describe('The account\'s code.'),
+  "account_id": zod.uuid().describe('The account.'),
+  "account_name": zod.string().describe('The account\'s name in the caller\'s language.'),
+  "branch_id": zod.uuid().nullish().describe('The location the line belongs to.'),
+  "branch_name": zod.string().nullish().describe('The location\'s name.'),
+  "credit": zod.int().describe('The credit amount (0 on a debit line).'),
+  "debit": zod.int().describe('The debit amount (0 on a credit line).'),
+  "id": zod.uuid().describe('The line.'),
+  "label": zod.string().nullish().describe('A line note.'),
+  "position": zod.int().describe('Its order in the entry.'),
+  "role": zod.union([zod.enum(['tender', 'till_cash', 'safe_cash', 'inventory', 'goods_in_transit', 'vat_output', 'vat_input', 'sales', 'service_charge', 'delivery_fees', 'discounts', 'refunds', 'tips_payable', 'cogs', 'waste', 'staff_meals', 'stock_count_diff', 'stock_valuation_diff', 'transfer_differences', 'ppv', 'production_variance', 'production_overhead', 'grni', 'ap', 'pay_method', 'payout', 'pay_in', 'employee_advances', 'expense', 'cash_over_short', 'opening_balance', 'retained_earnings', 'rounding']).describe('The mapping role that produced the line (absent on manual lines).'),zod.null()]).optional(),
+  "supplier_id": zod.uuid().nullish().describe('The supplier the line belongs to.'),
+  "supplier_name": zod.string().nullish().describe('The supplier\'s name.')
+}).describe('One line of a journal entry.')).describe('The lines (empty in lists).'),
+  "memo": zod.string().nullish().describe('The memo.'),
+  "number": zod.int().nullish().describe('The number, minted at posting (absent on a draft).'),
+  "org_id": zod.uuid().describe('The organisation.'),
+  "posted_at": zod.iso.datetime({"offset":true}).nullish().describe('When it was posted.'),
+  "posted_by": zod.uuid().nullish().describe('Who posted it.'),
+  "posted_by_name": zod.string().nullish().describe('That person\'s name.'),
+  "ref": zod.string().nullish().describe('The reference (`JE-12`), absent on a draft.'),
+  "reversed_by_id": zod.uuid().nullish().describe('The entry that reversed this one.'),
+  "reversed_by_ref": zod.string().nullish().describe('That entry\'s reference.'),
+  "reverses_id": zod.uuid().nullish().describe('The entry this one reverses.'),
+  "reverses_ref": zod.string().nullish().describe('That entry\'s reference.'),
+  "source_id": zod.uuid().nullish().describe('The source document or day stream.'),
+  "source_ref": zod.string().nullish().describe('The source\'s display reference (`BL-124`, `Branch A · 2026-12-19`).'),
+  "source_type": zod.union([zod.enum(['pos_day', 'stock_day', 'purchase', 'purchase_return', 'stocktake', 'transfer', 'production_order', 'supplier_doc', 'supplier_payment', 'till_cash_day', 'till_close', 'stock_valuation', 'manual']).describe('The source type of an automatic entry.'),zod.null()]).optional(),
+  "source_version": zod.int().nullish().describe('Which posting of the source this is (1, 2, ...).'),
+  "status": zod.enum(['draft', 'posted', 'reversed']).describe('Where it is in its life.'),
+  "total": zod.int().describe('The sum of the debits.')
+}).describe('A journal entry.')
+
+
+export const DeleteJournalEntryParams = zod.object({
+  "id": zod.uuid().describe('Journal entry ID')
+})
+
+export const DeleteJournalEntryResponse = zod.void()
+
+
+export const UpdateJournalEntryParams = zod.object({
+  "id": zod.uuid().describe('Journal entry ID')
+})
+
+export const UpdateJournalEntryBody = zod.object({
+  "date": zod.iso.date().nullish().describe('The new date.'),
+  "lines": zod.array(zod.object({
+  "account_id": zod.uuid().describe('The account.'),
+  "branch_id": zod.uuid().nullish().describe('The location.'),
+  "credit": zod.int().nullish().describe('The credit amount.'),
+  "debit": zod.int().nullish().describe('The debit amount.'),
+  "label": zod.string().nullish().describe('A line note.'),
+  "supplier_id": zod.uuid().nullish().describe('The supplier.')
+}).describe('One line of a manual entry: exactly one of `debit` / `credit` above 0.')).nullish().describe('The new lines (replace the old ones).'),
+  "memo": zod.string().nullish().describe('The new memo.')
+}).describe('`PATCH /accounting/entries/{id}`: a draft only; `lines` replace the old ones.')
+
+export const UpdateJournalEntryResponse = zod.object({
+  "branch_id": zod.uuid().nullish().describe('The location of a day-stream entry.'),
+  "branch_name": zod.string().nullish().describe('The location\'s name.'),
+  "created_at": zod.iso.datetime({"offset":true}).describe('When it was created.'),
+  "created_by": zod.uuid().nullish().describe('Who created it (absent for the poster).'),
+  "created_by_name": zod.string().nullish().describe('That person\'s name.'),
+  "date": zod.iso.date().describe('The accounting date.'),
+  "event_date": zod.iso.date().nullish().describe('When the event happened, if the entry was moved past the lock date.'),
+  "id": zod.uuid().describe('The entry.'),
+  "kind": zod.enum(['original', 'adjustment', 'reversal', 'manual', 'opening']).describe('What kind of entry.'),
+  "lines": zod.array(zod.object({
+  "account_code": zod.string().describe('The account\'s code.'),
+  "account_id": zod.uuid().describe('The account.'),
+  "account_name": zod.string().describe('The account\'s name in the caller\'s language.'),
+  "branch_id": zod.uuid().nullish().describe('The location the line belongs to.'),
+  "branch_name": zod.string().nullish().describe('The location\'s name.'),
+  "credit": zod.int().describe('The credit amount (0 on a debit line).'),
+  "debit": zod.int().describe('The debit amount (0 on a credit line).'),
+  "id": zod.uuid().describe('The line.'),
+  "label": zod.string().nullish().describe('A line note.'),
+  "position": zod.int().describe('Its order in the entry.'),
+  "role": zod.union([zod.enum(['tender', 'till_cash', 'safe_cash', 'inventory', 'goods_in_transit', 'vat_output', 'vat_input', 'sales', 'service_charge', 'delivery_fees', 'discounts', 'refunds', 'tips_payable', 'cogs', 'waste', 'staff_meals', 'stock_count_diff', 'stock_valuation_diff', 'transfer_differences', 'ppv', 'production_variance', 'production_overhead', 'grni', 'ap', 'pay_method', 'payout', 'pay_in', 'employee_advances', 'expense', 'cash_over_short', 'opening_balance', 'retained_earnings', 'rounding']).describe('The mapping role that produced the line (absent on manual lines).'),zod.null()]).optional(),
+  "supplier_id": zod.uuid().nullish().describe('The supplier the line belongs to.'),
+  "supplier_name": zod.string().nullish().describe('The supplier\'s name.')
+}).describe('One line of a journal entry.')).describe('The lines (empty in lists).'),
+  "memo": zod.string().nullish().describe('The memo.'),
+  "number": zod.int().nullish().describe('The number, minted at posting (absent on a draft).'),
+  "org_id": zod.uuid().describe('The organisation.'),
+  "posted_at": zod.iso.datetime({"offset":true}).nullish().describe('When it was posted.'),
+  "posted_by": zod.uuid().nullish().describe('Who posted it.'),
+  "posted_by_name": zod.string().nullish().describe('That person\'s name.'),
+  "ref": zod.string().nullish().describe('The reference (`JE-12`), absent on a draft.'),
+  "reversed_by_id": zod.uuid().nullish().describe('The entry that reversed this one.'),
+  "reversed_by_ref": zod.string().nullish().describe('That entry\'s reference.'),
+  "reverses_id": zod.uuid().nullish().describe('The entry this one reverses.'),
+  "reverses_ref": zod.string().nullish().describe('That entry\'s reference.'),
+  "source_id": zod.uuid().nullish().describe('The source document or day stream.'),
+  "source_ref": zod.string().nullish().describe('The source\'s display reference (`BL-124`, `Branch A · 2026-12-19`).'),
+  "source_type": zod.union([zod.enum(['pos_day', 'stock_day', 'purchase', 'purchase_return', 'stocktake', 'transfer', 'production_order', 'supplier_doc', 'supplier_payment', 'till_cash_day', 'till_close', 'stock_valuation', 'manual']).describe('The source type of an automatic entry.'),zod.null()]).optional(),
+  "source_version": zod.int().nullish().describe('Which posting of the source this is (1, 2, ...).'),
+  "status": zod.enum(['draft', 'posted', 'reversed']).describe('Where it is in its life.'),
+  "total": zod.int().describe('The sum of the debits.')
+}).describe('A journal entry.')
+
+
+export const PostJournalEntryParams = zod.object({
+  "id": zod.uuid().describe('Journal entry ID')
+})
+
+export const PostJournalEntryBody = zod.looseObject({
+
+}).describe('The body of `POST /accounting/entries/{id}/post`: nothing, kept as an object\nso the contract\'s `{}` is a typed request.')
+
+export const PostJournalEntryResponse = zod.object({
+  "branch_id": zod.uuid().nullish().describe('The location of a day-stream entry.'),
+  "branch_name": zod.string().nullish().describe('The location\'s name.'),
+  "created_at": zod.iso.datetime({"offset":true}).describe('When it was created.'),
+  "created_by": zod.uuid().nullish().describe('Who created it (absent for the poster).'),
+  "created_by_name": zod.string().nullish().describe('That person\'s name.'),
+  "date": zod.iso.date().describe('The accounting date.'),
+  "event_date": zod.iso.date().nullish().describe('When the event happened, if the entry was moved past the lock date.'),
+  "id": zod.uuid().describe('The entry.'),
+  "kind": zod.enum(['original', 'adjustment', 'reversal', 'manual', 'opening']).describe('What kind of entry.'),
+  "lines": zod.array(zod.object({
+  "account_code": zod.string().describe('The account\'s code.'),
+  "account_id": zod.uuid().describe('The account.'),
+  "account_name": zod.string().describe('The account\'s name in the caller\'s language.'),
+  "branch_id": zod.uuid().nullish().describe('The location the line belongs to.'),
+  "branch_name": zod.string().nullish().describe('The location\'s name.'),
+  "credit": zod.int().describe('The credit amount (0 on a debit line).'),
+  "debit": zod.int().describe('The debit amount (0 on a credit line).'),
+  "id": zod.uuid().describe('The line.'),
+  "label": zod.string().nullish().describe('A line note.'),
+  "position": zod.int().describe('Its order in the entry.'),
+  "role": zod.union([zod.enum(['tender', 'till_cash', 'safe_cash', 'inventory', 'goods_in_transit', 'vat_output', 'vat_input', 'sales', 'service_charge', 'delivery_fees', 'discounts', 'refunds', 'tips_payable', 'cogs', 'waste', 'staff_meals', 'stock_count_diff', 'stock_valuation_diff', 'transfer_differences', 'ppv', 'production_variance', 'production_overhead', 'grni', 'ap', 'pay_method', 'payout', 'pay_in', 'employee_advances', 'expense', 'cash_over_short', 'opening_balance', 'retained_earnings', 'rounding']).describe('The mapping role that produced the line (absent on manual lines).'),zod.null()]).optional(),
+  "supplier_id": zod.uuid().nullish().describe('The supplier the line belongs to.'),
+  "supplier_name": zod.string().nullish().describe('The supplier\'s name.')
+}).describe('One line of a journal entry.')).describe('The lines (empty in lists).'),
+  "memo": zod.string().nullish().describe('The memo.'),
+  "number": zod.int().nullish().describe('The number, minted at posting (absent on a draft).'),
+  "org_id": zod.uuid().describe('The organisation.'),
+  "posted_at": zod.iso.datetime({"offset":true}).nullish().describe('When it was posted.'),
+  "posted_by": zod.uuid().nullish().describe('Who posted it.'),
+  "posted_by_name": zod.string().nullish().describe('That person\'s name.'),
+  "ref": zod.string().nullish().describe('The reference (`JE-12`), absent on a draft.'),
+  "reversed_by_id": zod.uuid().nullish().describe('The entry that reversed this one.'),
+  "reversed_by_ref": zod.string().nullish().describe('That entry\'s reference.'),
+  "reverses_id": zod.uuid().nullish().describe('The entry this one reverses.'),
+  "reverses_ref": zod.string().nullish().describe('That entry\'s reference.'),
+  "source_id": zod.uuid().nullish().describe('The source document or day stream.'),
+  "source_ref": zod.string().nullish().describe('The source\'s display reference (`BL-124`, `Branch A · 2026-12-19`).'),
+  "source_type": zod.union([zod.enum(['pos_day', 'stock_day', 'purchase', 'purchase_return', 'stocktake', 'transfer', 'production_order', 'supplier_doc', 'supplier_payment', 'till_cash_day', 'till_close', 'stock_valuation', 'manual']).describe('The source type of an automatic entry.'),zod.null()]).optional(),
+  "source_version": zod.int().nullish().describe('Which posting of the source this is (1, 2, ...).'),
+  "status": zod.enum(['draft', 'posted', 'reversed']).describe('Where it is in its life.'),
+  "total": zod.int().describe('The sum of the debits.')
+}).describe('A journal entry.')
+
+
+export const ReverseJournalEntryParams = zod.object({
+  "id": zod.uuid().describe('Journal entry ID')
+})
+
+export const ReverseJournalEntryBody = zod.object({
+  "date": zod.iso.date().nullish().describe('The reversal\'s date (default today in the branch\'s zone).'),
+  "reason": zod.string().describe('Why (not blank).')
+}).describe('`POST /accounting/entries/{id}/reverse`.')
+
+export const ReverseJournalEntryResponse = zod.object({
+  "branch_id": zod.uuid().nullish().describe('The location of a day-stream entry.'),
+  "branch_name": zod.string().nullish().describe('The location\'s name.'),
+  "created_at": zod.iso.datetime({"offset":true}).describe('When it was created.'),
+  "created_by": zod.uuid().nullish().describe('Who created it (absent for the poster).'),
+  "created_by_name": zod.string().nullish().describe('That person\'s name.'),
+  "date": zod.iso.date().describe('The accounting date.'),
+  "event_date": zod.iso.date().nullish().describe('When the event happened, if the entry was moved past the lock date.'),
+  "id": zod.uuid().describe('The entry.'),
+  "kind": zod.enum(['original', 'adjustment', 'reversal', 'manual', 'opening']).describe('What kind of entry.'),
+  "lines": zod.array(zod.object({
+  "account_code": zod.string().describe('The account\'s code.'),
+  "account_id": zod.uuid().describe('The account.'),
+  "account_name": zod.string().describe('The account\'s name in the caller\'s language.'),
+  "branch_id": zod.uuid().nullish().describe('The location the line belongs to.'),
+  "branch_name": zod.string().nullish().describe('The location\'s name.'),
+  "credit": zod.int().describe('The credit amount (0 on a debit line).'),
+  "debit": zod.int().describe('The debit amount (0 on a credit line).'),
+  "id": zod.uuid().describe('The line.'),
+  "label": zod.string().nullish().describe('A line note.'),
+  "position": zod.int().describe('Its order in the entry.'),
+  "role": zod.union([zod.enum(['tender', 'till_cash', 'safe_cash', 'inventory', 'goods_in_transit', 'vat_output', 'vat_input', 'sales', 'service_charge', 'delivery_fees', 'discounts', 'refunds', 'tips_payable', 'cogs', 'waste', 'staff_meals', 'stock_count_diff', 'stock_valuation_diff', 'transfer_differences', 'ppv', 'production_variance', 'production_overhead', 'grni', 'ap', 'pay_method', 'payout', 'pay_in', 'employee_advances', 'expense', 'cash_over_short', 'opening_balance', 'retained_earnings', 'rounding']).describe('The mapping role that produced the line (absent on manual lines).'),zod.null()]).optional(),
+  "supplier_id": zod.uuid().nullish().describe('The supplier the line belongs to.'),
+  "supplier_name": zod.string().nullish().describe('The supplier\'s name.')
+}).describe('One line of a journal entry.')).describe('The lines (empty in lists).'),
+  "memo": zod.string().nullish().describe('The memo.'),
+  "number": zod.int().nullish().describe('The number, minted at posting (absent on a draft).'),
+  "org_id": zod.uuid().describe('The organisation.'),
+  "posted_at": zod.iso.datetime({"offset":true}).nullish().describe('When it was posted.'),
+  "posted_by": zod.uuid().nullish().describe('Who posted it.'),
+  "posted_by_name": zod.string().nullish().describe('That person\'s name.'),
+  "ref": zod.string().nullish().describe('The reference (`JE-12`), absent on a draft.'),
+  "reversed_by_id": zod.uuid().nullish().describe('The entry that reversed this one.'),
+  "reversed_by_ref": zod.string().nullish().describe('That entry\'s reference.'),
+  "reverses_id": zod.uuid().nullish().describe('The entry this one reverses.'),
+  "reverses_ref": zod.string().nullish().describe('That entry\'s reference.'),
+  "source_id": zod.uuid().nullish().describe('The source document or day stream.'),
+  "source_ref": zod.string().nullish().describe('The source\'s display reference (`BL-124`, `Branch A · 2026-12-19`).'),
+  "source_type": zod.union([zod.enum(['pos_day', 'stock_day', 'purchase', 'purchase_return', 'stocktake', 'transfer', 'production_order', 'supplier_doc', 'supplier_payment', 'till_cash_day', 'till_close', 'stock_valuation', 'manual']).describe('The source type of an automatic entry.'),zod.null()]).optional(),
+  "source_version": zod.int().nullish().describe('Which posting of the source this is (1, 2, ...).'),
+  "status": zod.enum(['draft', 'posted', 'reversed']).describe('Where it is in its life.'),
+  "total": zod.int().describe('The sum of the debits.')
+}).describe('A journal entry.')
+
+
+export const ListAccountsParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const ListAccountsQueryParams = zod.object({
+  "include_archived": zod.boolean().optional().describe('Also list archived accounts (default false).')
+})
+
+export const ListAccountsResponseItem = zod.object({
+  "balance": zod.int().describe('The all-time balance, signed by the account\'s normal side.'),
+  "code": zod.string().describe('The account code (`1110`), unique per org.'),
+  "id": zod.uuid().describe('The account.'),
+  "is_active": zod.boolean().describe('False once archived.'),
+  "mapped_roles": zod.array(zod.string()).describe('The mapping roles that point at this account.'),
+  "name": zod.string().describe('The name in the caller\'s language (`Accept-Language: ar` gives `name_ar`).'),
+  "name_ar": zod.string().describe('Arabic name.'),
+  "name_en": zod.string().describe('English name.'),
+  "org_id": zod.uuid().describe('The organisation.'),
+  "parent_id": zod.uuid().nullish().describe('The parent account (display grouping only).'),
+  "subtype": zod.enum(['cash', 'bank', 'clearing', 'receivable', 'inventory', 'vat_input', 'current_asset', 'fixed_asset', 'payable', 'grni', 'vat_output', 'current_liability', 'long_term_liability', 'equity', 'retained_earnings', 'opening_balance', 'sales', 'contra_sales', 'other_income', 'cost_of_sales', 'operating_expense', 'other_expense']).describe('The subtype.'),
+  "template_key": zod.string().nullish().describe('The template key of a seeded account.'),
+  "type": zod.enum(['asset', 'liability', 'equity', 'income', 'expense']).describe('The type, which follows the subtype.'),
+  "used": zod.boolean().describe('True when any journal line uses the account.')
+}).describe('One account of the chart.')
+export const ListAccountsResponse = zod.array(ListAccountsResponseItem)
+
+
+export const CreateAccountParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const CreateAccountBody = zod.object({
+  "code": zod.string().describe('The account code (1 to 16 of letters, digits, dot, dash).'),
+  "name_ar": zod.string().describe('Arabic name.'),
+  "name_en": zod.string().describe('English name.'),
+  "parent_id": zod.uuid().nullish().describe('The parent account.'),
+  "subtype": zod.enum(['cash', 'bank', 'clearing', 'receivable', 'inventory', 'vat_input', 'current_asset', 'fixed_asset', 'payable', 'grni', 'vat_output', 'current_liability', 'long_term_liability', 'equity', 'retained_earnings', 'opening_balance', 'sales', 'contra_sales', 'other_income', 'cost_of_sales', 'operating_expense', 'other_expense']).describe('The subtype.')
+}).describe('`POST /accounting/orgs/{org_id}/accounts`. The type follows the subtype.')
+
+export const CreateAccountResponse = zod.object({
+  "balance": zod.int().describe('The all-time balance, signed by the account\'s normal side.'),
+  "code": zod.string().describe('The account code (`1110`), unique per org.'),
+  "id": zod.uuid().describe('The account.'),
+  "is_active": zod.boolean().describe('False once archived.'),
+  "mapped_roles": zod.array(zod.string()).describe('The mapping roles that point at this account.'),
+  "name": zod.string().describe('The name in the caller\'s language (`Accept-Language: ar` gives `name_ar`).'),
+  "name_ar": zod.string().describe('Arabic name.'),
+  "name_en": zod.string().describe('English name.'),
+  "org_id": zod.uuid().describe('The organisation.'),
+  "parent_id": zod.uuid().nullish().describe('The parent account (display grouping only).'),
+  "subtype": zod.enum(['cash', 'bank', 'clearing', 'receivable', 'inventory', 'vat_input', 'current_asset', 'fixed_asset', 'payable', 'grni', 'vat_output', 'current_liability', 'long_term_liability', 'equity', 'retained_earnings', 'opening_balance', 'sales', 'contra_sales', 'other_income', 'cost_of_sales', 'operating_expense', 'other_expense']).describe('The subtype.'),
+  "template_key": zod.string().nullish().describe('The template key of a seeded account.'),
+  "type": zod.enum(['asset', 'liability', 'equity', 'income', 'expense']).describe('The type, which follows the subtype.'),
+  "used": zod.boolean().describe('True when any journal line uses the account.')
+}).describe('One account of the chart.')
+
+
+export const ListJournalEntriesParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const ListJournalEntriesQueryParams = zod.object({
+  "from": zod.iso.date().optional().describe('Entries dated on or after this day.'),
+  "to": zod.iso.date().optional().describe('Entries dated on or before this day.'),
+  "source_type": zod.enum(['pos_day', 'stock_day', 'purchase', 'purchase_return', 'stocktake', 'transfer', 'production_order', 'supplier_doc', 'supplier_payment', 'till_cash_day', 'till_close', 'stock_valuation', 'manual']).optional().describe('Only this source type.'),
+  "kind": zod.enum(['original', 'adjustment', 'reversal', 'manual', 'opening']).optional().describe('Only this kind.'),
+  "status": zod.enum(['draft', 'posted', 'reversed']).optional().describe('Only this status.'),
+  "account_id": zod.uuid().optional().describe('Only entries with a line on this account.'),
+  "branch_id": zod.uuid().optional().describe('Only this location.'),
+  "q": zod.string().optional().describe('Search the reference, memo and source reference.'),
+  "limit": zod.int().optional().describe('Page size (default 50, max 500).'),
+  "offset": zod.int().optional().describe('Rows to skip.')
+})
+
+export const ListJournalEntriesResponse = zod.object({
+  "items": zod.array(zod.object({
+  "branch_id": zod.uuid().nullish().describe('The location of a day-stream entry.'),
+  "branch_name": zod.string().nullish().describe('The location\'s name.'),
+  "created_at": zod.iso.datetime({"offset":true}).describe('When it was created.'),
+  "created_by": zod.uuid().nullish().describe('Who created it (absent for the poster).'),
+  "created_by_name": zod.string().nullish().describe('That person\'s name.'),
+  "date": zod.iso.date().describe('The accounting date.'),
+  "event_date": zod.iso.date().nullish().describe('When the event happened, if the entry was moved past the lock date.'),
+  "id": zod.uuid().describe('The entry.'),
+  "kind": zod.enum(['original', 'adjustment', 'reversal', 'manual', 'opening']).describe('What kind of entry.'),
+  "lines": zod.array(zod.object({
+  "account_code": zod.string().describe('The account\'s code.'),
+  "account_id": zod.uuid().describe('The account.'),
+  "account_name": zod.string().describe('The account\'s name in the caller\'s language.'),
+  "branch_id": zod.uuid().nullish().describe('The location the line belongs to.'),
+  "branch_name": zod.string().nullish().describe('The location\'s name.'),
+  "credit": zod.int().describe('The credit amount (0 on a debit line).'),
+  "debit": zod.int().describe('The debit amount (0 on a credit line).'),
+  "id": zod.uuid().describe('The line.'),
+  "label": zod.string().nullish().describe('A line note.'),
+  "position": zod.int().describe('Its order in the entry.'),
+  "role": zod.union([zod.enum(['tender', 'till_cash', 'safe_cash', 'inventory', 'goods_in_transit', 'vat_output', 'vat_input', 'sales', 'service_charge', 'delivery_fees', 'discounts', 'refunds', 'tips_payable', 'cogs', 'waste', 'staff_meals', 'stock_count_diff', 'stock_valuation_diff', 'transfer_differences', 'ppv', 'production_variance', 'production_overhead', 'grni', 'ap', 'pay_method', 'payout', 'pay_in', 'employee_advances', 'expense', 'cash_over_short', 'opening_balance', 'retained_earnings', 'rounding']).describe('The mapping role that produced the line (absent on manual lines).'),zod.null()]).optional(),
+  "supplier_id": zod.uuid().nullish().describe('The supplier the line belongs to.'),
+  "supplier_name": zod.string().nullish().describe('The supplier\'s name.')
+}).describe('One line of a journal entry.')).describe('The lines (empty in lists).'),
+  "memo": zod.string().nullish().describe('The memo.'),
+  "number": zod.int().nullish().describe('The number, minted at posting (absent on a draft).'),
+  "org_id": zod.uuid().describe('The organisation.'),
+  "posted_at": zod.iso.datetime({"offset":true}).nullish().describe('When it was posted.'),
+  "posted_by": zod.uuid().nullish().describe('Who posted it.'),
+  "posted_by_name": zod.string().nullish().describe('That person\'s name.'),
+  "ref": zod.string().nullish().describe('The reference (`JE-12`), absent on a draft.'),
+  "reversed_by_id": zod.uuid().nullish().describe('The entry that reversed this one.'),
+  "reversed_by_ref": zod.string().nullish().describe('That entry\'s reference.'),
+  "reverses_id": zod.uuid().nullish().describe('The entry this one reverses.'),
+  "reverses_ref": zod.string().nullish().describe('That entry\'s reference.'),
+  "source_id": zod.uuid().nullish().describe('The source document or day stream.'),
+  "source_ref": zod.string().nullish().describe('The source\'s display reference (`BL-124`, `Branch A · 2026-12-19`).'),
+  "source_type": zod.union([zod.enum(['pos_day', 'stock_day', 'purchase', 'purchase_return', 'stocktake', 'transfer', 'production_order', 'supplier_doc', 'supplier_payment', 'till_cash_day', 'till_close', 'stock_valuation', 'manual']).describe('The source type of an automatic entry.'),zod.null()]).optional(),
+  "source_version": zod.int().nullish().describe('Which posting of the source this is (1, 2, ...).'),
+  "status": zod.enum(['draft', 'posted', 'reversed']).describe('Where it is in its life.'),
+  "total": zod.int().describe('The sum of the debits.')
+}).describe('A journal entry.')).describe('The entries (without lines).'),
+  "total": zod.int().describe('How many entries match in all.')
+}).describe('A page of journal entries.')
+
+
+export const CreateJournalEntryParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const CreateJournalEntryBody = zod.object({
+  "client_ref": zod.uuid().nullish().describe('A client reference that makes a retried create harmless.'),
+  "date": zod.iso.date().describe('The accounting date.'),
+  "kind": zod.union([zod.enum(['original', 'adjustment', 'reversal', 'manual', 'opening']).describe('`manual` (default) or `opening`.'),zod.null()]).optional(),
+  "lines": zod.array(zod.object({
+  "account_id": zod.uuid().describe('The account.'),
+  "branch_id": zod.uuid().nullish().describe('The location.'),
+  "credit": zod.int().nullish().describe('The credit amount.'),
+  "debit": zod.int().nullish().describe('The debit amount.'),
+  "label": zod.string().nullish().describe('A line note.'),
+  "supplier_id": zod.uuid().nullish().describe('The supplier.')
+}).describe('One line of a manual entry: exactly one of `debit` / `credit` above 0.')).describe('The lines.'),
+  "memo": zod.string().nullish().describe('The memo.'),
+  "post": zod.boolean().nullish().describe('Post it now (needs `accounting.entries.post`); otherwise it stays a draft.')
+}).describe('`POST /accounting/orgs/{org_id}/entries`: a manual entry.')
+
+export const CreateJournalEntryResponse = zod.object({
+  "branch_id": zod.uuid().nullish().describe('The location of a day-stream entry.'),
+  "branch_name": zod.string().nullish().describe('The location\'s name.'),
+  "created_at": zod.iso.datetime({"offset":true}).describe('When it was created.'),
+  "created_by": zod.uuid().nullish().describe('Who created it (absent for the poster).'),
+  "created_by_name": zod.string().nullish().describe('That person\'s name.'),
+  "date": zod.iso.date().describe('The accounting date.'),
+  "event_date": zod.iso.date().nullish().describe('When the event happened, if the entry was moved past the lock date.'),
+  "id": zod.uuid().describe('The entry.'),
+  "kind": zod.enum(['original', 'adjustment', 'reversal', 'manual', 'opening']).describe('What kind of entry.'),
+  "lines": zod.array(zod.object({
+  "account_code": zod.string().describe('The account\'s code.'),
+  "account_id": zod.uuid().describe('The account.'),
+  "account_name": zod.string().describe('The account\'s name in the caller\'s language.'),
+  "branch_id": zod.uuid().nullish().describe('The location the line belongs to.'),
+  "branch_name": zod.string().nullish().describe('The location\'s name.'),
+  "credit": zod.int().describe('The credit amount (0 on a debit line).'),
+  "debit": zod.int().describe('The debit amount (0 on a credit line).'),
+  "id": zod.uuid().describe('The line.'),
+  "label": zod.string().nullish().describe('A line note.'),
+  "position": zod.int().describe('Its order in the entry.'),
+  "role": zod.union([zod.enum(['tender', 'till_cash', 'safe_cash', 'inventory', 'goods_in_transit', 'vat_output', 'vat_input', 'sales', 'service_charge', 'delivery_fees', 'discounts', 'refunds', 'tips_payable', 'cogs', 'waste', 'staff_meals', 'stock_count_diff', 'stock_valuation_diff', 'transfer_differences', 'ppv', 'production_variance', 'production_overhead', 'grni', 'ap', 'pay_method', 'payout', 'pay_in', 'employee_advances', 'expense', 'cash_over_short', 'opening_balance', 'retained_earnings', 'rounding']).describe('The mapping role that produced the line (absent on manual lines).'),zod.null()]).optional(),
+  "supplier_id": zod.uuid().nullish().describe('The supplier the line belongs to.'),
+  "supplier_name": zod.string().nullish().describe('The supplier\'s name.')
+}).describe('One line of a journal entry.')).describe('The lines (empty in lists).'),
+  "memo": zod.string().nullish().describe('The memo.'),
+  "number": zod.int().nullish().describe('The number, minted at posting (absent on a draft).'),
+  "org_id": zod.uuid().describe('The organisation.'),
+  "posted_at": zod.iso.datetime({"offset":true}).nullish().describe('When it was posted.'),
+  "posted_by": zod.uuid().nullish().describe('Who posted it.'),
+  "posted_by_name": zod.string().nullish().describe('That person\'s name.'),
+  "ref": zod.string().nullish().describe('The reference (`JE-12`), absent on a draft.'),
+  "reversed_by_id": zod.uuid().nullish().describe('The entry that reversed this one.'),
+  "reversed_by_ref": zod.string().nullish().describe('That entry\'s reference.'),
+  "reverses_id": zod.uuid().nullish().describe('The entry this one reverses.'),
+  "reverses_ref": zod.string().nullish().describe('That entry\'s reference.'),
+  "source_id": zod.uuid().nullish().describe('The source document or day stream.'),
+  "source_ref": zod.string().nullish().describe('The source\'s display reference (`BL-124`, `Branch A · 2026-12-19`).'),
+  "source_type": zod.union([zod.enum(['pos_day', 'stock_day', 'purchase', 'purchase_return', 'stocktake', 'transfer', 'production_order', 'supplier_doc', 'supplier_payment', 'till_cash_day', 'till_close', 'stock_valuation', 'manual']).describe('The source type of an automatic entry.'),zod.null()]).optional(),
+  "source_version": zod.int().nullish().describe('Which posting of the source this is (1, 2, ...).'),
+  "status": zod.enum(['draft', 'posted', 'reversed']).describe('Where it is in its life.'),
+  "total": zod.int().describe('The sum of the debits.')
+}).describe('A journal entry.')
+
+
+/**
+ * @summary Every account's ledger lines from `from` to `to` (one account with
+`account_id`), flat, ordered by account code, date, entry number and
+position, with the running balance per account starting from its opening
+balance (profit and loss accounts from the fiscal year start). No row cap.
+With a `branch_id`, org-level lines are excluded.
+ */
+export const ExportGeneralLedgerParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const ExportGeneralLedgerQueryParams = zod.object({
+  "from": zod.iso.date().describe('First day.'),
+  "to": zod.iso.date().describe('Last day.'),
+  "branch_id": zod.uuid().optional().describe('Only this location.'),
+  "account_id": zod.uuid().optional().describe('Only this account (general-ledger export).')
+})
+
+export const ExportGeneralLedgerResponseItem = zod.object({
+  "account_code": zod.string().describe('The account\'s code.'),
+  "account_name": zod.string().describe('The account\'s name.'),
+  "balance": zod.int().describe('The running balance, signed by the account\'s normal side.'),
+  "branch_name": zod.string().nullish().describe('The location\'s name.'),
+  "credit": zod.int().describe('The credit amount.'),
+  "date": zod.iso.date().describe('The date.'),
+  "debit": zod.int().describe('The debit amount.'),
+  "entry_ref": zod.string().nullish().describe('The entry\'s reference.'),
+  "label": zod.string().nullish().describe('The line note.'),
+  "source_ref": zod.string().nullish().describe('The source\'s display reference.'),
+  "supplier_name": zod.string().nullish().describe('The supplier\'s name.')
+}).describe('One line of the general-ledger export.')
+export const ExportGeneralLedgerResponse = zod.array(ExportGeneralLedgerResponseItem)
+
+
+/**
+ * @summary Every line of every posted or reversed entry from `from` to `to`, flat,
+ordered by date, entry number and line position. No row cap. With a
+`branch_id`, org-level lines are excluded.
+ */
+export const ExportJournalParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const ExportJournalQueryParams = zod.object({
+  "from": zod.iso.date().describe('First day.'),
+  "to": zod.iso.date().describe('Last day.'),
+  "branch_id": zod.uuid().optional().describe('Only this location.'),
+  "account_id": zod.uuid().optional().describe('Only this account (general-ledger export).')
+})
+
+export const ExportJournalResponseItem = zod.object({
+  "account_code": zod.string().describe('The account\'s code.'),
+  "account_name": zod.string().describe('The account\'s name.'),
+  "branch_name": zod.string().nullish().describe('The location\'s name.'),
+  "credit": zod.int().describe('The credit amount.'),
+  "date": zod.iso.date().describe('The date.'),
+  "debit": zod.int().describe('The debit amount.'),
+  "entry_ref": zod.string().nullish().describe('The entry\'s reference.'),
+  "kind": zod.enum(['original', 'adjustment', 'reversal', 'manual', 'opening']).describe('The entry\'s kind.'),
+  "label": zod.string().nullish().describe('The line note.'),
+  "memo": zod.string().nullish().describe('The entry\'s memo.'),
+  "source_ref": zod.string().nullish().describe('The source\'s display reference.'),
+  "source_type": zod.union([zod.enum(['pos_day', 'stock_day', 'purchase', 'purchase_return', 'stocktake', 'transfer', 'production_order', 'supplier_doc', 'supplier_payment', 'till_cash_day', 'till_close', 'stock_valuation', 'manual']).describe('The entry\'s source type.'),zod.null()]).optional(),
+  "supplier_name": zod.string().nullish().describe('The supplier\'s name.')
+}).describe('One line of the journal export.')
+export const ExportJournalResponse = zod.array(ExportJournalResponseItem)
+
+
+export const GetAccountMappingParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const GetAccountMappingResponse = zod.object({
+  "rows": zod.array(zod.object({
+  "account_id": zod.uuid().nullish().describe('The mapped account, if any.'),
+  "allowed": zod.array(zod.enum(['cash', 'bank', 'clearing', 'receivable', 'inventory', 'vat_input', 'current_asset', 'fixed_asset', 'payable', 'grni', 'vat_output', 'current_liability', 'long_term_liability', 'equity', 'retained_earnings', 'opening_balance', 'sales', 'contra_sales', 'other_income', 'cost_of_sales', 'operating_expense', 'other_expense']).describe('What an account is for, inside its type. Drives the statements\' sections\nand which mapping role may point at it.')).describe('The subtypes an account may have to be mapped here.'),
+  "default_account_id": zod.uuid().nullish().describe('The template\'s default account for this row.'),
+  "ref": zod.string().optional().describe('What narrows the role: a payment method name, a branch id, a payout type,\na supplier payment method, an expense category; empty is the org default.'),
+  "ref_label": zod.string().describe('A label for `ref` (method label, branch name, or the words key of a type).'),
+  "required": zod.boolean().describe('True when posting cannot work without this row.'),
+  "role": zod.enum(['tender', 'till_cash', 'safe_cash', 'inventory', 'goods_in_transit', 'vat_output', 'vat_input', 'sales', 'service_charge', 'delivery_fees', 'discounts', 'refunds', 'tips_payable', 'cogs', 'waste', 'staff_meals', 'stock_count_diff', 'stock_valuation_diff', 'transfer_differences', 'ppv', 'production_variance', 'production_overhead', 'grni', 'ap', 'pay_method', 'payout', 'pay_in', 'employee_advances', 'expense', 'cash_over_short', 'opening_balance', 'retained_earnings', 'rounding']).describe('The role.')
+}).describe('One row of the account mapping: a role (and what narrows it) and its account.')).describe('The rows.')
+}).describe('`GET /accounting/orgs/{org_id}/mapping`: every role crossed with every ref\nthe org has today.')
+
+
+export const PutAccountMappingParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const PutAccountMappingBody = zod.object({
+  "rows": zod.array(zod.object({
+  "account_id": zod.uuid().nullish().describe('The account to map; `null` removes the row (it falls back to the default).'),
+  "ref": zod.string().optional().describe('What narrows the role (see [`MappingRow::ref_`]).'),
+  "role": zod.enum(['tender', 'till_cash', 'safe_cash', 'inventory', 'goods_in_transit', 'vat_output', 'vat_input', 'sales', 'service_charge', 'delivery_fees', 'discounts', 'refunds', 'tips_payable', 'cogs', 'waste', 'staff_meals', 'stock_count_diff', 'stock_valuation_diff', 'transfer_differences', 'ppv', 'production_variance', 'production_overhead', 'grni', 'ap', 'pay_method', 'payout', 'pay_in', 'employee_advances', 'expense', 'cash_over_short', 'opening_balance', 'retained_earnings', 'rounding']).describe('The role.')
+}).describe('One row of a mapping change.')).describe('The rows to set or remove.')
+}).describe('`PUT /accounting/orgs/{org_id}/mapping`.')
+
+export const PutAccountMappingResponse = zod.object({
+  "rows": zod.array(zod.object({
+  "account_id": zod.uuid().nullish().describe('The mapped account, if any.'),
+  "allowed": zod.array(zod.enum(['cash', 'bank', 'clearing', 'receivable', 'inventory', 'vat_input', 'current_asset', 'fixed_asset', 'payable', 'grni', 'vat_output', 'current_liability', 'long_term_liability', 'equity', 'retained_earnings', 'opening_balance', 'sales', 'contra_sales', 'other_income', 'cost_of_sales', 'operating_expense', 'other_expense']).describe('What an account is for, inside its type. Drives the statements\' sections\nand which mapping role may point at it.')).describe('The subtypes an account may have to be mapped here.'),
+  "default_account_id": zod.uuid().nullish().describe('The template\'s default account for this row.'),
+  "ref": zod.string().optional().describe('What narrows the role: a payment method name, a branch id, a payout type,\na supplier payment method, an expense category; empty is the org default.'),
+  "ref_label": zod.string().describe('A label for `ref` (method label, branch name, or the words key of a type).'),
+  "required": zod.boolean().describe('True when posting cannot work without this row.'),
+  "role": zod.enum(['tender', 'till_cash', 'safe_cash', 'inventory', 'goods_in_transit', 'vat_output', 'vat_input', 'sales', 'service_charge', 'delivery_fees', 'discounts', 'refunds', 'tips_payable', 'cogs', 'waste', 'staff_meals', 'stock_count_diff', 'stock_valuation_diff', 'transfer_differences', 'ppv', 'production_variance', 'production_overhead', 'grni', 'ap', 'pay_method', 'payout', 'pay_in', 'employee_advances', 'expense', 'cash_over_short', 'opening_balance', 'retained_earnings', 'rounding']).describe('The role.')
+}).describe('One row of the account mapping: a role (and what narrows it) and its account.')).describe('The rows.')
+}).describe('`GET /accounting/orgs/{org_id}/mapping`: every role crossed with every ref\nthe org has today.')
+
+
+export const RunAccountingPosterParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const RunAccountingPosterBody = zod.object({
+  "source_ids": zod.array(zod.uuid()).nullish().describe('Only these sources; empty or absent is the whole org.')
+}).describe('`POST /accounting/orgs/{org_id}/post-now`.')
+
+export const RunAccountingPosterResponse = zod.object({
+  "entries_posted": zod.int().describe('How many entries it posted.'),
+  "through": zod.iso.date().nullish().describe('The day the books are posted through.'),
+  "took_ms": zod.int().describe('How long it took, in milliseconds.'),
+  "unposted": zod.int().describe('How many documents remain unposted.')
+}).describe('What a poster run did.')
+
+
+/**
+ * @summary Balance sheet as of a day: assets, liabilities and equity from the
+beginning to `as_of`; **current-year earnings** = profit and loss from the
+fiscal year start of `as_of` to `as_of`; **prior years' earnings** = profit
+and loss before that fiscal year start (no closing entry exists, so it is
+shown here instead of in retained earnings). `balanced` = assets =
+liabilities + equity. With a `branch_id`, org-level lines are excluded
+(so a single branch rarely balances: AP and VAT sit at org level).
+ */
+export const ReportBalanceSheetParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const ReportBalanceSheetQueryParams = zod.object({
+  "as_of": zod.iso.date().describe('The day the balance sheet is as of.'),
+  "branch_id": zod.uuid().optional().describe('Only this location.')
+})
+
+export const ReportBalanceSheetResponse = zod.object({
+  "as_of": zod.iso.date().describe('The day it is as of.'),
+  "assets": zod.array(zod.object({
+  "account_id": zod.uuid().nullish().describe('The account (absent on the two earnings lines).'),
+  "amount": zod.int().describe('The amount, signed by the account\'s normal side.'),
+  "code": zod.string().nullish().describe('Its code.'),
+  "name": zod.string().describe('Its name.')
+}).describe('One row of the balance sheet.')).describe('Asset rows.'),
+  "balanced": zod.boolean().describe('Assets = liabilities + equity (always true unless a bug).'),
+  "branch_id": zod.uuid().nullish().describe('The location filter.'),
+  "current_year_earnings": zod.int().describe('Profit of the current fiscal year to `as_of`.'),
+  "equity": zod.array(zod.object({
+  "account_id": zod.uuid().nullish().describe('The account (absent on the two earnings lines).'),
+  "amount": zod.int().describe('The amount, signed by the account\'s normal side.'),
+  "code": zod.string().nullish().describe('Its code.'),
+  "name": zod.string().describe('Its name.')
+}).describe('One row of the balance sheet.')).describe('Equity rows, ending with the two earnings lines.'),
+  "liabilities": zod.array(zod.object({
+  "account_id": zod.uuid().nullish().describe('The account (absent on the two earnings lines).'),
+  "amount": zod.int().describe('The amount, signed by the account\'s normal side.'),
+  "code": zod.string().nullish().describe('Its code.'),
+  "name": zod.string().describe('Its name.')
+}).describe('One row of the balance sheet.')).describe('Liability rows.'),
+  "posted_through": zod.iso.date().nullish().describe('The day the books are posted through.'),
+  "prior_years_earnings": zod.int().describe('Profit before the fiscal year (never closed to retained earnings).'),
+  "total_assets": zod.int().describe('Σ assets.'),
+  "total_equity": zod.int().describe('Σ equity including both earnings lines.'),
+  "total_liabilities": zod.int().describe('Σ liabilities.'),
+  "total_liabilities_and_equity": zod.int().describe('Liabilities plus equity.')
+}).describe('`GET .../reports/balance-sheet`.')
+
+
+/**
+ * @summary One account's ledger from `from` to `to`: the opening balance (profit and
+loss accounts from the fiscal year start), every line in date and entry
+number order with a running balance signed by the account's normal side,
+the period totals and the closing balance. 404 when the account is not
+this org's. `branch_id` and `supplier_id` narrow the lines (and the
+opening); with `branch_id`, org-level lines are excluded.
+ */
+export const ReportGeneralLedgerParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const ReportGeneralLedgerQueryParams = zod.object({
+  "account_id": zod.uuid().describe('The account.'),
+  "from": zod.iso.date().describe('First day.'),
+  "to": zod.iso.date().describe('Last day.'),
+  "branch_id": zod.uuid().optional().describe('Only this location.'),
+  "supplier_id": zod.uuid().optional().describe('Only this supplier.')
+})
+
+export const ReportGeneralLedgerResponse = zod.object({
+  "account": zod.object({
+  "balance": zod.int().describe('The all-time balance, signed by the account\'s normal side.'),
+  "code": zod.string().describe('The account code (`1110`), unique per org.'),
+  "id": zod.uuid().describe('The account.'),
+  "is_active": zod.boolean().describe('False once archived.'),
+  "mapped_roles": zod.array(zod.string()).describe('The mapping roles that point at this account.'),
+  "name": zod.string().describe('The name in the caller\'s language (`Accept-Language: ar` gives `name_ar`).'),
+  "name_ar": zod.string().describe('Arabic name.'),
+  "name_en": zod.string().describe('English name.'),
+  "org_id": zod.uuid().describe('The organisation.'),
+  "parent_id": zod.uuid().nullish().describe('The parent account (display grouping only).'),
+  "subtype": zod.enum(['cash', 'bank', 'clearing', 'receivable', 'inventory', 'vat_input', 'current_asset', 'fixed_asset', 'payable', 'grni', 'vat_output', 'current_liability', 'long_term_liability', 'equity', 'retained_earnings', 'opening_balance', 'sales', 'contra_sales', 'other_income', 'cost_of_sales', 'operating_expense', 'other_expense']).describe('The subtype.'),
+  "template_key": zod.string().nullish().describe('The template key of a seeded account.'),
+  "type": zod.enum(['asset', 'liability', 'equity', 'income', 'expense']).describe('The type, which follows the subtype.'),
+  "used": zod.boolean().describe('True when any journal line uses the account.')
+}).describe('The account.'),
+  "closing_balance": zod.int().describe('The balance after the last line.'),
+  "from": zod.iso.date().describe('First day.'),
+  "lines": zod.array(zod.object({
+  "balance": zod.int().describe('The running balance, signed by the account\'s normal side.'),
+  "branch_name": zod.string().nullish().describe('The location\'s name.'),
+  "credit": zod.int().describe('The credit amount.'),
+  "date": zod.iso.date().describe('The date.'),
+  "debit": zod.int().describe('The debit amount.'),
+  "entry_id": zod.uuid().describe('The entry.'),
+  "entry_ref": zod.string().nullish().describe('Its reference (`JE-12`).'),
+  "kind": zod.enum(['original', 'adjustment', 'reversal', 'manual', 'opening']).describe('The entry\'s kind.'),
+  "label": zod.string().nullish().describe('The line note.'),
+  "memo": zod.string().nullish().describe('The entry\'s memo.'),
+  "source_ref": zod.string().nullish().describe('The source\'s display reference.'),
+  "source_type": zod.union([zod.enum(['pos_day', 'stock_day', 'purchase', 'purchase_return', 'stocktake', 'transfer', 'production_order', 'supplier_doc', 'supplier_payment', 'till_cash_day', 'till_close', 'stock_valuation', 'manual']).describe('The entry\'s source type.'),zod.null()]).optional(),
+  "supplier_name": zod.string().nullish().describe('The supplier\'s name.')
+}).describe('One line of an account\'s ledger.')).describe('The lines in date order.'),
+  "opening_balance": zod.int().describe('The balance before `from`.'),
+  "to": zod.iso.date().describe('Last day.'),
+  "total_credit": zod.int().describe('Σ credit of the lines.'),
+  "total_debit": zod.int().describe('Σ debit of the lines.')
+}).describe('`GET .../reports/general-ledger`.')
+
+
+/**
+ * Sections: revenue (sales less discounts and refunds), cost of sales,
+ * operating expenses, other income, other expenses. With `by_branch=true`
+ * every row carries its per-branch amounts and `branches` lists them; lines
+ * with no branch (org-level) appear under the nil-UUID branch "Unassigned",
+ * so the split always sums to the consolidated figure. With a `branch_id`,
+ * org-level lines are excluded.
+ * @summary Profit and loss for `from..=to`, optionally against a comparison range
+(`compare_from` and `compare_to` together) and split by branch.
+ */
+export const ReportProfitLossParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const ReportProfitLossQueryParams = zod.object({
+  "from": zod.iso.date().describe('First day.'),
+  "to": zod.iso.date().describe('Last day.'),
+  "branch_id": zod.uuid().optional().describe('Only this location.'),
+  "compare_from": zod.iso.date().optional().describe('First day of the comparison period.'),
+  "compare_to": zod.iso.date().optional().describe('Last day of the comparison period.'),
+  "by_branch": zod.boolean().optional().describe('Split every row by location.')
+})
+
+export const ReportProfitLossResponse = zod.object({
+  "branch_id": zod.uuid().nullish().describe('The location filter.'),
+  "branches": zod.array(zod.object({
+  "branch_id": zod.uuid().describe('The location.'),
+  "branch_name": zod.string().describe('Its name.')
+}).describe('A location in the profit-and-loss split.')).nullish().describe('The locations of the split, when asked for.'),
+  "compare_from": zod.iso.date().nullish().describe('First day of the comparison period.'),
+  "compare_gross_profit": zod.int().nullish().describe('Comparison gross profit.'),
+  "compare_net_profit": zod.int().nullish().describe('Comparison net profit.'),
+  "compare_net_sales": zod.int().nullish().describe('Comparison net sales.'),
+  "compare_operating_profit": zod.int().nullish().describe('Comparison operating profit.'),
+  "compare_to": zod.iso.date().nullish().describe('Last day of the comparison period.'),
+  "from": zod.iso.date().describe('First day.'),
+  "gross_profit": zod.int().describe('Net sales less cost of sales.'),
+  "net_profit": zod.int().describe('Operating profit plus other income less other expenses.'),
+  "net_sales": zod.int().describe('Revenue total.'),
+  "operating_profit": zod.int().describe('Gross profit less operating expenses.'),
+  "posted_through": zod.iso.date().nullish().describe('The day the books are posted through.'),
+  "sections": zod.array(zod.object({
+  "compare_total": zod.int().nullish().describe('The comparison period\'s total.'),
+  "key": zod.enum(['revenue', 'cost_of_sales', 'operating_expenses', 'other_income', 'other_expenses']).describe('Which section.'),
+  "rows": zod.array(zod.object({
+  "account_id": zod.uuid().describe('The account.'),
+  "amount": zod.int().describe('The amount (expenses positive, contra-sales negative).'),
+  "by_branch": zod.array(zod.object({
+  "amount": zod.int().describe('The amount.'),
+  "branch_id": zod.uuid().describe('The location.'),
+  "branch_name": zod.string().describe('Its name.')
+}).describe('A row\'s amount at one location.')).nullish().describe('The split by location, when asked for.'),
+  "code": zod.string().describe('Its code.'),
+  "compare_amount": zod.int().nullish().describe('The same row in the comparison period.'),
+  "name": zod.string().describe('Its name in the caller\'s language.')
+}).describe('One account row of a profit-and-loss section.')).describe('Its rows.'),
+  "total": zod.int().describe('The section\'s total.')
+}).describe('One section of the profit and loss.')).describe('The five sections in order.'),
+  "to": zod.iso.date().describe('Last day.')
+}).describe('`GET .../reports/profit-loss`.')
+
+
+/**
+ * Opening = everything before `from` (income and expense accounts only from
+ * the fiscal year start of `from`); period = `from..=to`; closing = opening +
+ * period. Prior years' income and expense (before the fiscal year start, never
+ * closed by an entry) open in Retained earnings, so the opening balances.
+ * Opening and closing are shown on the account's net side (debit
+ * column when the net is a debit, credit column when it is a credit); the
+ * period columns are the raw period debit and credit. With a `branch_id`,
+ * org-level lines (no branch) are excluded.
+ * @summary Trial balance of the accounts with any figure from `from` to `to`.
+ */
+export const ReportTrialBalanceParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const ReportTrialBalanceQueryParams = zod.object({
+  "from": zod.iso.date().describe('First day.'),
+  "to": zod.iso.date().describe('Last day.'),
+  "branch_id": zod.uuid().optional().describe('Only this location.')
+})
+
+export const ReportTrialBalanceResponse = zod.object({
+  "branch_id": zod.uuid().nullish().describe('The location filter.'),
+  "from": zod.iso.date().describe('First day.'),
+  "posted_through": zod.iso.date().nullish().describe('The day the books are posted through.'),
+  "rows": zod.array(zod.object({
+  "account_id": zod.uuid().describe('The account.'),
+  "closing_credit": zod.int().describe('Credit balance at `to`.'),
+  "closing_debit": zod.int().describe('Debit balance at `to`.'),
+  "code": zod.string().describe('Its code.'),
+  "name": zod.string().describe('Its name in the caller\'s language.'),
+  "opening_credit": zod.int().describe('Credit balance carried in at `from`.'),
+  "opening_debit": zod.int().describe('Debit balance carried in at `from`.'),
+  "period_credit": zod.int().describe('Credits in the period.'),
+  "period_debit": zod.int().describe('Debits in the period.'),
+  "subtype": zod.enum(['cash', 'bank', 'clearing', 'receivable', 'inventory', 'vat_input', 'current_asset', 'fixed_asset', 'payable', 'grni', 'vat_output', 'current_liability', 'long_term_liability', 'equity', 'retained_earnings', 'opening_balance', 'sales', 'contra_sales', 'other_income', 'cost_of_sales', 'operating_expense', 'other_expense']).describe('Its subtype.'),
+  "type": zod.enum(['asset', 'liability', 'equity', 'income', 'expense']).describe('Its type.')
+}).describe('One row of the trial balance.')).describe('One row per account with activity or a balance.'),
+  "to": zod.iso.date().describe('Last day.'),
+  "totals": zod.object({
+  "closing_credit": zod.int().describe('Σ closing credit.'),
+  "closing_debit": zod.int().describe('Σ closing debit.'),
+  "opening_credit": zod.int().describe('Σ opening credit.'),
+  "opening_debit": zod.int().describe('Σ opening debit.'),
+  "period_credit": zod.int().describe('Σ period credit.'),
+  "period_debit": zod.int().describe('Σ period debit.')
+}).describe('The column totals.')
+}).describe('`GET .../reports/trial-balance`.')
+
+
+/**
+ * @summary VAT by month: output VAT (credits less debits of `vat_output` accounts)
+and input VAT (debits less credits of `vat_input` accounts), and what is
+due (output less input), with totals. With a `branch_id`, org-level lines
+(central bills' input VAT) are excluded.
+ */
+export const ReportVatSummaryParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const ReportVatSummaryQueryParams = zod.object({
+  "from": zod.iso.date().describe('First day.'),
+  "to": zod.iso.date().describe('Last day.'),
+  "branch_id": zod.uuid().optional().describe('Only this location.')
+})
+
+export const ReportVatSummaryResponse = zod.object({
+  "branch_id": zod.uuid().nullish().describe('The location filter.'),
+  "from": zod.iso.date().describe('First day.'),
+  "input_vat": zod.int().describe('Σ input VAT.'),
+  "months": zod.array(zod.object({
+  "input_vat": zod.int().describe('VAT paid on purchases.'),
+  "month": zod.string().describe('The month (`2026-12`).'),
+  "net_due": zod.int().describe('Output less input.'),
+  "output_vat": zod.int().describe('VAT charged on sales.')
+}).describe('One month of the VAT summary.')).describe('One row per month.'),
+  "net_due": zod.int().describe('Output less input.'),
+  "output_vat": zod.int().describe('Σ output VAT.'),
+  "to": zod.iso.date().describe('Last day.')
+}).describe('`GET .../reports/vat`.')
+
+
+export const GetAccountingSettingsParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const GetAccountingSettingsResponse = zod.object({
+  "entries_count": zod.int().describe('How many posted or reversed entries exist.'),
+  "fiscal_year_start_month": zod.int().describe('The month (1 to 12) the fiscal year starts in.'),
+  "last_error": zod.string().nullish().describe('The poster\'s last error, if its last run failed.'),
+  "last_run_at": zod.iso.datetime({"offset":true}).nullish().describe('When the poster last ran for this org.'),
+  "lock_date": zod.iso.date().nullish().describe('The lock date: no entry may be dated on or before it.'),
+  "org_id": zod.uuid().describe('The organisation.'),
+  "posted_through": zod.iso.date().nullish().describe('The last day every automatic stream is fully posted through.'),
+  "set_up": zod.boolean().describe('True once a start date is set (the poster only works for set-up orgs).'),
+  "start_date": zod.iso.date().nullish().describe('The accounting start date: nothing before it is posted.'),
+  "template": zod.string().describe('The chart template the books were seeded from (`eg_fnb_v1`).'),
+  "unposted_count": zod.int().describe('How many documents are on the not-posted list.')
+}).describe('`GET /accounting/orgs/{org_id}/settings`: the books\' state. The first call\nseeds the chart of accounts.')
+
+
+export const PutAccountingSettingsParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const PutAccountingSettingsBody = zod.object({
+  "fiscal_year_start_month": zod.int().nullish().describe('The month (1 to 12) the fiscal year starts in.'),
+  "lock_date": zod.iso.date().nullish().describe('The lock date; `null` clears it.'),
+  "start_date": zod.iso.date().nullish().describe('The accounting start date (refused once entries exist).')
+}).describe('`PUT /accounting/orgs/{org_id}/settings`. Every field optional; an absent\nfield is unchanged and `lock_date: null` clears the lock.')
+
+export const PutAccountingSettingsResponse = zod.object({
+  "entries_count": zod.int().describe('How many posted or reversed entries exist.'),
+  "fiscal_year_start_month": zod.int().describe('The month (1 to 12) the fiscal year starts in.'),
+  "last_error": zod.string().nullish().describe('The poster\'s last error, if its last run failed.'),
+  "last_run_at": zod.iso.datetime({"offset":true}).nullish().describe('When the poster last ran for this org.'),
+  "lock_date": zod.iso.date().nullish().describe('The lock date: no entry may be dated on or before it.'),
+  "org_id": zod.uuid().describe('The organisation.'),
+  "posted_through": zod.iso.date().nullish().describe('The last day every automatic stream is fully posted through.'),
+  "set_up": zod.boolean().describe('True once a start date is set (the poster only works for set-up orgs).'),
+  "start_date": zod.iso.date().nullish().describe('The accounting start date: nothing before it is posted.'),
+  "template": zod.string().describe('The chart template the books were seeded from (`eg_fnb_v1`).'),
+  "unposted_count": zod.int().describe('How many documents are on the not-posted list.')
+}).describe('`GET /accounting/orgs/{org_id}/settings`: the books\' state. The first call\nseeds the chart of accounts.')
+
+
+export const ListUnpostedDocumentsParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const ListUnpostedDocumentsQueryParams = zod.object({
+  "branch_id": zod.uuid().optional().describe('Only this location.'),
+  "source_type": zod.enum(['pos_day', 'stock_day', 'purchase', 'purchase_return', 'stocktake', 'transfer', 'production_order', 'supplier_doc', 'supplier_payment', 'till_cash_day', 'till_close', 'stock_valuation', 'manual']).optional().describe('Only this source type.')
+})
+
+export const ListUnpostedDocumentsResponseItem = zod.object({
+  "attempts": zod.int().describe('How many times it tried.'),
+  "branch_id": zod.uuid().nullish().describe('The location.'),
+  "branch_name": zod.string().nullish().describe('The location\'s name.'),
+  "business_date": zod.iso.date().nullish().describe('The business date.'),
+  "first_seen_at": zod.iso.datetime({"offset":true}).describe('When the poster first saw it.'),
+  "last_checked_at": zod.iso.datetime({"offset":true}).describe('When it last tried.'),
+  "reason_code": zod.string().describe('`ACC_MAPPING_MISSING`, `ACC_ACCOUNT_ARCHIVED` or `ACC_RULE_FAILED`.'),
+  "reason_vars": zod.looseObject({
+
+}).describe('The reason\'s variables (`{role, ref}`...).'),
+  "source_id": zod.uuid().describe('The source document or day stream.'),
+  "source_ref": zod.string().describe('Its display reference.'),
+  "source_type": zod.enum(['pos_day', 'stock_day', 'purchase', 'purchase_return', 'stocktake', 'transfer', 'production_order', 'supplier_doc', 'supplier_payment', 'till_cash_day', 'till_close', 'stock_valuation', 'manual']).describe('The source type.')
+}).describe('A document the poster could not post, and why.')
+export const ListUnpostedDocumentsResponse = zod.array(ListUnpostedDocumentsResponseItem)
+
+
 export const ListAddonItemsQueryParams = zod.object({
   "org_id": zod.uuid(),
   "addon_type": zod.string().optional(),
