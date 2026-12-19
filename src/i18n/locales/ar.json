@@ -10886,7 +10886,8 @@
       "whatIsDue": "المستحق",
       "place": "جهة التسليم",
       "item": "الصنف",
-      "month": "الشهر"
+      "month": "الشهر",
+      "openBills": "الفواتير المفتوحة"
     },
     "status": {
       "draft": "مسودة",
@@ -10980,7 +10981,8 @@
       "until": "حتى",
       "orders": "أوامر الشراء",
       "openingAmount": "الرصيد الافتتاحي (المستحق علينا)",
-      "openingHint": "الرقم السالب يعني أن المورد مدين لكم."
+      "openingHint": "الرقم السالب يعني أن المورد مدين لكم.",
+      "noBill": "غير مرتبط بفاتورة"
     },
     "category": {
       "goods": "بضائع",
@@ -11020,7 +11022,9 @@
       "setAgainstRef": "مسدّدة على {{refs}}",
       "setAgainstOpening": "مسدّدة على الرصيد الافتتاحي",
       "onAccountOnly": "على الحساب",
-      "overAmount": "مجموع المسدّد على الفواتير أكبر من مبلغ الدفعة."
+      "overAmount": "مجموع المسدّد على الفواتير أكبر من مبلغ الدفعة.",
+      "noOpenTill": "لا توجد وردية مفتوحة هنا",
+      "noOpenBills": "لا توجد فواتير مفتوحة لهذا المورد. يبقى المبلغ كله على الحساب."
     },
     "schedule": {
       "overdue": "متأخرة",
@@ -11121,7 +11125,8 @@
       "billedNotReceived": "مفوتر ولم يُستلم",
       "billsWithWarnings": "فواتير بها تحذيرات",
       "variance": "الفرق",
-      "bills": "الفواتير"
+      "bills": "الفواتير",
+      "remainingValue": "القيمة المتبقية"
     },
     "empty": {
       "bills": "لا توجد فواتير بعد.",
@@ -11145,6 +11150,18 @@
     },
     "daysCount": "({{count}} يومًا)",
     "fromOrders": "من {{refs}}",
-    "ordersCount": "أوامر: {{count}}"
+    "ordersCount": "أوامر: {{count}}",
+    "noAccess": "لا تملك صلاحية الوصول إلى الذمم الدائنة.",
+    "filter": {
+      "allSuppliers": "كل الموردين",
+      "allStatuses": "كل الحالات",
+      "allMethods": "كل الطرق"
+    },
+    "bill": {
+      "installments": "الأقساط",
+      "allocations": "المسدّد منها",
+      "lines": "البنود",
+      "installmentN": "القسط {{seq}}"
+    }
   }
 }

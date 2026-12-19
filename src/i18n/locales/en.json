@@ -10473,7 +10473,8 @@
       "whatIsDue": "What is due",
       "place": "Place",
       "item": "Item",
-      "month": "Month"
+      "month": "Month",
+      "openBills": "Open bills"
     },
     "status": {
       "draft": "Draft",
@@ -10567,7 +10568,8 @@
       "until": "Until",
       "orders": "Purchase orders",
       "openingAmount": "Opening balance (we owe)",
-      "openingHint": "A negative figure means the supplier owes you."
+      "openingHint": "A negative figure means the supplier owes you.",
+      "noBill": "Not against a bill"
     },
     "category": {
       "goods": "Goods",
@@ -10607,7 +10609,9 @@
       "setAgainstRef": "Set against {{refs}}",
       "setAgainstOpening": "Set against the opening balance",
       "onAccountOnly": "On account",
-      "overAmount": "The lines set against bills add up to more than the payment."
+      "overAmount": "The lines set against bills add up to more than the payment.",
+      "noOpenTill": "No till is open here",
+      "noOpenBills": "This supplier has no open bills. The whole amount stays on account."
     },
     "schedule": {
       "overdue": "Overdue",
@@ -10708,7 +10712,8 @@
       "billedNotReceived": "Billed, not received",
       "billsWithWarnings": "Bills with warnings",
       "variance": "Difference",
-      "bills": "Bills"
+      "bills": "Bills",
+      "remainingValue": "Value remaining"
     },
     "empty": {
       "bills": "No bills yet.",
@@ -10732,6 +10737,18 @@
     },
     "daysCount": "({{count}} days)",
     "fromOrders": "from {{refs}}",
-    "ordersCount": "{{count}} orders"
+    "ordersCount": "{{count}} orders",
+    "noAccess": "You do not have access to payables.",
+    "filter": {
+      "allSuppliers": "All suppliers",
+      "allStatuses": "All statuses",
+      "allMethods": "All methods"
+    },
+    "bill": {
+      "installments": "Instalments",
+      "allocations": "Set against",
+      "lines": "Lines",
+      "installmentN": "Instalment {{seq}}"
+    }
   }
 }
