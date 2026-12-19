@@ -10352,7 +10352,7 @@
     "factoryStock": "مخزون المصنع",
     "recipeVersion": "قائمة المواد، الإصدار {{version}}",
     "batchOf": "دفعة واحدة من {{qty}}",
-    "batchOf_other": "{{count}} دفعات من {{qty}}",
+    "batchOf_other": "{{count}} دفعة من {{qty}}",
     "status": {
       "draft": "مسودة",
       "in_progress": "قيد التنفيذ",
@@ -10469,7 +10469,7 @@
         "createdDetail": "{{qty}} {{product}} · دون طلب",
         "started": "بدأ التنفيذ",
         "startedDetail": "قائمة المواد مثبتة على الأمر",
-        "completed": "أُنهي ورُحّل",
+        "completed": "اكتمل ورُحِّل",
         "cancelled": "أُلغي",
         "voided": "أُبطل"
       },
@@ -10557,8 +10557,8 @@
       "batchMakes": "الدفعة الواحدة تنتج",
       "extraCostLong": "التكلفة الإضافية للدفعة (غاز وعمالة)",
       "shelfLife": "مدة الصلاحية",
-      "shelfLifeDays": "{{count}} يوم",
-      "shelfLifeDays_other": "{{count}} أيام",
+      "shelfLifeDays": "يوم واحد",
+      "shelfLifeDays_other": "{{count}} يوم",
       "noShelfLife": "بلا",
       "ingredient": "المكوّن",
       "perBatch": "لكل دفعة",
@@ -10577,7 +10577,12 @@
       "makeActive": "تفعيل",
       "versionNote": "تحتفظ الأوامر المفتوحة بالإصدار الذي أُنشئت به.",
       "stopProducing": "إيقاف إنتاج هذا المنتج",
-      "saved": "حُفظت قائمة المواد"
+      "saved": "حُفظت قائمة المواد",
+      "shelfLifeDays_zero": "{{count}} يوم",
+      "shelfLifeDays_one": "يوم واحد",
+      "shelfLifeDays_two": "يومان",
+      "shelfLifeDays_few": "{{count}} أيام",
+      "shelfLifeDays_many": "{{count}} يومًا"
     },
     "sell": {
       "title": "بيع هذا المنتج",
@@ -10621,8 +10626,13 @@
       "enough": "كافية",
       "createDrafts": "إنشاء مسودات أوامر",
       "created": "أُنشئت مسودة أمر واحدة",
-      "created_other": "أُنشئت {{count}} مسودات أوامر",
-      "empty": "لا شيء للإنتاج. المخزون يغطي الطلبات ومستويات المخزون."
+      "created_other": "أُنشئت {{count}} مسودة أمر",
+      "empty": "لا شيء للإنتاج. المخزون يغطي الطلبات ومستويات المخزون.",
+      "created_zero": "لم تُنشأ أي مسودة أمر",
+      "created_one": "أُنشئت مسودة أمر واحدة",
+      "created_two": "أُنشئت مسودتا أمر",
+      "created_few": "أُنشئت {{count}} مسودات أوامر",
+      "created_many": "أُنشئت {{count}} مسودةَ أمر"
     },
     "reports": {
       "title": "تقارير المصنع",
@@ -10666,6 +10676,11 @@
       "useBy": "صالح حتى",
       "copies": "عدد النسخ",
       "print": "طباعة الملصقات"
-    }
+    },
+    "batchOf_zero": "{{count}} دفعة من {{qty}}",
+    "batchOf_one": "دفعة واحدة من {{qty}}",
+    "batchOf_two": "دفعتان من {{qty}}",
+    "batchOf_few": "{{count}} دفعات من {{qty}}",
+    "batchOf_many": "{{count}} دفعةً من {{qty}}"
   }
 }

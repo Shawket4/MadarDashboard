@@ -14,6 +14,7 @@ import { isStaleRefusal } from "@/data/api/errors";
 import { fmtMoney, fmtNumber, fmtUnit, getActiveTz } from "@/lib/format";
 import { fromZonedInput } from "@/lib/zoned-input";
 import { DateTimeField } from "@/features/staff/date-time-field";
+import { OverflowText } from "@/components/ui/overflow-text";
 import { invalidateInventory } from "./lib";
 import { buildDispatchBody, checkDispatchLine, lineValue } from "./transfers-lib";
 import { transferErrorMessage } from "./transfers-errors";
@@ -90,7 +91,7 @@ export function TransferDispatchDialog({ transfer: tr, onClose, onDone }: Props)
               <div key={l.id} className="space-y-1.5 rounded-lg border p-3">
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{l.ingredient_name}</p>
+                    <OverflowText as="p" className="text-sm font-medium">{l.ingredient_name}</OverflowText>
                     <p className="text-xs text-muted-foreground">
                       {t("inventory.transfers.acceptedOnHand", {
                         qty: `${fmtNumber(l.qty_sent)} ${fmtUnit(l.unit)}`,

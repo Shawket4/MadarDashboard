@@ -122,11 +122,10 @@ function BomForm({ product, versions, shown, orgId, factoryId, onClose }: {
     try {
       const body = { output_qty: outN, extra_cost_per_batch: extraP, lines: payloadLines() };
       const act = { item: product.org_ingredient_id, ...body, shelfN };
-      const client_ref = keys.keyFor(act);
       if (first) {
-        await createProductionBom(orgId ?? "", { output_item_id: product.org_ingredient_id, shelf_life_days: shelfN, ...body, client_ref });
+        await createProductionBom(orgId ?? "", { output_item_id: product.org_ingredient_id, shelf_life_days: shelfN, ...body, client_ref: keys.keyFor(act) });
       } else {
-        await createProductionBomVersion((shown as ProductionBom).id, { ...body, client_ref });
+        await createProductionBomVersion((shown as ProductionBom).id, { ...body, client_ref: keys.keyFor(act) });
         if ((product.shelf_life_days ?? null) !== shelfN) await updateProductionItem(product.org_ingredient_id, { shelf_life_days: shelfN });
       }
       keys.settle(act);
