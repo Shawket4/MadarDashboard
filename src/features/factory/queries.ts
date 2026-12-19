@@ -23,9 +23,9 @@ export const openOrdersParams = (): ListProductionOrdersParams => ({ limit: 500,
 
 /**
  * The factory location the pages work at: the scope bar's branch when it is a
- * producing location, else the first producing one (the server lists them by name).
+ * factory, else the first factory (the server lists them by name).
  */
 export function pickFactory(locations: ProductionLocation[] | undefined, scopeBranchId: string | null): ProductionLocation | null {
-  const producing = (locations ?? []).filter((l) => l.produces);
+  const producing = (locations ?? []).filter((l) => l.kind === "factory");
   return producing.find((l) => l.branch_id === scopeBranchId) ?? producing[0] ?? null;
 }

@@ -19,7 +19,7 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   orgId: string | null;
-  /** The factory location (a warehouse that produces). */
+  /** The factory location (a location of kind factory). */
   factoryId: string;
   /** Product to start on (the Plan page and the Today "Make" button). */
   defaultProductId?: string | null;

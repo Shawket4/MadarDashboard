@@ -166,7 +166,7 @@ export function OrdersPage() {
       />
 
       {!f.factory && !f.isLoading ? (
-        <NoFactory locations={f.locations} />
+        <NoFactory />
       ) : groups.length ? (
         <div className="space-y-6">
           {groups.map((g) => (

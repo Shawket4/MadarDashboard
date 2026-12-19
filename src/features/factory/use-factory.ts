@@ -11,7 +11,7 @@ export interface FactoryHere {
   orgId: string | null;
   /** Every warehouse of the org, producing or not. */
   locations: ProductionLocation[];
-  /** The location the pages work at, or null when no warehouse produces. */
+  /** The location the pages work at, or null when the business has no factory. */
   factory: ProductionLocation | null;
   /** Capability checks at the factory location. */
   at: ReturnType<typeof useAuthzAt>;

@@ -63,7 +63,7 @@ export function TodayPage() {
     return (
       <Page>
         {header}
-        {f.isLoading ? <Skeleton className="h-40 w-full" /> : f.error ? <ErrorState message={String(f.error)} onRetry={f.refetch} /> : <NoFactory locations={f.locations} />}
+        {f.isLoading ? <Skeleton className="h-40 w-full" /> : f.error ? <ErrorState message={String(f.error)} onRetry={f.refetch} /> : <NoFactory />}
       </Page>
     );
   }

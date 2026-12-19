@@ -100,7 +100,7 @@ export function PlanPage() {
         ) : undefined}
       />
       {!f.factory && !f.isLoading ? (
-        <NoFactory locations={f.locations} />
+        <NoFactory />
       ) : (
         <DataTable
           columns={columns}

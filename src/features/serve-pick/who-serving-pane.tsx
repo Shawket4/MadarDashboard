@@ -7,6 +7,7 @@
  * The owner saves it (`org.settings.edit`); anyone who may read the
  * organisation's settings sees it read-only.
  */
+import { isSelling } from "@/lib/selling";
 import { useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -58,7 +59,7 @@ export function WhoServingPane() {
 
   // Branches with a rule of their own, in the list's order. Warehouses never sell.
   const overrides = useMemo(
-    () => (branchesQ.data ?? []).filter((b) => b.kind !== "warehouse" && b.serve_pick != null),
+    () => (branchesQ.data ?? []).filter((b) => isSelling(b) && b.serve_pick != null),
     [branchesQ.data],
   );
 
