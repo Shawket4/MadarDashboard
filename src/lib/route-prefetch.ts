@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { ScopePreset } from "@/data/scope/presets";
+import { routes as accounting } from "@/lib/prefetch/accounting";
 import { routes as admin } from "@/lib/prefetch/admin";
 import { routes as inventory } from "@/lib/prefetch/inventory";
 import { routes as menu } from "@/lib/prefetch/menu";
@@ -40,7 +41,7 @@ export type RoutePrefetchMap = Record<string, RoutePrefetch>;
  * without a trailing slash. `route-prefetch.test.ts` walks the route tree and
  * fails when a page route has neither an entry nor a place on `NOTHING_TO_WARM`.
  */
-export const ROUTE_PREFETCH: RoutePrefetchMap = { ...sales, ...menu, ...reports, ...inventory, ...staff, ...admin, ...settings, ...rewards };
+export const ROUTE_PREFETCH: RoutePrefetchMap = { ...sales, ...menu, ...reports, ...inventory, ...staff, ...admin, ...settings, ...rewards, ...accounting };
 
 /**
  * Routes whose `beforeLoad` only redirects (old URLs kept working): a link to
@@ -49,6 +50,7 @@ export const ROUTE_PREFETCH: RoutePrefetchMap = { ...sales, ...menu, ...reports,
  */
 export const REDIRECTS: Record<string, string> = {
   "/access": "/access/users",
+  "/accounting": "/accounting/journal",
   "/analytics": "/reports/operations",
   "/delivery": "/settings/delivery",
   "/delivery/channels": "/menu/pricing",

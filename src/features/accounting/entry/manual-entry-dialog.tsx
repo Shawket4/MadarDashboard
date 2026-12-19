@@ -24,7 +24,7 @@ import type { JournalEntry } from "@/data/api/generated/models";
 import { useAuthz } from "@/data/authz/use-authz";
 import { Cap } from "@/generated/capabilities";
 import { useOrgId } from "@/hooks/use-org-id";
-import { newAttemptKey } from "@/lib/attempt-key";
+import { useAttemptKeys } from "@/lib/attempt-key";
 import { businessDate, fmtDate, fmtMoney } from "@/lib/format";
 import { accErrorMessage, accountName, invalidateAccounting } from "../accounts/lib";
 import { blankRow, dayBefore, fillBalancingLine, isBlank, isUsable, toLineInputs, totals, withCredit, withDebit, type EntryRow } from "./entry-math";
@@ -54,8 +54,10 @@ export function ManualEntryDialog({ open, onOpenChange, entry }: ManualEntryDial
   const [memo, setMemo] = useState("");
   const [rows, setRows] = useState<EntryRow[]>([]);
   const [busy, setBusy] = useState<"draft" | "post" | null>(null);
-  // One reference per opening: a double click on Post can never book it twice.
-  const clientRef = useRef("");
+  // One key per act (the same entry tried again keeps its key; a changed entry
+  // gets a new one): a double click or a retry after a lost answer never books
+  // it twice (`@/lib/attempt-key`, held to it by idempotency-keys.test.ts).
+  const keys = useAttemptKeys();
 
   const settings = useGetAccountingSettings(orgId, { query: { enabled: !!orgId && open } });
   const accountsQ = useListAccounts(orgId, {}, { query: { enabled: !!orgId && open } });
@@ -78,7 +80,7 @@ export function ManualEntryDialog({ open, onOpenChange, entry }: ManualEntryDial
 
   useEffect(() => {
     if (!open) return;
-    clientRef.current = newAttemptKey();
+    keys.reset();
     seq.current = 0;
     setDate(entry?.date ?? businessDate());
     setKind(entry?.kind === "opening" ? "opening" : "manual");
@@ -125,7 +127,9 @@ export function ManualEntryDialog({ open, onOpenChange, entry }: ManualEntryDial
         await updateJournalEntry(entry.id, { date, memo: memo.trim(), lines });
         if (post) await postJournalEntry(entry.id, {});
       } else {
-        await createJournalEntry(orgId, { date, memo: memo.trim() || undefined, kind, lines, post, client_ref: clientRef.current });
+        const act = { orgId, date, memo: memo.trim(), kind, lines, post };
+        await createJournalEntry(orgId, { date, memo: memo.trim() || undefined, kind, lines, post, client_ref: keys.keyFor(act) });
+        keys.settle(act);
       }
       await invalidateAccounting();
       toast.success(post ? t("accounting.entry.posted", "Entry posted.") : t("accounting.entry.draftSaved", "Draft saved."));
