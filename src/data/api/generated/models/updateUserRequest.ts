@@ -1,5 +1,6 @@
 /* eslint-disable */
 // @ts-nocheck
+import type { TillCloseReport } from './tillCloseReport';
 import type { UserRole } from './userRole';
 
 export interface UpdateUserRequest {
@@ -37,4 +38,5 @@ export interface UpdateUserRequest {
      */
   pin?: string | null;
   role?: UserRole | null;
+  till_close_report?: TillCloseReport | null;
 }

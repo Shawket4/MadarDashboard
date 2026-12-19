@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ColumnDef } from "@tanstack/react-table";
-import { GitBranch, MapPin, Pencil, Plus, Printer, Trash2, Warehouse } from "lucide-react";
+import { GitBranch, MapPin, Pencil, Plus, Printer, Trash2, Warehouse, Factory } from "lucide-react";
 import { toast } from "@/components/ui/toast";
 
 import { Page, PageHeader } from "@/components/app/page";
@@ -39,9 +39,15 @@ export function BranchesPage() {
 
   const [s, update] = usePageSearch<{ edit: string }>();
   const editId = s.edit ?? null;
-  const isNew = editId === "new" || editId === "new-warehouse";
+  const isNew = editId === "new" || editId === "new-warehouse" || editId === "new-factory";
   const editing = editId && !isNew ? (branches.find((b) => b.id === editId) ?? null) : null;
   const dlgOpen = isNew || !!editing;
+
+  // Grouped by kind: branches, then warehouses, then factories (each keeps the server's order).
+  const grouped = useMemo(() => {
+    const rank = (b: Branch) => (b.kind === "factory" ? 2 : b.kind === "warehouse" ? 1 : 0);
+    return [...branches].sort((a, b) => rank(a) - rank(b));
+  }, [branches]);
 
   const remove = async (b: Branch) => {
     if (await confirm({ title: t("branches.deleteTitle", { name: b.name, defaultValue: `Delete ${b.name}?` }), description: t("branches.deleteDescription", "Its tills, printer settings and stock levels go with it. Past orders stay in reports."), destructive: true, confirmLabel: t("common.delete", "Delete") })) {
@@ -55,11 +61,11 @@ export function BranchesPage() {
         accessorKey: "name", header: t("common.name", "Name"), meta: { label: t("common.name", "Name"), phone: "title" },
         cell: ({ row }) => (
           <div className="flex items-center gap-3">
-            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-secondary text-muted-foreground">{row.original.kind === "warehouse" ? <Warehouse className="size-4" /> : <GitBranch className="size-4" />}</span>
+            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-secondary text-muted-foreground">{row.original.kind === "factory" ? <Factory className="size-4" /> : row.original.kind === "warehouse" ? <Warehouse className="size-4" /> : <GitBranch className="size-4" />}</span>
             <div className="min-w-0">
               <p className="flex items-center gap-2 truncate text-sm font-semibold">
                 {row.original.name}
-                {row.original.kind === "warehouse" ? <StatusPill tone="info" size="sm">{t("branches.kindWarehouse", "Warehouse")}</StatusPill> : null}
+                {row.original.kind === "factory" ? <StatusPill tone="info" size="sm">{t("branches.kindFactory", "Factory")}</StatusPill> : row.original.kind === "warehouse" ? <StatusPill tone="info" size="sm">{t("branches.kindWarehouse", "Warehouse")}</StatusPill> : null}
               </p>
               {row.original.address ? <OverflowText as="p" className="flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="size-3 shrink-0" /> {row.original.address}</OverflowText> : null}
             </div>
@@ -128,7 +134,7 @@ export function BranchesPage() {
       </div>
       <DataTable
           columns={columns}
-          data={branches}
+          data={grouped}
           loading={list.isLoading}
           error={list.error}
           onRetry={() => void list.refetch()}
@@ -143,7 +149,7 @@ export function BranchesPage() {
           searchPlaceholder={t("common.search", "Search…")}
           emptyState={<EmptyState icon={GitBranch} title={t("branches.empty", "Branches you add appear here")} />}
         />
-      {dlgOpen ? <BranchDialog orgId={orgId} branch={editing} defaultKind={editId === "new-warehouse" ? "warehouse" : "branch"} open={dlgOpen} onOpenChange={(o) => { if (!o) update({ edit: undefined }); }} /> : null}
+      {dlgOpen ? <BranchDialog orgId={orgId} branch={editing} defaultKind={editId === "new-factory" ? "factory" : editId === "new-warehouse" ? "warehouse" : "branch"} open={dlgOpen} onOpenChange={(o) => { if (!o) update({ edit: undefined }); }} /> : null}
     </Page>
   );
 }

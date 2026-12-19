@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef } from "react";
+import { isSelling } from "@/lib/selling";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "@tanstack/react-router";
-import { SlidersHorizontal, Store, Warehouse } from "lucide-react";
+import { Factory, SlidersHorizontal, Store, Warehouse } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -58,13 +59,14 @@ function ScopeControls({ className }: { className?: string }) {
   // A warehouse only holds stock, so it is a scope on Inventory pages alone;
   // everywhere else (sales, menu, tills) the picker lists selling branches.
   const { pathname } = useLocation();
-  const withWarehouses = pathname.startsWith("/inventory");
+  const withWarehouses = pathname.startsWith("/inventory") || pathname.startsWith("/factory");
   const activeBranches = useMemo(
-    () => (branches ?? []).filter((b) => b.is_active && (withWarehouses || b.kind !== "warehouse")),
+    () => (branches ?? []).filter((b) => b.is_active && (withWarehouses || isSelling(b))),
     [branches, withWarehouses],
   );
-  const shops = activeBranches.filter((b) => b.kind !== "warehouse");
+  const shops = activeBranches.filter(isSelling);
   const warehouses = activeBranches.filter((b) => b.kind === "warehouse");
+  const factories = activeBranches.filter((b) => b.kind === "factory");
   const canPickBranch = everyBranch || activeBranches.length > 1;
 
   // Self-heal a stale/invalid scoped branch: a branchId persisted from a prior
@@ -79,7 +81,7 @@ function ScopeControls({ className }: { className?: string }) {
   useEffect(() => {
     if (!canPickBranch || !orgId || branchesLoading || !branches) return;
     if (branchId && !activeBranches.some((b) => b.id === branchId)) {
-      const warehouse = branches.some((b) => b.id === branchId && b.is_active && b.kind === "warehouse");
+      const warehouse = branches.some((b) => b.id === branchId && b.is_active && !isSelling(b));
       parkedWarehouse.current = warehouse ? branchId : null;
       setBranch(null);
     } else if (branchId) {
@@ -136,6 +138,17 @@ function ScopeControls({ className }: { className?: string }) {
                 {warehouses.map((b) => (
                   <SelectItem key={b.id} value={b.id}>
                     <Warehouse className="size-4 text-muted-foreground" />
+                    {b.name}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            ) : null}
+            {factories.length ? (
+              <SelectGroup>
+                <SelectLabel>{t("scope.factories", "Factories")}</SelectLabel>
+                {factories.map((b) => (
+                  <SelectItem key={b.id} value={b.id}>
+                    <Factory className="size-4 text-muted-foreground" />
                     {b.name}
                   </SelectItem>
                 ))}

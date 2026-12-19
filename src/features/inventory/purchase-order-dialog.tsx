@@ -11,19 +11,19 @@ import { SummaryLine } from "@/components/app/list-row";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AnimatedFigure } from "@/components/app/animated-figure";
 import { Combobox } from "@/components/app/combobox";
 import { DatePicker } from "@/components/app/date-picker";
 import { Separator } from "@/components/ui/separator";
 import type { LastPrice, OrgIngredient, POLineInput, Supplier } from "@/data/api/generated/models";
-import { createPurchaseOrder, useListPurchaseLastPrices } from "@/data/api/generated/api";
+import { createPurchaseOrder, useListBranches, useListPurchaseLastPrices } from "@/data/api/generated/api";
 import { useDialogAttemptKeys } from "@/lib/attempt-key";
 import { useOrgId } from "@/hooks/use-org-id";
 import { getErrorMessage } from "@/data/api/errors";
 import { cairoDateISO, egpToPiastres, fmtDate, fmtMoney, piastresToEgp } from "@/lib/format";
 import {
-  estimateLineTotal, formatUnitCost, invalidateInventory, lastPriceIn, lastPriceLineTotal, unitCostFromTotal, unitsForFamily,
+  estimateLineTotal, formatUnitCost, groupPlaces, invalidateInventory, lastPriceIn, lastPriceLineTotal, unitCostFromTotal, unitsForFamily,
 } from "./lib";
 import { isPickable } from "./archive";
 import { lastPricesParams } from "./queries";
@@ -31,10 +31,15 @@ import { lastPricesParams } from "./queries";
 export interface POPrefillLine {
   org_ingredient_id: string;
   quantity_ordered: number;
+  /** The pack the suggestion is counted in ("sack"); the base unit when absent. */
+  purchase_unit?: string;
 }
 
 interface Props {
-  branchId: string;
+  /** The scoped location; null/absent under "All branches" (the dialog asks where). */
+  branchId?: string | null;
+  /** Where a reorder suggestion's group lives; wins over `branchId`. */
+  prefillBranchId?: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   suppliers: Supplier[];
@@ -57,11 +62,13 @@ interface LineState {
   totalTouched: boolean;
 }
 
+const PLACE_GROUP_DEFAULTS = { factory: "Factories", warehouse: "Warehouses", branch: "Branches" } as const;
+
 const emptyLine = (key: number): LineState => ({
   key, ingredientId: null, purchaseUnit: "", qty: "", total: "", totalTouched: false,
 });
 
-export function PurchaseOrderDialog({ branchId, open, onOpenChange, suppliers, catalog, prefillSupplierId, prefillLines }: Props) {
+export function PurchaseOrderDialog({ branchId, prefillBranchId, open, onOpenChange, suppliers, catalog, prefillSupplierId, prefillLines }: Props) {
   // One client_ref per order across retries: Save again after an answer that
   // never came is the same order, never a second one (sweep T4).
   const keys = useDialogAttemptKeys(open);
@@ -69,6 +76,7 @@ export function PurchaseOrderDialog({ branchId, open, onOpenChange, suppliers, c
   const keyRef = useRef(0);
   const nextKey = () => ++keyRef.current;
 
+  const [placeId, setPlaceId] = useState<string | null>(null);
   const [supplierId, setSupplierId] = useState<string | null>(null);
   const [expected, setExpected] = useState("");
   const [reference, setReference] = useState("");
@@ -86,6 +94,12 @@ export function PurchaseOrderDialog({ branchId, open, onOpenChange, suppliers, c
     { query: { enabled: open && !!orgId, placeholderData: keepPreviousData } },
   );
   const lastPrices = lastPricesQuery.data;
+  // Where it can be delivered: every live location the caller may read.
+  const branchesQuery = useListBranches({ org_id: orgId ?? "" }, { query: { enabled: open && !!orgId } });
+  const placeGroups = useMemo(
+    () => groupPlaces(Array.isArray(branchesQuery.data) ? branchesQuery.data : []),
+    [branchesQuery.data],
+  );
   const lastById = useMemo(
     () => new Map((lastPrices ?? []).map((p) => [p.org_ingredient_id, p])),
     [lastPrices],
@@ -93,6 +107,7 @@ export function PurchaseOrderDialog({ branchId, open, onOpenChange, suppliers, c
 
   useEffect(() => {
     if (!open) return;
+    setPlaceId(prefillBranchId ?? branchId ?? null);
     setSupplierId(prefillSupplierId ?? null);
     setExpected("");
     setReference("");
@@ -103,7 +118,7 @@ export function PurchaseOrderDialog({ branchId, open, onOpenChange, suppliers, c
           return withEstimate({
             key: nextKey(),
             ingredientId: p.org_ingredient_id,
-            purchaseUnit: ing?.unit ?? "",
+            purchaseUnit: p.purchase_unit ?? ing?.unit ?? "",
             qty: String(p.quantity_ordered),
             total: "",
             totalTouched: false,
@@ -176,10 +191,11 @@ export function PurchaseOrderDialog({ branchId, open, onOpenChange, suppliers, c
   );
   // Every started line goes out, or none: a line without its total was once
   // silently left off the order, and its supplier never asked (sweep WEB-18).
-  const canSubmit = validLines.length > 0 && lines.every((l) => lineGap(l) === null);
+  const canSubmit = !!placeId && validLines.length > 0 && lines.every((l) => lineGap(l) === null);
 
   const submit = async () => {
-    if (!canSubmit) return;
+    if (!canSubmit || !placeId) return;
+    const target = placeId;
     setBusy(true);
     try {
       const payloadLines: POLineInput[] = validLines.map((l) => ({
@@ -203,8 +219,8 @@ export function PurchaseOrderDialog({ branchId, open, onOpenChange, suppliers, c
         reference: reference.trim() || null,
         lines: payloadLines,
       };
-      await createPurchaseOrder(branchId, { ...act, client_ref: keys.keyFor({ branchId, ...act }) });
-      keys.settle({ branchId, ...act });
+      await createPurchaseOrder(target, { ...act, client_ref: keys.keyFor({ branchId: target, ...act }) });
+      keys.settle({ branchId: target, ...act });
       await invalidateInventory();
       toast.success(t("inventory.purchasing.newOrder", "New purchase order"));
       onOpenChange(false);
@@ -224,6 +240,22 @@ export function PurchaseOrderDialog({ branchId, open, onOpenChange, suppliers, c
         </DialogHeader>
 
         <div className="space-y-3">
+          <div className="space-y-1.5">
+            <Label>{t("inventory.purchasing.deliverTo", "Deliver to")}</Label>
+            <Select value={placeId ?? ""} onValueChange={setPlaceId}>
+              <SelectTrigger className="w-full" aria-label={t("inventory.purchasing.deliverTo", "Deliver to")}>
+                <SelectValue placeholder={t("inventory.purchasing.deliverToPick", "Choose where it is delivered")} />
+              </SelectTrigger>
+              <SelectContent>
+                {placeGroups.map((g) => (
+                  <SelectGroup key={g.key}>
+                    <SelectLabel>{t(`inventory.purchasing.placeGroups.${g.key}`, PLACE_GROUP_DEFAULTS[g.key])}</SelectLabel>
+                    {g.items.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
+                  </SelectGroup>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label>{t("inventory.purchasing.supplier", "Supplier")}</Label>
@@ -244,7 +276,9 @@ export function PurchaseOrderDialog({ branchId, open, onOpenChange, suppliers, c
             <Label>{t("inventory.purchasing.lines", "Lines")}</Label>
             {lines.map((l) => {
               const ing = l.ingredientId ? catalogById.get(l.ingredientId) : undefined;
-              const puOptions = ing ? unitsForFamily(ing.unit) : [];
+              // The item's named pack ("sack") is a unit too: a Reorder draft is ordered in packs.
+              const familyUnits = ing ? unitsForFamily(ing.unit) : [];
+              const puOptions = ing?.pack_unit && !familyUnits.includes(ing.pack_unit) ? [...familyUnits, ing.pack_unit] : familyUnits;
               const unitCost = unitCostFromTotal(linePiastres(l), parseFloat(l.qty));
               const last = ing ? lastById.get(ing.id) : undefined;
               const lastUnit = l.purchaseUnit || ing?.unit || "";

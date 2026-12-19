@@ -1,7 +1,7 @@
 import type { StatusTone } from "@/components/app/status-pill";
 import type { Capability } from "@/generated/capabilities";
 import { queryClient } from "@/data/api/query";
-import type { BranchStockRow, ItemCountInput, LastPrice, StockTransfer, Stocktake, StocktakeItem } from "@/data/api/generated/models";
+import type { Branch, BranchStockRow, ItemCountInput, LastPrice, ReorderSuggestion, StockTransfer, Stocktake, StocktakeItem } from "@/data/api/generated/models";
 import { fmtNumber } from "@/lib/format";
 import { rules, type Action, type LineCheck, type ReceiveRefusal, type Side, type TransferStatus } from "@/lib/rules";
 
@@ -325,3 +325,35 @@ export const TRANSFER_TONES: Record<string, StatusTone> = {
   received: "success",
   cancelled: "danger",
 };
+
+// ── Purchasing: where it is delivered, and what a reorder suggests ────────────
+
+export type PlaceGroupKey = "factory" | "warehouse" | "branch";
+
+/** The live locations a PO can be delivered to, grouped Factories / Warehouses / Branches (empty groups left out). */
+export function groupPlaces(places: Branch[]): { key: PlaceGroupKey; items: Branch[] }[] {
+  const live = places.filter((b) => b.is_active);
+  const groups: { key: PlaceGroupKey; items: Branch[] }[] = [
+    // A factory is its own kind (owner, 2026-12-19, RELEASE-D §5.1b).
+    { key: "factory", items: live.filter((b) => b.kind === "factory") },
+    { key: "warehouse", items: live.filter((b) => b.kind === "warehouse") },
+    { key: "branch", items: live.filter((b) => b.kind === "branch") },
+  ];
+  return groups.filter((g) => g.items.length > 0);
+}
+
+type ReorderLineRow = ReorderSuggestion["lines"][number];
+
+/** The PO lines a reorder group prefills: covered and zero lines are skipped;
+ *  an item with a pack is ordered in packs ("10 sacks"), else in its base unit. */
+export function reorderPrefillLines(
+  lines: ReorderLineRow[],
+): { org_ingredient_id: string; quantity_ordered: number; purchase_unit?: string }[] {
+  return lines
+    .filter((l) => !l.covered && l.suggested_qty > 0)
+    .map((l) =>
+      l.pack_unit && l.suggested_packs != null
+        ? { org_ingredient_id: l.org_ingredient_id, quantity_ordered: l.suggested_packs, purchase_unit: l.pack_unit }
+        : { org_ingredient_id: l.org_ingredient_id, quantity_ordered: l.suggested_qty },
+    );
+}

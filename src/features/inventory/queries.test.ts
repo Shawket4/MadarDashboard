@@ -21,11 +21,11 @@ const ctx = { orgId: "org", branchId: null, from: null, to: null, preset: "today
 const warmed = (qc: QueryClient) => qc.getQueryCache().getAll().map((q) => q.queryHash);
 
 describe("inventory query params", () => {
-  it("purchasing: 'all' status is no filter; Reorder falls back to orders without a branch", () => {
+  it("purchasing: 'all' status is no filter; Reorder works under All branches too", () => {
     const f = withDefaults(purchasingSearch.spec, { tab: "reorder", status: "draft" });
     expect(purchaseOrdersParams(f)).toEqual({ status: "draft" });
     expect(purchaseOrdersParams(withDefaults(purchasingSearch.spec, {}))).toEqual({ status: undefined });
-    expect(purchasingTab(f, null)).toBe("orders");
+    expect(purchasingTab(f, null)).toBe("reorder");
     expect(purchasingTab(f, "b1")).toBe("reorder");
   });
 
@@ -64,7 +64,7 @@ describe("inventory query params", () => {
     expect(keys).toContain(
       hashKey(getListTransfersQueryKey(ALL_BRANCHES_ID, { direction: undefined, status: undefined, limit: TRANSFERS_WINDOW, offset: 0 })),
     );
-    expect(keys).not.toContain(hashKey(getReorderSuggestionsQueryKey("b1")));
+    expect(keys).not.toContain(hashKey(getReorderSuggestionsQueryKey("b1", { include_covered: true })));
     // The new-PO dialog's last prices load when it opens: the page never reads them on mount.
     expect(keys).not.toContain(hashKey(getListPurchaseLastPricesQueryKey("org", lastPricesParams(null))));
   });

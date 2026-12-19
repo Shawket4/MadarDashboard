@@ -11,7 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SegmentedControl } from "@/components/app/segmented-control";
 import { Combobox } from "@/components/app/combobox";
 import type { Branch, StockTransfer, TransferLineInput } from "@/data/api/generated/models";
@@ -20,13 +20,17 @@ import {
   useTransferLocations,
 } from "@/data/api/generated/api";
 import { useDialogAttemptKeys } from "@/lib/attempt-key";
-import { getErrorMessage, isStaleRefusal } from "@/data/api/errors";
+import { isStaleRefusal } from "@/data/api/errors";
 import { useAuthzAt } from "@/data/authz/use-authz";
 import { Cap } from "@/generated/capabilities";
 import { useOrgId } from "@/hooks/use-org-id";
-import { fmtNumber, fmtUnit } from "@/lib/format";
+import { fmtMoney, fmtNumber, fmtUnit } from "@/lib/format";
 import { checkReceiveLine, invalidateInventory } from "./lib";
 import { isPickable } from "./archive";
+import { approvalCaptionKey, isRequestAccept, linesFixed } from "./transfers-lib";
+import { LocationSelectItems } from "./transfer-location-items";
+import { useTransferSettings } from "./transfers-settings";
+import { transferErrorMessage } from "./transfers-errors";
 
 /** `new`: a draft or a request. `edit`: change a draft/request's lines. `accept`: answer a request. */
 export type TransferDialogMode = "new" | "edit" | "accept";
@@ -71,6 +75,11 @@ export function TransferDialog({
   const [sourceId, setSourceId] = useState("");
   const [destId, setDestId] = useState("");
   const [asRequest, setAsRequest] = useState(false);
+  // Under request_accept nothing moves until the other side agrees: no quick transfer, no plain draft.
+  const settings = useTransferSettings();
+  const requestAccept = isRequestAccept(settings);
+  // A draft's lines are fixed under request_accept (a note only).
+  const fixedLines = mode === "edit" && !!transfer && linesFixed(settings, transfer.status);
   const [lines, setLines] = useState<LineState[]>([]);
   const [note, setNote] = useState("");
   const [receiveNow, setReceiveNow] = useState(false);
@@ -86,7 +95,7 @@ export function TransferDialog({
     setDestId(dst);
     // Default to sending from where you work; otherwise you can only ask.
     // Editing a request is still asking: the source's stock isn't yours to read.
-    setAsRequest(mode === "new" ? !!src && !myBranchIds.has(src) : mode === "edit" && transfer?.status === "requested");
+    setAsRequest(mode === "new" ? !!src && !myBranchIds.has(src) : mode === "edit" && transfer?.status === "requested" && transfer?.initiated_by !== "source");
     const from = transfer
       ? transfer.lines.map((l) => ({ org_ingredient_id: l.org_ingredient_id, quantity: l.qty_sent }))
       : (prefillLines ?? []);
@@ -103,7 +112,8 @@ export function TransferDialog({
 
   const orgId = useOrgId();
   // The other side can be any location of the org, not only where this person works.
-  const locations = useTransferLocations(orgId ?? "", { query: { enabled: open && !!orgId } });
+  // A factory is a transfer source and destination like a warehouse; it is listed only on request.
+  const locations = useTransferLocations(orgId ?? "", { include_factories: true }, { query: { enabled: open && !!orgId } });
   const sourceStock = useListBranchStock(sourceId, undefined, { query: { enabled: open && !!sourceId && !asRequest } });
   // The asking side can't read the source's stock, so it picks from the catalog.
   const catalog = useListCatalog(orgId ?? "", undefined, { query: { enabled: open && asRequest && !!orgId } });
@@ -153,12 +163,14 @@ export function TransferDialog({
     try {
       if (!tr) {
         if (mode === "edit" && transfer) {
-          tr = await updateTransfer(transfer.id, { lines: payload(), note: note.trim() || null });
+          tr = await updateTransfer(transfer.id, fixedLines ? { note: note.trim() || null } : { lines: payload(), note: note.trim() || null });
         } else if (mode === "accept" && transfer) {
           tr = await acceptTransfer(transfer.id, { lines: payload() });
         } else {
           const act = {
             source_branch_id: sourceId, destination_branch_id: destId, request: asRequest, lines: payload(), note: note.trim() || null,
+            // Offer (request_accept only): the source proposes, the destination accepts.
+            ...(requestAccept && !asRequest ? { propose: true } : {}),
           };
           tr = await createTransfer({ ...act, client_ref: keys.keyFor(act) });
           keys.settle(act);
@@ -181,7 +193,9 @@ export function TransferDialog({
       }
       await invalidateInventory();
       toast.success(
-        tr.status === "requested" ? t("inventory.transfers.requestedToast", "Request sent")
+        mode === "accept" ? t("inventory.transfers.acceptedToast", "Transfer accepted")
+          : tr.status === "requested" && tr.initiated_by === "source" ? t("inventory.transfers.offeredToast", "Offer sent")
+          : tr.status === "requested" ? t("inventory.transfers.requestedToast", "Request sent")
           : tr.status === "received" ? t("inventory.transfers.receivedToast", "Transfer received")
           : tr.status === "dispatched" ? t("inventory.transfers.dispatchedToast", "Transfer sent")
           : t("inventory.transfers.savedDraft", "Draft saved"),
@@ -189,7 +203,7 @@ export function TransferDialog({
       onDone?.(tr);
       onOpenChange(false);
     } catch (e) {
-      toast.error(getErrorMessage(e));
+      toast.error(transferErrorMessage(e, t));
       // Part of it went through, or the transfer moved on: the list should say so.
       if (tr || isStaleRefusal(e)) void invalidateInventory();
     } finally {
@@ -198,12 +212,15 @@ export function TransferDialog({
   };
 
   const locked = mode !== "new";
+  const offering = requestAccept && !asRequest && mode === "new";
+  const proposal = transfer?.initiated_by === "source";
   const title = mode === "edit" ? t("inventory.transfers.editTitle", "Edit transfer")
-    : mode === "accept" ? t("inventory.transfers.acceptTitle", "Accept request")
+    : mode === "accept" ? (proposal ? t("inventory.transfers.acceptOfferTitle", "Accept offer") : t("inventory.transfers.acceptTitle", "Accept request"))
+    : offering ? t("inventory.transfers.offerTitle", "Offer stock")
     : asRequest ? t("inventory.transfers.requestTitle", "Request stock")
     : t("inventory.transfers.createTitle", "New transfer");
   // Your own side is where you work; the other side, any location (both, once fixed).
-  const all: { id: string; name: string }[] = locations.data ?? branches;
+  const all: { id: string; name: string; kind?: string }[] = locations.data ?? branches;
   const fixed = locked || !!made;
   const sourceList = fixed || asRequest ? all : branches;
   const destList = fixed || !asRequest ? all : branches;
@@ -216,8 +233,12 @@ export function TransferDialog({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
             {mode === "accept"
-              ? t("inventory.transfers.acceptHint", "Change quantities to what you can send. It becomes your draft to pack and send.")
-              : asRequest
+              ? (proposal
+                ? t("inventory.transfers.acceptOfferHint", "Accepting fixes the quantities. The sender then prepares and sends them.")
+                : t("inventory.transfers.acceptHint", "Change quantities to what you can send. It becomes your draft to pack and send."))
+              : offering
+                ? t("inventory.transfers.offerHint", "The receiving location reviews the offer, then accepts it.")
+                : asRequest
                 ? t("inventory.transfers.requestHint", "The sending location reviews the request, then sends it.")
                 : t("inventory.transfers.sendHint", "Stock leaves when you send it, and lands when the other side receives it.")}
           </DialogDescription>
@@ -235,7 +256,7 @@ export function TransferDialog({
                 setDestId(sourceId);
               }}
               options={[
-                { value: "send", label: t("inventory.transfers.modeSend", "Send stock") },
+                { value: "send", label: requestAccept ? t("inventory.transfers.modeOffer", "Offer stock") : t("inventory.transfers.modeSend", "Send stock") },
                 { value: "request", label: t("inventory.transfers.modeRequest", "Request stock") },
               ]}
             />
@@ -246,7 +267,7 @@ export function TransferDialog({
               <Label>{t("inventory.transfers.from", "From")}</Label>
               <Select value={sourceId} onValueChange={(v) => setSourceId(v)} disabled={fixed}>
                 <SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
-                <SelectContent>{sourceList.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}</SelectContent>
+                <SelectContent><LocationSelectItems locations={sourceList} /></SelectContent>
               </Select>
             </div>
             <ArrowRight className="mb-2.5 size-4 shrink-0 text-muted-foreground rtl:rotate-180" />
@@ -254,7 +275,7 @@ export function TransferDialog({
               <Label>{t("inventory.transfers.to", "To")}</Label>
               <Select value={destId} onValueChange={setDestId} disabled={fixed}>
                 <SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
-                <SelectContent>{destList.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}</SelectContent>
+                <SelectContent><LocationSelectItems locations={destList} /></SelectContent>
               </Select>
             </div>
           </div>
@@ -280,7 +301,7 @@ export function TransferDialog({
                       options={options}
                       value={l.ingredientId}
                       onChange={(id) => setLine(l.key, { ingredientId: id })}
-                      disabled={!sourceId}
+                      disabled={!sourceId || fixedLines}
                       placeholder={t("inventory.stock.pickIngredient", "Pick an ingredient")}
                       emptyText={!asRequest && sourceId && !sourceStock.isLoading && options.length === 0
                         ? t("inventory.transfers.nothingToSend", "This branch has nothing on hand to send. Count it first.")
@@ -295,20 +316,29 @@ export function TransferDialog({
                   <Input
                     type="number" inputMode="decimal" min="0" step="0.001" value={l.qty}
                     onChange={(e) => setLine(l.key, { qty: e.target.value })}
+                    disabled={fixedLines}
                     className="tabular w-28" aria-label={t("inventory.transfers.quantity", "Quantity")}
                     placeholder={unit ? fmtUnit(unit) : t("inventory.transfers.quantity", "Quantity")}
                   />
-                  <Button variant="ghost" size="icon-sm" className="mt-1" disabled={lines.length === 1} onClick={() => setLines((p) => p.filter((x) => x.key !== l.key))} aria-label={t("common.remove", "Remove")}>
+                  <Button variant="ghost" size="icon-sm" className="mt-1" disabled={lines.length === 1 || fixedLines} onClick={() => setLines((p) => p.filter((x) => x.key !== l.key))} aria-label={t("common.remove", "Remove")}>
                     <X className="size-4" />
                   </Button>
                 </div>
               );
             })}
             {dupes ? <p className="text-xs text-[color-mix(in_oklab,var(--color-destructive)_50%,var(--color-foreground))]">{t("inventory.transfers.duplicateItem", "Each item can appear only once.")}</p> : null}
-            <Button variant="outline" size="sm" onClick={() => setLines((p) => [...p, { key: ++keyRef.current, ingredientId: null, qty: "" }])} disabled={!sourceId}>
+            <Button variant="outline" size="sm" onClick={() => setLines((p) => [...p, { key: ++keyRef.current, ingredientId: null, qty: "" }])} disabled={!sourceId || fixedLines}>
               <Plus className="size-4" /> {t("inventory.transfers.addItem", "Add item")}
             </Button>
           </div>
+
+          {mode === "accept" && transfer && settings.transfer_approve_over != null && approvalCaptionKey(transfer.value, settings.transfer_approve_over) ? (
+            <p className="text-xs text-muted-foreground">
+              {approvalCaptionKey(transfer.value, settings.transfer_approve_over) === "over"
+                ? t("inventory.transfers.overApprovalLimit", { limit: fmtMoney(settings.transfer_approve_over), defaultValue: `At or over the ${fmtMoney(settings.transfer_approve_over)} approval limit. Only an approver can accept it.` })
+                : t("inventory.transfers.underApprovalLimit", { limit: fmtMoney(settings.transfer_approve_over), defaultValue: `Under the ${fmtMoney(settings.transfer_approve_over)} approval limit. No approver needed.` })}
+            </p>
+          ) : null}
 
           {mode !== "accept" ? (
             <div className="space-y-1.5">
@@ -317,7 +347,7 @@ export function TransferDialog({
             </div>
           ) : null}
 
-          {!asRequest && mode !== "edit" && quickReceive ? (
+          {!asRequest && mode !== "edit" && quickReceive && !requestAccept ? (
             <label className="flex items-start gap-2 rounded-lg bg-muted p-3 text-sm">
               <Checkbox checked={receiveNow} onCheckedChange={(v) => setReceiveNow(v === true)} className="mt-0.5" />
               <span>
@@ -330,9 +360,11 @@ export function TransferDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>{t("common.cancel", "Cancel")}</Button>
-          {asRequest || mode === "edit" ? (
+          {asRequest || mode === "edit" || offering ? (
             <Button loading={busy} disabled={!valid} onClick={() => void run("save")}>
-              {asRequest && mode === "new" ? t("inventory.transfers.sendRequest", "Send request") : t("common.save", "Save")}
+              {mode !== "new" ? t("common.save", "Save")
+                : offering ? t("inventory.transfers.sendOffer", "Send offer")
+                : t("inventory.transfers.sendRequest", "Send request")}
             </Button>
           ) : (
             <>

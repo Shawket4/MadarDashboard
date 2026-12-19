@@ -1,17 +1,17 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { ColumnDef } from "@tanstack/react-table";
-import { ArrowLeftRight, ArrowRight, PackageSearch, PlusCircle, Warehouse } from "lucide-react";
+import { ArrowLeftRight, PackageSearch, PlusCircle } from "lucide-react";
 
 import { Page, PageHeader } from "@/components/app/page";
 import { DataTable } from "@/components/app/data-table";
 import { EmptyState } from "@/components/app/empty-state";
 import { ExportButton } from "@/components/app/export-button";
 import { SegmentedControl } from "@/components/app/segmented-control";
-import { StatusPill } from "@/components/app/status-pill";
 import { Button } from "@/components/ui/button";
-import type { StockTransfer, TransferDifferenceRow, TransferLineInput } from "@/data/api/generated/models";
-import { getListTransfersQueryKey, listTransfers, useListBranches, useListTransfers, useTransferDifferences, useTransferLocations } from "@/data/api/generated/api";
+import { toast } from "@/components/ui/toast";
+import { getErrorMessage } from "@/data/api/errors";
+import type { StockTransfer, TransferDifference, TransferLineInput } from "@/data/api/generated/models";
+import { getListTransfersQueryKey, getTransfer, listTransfers, useListBranches, useListTransfers, useListTransferDifferenceReviews, useTransferLocations } from "@/data/api/generated/api";
 import { keepWhilePaging } from "@/data/api/keep-while-paging";
 import { useRowWindow } from "@/hooks/use-paging";
 import { useAuthz, useAuthzAt } from "@/data/authz/use-authz";
@@ -21,28 +21,30 @@ import { useOrgId } from "@/hooks/use-org-id";
 import { useScope } from "@/data/scope/use-scope";
 import { useListFilters, tableStateFrom } from "@/data/scope/use-list-filters";
 import { transfersSearch } from "./search";
-import { TRANSFERS_WINDOW, TRANSFERS_WINDOW_MAX, periodParams, transfersListParams } from "./queries";
-import { fmtDateTime, fmtMoney, fmtNumber, fmtUnit } from "@/lib/format";
+import { TRANSFERS_WINDOW, TRANSFERS_WINDOW_MAX, transfersListParams } from "./queries";
+import { fmtUnit } from "@/lib/format";
 import { exportFile, type ExcelColumn, toastExportError } from "@/lib/excel";
 import { EXPORT_REQUEST, fetchAllPages } from "@/lib/export-all";
 import { TransferDialog } from "./transfer-dialog";
-import { TransferDrawer, transferStatusLabel } from "./transfer-drawer";
+import { TransferDrawer } from "./transfer-drawer";
+import { transferPillLabel, groupRequests, isStockLocation } from "./transfers-lib";
+import { useTransferSettings } from "./transfers-settings";
+import { listColumns } from "./transfers-columns";
+import { TransfersRequestsTab, TransfersPreparingTab } from "./transfers-requests-tab";
+import { TransfersInTransitTab } from "./transfers-in-transit-tab";
+import { TransfersDifferencesTab } from "./transfers-differences-tab";
+import { TransfersChargesTab } from "./transfers-charges-tab";
 import { ReplenishDialog } from "./replenish-dialog";
-import { TRANSFER_TONES } from "./lib";
 
 type Direction = "all" | "incoming" | "outgoing";
-type Tab = "all" | "requested" | "draft" | "dispatched" | "received" | "cancelled" | "differences";
-
-const lineSummary = (tr: StockTransfer) =>
-  tr.lines.length === 1
-    ? `${tr.lines[0].ingredient_name} · ${fmtNumber(tr.lines[0].qty_sent)} ${fmtUnit(tr.lines[0].unit)}`
-    : tr.lines.map((l) => l.ingredient_name).join(", ");
+type Tab = "all" | "requested" | "draft" | "dispatched" | "received" | "cancelled" | "differences" | "charges";
 
 export function TransfersPage() {
   const { t } = useTranslation();
   const orgId = useOrgId();
   const { can } = useAuthz();
-  const { branchId, scopeBranchId, from, to } = useScope();
+  const { branchId, scopeBranchId } = useScope();
+  const settings = useTransferSettings();
   // Status tab, direction, sort and page live in the URL (./search.ts).
   const filters = useListFilters(transfersSearch);
   const dir: Direction = filters.values.dir;
@@ -64,7 +66,8 @@ export function TransfersPage() {
   const here = active.find((b) => b.id === branchId) ?? null;
   // A person at one location still sends to, and asks from, the rest of the org.
   const canCreate = can(Cap.inventoryTransfersCreate);
-  const locations = useTransferLocations(orgId ?? "", { query: { enabled: !!orgId && canCreate } });
+  // Factories only on request: an older dashboard would read one as a selling branch (main decision C).
+  const locations = useTransferLocations(orgId ?? "", { include_factories: true }, { query: { enabled: !!orgId && canCreate } });
   const selling = useMemo(() => (locations.data ?? []).filter((b) => b.kind === "branch"), [locations.data]);
   const canCreateHere = useAuthzAt(here?.id).can(Cap.inventoryTransfersCreate);
 
@@ -77,88 +80,36 @@ export function TransfersPage() {
     max: TRANSFERS_WINDOW_MAX,
   });
   const transfersParams = transfersListParams(filters.values, more.limit);
+  const listTab = tab !== "differences" && tab !== "charges";
   const transfers = useListTransfers(scopeBranchId, transfersParams, {
     query: {
-      enabled: !!scopeBranchId && tab !== "differences",
+      enabled: !!scopeBranchId && listTab,
       placeholderData: keepWhilePaging(getListTransfersQueryKey(scopeBranchId, transfersParams), "limit"),
     },
   });
-  const diffs = useTransferDifferences(
-    orgId ?? "",
-    periodParams({ from, to }),
-    { query: { enabled: !!orgId && tab === "differences" } },
-  );
+  // Badges: rows waiting for you, and open differences (review on).
+  const waitingQuery = useListTransfers(scopeBranchId, { status: "requested", limit: TRANSFERS_WINDOW, offset: 0 }, { query: { enabled: !!scopeBranchId } });
+  const waiting = groupRequests(waitingQuery.data ?? [], myBranchIds).waiting.length;
+  const review = !!settings.transfer_difference_review;
+  const openDiffs = useListTransferDifferenceReviews(orgId ?? "", { state: "open" }, { query: { enabled: !!orgId && review } });
+  const canApprove = can(Cap.inventoryTransfersApprove);
+  const canResolve = (d: TransferDifference) => canApprove && myBranchIds.has(d.source_branch_id);
   const opened = (transfers.data ?? []).find((x) => x.id === openId) ?? null;
   const [openedSnapshot, setOpenedSnapshot] = useState<StockTransfer | null>(null);
   const drawerTransfer = opened ?? (openedSnapshot?.id === openId ? openedSnapshot : null);
 
-  const columns = useMemo<ColumnDef<StockTransfer>[]>(
-    () => [
-      {
-        accessorKey: "reference",
-        header: t("inventory.transfers.reference", "Ref"),
-        meta: { label: t("inventory.transfers.reference", "Ref"), phone: "title" },
-        cell: ({ row }) => <span className="font-mono text-sm font-medium">{row.original.reference}</span>,
-      },
-      {
-        id: "date",
-        header: t("common.date", "Date"),
-        meta: { label: t("common.date", "Date"), numeric: true, align: "start" },
-        cell: ({ row }) => fmtDateTime((row.original.received ?? row.original.dispatched ?? row.original.created).at),
-      },
-      {
-        id: "route",
-        header: t("inventory.transfers.direction", "Direction"),
-        meta: { label: t("inventory.transfers.direction", "Direction") },
-        cell: ({ row }) => (
-          <span className="flex items-center gap-1.5 text-sm">
-            {row.original.source_kind === "warehouse" ? <Warehouse className="size-3.5 text-muted-foreground" /> : null}
-            {row.original.source_branch_name}
-            <ArrowRight className="size-3.5 text-muted-foreground rtl:rotate-180" />
-            {row.original.destination_kind === "warehouse" ? <Warehouse className="size-3.5 text-muted-foreground" /> : null}
-            {row.original.destination_branch_name}
-          </span>
-        ),
-      },
-      {
-        id: "items",
-        header: t("inventory.transfers.items", "Items"),
-        meta: { label: t("inventory.transfers.items", "Items") },
-        cell: ({ row }) => <span className="line-clamp-1 max-w-72 text-sm">{lineSummary(row.original)}</span>,
-      },
-      {
-        accessorKey: "status",
-        header: t("common.status", "Status"),
-        meta: { label: t("common.status", "Status") },
-        cell: ({ row }) => <StatusPill tone={TRANSFER_TONES[row.original.status] ?? "neutral"}>{transferStatusLabel(t, row.original.status)}</StatusPill>,
-      },
-    ],
-    [t],
-  );
+  const columns = useMemo(() => listColumns(t), [t]);
 
-  const diffColumns = useMemo<ColumnDef<TransferDifferenceRow>[]>(
-    () => [
-      { accessorKey: "reference", header: t("inventory.transfers.reference", "Ref"), meta: { label: t("inventory.transfers.reference", "Ref"), phone: "title" }, cell: ({ row }) => <span className="font-mono text-sm">{row.original.reference}</span> },
-      { accessorKey: "received_at", header: t("inventory.transfers.received", "Received"), meta: { label: t("inventory.transfers.received", "Received"), numeric: true, align: "start" }, cell: ({ row }) => fmtDateTime(row.original.received_at) },
-      {
-        id: "route",
-        header: t("inventory.transfers.direction", "Direction"),
-        meta: { label: t("inventory.transfers.direction", "Direction") },
-        cell: ({ row }) => (
-          <span className="flex items-center gap-1.5">
-            {row.original.source_branch_name}
-            <ArrowRight className="size-3.5 text-muted-foreground rtl:rotate-180" />
-            {row.original.destination_branch_name}
-          </span>
-        ),
-      },
-      { accessorKey: "ingredient_name", header: t("inventory.transfers.ingredient", "Ingredient"), meta: { label: t("inventory.transfers.ingredient", "Ingredient") } },
-      { accessorKey: "difference", header: t("inventory.transfers.difference", "Difference"), meta: { label: t("inventory.transfers.difference", "Difference"), numeric: true }, cell: ({ row }) => `${row.original.difference > 0 ? "+" : ""}${fmtNumber(row.original.difference)} ${fmtUnit(row.original.unit)}` },
-      { accessorKey: "value_difference", header: t("inventory.transfers.value", "Value"), meta: { label: t("inventory.transfers.value", "Value"), numeric: true }, cell: ({ row }) => fmtMoney(row.original.value_difference, { signed: true }) },
-      { accessorKey: "note", header: t("inventory.transfers.note", "Note"), meta: { label: t("inventory.transfers.note", "Note") }, cell: ({ row }) => row.original.note ?? "—" },
-    ],
-    [t],
-  );
+  // A row of the in-transit report may sit outside the loaded window: fetch it by id.
+  const openById = async (id: string) => {
+    const known = (transfers.data ?? []).find((x) => x.id === id);
+    try {
+      openTransfer(known ?? (await getTransfer(id)));
+    } catch (e) {
+      toast.error(getErrorMessage(e));
+    }
+  };
+  const openTransfer = (tr: StockTransfer) => { setOpenedSnapshot(tr); setOpenId(tr.id); };
 
   const handleExport = async () => {
     setExporting(true);
@@ -177,7 +128,7 @@ export function TransfersPage() {
       const cols: ExcelColumn<Row>[] = [
         { header: t("inventory.transfers.reference", "Ref"), accessor: (r) => r.tr.reference, type: "text", width: 10 },
         { header: t("common.date", "Date"), accessor: (r) => r.tr.created.at, type: "dateTime", width: 20 },
-        { header: t("common.status", "Status"), accessor: (r) => transferStatusLabel(t, r.tr.status), type: "text", width: 12 },
+        { header: t("common.status", "Status"), accessor: (r) => transferPillLabel(t, r.tr), type: "text", width: 12 },
         { header: t("inventory.transfers.from", "From"), accessor: (r) => r.tr.source_branch_name, type: "text", width: 22 },
         { header: t("inventory.transfers.to", "To"), accessor: (r) => r.tr.destination_branch_name, type: "text", width: 22 },
         { header: t("inventory.transfers.ingredient", "Ingredient"), accessor: (r) => r.l.ingredient_name, type: "text", width: 26 },
@@ -201,8 +152,8 @@ export function TransfersPage() {
         title={t("inventory.transfers.title", "Transfers")}
         actions={
           <>
-            <ExportButton onExport={handleExport} loading={exporting} disabled={tab === "differences" || !(transfers.data?.length)} />
-            {here?.kind === "warehouse" && canCreateHere && selling.length ? (
+            <ExportButton onExport={handleExport} loading={exporting} disabled={!listTab || !(transfers.data?.length)} />
+            {isStockLocation(here?.kind) && canCreateHere && selling.length ? (
               <Button variant="outline" onClick={() => setReplenishOpen(true)}>
                 <PackageSearch className="size-4" />
                 {t("inventory.transfers.replenish", "Replenish a branch")}
@@ -224,16 +175,16 @@ export function TransfersPage() {
               prefetch="tab"
               aria-label={t("common.status", "Status")}
               options={[
-                { value: "all", label: t("inventory.transfers.all", "All transfers") },
-                { value: "requested", label: t("inventory.transfers.status.requested", "Requested") },
-                { value: "draft", label: t("inventory.transfers.status.draft", "Draft") },
-                { value: "dispatched", label: t("inventory.transfers.status.dispatched", "In transit") },
-                { value: "received", label: t("inventory.transfers.status.received", "Received") },
-                { value: "cancelled", label: t("inventory.transfers.status.cancelled", "Cancelled") },
-                { value: "differences", label: t("inventory.transfers.differences", "Differences") },
+                { value: "requested", label: <TabLabel text={t("inventory.transfers.tabRequests", "Requests")} count={waiting} /> },
+                { value: "draft", label: t("inventory.transfers.tabPreparing", "Being prepared") },
+                { value: "dispatched", label: t("inventory.transfers.tabInTransit", "In transit") },
+                { value: "differences", label: <TabLabel text={t("inventory.transfers.differences", "Differences")} count={review ? (openDiffs.data?.length ?? 0) : 0} /> },
+                { value: "received", label: t("inventory.transfers.tabReceived", "Received") },
+                { value: "all", label: t("inventory.transfers.tabAll", "All") },
+                ...(settings.transfer_pricing === "cost_plus" ? [{ value: "charges" as const, label: t("inventory.transfers.internalCharges", "Internal charges") }] : []),
               ]}
             />
-            {tab !== "differences" ? (
+            {listTab && tab !== "dispatched" ? (
               <SegmentedControl<Direction>
                 value={dir}
                 onChange={setDir}
@@ -251,15 +202,15 @@ export function TransfersPage() {
       />
 
       {tab === "differences" ? (
-        <DataTable
-          columns={diffColumns}
-          data={diffs.data ?? []}
-          loading={diffs.isLoading}
-          error={diffs.error}
-          onRetry={() => void diffs.refetch()}
-          getRowId={(r) => `${r.transfer_id}:${r.org_ingredient_id}`}
-          emptyState={<EmptyState icon={ArrowLeftRight} title={t("inventory.transfers.noDifferences", "Everything arrived as sent")} description={t("inventory.transfers.noDifferencesHint", "Received transfers whose quantities differ from what was sent show up here.")} />}
-        />
+        <TransfersDifferencesTab review={review} canResolve={canResolve} />
+      ) : tab === "charges" ? (
+        <TransfersChargesTab />
+      ) : tab === "dispatched" ? (
+        <TransfersInTransitTab onOpenTransfer={(id) => void openById(id)} />
+      ) : tab === "requested" ? (
+        <TransfersRequestsTab rows={transfers.data ?? []} loading={transfers.isLoading} error={transfers.error} onRetry={() => void transfers.refetch()} onOpen={openTransfer} myBranchIds={myBranchIds} />
+      ) : tab === "draft" ? (
+        <TransfersPreparingTab rows={transfers.data ?? []} loading={transfers.isLoading} error={transfers.error} onRetry={() => void transfers.refetch()} onOpen={openTransfer} />
       ) : (
         <DataTable
           columns={columns}
@@ -268,7 +219,7 @@ export function TransfersPage() {
           error={transfers.error}
           onRetry={() => void transfers.refetch()}
           getRowId={(tr) => tr.id}
-          onRowClick={(tr) => { setOpenedSnapshot(tr); setOpenId(tr.id); }}
+          onRowClick={openTransfer}
           // Sort and page stay in the URL; the table pages the window it holds.
           urlState={tableStateFrom(filters)}
           more={more.more(transfers.data?.length ?? 0, transfers.isFetching)}
@@ -295,7 +246,7 @@ export function TransfersPage() {
         onDone={(tr) => { setOpenedSnapshot(tr); setOpenId(tr.id); }}
       />
 
-      {here?.kind === "warehouse" ? (
+      {here && isStockLocation(here.kind) ? (
         <ReplenishDialog
           open={replenishOpen}
           onOpenChange={setReplenishOpen}
@@ -305,5 +256,15 @@ export function TransfersPage() {
         />
       ) : null}
     </Page>
+  );
+}
+
+/** A tab's words with a small count badge (nothing at zero). */
+function TabLabel({ text, count }: { text: string; count: number }) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      {text}
+      {count > 0 ? <span className="tabular rounded-full bg-destructive/15 px-1.5 text-xs leading-5">{count}</span> : null}
+    </span>
   );
 }

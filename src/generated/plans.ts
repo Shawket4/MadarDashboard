@@ -4,7 +4,7 @@
 import type { Capability } from './capabilities';
 
 export const PLANS_SPEC_VERSION = 1;
-export const PLANS_SPEC_HASH = "ffa604f0a3a20840";
+export const PLANS_SPEC_HASH = "c4b03ce323e34eb9";
 
 export type Plan = 'free' | 'paid';
 export type Feature =
@@ -151,6 +151,14 @@ export const FEATURE_CAPABILITIES: Record<Feature, readonly Capability[]> = {
     "legacy.soft_serve_batches.read",
     "legacy.soft_serve_batches.update",
     "legacy.soft_serve_batches.delete",
+    "production.orders.read",
+    "production.orders.create",
+    "production.orders.edit",
+    "production.orders.complete",
+    "production.orders.void",
+    "production.boms.read",
+    "production.boms.edit",
+    "inventory.transfers.approve",
     "menu.packaging_rules.apply",
   ],
   kitchen: [

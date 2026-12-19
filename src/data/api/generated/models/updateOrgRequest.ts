@@ -2,6 +2,7 @@
 // @ts-nocheck
 import type { KitchenChitPrint } from './kitchenChitPrint';
 import type { ServePick } from './servePick';
+import type { TillCloseReport } from './tillCloseReport';
 import type { UpdateOrgRequestSocialLinks } from './updateOrgRequestSocialLinks';
 
 export interface UpdateOrgRequest {
@@ -31,6 +32,12 @@ export interface UpdateOrgRequest {
      * @nullable
      */
   logo_url?: string | null;
+  /**
+     * Factories this org may have. `null` = unlimited; absent = unchanged.
+     * Super admin only, like `max_warehouses`.
+     * @nullable
+     */
+  max_factories?: number | null;
   /**
      * Warehouses this org may have. `null` = unlimited; absent = unchanged.
      * @nullable
@@ -75,6 +82,7 @@ export interface UpdateOrgRequest {
   tax_inclusive?: boolean | null;
   /** @nullable */
   tax_rate?: number | null;
+  till_close_report?: TillCloseReport | null;
   /**
      * IANA timezone name (e.g. `Africa/Cairo`). Validated against the
      * PostgreSQL timezone database. Branches inherit this when their own
