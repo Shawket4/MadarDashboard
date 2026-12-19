@@ -54,9 +54,11 @@ export const itemMovementsParams = (orgIngredientId: string | undefined): ListMo
 
 type PurchasingValues = ListValues<typeof purchasingSearch.spec>;
 
-/** The tab shown: Reorder needs one branch, so a remembered Reorder tab under "All branches" shows orders. */
-export const purchasingTab = (f: PurchasingValues, branchId: string | null) =>
-  f.tab === "reorder" && !branchId ? "orders" : f.tab;
+/** The tab shown. Reorder works under "All branches" too (the nil UUID), so nothing falls back any more. */
+export const purchasingTab = (f: PurchasingValues, _branchId?: string | null) => f.tab;
+
+/** The Reorder tab also lists low items already covered by an order or a transfer, marked "Nothing to order". */
+export const reorderParams = { include_covered: true } as const;
 
 export const purchaseOrdersParams = (f: PurchasingValues): ListPurchaseOrdersParams => ({
   status: f.status === "all" ? undefined : f.status,
@@ -72,7 +74,7 @@ export function prefetchPurchasing(qc: QueryClient, { orgId, branchId, search }:
   void qc.prefetchQuery(getListSuppliersQueryOptions(orgId));
   void qc.prefetchQuery(getListCatalogQueryOptions(orgId));
   void qc.prefetchQuery(getListPurchaseOrdersQueryOptions(branchId ?? ALL_BRANCHES_ID, purchaseOrdersParams(f)));
-  if (branchId && purchasingTab(f, branchId) === "reorder") void qc.prefetchQuery(getReorderSuggestionsQueryOptions(branchId));
+  if (purchasingTab(f) === "reorder") void qc.prefetchQuery(getReorderSuggestionsQueryOptions(branchId ?? ALL_BRANCHES_ID, reorderParams));
 }
 
 // ── Transfers ────────────────────────────────────────────────────────────────
