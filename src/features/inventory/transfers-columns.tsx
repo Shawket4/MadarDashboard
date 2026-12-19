@@ -3,6 +3,7 @@ import type { TFunction } from "i18next";
 import { ArrowRight, Factory, Warehouse } from "lucide-react";
 
 import { StatusPill } from "@/components/app/status-pill";
+import { OverflowText } from "@/components/ui/overflow-text";
 import type { StockTransfer } from "@/data/api/generated/models";
 import { fmtDateTime, fmtMoney, fmtNumber, fmtUnit } from "@/lib/format";
 import { acceptingBranchId, transferPill, transferPillLabel } from "./transfers-lib";
@@ -67,7 +68,7 @@ const itemsCol = (t: TFunction): ColumnDef<StockTransfer> => ({
   id: "items",
   header: t("inventory.transfers.items", "Items"),
   meta: { label: t("inventory.transfers.items", "Items") },
-  cell: ({ row }) => <span className="line-clamp-1 max-w-72 text-sm">{lineSummary(row.original)}</span>,
+  cell: ({ row }) => <OverflowText lines={1} className="max-w-72 text-sm">{lineSummary(row.original)}</OverflowText>,
 });
 
 const statusCol = (t: TFunction, approverTag: boolean): ColumnDef<StockTransfer> => ({
