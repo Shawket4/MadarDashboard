@@ -19,6 +19,7 @@ import {
   CalendarRange,
   ClipboardList,
   Combine,
+  Factory,
   Tablet,
   Coins,
   CupSoda,
@@ -248,6 +249,27 @@ export const NAV: NavGroup[] = [
     ],
   },
   {
+    // The factory back office (Release D S1): its own module, paid with the
+    // rest of stock (feature "inventory"), so it sits right after Inventory.
+    labelKey: "nav.factory",
+    fallback: "Factory",
+    entries: [
+      {
+        labelKey: "nav.factory",
+        fallback: "Factory",
+        icon: Factory,
+        basePath: "/factory",
+        children: [
+          { caps: [Cap.productionOrdersRead], module: "factory", feature: "inventory", to: "/factory/today", labelKey: "nav.factoryToday", fallback: "Today", icon: Home },
+          { caps: [Cap.productionOrdersRead], module: "factory", feature: "inventory", to: "/factory/orders", labelKey: "nav.factoryOrders", fallback: "Production orders", icon: ClipboardList },
+          { caps: [Cap.productionBomsRead], module: "factory", feature: "inventory", to: "/factory/products", labelKey: "nav.factoryProducts", fallback: "Products and BOMs", icon: Layers },
+          { caps: [Cap.productionOrdersCreate], module: "factory", feature: "inventory", to: "/factory/plan", labelKey: "nav.factoryPlan", fallback: "Plan", icon: CalendarRange },
+          { caps: [Cap.productionOrdersRead], module: "factory", feature: "inventory", to: "/factory/reports", labelKey: "nav.factoryReports", fallback: "Reports", icon: FileBarChart },
+        ],
+      },
+    ],
+  },
+  {
     // Configuration is a PLACE now, not a pile scattered across the sidebar.
     // Delivery, bookings, loyalty, QR, payment methods, kitchen routing,
     // integrations and WhatsApp all live under Settings, each on its own route.
@@ -342,6 +364,7 @@ const EXTRA_MODULE_ROUTES: Array<[string, OrgModule]> = [
   ["/analytics", "pos"],
   ["/insights", "pos"],
   ["/inventory", "pos"],
+  ["/factory", "factory"],
   ["/menu", "pos"],
   ["/delivery", "pos"],
   ["/kitchen", "pos"],
@@ -398,6 +421,7 @@ export function moduleOfPath(pathname: string): OrgModule | undefined {
 const EXTRA_FEATURE_ROUTES: Array<[string, Feature]> = [
   ["/staff", "dawam"],
   ["/inventory", "inventory"],
+  ["/factory", "inventory"],
   ["/insights/inventory-reports", "inventory"],
   ["/menu/recipes", "inventory"],
   ["/delivery", "online"],
