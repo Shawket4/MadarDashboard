@@ -16,6 +16,7 @@ import {
   SETUPS, diffPlans, routingModeFor, type PieceRef, type Plan, type RoutingMode, type Setup,
 } from "./plan";
 import { pieceName, setupLabel } from "./vocabulary";
+import { tillCloseLabel, tillCloseRuleWord, type TillCloseReport } from "@/features/till-close/rule";
 import { Spinner } from "@/components/ui/spinner";
 
 const SETUP_ICON: Record<Setup, LucideIcon> = {
@@ -92,14 +93,25 @@ export interface ReviewDialogProps {
   openItems: Map<string, number>;
   saving: boolean;
   onConfirm: () => void;
+  /** The business's till-report rule, to name "Follow the business: …" (Release D). */
+  orgTillCloseRule?: TillCloseReport;
 }
 
 /** What the save will do, in plain words, before it does it. */
 export function ReviewDialog({
-  open, onOpenChange, before, after, firstSave, routingNow, openItems, saving, onConfirm,
+  open, onOpenChange, before, after, firstSave, routingNow, openItems, saving, onConfirm, orgTillCloseRule = "show",
 }: ReviewDialogProps) {
   const { t } = useTranslation();
   const diff = diffPlans(before, after);
+  // The branch's own till-report rule rides beside the plan (Release D): a
+  // change to it alone is a real change, not "only positions".
+  const tillBefore = before.till_close_report ?? null;
+  const tillAfter = after.till_close_report ?? null;
+  const tillChanged = after.till_close_report !== undefined && tillBefore !== tillAfter;
+  const tillChoice = (v: TillCloseReport | null) =>
+    v == null
+      ? t("tillClose.followBusiness", "Follow the business: {{rule}}", { rule: tillCloseRuleWord(t, orgTillCloseRule) })
+      : tillCloseLabel(t, v);
   const routingNext = routingModeFor(after);
   const busy = diff.removed.filter((r) => r.kind === "section" && (openItems.get(r.id) ?? 0) > 0);
 
@@ -140,7 +152,17 @@ export function ReviewDialog({
               </dd>
             </div>
           ) : null}
-          {rows.length === 0 && routingNext === routingNow ? (
+          {tillChanged ? (
+            <div className="grid grid-cols-[88px_1fr] gap-3">
+              <dt className="text-muted-foreground">{t("tillClose.reviewLabel", "Till report")}</dt>
+              <dd className="flex min-w-0 flex-wrap items-center gap-1.5">
+                <span className="text-muted-foreground line-through decoration-muted-foreground/60">{tillChoice(tillBefore)}</span>
+                <ArrowRight aria-hidden className="size-3.5 shrink-0 text-muted-foreground rtl:rotate-180" />
+                <span className="font-medium">{tillChoice(tillAfter)}</span>
+              </dd>
+            </div>
+          ) : null}
+          {rows.length === 0 && routingNext === routingNow && !tillChanged ? (
             <p className="text-muted-foreground">{t("builder.review.onlyMoved", "Only positions on the canvas changed.")}</p>
           ) : null}
         </dl>
