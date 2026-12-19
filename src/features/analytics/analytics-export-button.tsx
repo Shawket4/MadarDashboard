@@ -20,9 +20,10 @@ import {
   branchWaiterStats, orgBranchComparison,
 } from "@/data/api/generated/api";
 import type {
-  AddonSalesRow, BranchComparison, ChannelBreakdownRow, CombinedItemSalesRow, TellerStats, WaiterStats,
+  BranchComparison, ChannelBreakdownRow, CombinedItemSalesRow, TellerStats, WaiterStats,
 } from "@/data/api/generated/models";
 import { useExportLogo } from "@/hooks/use-export-logo";
+import { addonExportColumns, type AddonRow } from "@/features/reports/operations/addon-choice";
 import { exportFile, type ExcelColumn, type ExcelSheet, toastExportError } from "@/lib/excel";
 import type { ExportPick } from "@/lib/export-format";
 import { EXPORT_REQUEST } from "@/lib/export-all";
@@ -83,14 +84,9 @@ export function AnalyticsExportButton({
       { header: t("common.name", "Name"), accessor: (r) => tName(r.item_name, r.item_name_translations, lang), type: "text", width: 32 },
       { header: t("analytics.totalSold", "Total sold"), accessor: (r) => r.total_qty, type: "number", width: 14, total: true },
     ];
-    const addonCols: ExcelColumn<AddonSalesRow>[] = [
-      { header: t("common.name", "Name"), accessor: (a) => tName(a.addon_name, a.addon_name_translations, lang), type: "text", width: 32 },
-      { header: t("analytics.sold", "sold"), accessor: (a) => a.quantity_sold, type: "number", width: 14, total: true },
-      { header: t("dashboard.revenue", "Revenue"), accessor: (a) => a.revenue, type: "money", width: 16, total: true },
-    ];
     return [
       { name: itemsTabSheets[0], title: itemsTabSheets[0], totals: true, ...cast(items, itemCols) },
-      { name: itemsTabSheets[1], title: itemsTabSheets[1], totals: true, ...cast(addons, addonCols) },
+      { name: itemsTabSheets[1], title: itemsTabSheets[1], totals: true, ...cast(addons as AddonRow[], addonExportColumns(t, lang)) },
     ];
   };
 

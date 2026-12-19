@@ -227,8 +227,34 @@ export function scopeHeaders(): Record<string, string> {
   return h;
 }
 
+/** "Every branch I may see" on the wire (the server reads the nil id that way). */
+export const NIL_BRANCH_ID = "00000000-0000-0000-0000-000000000000";
+
+/**
+ * The scope bar's branch, said outright for a body: the selected branch id, or
+ * the nil id for "All branches" (sweep FDASH-F1; the header is still sent).
+ */
+export function explicitBranchId(): string {
+  return ctx.branchId ?? NIL_BRANCH_ID;
+}
+
+/** POST bodies that carry the scope themselves (the metrics query and Basira's chat). */
+const SCOPED_BODY_POSTS = ["/metrics/query", "/ai/chat", "/ai/chat/stream"];
+
+/** Put the explicit scope in those bodies unless the caller already named one. */
+export function branchInBody(config: InternalAxiosRequestConfig): InternalAxiosRequestConfig {
+  const path = (config.url ?? "").split("?")[0]!;
+  if ((config.method ?? "get").toLowerCase() !== "post" || !SCOPED_BODY_POSTS.includes(path)) return config;
+  const body = config.data as unknown;
+  if (body && typeof body === "object" && !Array.isArray(body) && !("branch_id" in body)) {
+    config.data = { ...(body as Record<string, unknown>), branch_id: explicitBranchId() };
+  }
+  return config;
+}
+
 apiClient.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
   askForWarehouses(config);
+  branchInBody(config);
   phoneTokenInHeader(config);
   for (const [k, v] of Object.entries(scopeHeaders())) config.headers.set(k, v);
   const sig = saveSignature(config);

@@ -28,6 +28,7 @@ vi.mock("@/data/api/generated/api", () => ({
 vi.mock("@/hooks/use-org-id", () => ({ useOrgId: () => "org-1" }));
 vi.mock("@/data/scope/use-scope", () => ({ useScope: () => ({ branchId: "b-1" }) }));
 vi.mock("./util", () => ({ invalidateBranchSettings: vi.fn() }));
+vi.mock("@/features/settings/channel-prices-card", () => ({ ChannelPricesSection: () => <div data-testid="channel-prices" /> }));
 vi.mock("@/features/settings/pane-header", () => ({ PaneHeader: () => null }));
 vi.mock("@/components/app/time-picker", () => ({ TimePicker: (_: { children?: ReactNode }) => null }));
 
@@ -45,6 +46,17 @@ describe("DeliverySettingsPage save", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Save" }));
     await waitFor(() => expect(putBranchSettings).toHaveBeenCalled());
     expect(putBranchSettings.mock.calls[0][0]).toMatchObject({ branch_id: "b-1", auto_reject_minutes: 15 });
+  });
+});
+
+describe("DeliverySettingsPage channel prices", () => {
+  it("shows the org-level channel prices card above the branch card", async () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <DeliverySettingsPage />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByTestId("channel-prices")).toBeInTheDocument();
   });
 });
 

@@ -128,6 +128,7 @@ import type {
   CardPreviewRequest,
   CardView,
   CartQuote,
+  CartSent,
   CashMovement,
   CashMovementRequest,
   CatalogSyncParams,
@@ -704,6 +705,7 @@ import type {
   ScheduleOverride,
   ScheduledDay,
   SeatBookingRequest,
+  SendCartRequest,
   SessionPage,
   SessionRow,
   SessionTokenResponse,
@@ -18831,6 +18833,80 @@ export const useRecordWaste = <TError = ErrorBody,
         TContext
       > => {
       return useMutation(getRecordWasteMutationOptions(options), queryClient);
+    }
+
+/**
+ * @summary "Send to kitchen" on a counter cart: puts it on the branch's kitchen
+screens now, and pushes a screen that is not watching. Sending the same
+cart again updates its ticket; the sale takes it over. Needs
+`orders.create` at the branch.
+ */
+export const sendCart = (
+    sendCartRequest: SendCartRequest,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<CartSent>(
+      {url: `/kitchen/cart-sends`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: sendCartRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getSendCartMutationKey = () => ['sendCart'] as const;
+
+export const getSendCartMutationOptions = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendCart>>, TError,SendCartMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof sendCart>>, TError,SendCartMutationVariables, TContext> => {
+
+const mutationKey = getSendCartMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sendCart>>, SendCartMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  sendCart(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SendCartMutationResult = NonNullable<Awaited<ReturnType<typeof sendCart>>>
+    export type SendCartMutationBody = SendCartRequest
+    export type SendCartMutationError = ErrorBody
+    export type SendCartMutationVariables = {data: SendCartRequest}
+
+    /**
+ * @summary "Send to kitchen" on a counter cart: puts it on the branch's kitchen
+screens now, and pushes a screen that is not watching. Sending the same
+cart again updates its ticket; the sale takes it over. Needs
+`orders.create` at the branch.
+ */
+export const useSendCart = <TError = ErrorBody,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendCart>>, TError,SendCartMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof sendCart>>,
+        TError,
+        SendCartMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSendCartMutationOptions(options), queryClient);
     }
 
 export const bump = (

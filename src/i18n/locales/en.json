@@ -733,7 +733,19 @@
       "discard": "Discard",
       "savedN": "Saved {{count}} changes",
       "savedPartial": "Saved {{ok}}, {{failed}} failed",
-      "invalidPriceFor": "Enter a valid price for {{name}}"
+      "invalidPriceFor": "Enter a valid price for {{name}}",
+      "byChoice": {
+        "viewLabel": "View",
+        "byChoice": "By choice",
+        "allOptions": "All options",
+        "other": "Other",
+        "otherHint": "Options that are not in any choice",
+        "optionsCount_one": "{{count}} option",
+        "optionsCount_other": "{{count}} options",
+        "noMatch": "No options match your search",
+        "truncated": "Only the first {{count}} options are listed here. Switch to All options to see them all.",
+        "loadError": "Couldn't load the choices"
+      }
     },
     "itemName": "Item Name",
     "size": "Size",
@@ -3342,7 +3354,13 @@
     "whoServing": "Who's serving",
     "whoServingDesc": "When the till asks who served a sale.",
     "printing": "Printing",
-    "printingDesc": "When the till prints kitchen chits."
+    "printingDesc": "When the till prints kitchen chits.",
+    "channelPrices": {
+      "title": "Charge channel prices online",
+      "description": "When on, online orders and your public menu charge the price you set for each channel on the Pricing page. A branch's own prices still come first (its price for that channel, then its in-store price). When off, those channel prices are not charged online. The till is never affected.",
+      "saved": "Saved",
+      "pricingHint": "Channel prices are charged online only when \"Charge channel prices online\" is on."
+    }
   },
   "meta": {
     "publication": "Capability Portfolio",
@@ -6814,6 +6832,11 @@
       "mixCount": "Times",
       "mixShare": "Share",
       "mixExtra": "Extras"
+    },
+    "choices": {
+      "choice": "Choice",
+      "allChoices": "All choices",
+      "amount": "Amount used"
     }
   },
   "modeling": {
