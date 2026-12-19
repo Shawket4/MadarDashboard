@@ -6,7 +6,7 @@
  * (POS_SIGNIN_OVERHAUL.md §5.4). Both fields must be offered to every role, and
  * both must reach the API when they are filled in.
  */
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AxiosError, AxiosHeaders } from "axios";
@@ -30,6 +30,8 @@ vi.mock("@/data/stores/auth.store", () => ({
 
 await import("@/i18n");
 const { UserDialog, rolesOffered, roleChoices } = await import("./user-dialog");
+const { stubSelectDom } = await import("@/test/pager");
+stubSelectDom();
 
 beforeEach(() => {
   me = { id: "me", role: "org_admin" };
@@ -299,5 +301,62 @@ describe("user dialog name", () => {
     await u.click(screen.getByRole("button", { name: /create/i }));
     expect(await screen.findByText("This field is required")).toBeInTheDocument();
     expect(createUser).not.toHaveBeenCalled();
+  });
+});
+
+describe("till report after close", () => {
+  const hala = { id: "u9", name: "Hala", role: "teller", is_active: true, org_id: "org-1", email: "h@example.com", till_close_report: null };
+  const field = () => screen.getByRole("combobox", { name: "Till report after close" });
+  const pick = async (u: ReturnType<typeof userEvent.setup>, name: RegExp) => {
+    await act(async () => {
+      fireEvent.keyDown(field(), { key: "Enter" });
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    await u.click(await screen.findByRole("option", { name }));
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+  };
+
+  it("shows for a teller being edited, following the branch, with the version note", () => {
+    edit(hala);
+    expect(field()).toHaveTextContent("Follow the branch");
+    expect(screen.getByText(/Hide needs POS/)).toBeInTheDocument();
+  });
+
+  it("does not show for an owner, nor on create", () => {
+    edit(tasbeeh);
+    expect(screen.queryByRole("combobox", { name: "Till report after close" })).toBeNull();
+  });
+
+  it("does not show on create", () => {
+    open();
+    expect(screen.queryByRole("combobox", { name: "Till report after close" })).toBeNull();
+  });
+
+  it("a change to Hide is sent, with the sentence for it", async () => {
+    const u = userEvent.setup();
+    edit(hala);
+    await pick(u, /^Hide$/);
+    expect(screen.getByText(/Own setting, it wins: the till shows “Till closed”/)).toBeInTheDocument();
+    await save(u);
+    await waitFor(() => expect(updateUser).toHaveBeenCalled());
+    expect(lastUpdate()).toHaveProperty("till_close_report", "hide");
+  });
+
+  it("going back to follow sends null", async () => {
+    const u = userEvent.setup();
+    edit({ ...hala, till_close_report: "show" });
+    expect(field()).toHaveTextContent("Show");
+    await pick(u, /^Follow the branch/);
+    await save(u);
+    await waitFor(() => expect(updateUser).toHaveBeenCalled());
+    expect(lastUpdate()).toHaveProperty("till_close_report", null);
+  });
+
+  it("no change sends nothing", async () => {
+    const u = userEvent.setup();
+    edit({ ...hala, till_close_report: "hide" });
+    await save(u);
+    await waitFor(() => expect(updateUser).toHaveBeenCalled());
+    expect(lastUpdate()).not.toHaveProperty("till_close_report");
   });
 });

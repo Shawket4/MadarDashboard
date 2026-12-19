@@ -36,6 +36,9 @@ import {
   type PlanSection, type Problem,
 } from "./plan";
 import { KITCHEN_CHIT_PRINTS, kitchenChitPrintLabel, type KitchenChitPrint } from "@/features/printing/rule";
+import {
+  TILL_CLOSE_REPORTS, tillCloseLabel, tillCloseRuleWord, tillCloseSentence, tillCloseVersionNote, type TillCloseReport,
+} from "@/features/till-close/rule";
 import { installKindFor, presenceOf, useSlotCode, type PlanRegisteredDevice } from "./api";
 import {
   connectionLabel, deviceKindLabel, printerRoleLabel, problemText, setupLabel,
@@ -61,6 +64,8 @@ export interface InspectorProps {
   itemOverrides: Map<string, number>;
   /** The business's rule for when chits print, for the "Follow the business" line. */
   orgChitRule: KitchenChitPrint;
+  /** The business's till-report rule, for the "Follow the business" line. */
+  orgTillCloseRule: TillCloseReport;
 }
 
 export function Inspector(props: InspectorProps) {
@@ -192,7 +197,7 @@ const FOLLOW = "__follow__";
 
 // ── Nothing selected: the branch ────────────────────────────────────────────
 
-function BranchSummary({ plan, editable, change, onSelect, problems, categories, orgChitRule }: InspectorProps) {
+function BranchSummary({ plan, editable, change, onSelect, problems, categories, orgChitRule, orgTillCloseRule }: InspectorProps) {
   const { t, i18n } = useTranslation();
   const setup = setupOf(plan);
   const unrouted = unroutedCategories(plan, categories.map((c) => c.id));
@@ -251,6 +256,39 @@ function BranchSummary({ plan, editable, change, onSelect, problems, categories,
           </div>
         </Group>
       ) : null}
+
+      <Group label={t("tillClose.title", "Till report after close")}>
+        <div className="space-y-1.5">
+          <Label htmlFor="bb-till-close" className="sr-only">{t("tillClose.title", "Till report after close")}</Label>
+          <Select
+            disabled={!editable}
+            value={plan.till_close_report ?? FOLLOW}
+            onValueChange={(v) =>
+              change((p) => ({ ...p, till_close_report: v === FOLLOW ? null : (v as TillCloseReport) }))
+            }
+          >
+            <SelectTrigger id="bb-till-close" className="h-9 w-full" aria-describedby="bb-till-close-hint">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={FOLLOW}>
+                {t("tillClose.followBusiness", "Follow the business: {{rule}}", { rule: tillCloseRuleWord(t, orgTillCloseRule) })}
+              </SelectItem>
+              {TILL_CLOSE_REPORTS.map((v) => (
+                <SelectItem key={v} value={v}>{tillCloseLabel(t, v)}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <p id="bb-till-close-hint" className="text-xs text-muted-foreground">
+            {plan.till_close_report == null
+              ? t("tillClose.hintFollowsBusiness", "Follows the business: {{sentence}}", { sentence: tillCloseSentence(t, orgTillCloseRule) })
+              : plan.till_close_report === "hide"
+                ? t("tillClose.hintHidden", "Hidden: {{sentence}}", { sentence: tillCloseSentence(t, "hide") })
+                : t("tillClose.hintShown", "Shown: {{sentence}}", { sentence: tillCloseSentence(t, "show") })}
+          </p>
+          <p className="text-xs text-muted-foreground">{tillCloseVersionNote(t)}</p>
+        </div>
+      </Group>
 
       <Group label={t("builder.checks", "Checks")}>
         {problems.length === 0 ? (

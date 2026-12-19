@@ -22,6 +22,13 @@ import { useAuthStore } from "@/data/stores/auth.store";
 import { invalidateUsers } from "./util";
 import { latinDigits } from "@/components/inputs/time";
 
+import {
+  asTillCloseReport, ownTillCloseReport, tillCloseLabel, tillCloseSentence, tillCloseVersionNote, TILL_CLOSE_REPORTS,
+} from "@/features/till-close/rule";
+
+/** "Follow the branch" in the till-report select: the person keeps no setting of their own. */
+const FOLLOW = "follow";
+
 const ALL_ROLES: UserRole[] = ["super_admin", "org_admin", "branch_manager", "teller", "waiter", "kitchen"];
 
 /** The two credentials are INDEPENDENT, not alternatives: a PIN signs someone in
@@ -110,6 +117,8 @@ export function UserDialog({ orgId, user, open, onOpenChange }: Props) {
           is_active: z.boolean(),
           // With a new password on edit: end their till (PIN) sessions too.
           end_till: z.boolean(),
+          // "Till report after close": follow the branch, or this person's own setting.
+          till_close_report: z.enum(["follow", "show", "hide"]),
         })
         // Both credentials are offered to everyone; the role decides which one
         // is required. On edit, a blank credential means "keep the current one".
@@ -136,7 +145,7 @@ export function UserDialog({ orgId, user, open, onOpenChange }: Props) {
 
   const form = useForm<z.input<typeof schema>, unknown, Values>({
     resolver: zodResolver(schema),
-    defaultValues: { name: "", email: "", phone: "", role: "teller", org_id: orgId, pin: "", password: "", is_active: true, end_till: false },
+    defaultValues: { name: "", email: "", phone: "", role: "teller", org_id: orgId, pin: "", password: "", is_active: true, end_till: false, till_close_report: "follow" },
   });
 
   useEffect(() => {
@@ -151,6 +160,7 @@ export function UserDialog({ orgId, user, open, onOpenChange }: Props) {
         password: "",
         is_active: user?.is_active ?? true,
         end_till: false,
+        till_close_report: ownTillCloseReport(user?.till_close_report) ?? FOLLOW,
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -176,6 +186,10 @@ export function UserDialog({ orgId, user, open, onOpenChange }: Props) {
           ...(self ? {} : { role: v.role, is_active: v.is_active }),
           ...cred,
           ...(endTill ? { end_till_sessions: true } : {}),
+          // Only when changed: absent keeps, null follows the branch.
+          ...(isPosRole(v.role) && v.till_close_report !== (ownTillCloseReport(user.till_close_report) ?? FOLLOW)
+            ? { till_close_report: v.till_close_report === FOLLOW ? null : v.till_close_report }
+            : {}),
         });
       } else {
         const act = {
@@ -226,6 +240,7 @@ export function UserDialog({ orgId, user, open, onOpenChange }: Props) {
   const selectedRole = form.watch("role");
   const pos = isPosRole(selectedRole);
   const newPassword = !!form.watch("password");
+  const tillReport = form.watch("till_close_report");
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -326,6 +341,26 @@ export function UserDialog({ orgId, user, open, onOpenChange }: Props) {
                 ? t("users.posCredHint2", "The PIN signs them in at a till. Add an email and password only if they also use the dashboard.")
                 : t("users.dashCredHint2", "The email and password sign them in to the dashboard. Add a PIN if they also work a till.")}
             </p>
+            {editing && pos ? (
+              <FormField control={form.control} name="till_close_report" render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t("tillClose.title", "Till report after close")}</FormLabel>
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
+                    <SelectContent>
+                      <SelectItem value={FOLLOW}>{t("tillClose.followBranchPlain", "Follow the branch")}</SelectItem>
+                      {TILL_CLOSE_REPORTS.map((v) => <SelectItem key={v} value={v}>{tillCloseLabel(t, v)}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                  {tillReport !== FOLLOW ? (
+                    <FormDescription>
+                      {t("tillClose.hintOwn", "Own setting, it wins: {{sentence}}", { sentence: tillCloseSentence(t, asTillCloseReport(tillReport)) })}
+                    </FormDescription>
+                  ) : null}
+                  <FormDescription>{tillCloseVersionNote(t)}</FormDescription>
+                </FormItem>
+              )} />
+            ) : null}
             {editing && !self ? (
               <FormField control={form.control} name="is_active" render={({ field }) => (
                 <FormItem className="flex items-center justify-between rounded-lg bg-muted p-3">
