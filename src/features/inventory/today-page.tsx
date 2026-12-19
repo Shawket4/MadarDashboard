@@ -101,7 +101,8 @@ export function TodayPage() {
     setPoBranchId(row.branch_id);
     setPoPrefill({
       supplierId: row.supplier_id ?? null,
-      lines: [{ org_ingredient_id: row.org_ingredient_id, quantity_ordered: row.suggested_qty }],
+      // Whole base units, as before Release D (the Flutter dashboard does the same).
+      lines: [{ org_ingredient_id: row.org_ingredient_id, quantity_ordered: Math.max(1, Math.ceil(row.suggested_qty)) }],
     });
   };
 
