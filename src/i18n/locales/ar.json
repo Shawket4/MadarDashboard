@@ -1881,7 +1881,9 @@
         "transfer_out": "تحويل صادر",
         "transfer_in": "تحويل وارد",
         "purchase_in": "شراء",
-        "stock_count": "جرد"
+        "stock_count": "جرد",
+        "production_consume": "مستهلك في الإنتاج",
+        "production_output": "ناتج الإنتاج"
       },
       "loadFailed": "تعذّر تحميل سجل المخزون"
     },
@@ -2393,6 +2395,7 @@
         "keep": "إبقاء مع علامة",
         "keepHint": "لا تغيير في المخزون، ويبقى البند معلَّمًا."
       },
+      "chargedToLabel": "تُحمَّل على",
       "chargedTo": {
         "source": "المُرسِل",
         "destination": "المستلِم",
@@ -2549,10 +2552,6 @@
         "stocktake": "عمليات جرد مفتوحة",
         "transfer": "تحويلات مفتوحة"
       }
-    },
-    "movementTypes": {
-      "production_consume": "مستهلك في الإنتاج",
-      "production_output": "ناتج الإنتاج"
     }
   },
   "floor": {
