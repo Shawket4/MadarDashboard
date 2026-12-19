@@ -94,7 +94,8 @@ export function TillsPane() {
 
   // The table reads the form's live choice for the business row and for every
   // level that follows it, so it answers "what happens if I save this".
-  const branches = branchesQ.data ?? [];
+  // Selling branches only: a warehouse has no till.
+  const branches = (branchesQ.data ?? []).filter((b) => b.kind !== "warehouse");
   const peopleWithOwn = (usersQ.data ?? []).filter((u) => ownTillCloseReport(u.till_close_report) != null);
   const branchName = (id: string | null | undefined) => branches.find((b) => b.id === id)?.name;
 

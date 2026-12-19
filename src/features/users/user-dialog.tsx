@@ -29,6 +29,10 @@ import {
 /** "Follow the branch" in the till-report select: the person keeps no setting of their own. */
 const FOLLOW = "follow";
 
+/** Who can close a till, so whose own till-report setting means something. Not kitchen (no till), not super admin. */
+const TILL_CLOSE_ROLES: UserRole[] = ["teller", "waiter", "branch_manager", "org_admin"];
+const canCloseTill = (r: UserRole) => TILL_CLOSE_ROLES.includes(r);
+
 const ALL_ROLES: UserRole[] = ["super_admin", "org_admin", "branch_manager", "teller", "waiter", "kitchen"];
 
 /** The two credentials are INDEPENDENT, not alternatives: a PIN signs someone in
@@ -187,7 +191,7 @@ export function UserDialog({ orgId, user, open, onOpenChange }: Props) {
           ...cred,
           ...(endTill ? { end_till_sessions: true } : {}),
           // Only when changed: absent keeps, null follows the branch.
-          ...(isPosRole(v.role) && v.till_close_report !== (ownTillCloseReport(user.till_close_report) ?? FOLLOW)
+          ...(canCloseTill(v.role) && v.till_close_report !== (ownTillCloseReport(user.till_close_report) ?? FOLLOW)
             ? { till_close_report: v.till_close_report === FOLLOW ? null : v.till_close_report }
             : {}),
         });
@@ -341,7 +345,7 @@ export function UserDialog({ orgId, user, open, onOpenChange }: Props) {
                 ? t("users.posCredHint2", "The PIN signs them in at a till. Add an email and password only if they also use the dashboard.")
                 : t("users.dashCredHint2", "The email and password sign them in to the dashboard. Add a PIN if they also work a till.")}
             </p>
-            {editing && pos ? (
+            {editing && canCloseTill(selectedRole) ? (
               <FormField control={form.control} name="till_close_report" render={({ field }) => (
                 <FormItem>
                   <FormLabel>{t("tillClose.title", "Till report after close")}</FormLabel>
@@ -356,7 +360,9 @@ export function UserDialog({ orgId, user, open, onOpenChange }: Props) {
                     <FormDescription>
                       {t("tillClose.hintOwn", "Own setting, it wins: {{sentence}}", { sentence: tillCloseSentence(t, asTillCloseReport(tillReport)) })}
                     </FormDescription>
-                  ) : null}
+                  ) : (
+                    <FormDescription>{t("tillClose.hintFollowsBranches", "Follows each branch's setting.")}</FormDescription>
+                  )}
                   <FormDescription>{tillCloseVersionNote(t)}</FormDescription>
                 </FormItem>
               )} />

@@ -322,8 +322,19 @@ describe("till report after close", () => {
     expect(screen.getByText(/Hide needs POS/)).toBeInTheDocument();
   });
 
-  it("does not show for an owner, nor on create", () => {
+  it("shows for a branch manager and an owner (they close tills too), with the follow hint", () => {
+    edit({ ...hala, role: "branch_manager" });
+    expect(field()).toBeInTheDocument();
+    expect(screen.getByText("Follows each branch's setting.")).toBeInTheDocument();
+  });
+
+  it("shows for an owner", () => {
     edit(tasbeeh);
+    expect(field()).toBeInTheDocument();
+  });
+
+  it("does not show for a kitchen person", () => {
+    edit({ ...hala, role: "kitchen" });
     expect(screen.queryByRole("combobox", { name: "Till report after close" })).toBeNull();
   });
 
