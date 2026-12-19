@@ -486,7 +486,10 @@
     "overFreeTills": "Tills switched off: {{tills}}. The owner chooses each branch's active till under Settings > Plan.",
     "overFreeAction": "Move it back to the paid plan to switch every till on again.",
     "addonLoyalty": "Loyalty add-on (Rewards by Madar)",
-    "addonLoyaltyHint": "Stamp cards, wallet passes and the teller page on the Free plan. Upgrading to Paid ends it; going back to Free does not bring it back."
+    "addonLoyaltyHint": "Stamp cards, wallet passes and the teller page on the Free plan. Upgrading to Paid ends it; going back to Free does not bring it back.",
+    "maxFactories": "Factories allowed",
+    "maxFactoriesHint": "Empty means no limit.",
+    "maxFactoriesInvalid": "Enter a whole number, or leave it empty for no limit"
   },
   "branches": {
     "title": "Branches",
@@ -2510,7 +2513,9 @@
       },
       "dispatchConsequenceTo": "The stock leaves {{from}} now and is in transit until {{to}} receives it.",
       "and": "and",
-      "replenishFromHint": "Items the branch is low on, and what {{location}} can send to bring it back to its max level."
+      "replenishFromHint": "Items the branch is low on, and what {{location}} can send to bring it back to its max level.",
+      "ageM": "{{m}} m",
+      "ageHM": "{{h}} h {{m}} m"
     },
     "today": {
       "title": "Today",
@@ -3571,7 +3576,9 @@
       "OVER_NEEDS_NOTE": "More arrived than was ordered. Add a note saying why it is accepted.",
       "OVER_NEEDS_APPROVER": "Only an approver can accept more than was ordered.",
       "RETURN_OVER_RECEIVED": "Only {{max}} can be returned from that delivery.",
-      "PRICE_LINE_INVALID": "Check the price line: {{field}}."
+      "PRICE_LINE_INVALID": "Check the price line: {{field}}.",
+      "FACTORY_CANNOT_SELL": "This is a factory: it makes and holds stock and doesn't sell.",
+      "FACTORY_LIMIT": "This business already has as many factories as it can have. Ask Madar support to raise the limit."
     },
     "tooManyRequests": "Too many requests just now. Try again in a moment.",
     "contact": "Contact Madar",
@@ -10127,7 +10134,8 @@
       "dueEmpty": "No production orders yet. Make a product whenever you choose.",
       "inProgress": "In progress",
       "madeSoFar": "Made so far today",
-      "openTransfers": "Open transfers"
+      "openTransfers": "Open transfers",
+      "ingredientsShort": "Short ingredients"
     },
     "orders": {
       "title": "Production orders",
@@ -10154,7 +10162,9 @@
       "earlier": "Earlier",
       "todayDate": "Today, {{date}}",
       "empty": "No production orders here yet.",
-      "export": "Export"
+      "export": "Export",
+      "later": "Later",
+      "created": "{{ref}} created"
     },
     "create": {
       "title": "New production order",

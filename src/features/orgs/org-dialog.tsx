@@ -42,6 +42,10 @@ interface Props {
   onOpenChange: (o: boolean) => void;
 }
 
+/** The factory limit as the form shows it (Release D): empty = no limit. */
+const maxFactoriesText = (org: Org | null | undefined): string =>
+  org?.max_factories == null ? "" : String(org.max_factories);
+
 export function OrgDialog({ org, open, onOpenChange }: Props) {
   const { t } = useTranslation();
   const editing = !!org;
@@ -79,6 +83,8 @@ export function OrgDialog({ org, open, onOpenChange }: Props) {
         modules: z.array(z.enum(["pos", "dawam", "factory", "payables"])).min(1, t("dawam.modulesAtLeastOne", "Pick at least one module")),
         // The org's plan (madar-plan): Madar's call, a super admin's alone.
         plan: z.enum(["free", "paid"]),
+        // Release D: how many factories the org may have, as typed; empty = no limit.
+        max_factories: z.string().trim().regex(/^\d{0,4}$/, t("orgs.maxFactoriesInvalid", "Enter a whole number, or leave it empty for no limit")),
         tax_inclusive: z.boolean(),
         // A percent here too, for the same reason the tax rate is.
         service_charge_rate: z.coerce
@@ -95,7 +101,7 @@ export function OrgDialog({ org, open, onOpenChange }: Props) {
 
   const form = useForm<z.input<typeof schema>, unknown, Values>({
     resolver: zodResolver(schema),
-    defaultValues: { name: "", slug: "", currency_code: "EGP", tax_rate: 0, receipt_footer: "", timezone: APP_TZ, is_active: true, custom_branding: false, modules: ["pos"], plan: "paid", tax_inclusive: false, service_charge_rate: 0, service_charge_taxable: true, require_table_for_orders: false, social: socialLinksToForm(null) },
+    defaultValues: { name: "", slug: "", currency_code: "EGP", tax_rate: 0, receipt_footer: "", timezone: APP_TZ, is_active: true, custom_branding: false, modules: ["pos"], plan: "paid", max_factories: "1", tax_inclusive: false, service_charge_rate: 0, service_charge_taxable: true, require_table_for_orders: false, social: socialLinksToForm(null) },
   });
 
   useEffect(() => {
@@ -113,6 +119,7 @@ export function OrgDialog({ org, open, onOpenChange }: Props) {
         is_active: org?.is_active ?? true,
         custom_branding: org?.custom_branding ?? false,
         plan: org?.plan === "free" ? "free" : "paid",
+        max_factories: maxFactoriesText(org),
         modules: (org?.modules ?? ["pos"]).filter((m): m is "pos" | "dawam" | "factory" | "payables" => m === "pos" || m === "dawam" || m === "factory" || m === "payables"),
         tax_inclusive: org?.tax_inclusive ?? false,
         service_charge_rate: fractionToPercent(org?.service_charge_rate),
@@ -139,6 +146,10 @@ export function OrgDialog({ org, open, onOpenChange }: Props) {
           ...(superAdmin ? { modules: v.modules } : {}),
           // Only a change is sent: a move to Free is a downgrade (data kept, paid features off).
           ...(superAdmin && v.plan !== (org.plan === "free" ? "free" : "paid") ? { plan: v.plan } : {}),
+          // Only a change is sent: empty lifts the limit (null).
+          ...(superAdmin && v.max_factories !== maxFactoriesText(org)
+            ? { max_factories: v.max_factories === "" ? null : Number(v.max_factories) }
+            : {}),
           tax_inclusive: v.tax_inclusive,
           service_charge_rate: percentToFraction(v.service_charge_rate),
           service_charge_taxable: v.service_charge_taxable,
@@ -364,6 +375,17 @@ export function OrgDialog({ org, open, onOpenChange }: Props) {
                   <p className="text-xs text-muted-foreground">
                     {t("dawam.modulesHint", "Switching a module off hides its pages and keeps every record.")}
                   </p>
+                  <FormMessage />
+                </FormItem>
+              )} />
+            ) : null}
+
+            {superAdmin && editing ? (
+              <FormField control={form.control} name="max_factories" render={({ field }) => (
+                <FormItem className="rounded-lg bg-muted p-3">
+                  <FormLabel>{t("orgs.maxFactories", "Factories allowed")}</FormLabel>
+                  <FormControl><Input inputMode="numeric" {...field} /></FormControl>
+                  <p className="text-xs text-muted-foreground">{t("orgs.maxFactoriesHint", "Empty means no limit.")}</p>
                   <FormMessage />
                 </FormItem>
               )} />
