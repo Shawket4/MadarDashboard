@@ -2122,7 +2122,7 @@
       "deliversTo": "جهة التسليم",
       "placeGroups": {
         "factory": "المصانع",
-        "warehouse": "المخازن",
+        "warehouse": "المستودعات",
         "branch": "الفروع"
       },
       "place": "المكان",
@@ -2583,7 +2583,7 @@
       "kindFactory": "مصنع",
       "group": {
         "factories": "المصانع",
-        "warehouses": "المخازن",
+        "warehouses": "المستودعات",
         "branches": "الفروع"
       },
       "dispatchConsequenceTo": "يخرج المخزون من {{from}} الآن، ويبقى في الطريق حتى يستلمه {{to}}.",
