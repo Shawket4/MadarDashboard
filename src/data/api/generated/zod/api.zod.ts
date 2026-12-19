@@ -27476,7 +27476,7 @@ export const GetPayablesLedgerQueryParams = zod.object({
 
 export const GetPayablesLedgerResponseItem = zod.object({
   "branch_name": zod.string().nullish(),
-  "category": zod.enum(['BILL', 'DEBIT_NOTE', 'OPENING', 'PAYMENT', 'PAYMENT_REVERSAL']).describe('The ledger CSV\'s category column: `AP_BILL`, `AP_DEBIT_NOTE`, `AP_OPENING`, `AP_PAYMENT`, `AP_PAYMENT_REVERSAL`.'),
+  "category": zod.enum(['AP_BILL', 'AP_DEBIT_NOTE', 'AP_OPENING', 'AP_PAYMENT', 'AP_PAYMENT_REVERSAL']).describe('The ledger CSV\'s category column: `AP_BILL`, `AP_DEBIT_NOTE`, `AP_OPENING`, `AP_PAYMENT`, `AP_PAYMENT_REVERSAL`.'),
   "credit": zod.int(),
   "date": zod.iso.date(),
   "debit": zod.int(),
