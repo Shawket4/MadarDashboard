@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 
-const customInstance = vi.fn(() => Promise.resolve({}));
+const customInstance = vi.fn((_config: unknown) => Promise.resolve({}));
 vi.mock("@/data/api/custom-instance", () => ({ customInstance: (c: never) => customInstance(c) }));
 vi.mock("./lib", async (orig) => ({ ...(await orig<object>()), invalidateInventory: vi.fn() }));
 

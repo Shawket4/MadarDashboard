@@ -33,7 +33,8 @@ export function parseDays(text: string): number | null {
 }
 
 /** Quantity returnable from one receipt line (base units): received minus what earlier returns took. */
-export function returnableQty(line: Pick<GoodsReceiptLine, "quantity" | "returned_qty">): number {
+// `returned_qty` is tolerated missing: a server before Release D2 never sends it.
+export function returnableQty(line: Pick<GoodsReceiptLine, "quantity"> & { returned_qty?: number | null }): number {
   const left = line.quantity - (line.returned_qty ?? 0);
   return left > 0 ? Math.round(left * 1000) / 1000 : 0;
 }

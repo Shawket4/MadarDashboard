@@ -48,7 +48,7 @@ export async function downloadPoPdf(t: TFunction, po: PurchaseOrderFull, org: st
     await exportFile({
       filename: `Madar-${poRef(po)}`,
       logoUrl: logoUrl ?? undefined,
-      sheets: [{ name: title, title: `${title} ${poRef(po)}`, subtitle, columns: cols, rows: po.lines, totals: true }],
+      sheets: [{ name: title, title: `${title} ${poRef(po)}`, subtitle, columns: cols as unknown as ExcelColumn<Record<string, unknown>>[], rows: po.lines as unknown as Record<string, unknown>[], totals: true }],
     });
   } finally {
     setExportFormat(previous);

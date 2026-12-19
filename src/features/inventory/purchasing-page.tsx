@@ -135,7 +135,8 @@ export function PurchasingPage() {
   const onSubmitPo = async (po: PurchaseOrder) => {
     setSubmittingId(po.id);
     try {
-      const answer = await submitPurchaseOrder(po.id);
+      // An empty body is today's bare POST: no note for other quotes.
+      const answer = await submitPurchaseOrder(po.id, {});
       await invalidateInventory();
       toast.success(
         answer?.status === "to_approve"
@@ -166,7 +167,7 @@ export function PurchasingPage() {
       confirmLabel: t("inventory.purchasing.cancel", "Cancel order"),
     })) {
       try {
-        await cancelPurchaseOrder(po.id);
+        await cancelPurchaseOrder(po.id, {});
         await invalidateInventory();
         toast.success(t("common.done", "Done"));
       } catch (e) { toast.error(getErrorMessage(e)); }
@@ -775,7 +776,7 @@ export function PurchasingPage() {
             destructive
             onConfirm={async (note) => {
               try {
-                await cancelPurchaseOrder(cancelPo!.id, note ? { note } : undefined);
+                await cancelPurchaseOrder(cancelPo!.id, note ? { note } : {});
                 await invalidateInventory();
                 toast.success(t("common.done", "Done"));
               } catch (e) { toast.error(getErrorMessage(e)); throw e; }
