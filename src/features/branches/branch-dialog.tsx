@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslation } from "react-i18next";
-import { MapPin, Printer, Store, Warehouse } from "lucide-react";
+import { Factory, MapPin, Printer, Store, Warehouse } from "lucide-react";
 
 import { APP_TZ } from "@/data/config/constants";
 import { useAppStore } from "@/data/stores/app.store";
@@ -64,7 +64,7 @@ export function BranchDialog({ orgId, branch, defaultKind = "branch", open, onOp
   const schema = useMemo(
     () =>
       z.object({
-        kind: z.enum(["branch", "warehouse"]),
+        kind: z.enum(["branch", "warehouse", "factory"]),
         name: z.string().min(1, t("common.requiredField", "This field is required")),
         phone: z.string().optional(),
         address: z.string().optional(),
@@ -124,7 +124,9 @@ export function BranchDialog({ orgId, branch, defaultKind = "branch", open, onOp
   const orderFlowOn = form.watch("order_flow_enabled");
   const taxOverride = form.watch("tax_override");
   // A warehouse holds stock and never sells: no till, printer or tax settings.
-  const isWarehouse = form.watch("kind") === "warehouse";
+  // A warehouse and a factory only hold stock: no tills, devices or menu.
+  const isWarehouse = form.watch("kind") !== "branch";
+  const isFactory = form.watch("kind") === "factory";
   const isSuperAdmin = useAuthStore((s) => s.user?.role) === "super_admin";
   const taxShown = isSuperAdmin && !isWarehouse;
   // Dawam is on as its pages are (nav: module + feature): the plan has it (or an add-on) AND the module is switched on.
@@ -263,7 +265,7 @@ export function BranchDialog({ orgId, branch, defaultKind = "branch", open, onOp
         if (v.kind === "branch") await patchBranch(created.id, serve_pick == null ? rest : tills);
       }
       void invalidateBranches();
-      toast.success(editing ? t("branches.updatedToast", "Branch updated") : v.kind === "warehouse" ? t("branches.warehouseCreatedToast", "Warehouse created") : t("branches.createdToast", "Branch created"));
+      toast.success(editing ? t("branches.updatedToast", "Branch updated") : v.kind === "factory" ? t("branches.factoryCreatedToast", "Factory created") : v.kind === "warehouse" ? t("branches.warehouseCreatedToast", "Warehouse created") : t("branches.createdToast", "Branch created"));
       onOpenChange(false);
     } catch (e) {
       toast.error(getErrorMessage(e));
@@ -278,8 +280,8 @@ export function BranchDialog({ orgId, branch, defaultKind = "branch", open, onOp
         <DialogHeader>
           <DialogTitle>
             {editing
-              ? isWarehouse ? t("branches.editWarehouseTitle", "Edit warehouse") : t("branches.editTitle", "Edit Branch")
-              : isWarehouse ? t("branches.newWarehouseTitle", "New warehouse") : t("branches.newTitle", "New Branch")}
+              ? isFactory ? t("branches.editFactoryTitle", "Edit factory") : isWarehouse ? t("branches.editWarehouseTitle", "Edit warehouse") : t("branches.editTitle", "Edit Branch")
+              : isFactory ? t("branches.newFactoryTitle", "New factory") : isWarehouse ? t("branches.newWarehouseTitle", "New warehouse") : t("branches.newTitle", "New Branch")}
           </DialogTitle>
           <DialogDescription>{t("branches.subtitle", "Manage your branch locations and printer config")}</DialogDescription>
         </DialogHeader>
@@ -294,16 +296,21 @@ export function BranchDialog({ orgId, branch, defaultKind = "branch", open, onOp
                   options={[
                     { value: "branch", label: <span className="flex items-center gap-1.5"><Store className="size-3.5" />{t("branches.kindBranch", "Branch")}</span> },
                     { value: "warehouse", label: <span className="flex items-center gap-1.5"><Warehouse className="size-3.5" />{t("branches.kindWarehouse", "Warehouse")}</span> },
+                    ...(modules.includes("factory") || branch?.kind === "factory"
+                      ? [{ value: "factory" as const, label: <span className="flex items-center gap-1.5"><Factory className="size-3.5" />{t("branches.kindFactory", "Factory")}</span> }]
+                      : []),
                   ]}
                 />
                 <p className="text-xs text-muted-foreground">
-                  {field.value === "warehouse"
+                  {field.value === "factory"
+                    ? t("branches.kindFactoryHint", "Makes products and holds them as stock. It never sells: no tills, devices or menu.")
+                    : field.value === "warehouse"
                     ? t("branches.kindWarehouseHint", "Holds stock and sends it to branches. It never sells: no tills, devices or menu.")
                     : t("branches.kindBranchHint", "Sells through tills and devices, and keeps its own stock.")}
                 </p>
                 {editing && branch && field.value !== branch.kind ? (
                   <p className="text-xs text-[color-mix(in_oklab,var(--color-warning)_50%,var(--color-foreground))]">
-                    {field.value === "warehouse"
+                    {field.value !== "branch"
                       ? t("branches.toWarehouseHint", "It must have no open tills, open orders or bills, and no paired devices. Its menu settings are kept for if you switch it back.")
                       : t("branches.toBranchHint", "Its stock stays. Set up its menu, tills and devices to start selling.")}
                   </p>
@@ -312,7 +319,7 @@ export function BranchDialog({ orgId, branch, defaultKind = "branch", open, onOp
             )} />
             <FormField control={form.control} name="name" render={({ field }) => (
               <FormItem>
-                <FormLabel>{isWarehouse ? t("branches.warehouseName", "Warehouse name") : t("branches.branchName", "Branch Name")}</FormLabel>
+                <FormLabel>{isFactory ? t("branches.factoryName", "Factory name") : isWarehouse ? t("branches.warehouseName", "Warehouse name") : t("branches.branchName", "Branch Name")}</FormLabel>
                 <FormControl><Input {...field} /></FormControl>
                 <FormMessage />
               </FormItem>

@@ -1,5 +1,6 @@
 /* eslint-disable */
 // @ts-nocheck
+import type { TillCloseReport } from './tillCloseReport';
 import type { UserRole } from './userRole';
 
 export interface UserPublic {
@@ -15,4 +16,5 @@ export interface UserPublic {
   /** @nullable */
   phone?: string | null;
   role: UserRole;
+  till_close_report?: TillCloseReport | null;
 }

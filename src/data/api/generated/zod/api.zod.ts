@@ -926,7 +926,8 @@ export const DeviceSessionResponse = zod.object({
   "name": zod.string(),
   "org_id": zod.uuid().nullish(),
   "phone": zod.string().nullish(),
-  "role": zod.enum(['super_admin', 'org_admin', 'branch_manager', 'teller', 'waiter', 'kitchen'])
+  "role": zod.enum(['super_admin', 'org_admin', 'branch_manager', 'teller', 'waiter', 'kitchen']),
+  "till_close_report": zod.union([zod.enum(['show', 'hide']).describe('This person\'s own rule for what a till shows after they close it\n(`show` | `hide`); `null` follows the branch. Filled by the users\nendpoints the dashboards read (`GET /users`, `GET /users/{id}`,\n`PATCH /users/{id}`); every other response that carries a\n`UserPublic` (sign-in, sign-up, create) leaves it `null`. Additive.'),zod.null()]).optional()
 })
 })
 
@@ -981,7 +982,8 @@ export const LoginResponse = zod.object({
   "name": zod.string(),
   "org_id": zod.uuid().nullish(),
   "phone": zod.string().nullish(),
-  "role": zod.enum(['super_admin', 'org_admin', 'branch_manager', 'teller', 'waiter', 'kitchen'])
+  "role": zod.enum(['super_admin', 'org_admin', 'branch_manager', 'teller', 'waiter', 'kitchen']),
+  "till_close_report": zod.union([zod.enum(['show', 'hide']).describe('This person\'s own rule for what a till shows after they close it\n(`show` | `hide`); `null` follows the branch. Filled by the users\nendpoints the dashboards read (`GET /users`, `GET /users/{id}`,\n`PATCH /users/{id}`); every other response that carries a\n`UserPublic` (sign-in, sign-up, create) leaves it `null`. Additive.'),zod.null()]).optional()
 })
 })
 
@@ -1006,7 +1008,8 @@ export const MeResponse = zod.object({
   "name": zod.string(),
   "org_id": zod.uuid().nullish(),
   "phone": zod.string().nullish(),
-  "role": zod.enum(['super_admin', 'org_admin', 'branch_manager', 'teller', 'waiter', 'kitchen'])
+  "role": zod.enum(['super_admin', 'org_admin', 'branch_manager', 'teller', 'waiter', 'kitchen']),
+  "till_close_report": zod.union([zod.enum(['show', 'hide']).describe('This person\'s own rule for what a till shows after they close it\n(`show` | `hide`); `null` follows the branch. Filled by the users\nendpoints the dashboards read (`GET /users`, `GET /users/{id}`,\n`PATCH /users/{id}`); every other response that carries a\n`UserPublic` (sign-in, sign-up, create) leaves it `null`. Additive.'),zod.null()]).optional()
 })
 })
 
@@ -2273,6 +2276,7 @@ export const GetPlanResponse = zod.object({
   "section_id": zod.uuid()
 }).describe('A count per section: open kitchen items, or items routed there one by one.')).describe('Kitchen items not yet bumped, per section. A section with any can\'t be\nremoved (spec KS-9, CH-4).'),
   "org_kitchen_chit_print": zod.enum(['auto_after_receipt', 'on_tap']).describe('The business rule, to label "Follow the business: ...".'),
+  "org_till_close_report": zod.enum(['show', 'hide']).describe('The business rule, to label "Follow the business: ...".'),
   "plan": zod.object({
   "devices": zod.array(zod.object({
   "device_id": zod.uuid().nullish().describe('The registered install filling this slot, if any.'),
@@ -2310,6 +2314,8 @@ export const GetPlanResponse = zod.object({
 }),
   "routing_mode": zod.string().describe('The branch\'s kitchen routing mode as stored now.'),
   "saved": zod.boolean().describe('False until the plan is first saved. Until then it is assembled from the\nbranch\'s existing stations, printers and registered devices.'),
+  "till_close_report": zod.union([zod.enum(['show', 'hide']).describe('This branch\'s own rule for what a till shows after a close\n(`show` | `hide`); null follows the business.'),zod.null()]).optional(),
+  "till_close_report_effective": zod.enum(['show', 'hide']).describe('What this branch\'s tills use: the override, else the business rule.'),
   "version": zod.int().describe('Bumped by every save; send it back as `expected_version`.')
 })
 
@@ -2352,7 +2358,8 @@ export const SavePlanBody = zod.object({
   "y": zod.number()
 })).optional(),
   "till_prints_kitchen": zod.boolean().optional().describe('Case 1 (till only): the till\'s receipt printer also prints kitchen chits.')
-})
+}),
+  "till_close_report": zod.union([zod.enum(['show', 'hide']).describe('What a till shows after a close here. Absent keeps the branch\'s rule;\nan explicit `null` returns it to the business rule. Top level for the\nsame reason as `kitchen_chit_print`.'),zod.null()]).optional()
 })
 
 export const SavePlanResponse = zod.object({
@@ -2382,6 +2389,7 @@ export const SavePlanResponse = zod.object({
   "section_id": zod.uuid()
 }).describe('A count per section: open kitchen items, or items routed there one by one.')).describe('Kitchen items not yet bumped, per section. A section with any can\'t be\nremoved (spec KS-9, CH-4).'),
   "org_kitchen_chit_print": zod.enum(['auto_after_receipt', 'on_tap']).describe('The business rule, to label "Follow the business: ...".'),
+  "org_till_close_report": zod.enum(['show', 'hide']).describe('The business rule, to label "Follow the business: ...".'),
   "plan": zod.object({
   "devices": zod.array(zod.object({
   "device_id": zod.uuid().nullish().describe('The registered install filling this slot, if any.'),
@@ -2419,6 +2427,8 @@ export const SavePlanResponse = zod.object({
 }),
   "routing_mode": zod.string().describe('The branch\'s kitchen routing mode as stored now.'),
   "saved": zod.boolean().describe('False until the plan is first saved. Until then it is assembled from the\nbranch\'s existing stations, printers and registered devices.'),
+  "till_close_report": zod.union([zod.enum(['show', 'hide']).describe('This branch\'s own rule for what a till shows after a close\n(`show` | `hide`); null follows the business.'),zod.null()]).optional(),
+  "till_close_report_effective": zod.enum(['show', 'hide']).describe('What this branch\'s tills use: the override, else the business rule.'),
   "version": zod.int().describe('Bumped by every save; send it back as `expected_version`.')
 })
 
@@ -2472,8 +2482,9 @@ export const ListVersionsResponse = zod.array(ListVersionsResponseItem)
 
 export const ListBranchesQueryParams = zod.object({
   "org_id": zod.uuid().describe('Organization whose branches to list. Must match the caller\'s JWT org.'),
-  "kind": zod.enum(['branch', 'warehouse']).optional().describe('Only this kind. Omitted: selling branches, plus warehouses when\n`include_warehouses` is set.'),
-  "include_warehouses": zod.boolean().optional().describe('Also list warehouses (when `kind` is omitted). Off by default so a\nclient that predates warehouses (POS and KDS device setup, the staff\napp) never offers one as a branch to sell from.')
+  "kind": zod.enum(['branch', 'warehouse', 'factory']).optional().describe('Only this kind. Omitted: selling branches, plus warehouses when\n`include_warehouses` is set and factories when `include_factories` is.'),
+  "include_warehouses": zod.boolean().optional().describe('Also list warehouses (when `kind` is omitted). Off by default so a\nclient that predates warehouses (POS and KDS device setup, the staff\napp) never offers one as a branch to sell from.'),
+  "include_factories": zod.boolean().optional().describe('Also list factories (when `kind` is omitted). New dashboards (Release D)\nsend true; older clients never see a factory, because they treat any\nkind that is not `warehouse` as a shop.')
 })
 
 export const listBranchesResponseOldBillHoursMin = 1;
@@ -2493,7 +2504,7 @@ export const ListBranchesResponseItem = zod.object({
   "geo_radius_meters": zod.int().nullish().describe('Radius in meters within which this branch is considered a match. Defaults to 200.'),
   "id": zod.uuid(),
   "is_active": zod.boolean(),
-  "kind": zod.enum(['branch', 'warehouse']).describe('`branch` sells; `warehouse` only holds stock (WAREHOUSE_DESIGN.md).'),
+  "kind": zod.enum(['branch', 'warehouse', 'factory']).describe('`branch` sells; `warehouse` only holds stock (WAREHOUSE_DESIGN.md); `factory`\nholds stock and makes goods. Neither sells.'),
   "latitude": zod.number().nullish().describe('WGS-84 latitude for geofenced branch resolution.'),
   "longitude": zod.number().nullish().describe('WGS-84 longitude for geofenced branch resolution.'),
   "name": zod.string(),
@@ -2517,6 +2528,8 @@ export const ListBranchesResponseItem = zod.object({
   "standard_float": zod.int().min(listBranchesResponseStandardFloatMin).nullish().describe('The drawer\'s standard opening float in minor units; drives the till\nreport\'s `standard_float` / `suggested_safe_drop`. `null` = none set.'),
   "tax_inclusive": zod.boolean().nullish(),
   "tax_rate": zod.number().nullish().describe('Tax policy OVERRIDES. `null` means inherit the organisation\'s setting —\nwhich is not the same as `0`. An org that changes its rate still moves\nevery branch that never asked to differ; a branch that genuinely charges\nno tax says so with an explicit `0`.'),
+  "till_close_report": zod.union([zod.enum(['show', 'hide']).describe('This branch\'s own rule for what the till shows after a close. `null`\ninherits the organisation\'s (`Org::till_close_report`). Additive.'),zod.null()]).optional(),
+  "till_close_report_effective": zod.enum(['show', 'hide']).optional().describe('The rule that applies here: the branch\'s own, else the\norganisation\'s. Additive.'),
   "timezone": zod.string().describe('Effective IANA timezone name for this branch, resolved as\n`branch.timezone → org.timezone → Africa/Cairo`. Always present;\nclients should format all of this branch\'s timestamps in this zone.'),
   "timezone_own": zod.string().nullish().describe('The branch\'s OWN zone: `null` when it follows the organisation\'s (then\n`timezone` is the org\'s). `timezone` alone cannot say which, so an editor\nthat sent it back pinned the org\'s zone on an inheriting branch (sweep\nFDASH-U7). Added in the 2026-12 release: older servers omit it.'),
   "updated_at": zod.iso.datetime({"offset":true})
@@ -2527,7 +2540,7 @@ export const ListBranchesResponse = zod.array(ListBranchesResponseItem)
 export const CreateBranchBody = zod.object({
   "address": zod.string().nullish(),
   "geo_radius_meters": zod.int().nullish().describe('Geofence radius in meters. Defaults to 200.'),
-  "kind": zod.enum(['branch', 'warehouse']).optional().describe('`warehouse` for a stock-only location; defaults to `branch`.'),
+  "kind": zod.enum(['branch', 'warehouse', 'factory']).optional().describe('`warehouse` for a stock-only location; defaults to `branch`.'),
   "latitude": zod.number().nullish(),
   "longitude": zod.number().nullish(),
   "name": zod.string(),
@@ -2556,7 +2569,7 @@ export const CreateBranchResponse = zod.object({
   "geo_radius_meters": zod.int().nullish().describe('Radius in meters within which this branch is considered a match. Defaults to 200.'),
   "id": zod.uuid(),
   "is_active": zod.boolean(),
-  "kind": zod.enum(['branch', 'warehouse']).describe('`branch` sells; `warehouse` only holds stock (WAREHOUSE_DESIGN.md).'),
+  "kind": zod.enum(['branch', 'warehouse', 'factory']).describe('`branch` sells; `warehouse` only holds stock (WAREHOUSE_DESIGN.md); `factory`\nholds stock and makes goods. Neither sells.'),
   "latitude": zod.number().nullish().describe('WGS-84 latitude for geofenced branch resolution.'),
   "longitude": zod.number().nullish().describe('WGS-84 longitude for geofenced branch resolution.'),
   "name": zod.string(),
@@ -2580,6 +2593,8 @@ export const CreateBranchResponse = zod.object({
   "standard_float": zod.int().min(createBranchResponseStandardFloatMin).nullish().describe('The drawer\'s standard opening float in minor units; drives the till\nreport\'s `standard_float` / `suggested_safe_drop`. `null` = none set.'),
   "tax_inclusive": zod.boolean().nullish(),
   "tax_rate": zod.number().nullish().describe('Tax policy OVERRIDES. `null` means inherit the organisation\'s setting —\nwhich is not the same as `0`. An org that changes its rate still moves\nevery branch that never asked to differ; a branch that genuinely charges\nno tax says so with an explicit `0`.'),
+  "till_close_report": zod.union([zod.enum(['show', 'hide']).describe('This branch\'s own rule for what the till shows after a close. `null`\ninherits the organisation\'s (`Org::till_close_report`). Additive.'),zod.null()]).optional(),
+  "till_close_report_effective": zod.enum(['show', 'hide']).optional().describe('The rule that applies here: the branch\'s own, else the\norganisation\'s. Additive.'),
   "timezone": zod.string().describe('Effective IANA timezone name for this branch, resolved as\n`branch.timezone → org.timezone → Africa/Cairo`. Always present;\nclients should format all of this branch\'s timestamps in this zone.'),
   "timezone_own": zod.string().nullish().describe('The branch\'s OWN zone: `null` when it follows the organisation\'s (then\n`timezone` is the org\'s). `timezone` alone cannot say which, so an editor\nthat sent it back pinned the org\'s zone on an inheriting branch (sweep\nFDASH-U7). Added in the 2026-12 release: older servers omit it.'),
   "updated_at": zod.iso.datetime({"offset":true})
@@ -2607,7 +2622,7 @@ export const GetBranchResponse = zod.object({
   "geo_radius_meters": zod.int().nullish().describe('Radius in meters within which this branch is considered a match. Defaults to 200.'),
   "id": zod.uuid(),
   "is_active": zod.boolean(),
-  "kind": zod.enum(['branch', 'warehouse']).describe('`branch` sells; `warehouse` only holds stock (WAREHOUSE_DESIGN.md).'),
+  "kind": zod.enum(['branch', 'warehouse', 'factory']).describe('`branch` sells; `warehouse` only holds stock (WAREHOUSE_DESIGN.md); `factory`\nholds stock and makes goods. Neither sells.'),
   "latitude": zod.number().nullish().describe('WGS-84 latitude for geofenced branch resolution.'),
   "longitude": zod.number().nullish().describe('WGS-84 longitude for geofenced branch resolution.'),
   "name": zod.string(),
@@ -2631,6 +2646,8 @@ export const GetBranchResponse = zod.object({
   "standard_float": zod.int().min(getBranchResponseStandardFloatMin).nullish().describe('The drawer\'s standard opening float in minor units; drives the till\nreport\'s `standard_float` / `suggested_safe_drop`. `null` = none set.'),
   "tax_inclusive": zod.boolean().nullish(),
   "tax_rate": zod.number().nullish().describe('Tax policy OVERRIDES. `null` means inherit the organisation\'s setting —\nwhich is not the same as `0`. An org that changes its rate still moves\nevery branch that never asked to differ; a branch that genuinely charges\nno tax says so with an explicit `0`.'),
+  "till_close_report": zod.union([zod.enum(['show', 'hide']).describe('This branch\'s own rule for what the till shows after a close. `null`\ninherits the organisation\'s (`Org::till_close_report`). Additive.'),zod.null()]).optional(),
+  "till_close_report_effective": zod.enum(['show', 'hide']).optional().describe('The rule that applies here: the branch\'s own, else the\norganisation\'s. Additive.'),
   "timezone": zod.string().describe('Effective IANA timezone name for this branch, resolved as\n`branch.timezone → org.timezone → Africa/Cairo`. Always present;\nclients should format all of this branch\'s timestamps in this zone.'),
   "timezone_own": zod.string().nullish().describe('The branch\'s OWN zone: `null` when it follows the organisation\'s (then\n`timezone` is the org\'s). `timezone` alone cannot say which, so an editor\nthat sent it back pinned the org\'s zone on an inheriting branch (sweep\nFDASH-U7). Added in the 2026-12 release: older servers omit it.'),
   "updated_at": zod.iso.datetime({"offset":true})
@@ -2655,7 +2672,7 @@ export const UpdateBranchBody = zod.object({
   "address": zod.string().nullish(),
   "geo_radius_meters": zod.int().nullish(),
   "is_active": zod.boolean().nullish(),
-  "kind": zod.union([zod.enum(['branch', 'warehouse']).describe('Turn a branch into a warehouse or back (WAREHOUSE_DESIGN.md §4.3).'),zod.null()]).optional(),
+  "kind": zod.union([zod.enum(['branch', 'warehouse', 'factory']).describe('Turn a branch into a warehouse or back (WAREHOUSE_DESIGN.md §4.3).'),zod.null()]).optional(),
   "latitude": zod.number().nullish(),
   "longitude": zod.number().nullish(),
   "name": zod.string().nullish(),
@@ -2695,7 +2712,7 @@ export const UpdateBranchResponse = zod.object({
   "geo_radius_meters": zod.int().nullish().describe('Radius in meters within which this branch is considered a match. Defaults to 200.'),
   "id": zod.uuid(),
   "is_active": zod.boolean(),
-  "kind": zod.enum(['branch', 'warehouse']).describe('`branch` sells; `warehouse` only holds stock (WAREHOUSE_DESIGN.md).'),
+  "kind": zod.enum(['branch', 'warehouse', 'factory']).describe('`branch` sells; `warehouse` only holds stock (WAREHOUSE_DESIGN.md); `factory`\nholds stock and makes goods. Neither sells.'),
   "latitude": zod.number().nullish().describe('WGS-84 latitude for geofenced branch resolution.'),
   "longitude": zod.number().nullish().describe('WGS-84 longitude for geofenced branch resolution.'),
   "name": zod.string(),
@@ -2719,6 +2736,8 @@ export const UpdateBranchResponse = zod.object({
   "standard_float": zod.int().min(updateBranchResponseStandardFloatMin).nullish().describe('The drawer\'s standard opening float in minor units; drives the till\nreport\'s `standard_float` / `suggested_safe_drop`. `null` = none set.'),
   "tax_inclusive": zod.boolean().nullish(),
   "tax_rate": zod.number().nullish().describe('Tax policy OVERRIDES. `null` means inherit the organisation\'s setting —\nwhich is not the same as `0`. An org that changes its rate still moves\nevery branch that never asked to differ; a branch that genuinely charges\nno tax says so with an explicit `0`.'),
+  "till_close_report": zod.union([zod.enum(['show', 'hide']).describe('This branch\'s own rule for what the till shows after a close. `null`\ninherits the organisation\'s (`Org::till_close_report`). Additive.'),zod.null()]).optional(),
+  "till_close_report_effective": zod.enum(['show', 'hide']).optional().describe('The rule that applies here: the branch\'s own, else the\norganisation\'s. Additive.'),
   "timezone": zod.string().describe('Effective IANA timezone name for this branch, resolved as\n`branch.timezone → org.timezone → Africa/Cairo`. Always present;\nclients should format all of this branch\'s timestamps in this zone.'),
   "timezone_own": zod.string().nullish().describe('The branch\'s OWN zone: `null` when it follows the organisation\'s (then\n`timezone` is the org\'s). `timezone` alone cannot say which, so an editor\nthat sent it back pinned the org\'s zone on an inheriting branch (sweep\nFDASH-U7). Added in the 2026-12 release: older servers omit it.'),
   "updated_at": zod.iso.datetime({"offset":true})
@@ -2754,7 +2773,7 @@ export const PatchBranchBody = zod.object({
   "address": zod.string().nullish(),
   "geo_radius_meters": zod.int().nullish(),
   "is_active": zod.boolean().nullish(),
-  "kind": zod.union([zod.enum(['branch', 'warehouse']).describe('Turn a branch into a warehouse or back (WAREHOUSE_DESIGN.md §4.3).'),zod.null()]).optional(),
+  "kind": zod.union([zod.enum(['branch', 'warehouse', 'factory']).describe('Turn a branch into a warehouse or back (WAREHOUSE_DESIGN.md §4.3).'),zod.null()]).optional(),
   "latitude": zod.number().nullish(),
   "longitude": zod.number().nullish(),
   "name": zod.string().nullish(),
@@ -2794,7 +2813,7 @@ export const PatchBranchResponse = zod.object({
   "geo_radius_meters": zod.int().nullish().describe('Radius in meters within which this branch is considered a match. Defaults to 200.'),
   "id": zod.uuid(),
   "is_active": zod.boolean(),
-  "kind": zod.enum(['branch', 'warehouse']).describe('`branch` sells; `warehouse` only holds stock (WAREHOUSE_DESIGN.md).'),
+  "kind": zod.enum(['branch', 'warehouse', 'factory']).describe('`branch` sells; `warehouse` only holds stock (WAREHOUSE_DESIGN.md); `factory`\nholds stock and makes goods. Neither sells.'),
   "latitude": zod.number().nullish().describe('WGS-84 latitude for geofenced branch resolution.'),
   "longitude": zod.number().nullish().describe('WGS-84 longitude for geofenced branch resolution.'),
   "name": zod.string(),
@@ -2818,6 +2837,8 @@ export const PatchBranchResponse = zod.object({
   "standard_float": zod.int().min(patchBranchResponseStandardFloatMin).nullish().describe('The drawer\'s standard opening float in minor units; drives the till\nreport\'s `standard_float` / `suggested_safe_drop`. `null` = none set.'),
   "tax_inclusive": zod.boolean().nullish(),
   "tax_rate": zod.number().nullish().describe('Tax policy OVERRIDES. `null` means inherit the organisation\'s setting —\nwhich is not the same as `0`. An org that changes its rate still moves\nevery branch that never asked to differ; a branch that genuinely charges\nno tax says so with an explicit `0`.'),
+  "till_close_report": zod.union([zod.enum(['show', 'hide']).describe('This branch\'s own rule for what the till shows after a close. `null`\ninherits the organisation\'s (`Org::till_close_report`). Additive.'),zod.null()]).optional(),
+  "till_close_report_effective": zod.enum(['show', 'hide']).optional().describe('The rule that applies here: the branch\'s own, else the\norganisation\'s. Additive.'),
   "timezone": zod.string().describe('Effective IANA timezone name for this branch, resolved as\n`branch.timezone → org.timezone → Africa/Cairo`. Always present;\nclients should format all of this branch\'s timestamps in this zone.'),
   "timezone_own": zod.string().nullish().describe('The branch\'s OWN zone: `null` when it follows the organisation\'s (then\n`timezone` is the org\'s). `timezone` alone cannot say which, so an editor\nthat sent it back pinned the org\'s zone on an inheriting branch (sweep\nFDASH-U7). Added in the 2026-12 release: older servers omit it.'),
   "updated_at": zod.iso.datetime({"offset":true})
@@ -7987,11 +8008,25 @@ export const ListTransfersQueryParams = zod.object({
 })
 
 export const ListTransfersResponseItem = zod.object({
+  "accepted": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who accepted the request or proposal.'),zod.null()]).optional(),
+  "approval_needed": zod.boolean().optional().describe('Accepting it needs `inventory.transfers.approve` (value over the limit).'),
+  "backorder_of": zod.uuid().nullish().describe('The transfer this one re-sends a shortfall of.'),
+  "backorder_of_reference": zod.string().nullish(),
   "cancelled": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
 }).describe('Who did a step and when.'),zod.null()]).optional(),
+  "close_note": zod.string().nullish(),
+  "closed": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who closed it (a part-received transfer ended).'),zod.null()]).optional(),
   "created": zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
@@ -7999,25 +8034,73 @@ export const ListTransfersResponseItem = zod.object({
 }).describe('Who did a step and when.'),
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
-  "destination_kind": zod.enum(['branch', 'warehouse']).describe('What a `branches` row is. A warehouse holds stock and never sells.'),
+  "destination_kind": zod.enum(['branch', 'warehouse', 'factory']).describe('What a `branches` row is. Only a branch sells. A warehouse holds stock; a\nfactory (Release D, owner 2026-12-19: its own kind, not a warehouse with a\nswitch) holds stock and makes goods with production orders. Neither sells.'),
+  "differences": zod.array(zod.object({
+  "charged_to": zod.union([zod.enum(['source', 'destination', 'carrier']).describe('Who bears a transit loss.'),zod.null()]).optional(),
+  "closed_at": zod.iso.datetime({"offset":true}).describe('When the transfer was closed.'),
+  "destination_branch_id": zod.uuid(),
+  "destination_branch_name": zod.string(),
+  "difference": zod.number().describe('received − sent; negative = short.'),
+  "follow_up_reference": zod.string().nullish(),
+  "follow_up_transfer_id": zod.uuid().nullish().describe('The draft a `resend` made.'),
+  "id": zod.uuid(),
+  "ingredient_name": zod.string(),
+  "line_id": zod.uuid(),
+  "note": zod.string().nullish(),
+  "org_ingredient_id": zod.uuid(),
+  "qty_received": zod.number(),
+  "qty_sent": zod.number(),
+  "reference": zod.string(),
+  "resolution": zod.union([zod.enum(['loss', 'resend', 'not_sent', 'sender_correction', 'keep']).describe('How a difference (received − sent) on a closed transfer is settled.'),zod.null()]).optional(),
+  "resolved": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "source_branch_id": zod.uuid(),
+  "source_branch_name": zod.string(),
+  "state": zod.enum(['open', 'resolved']),
+  "transfer_id": zod.uuid(),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish(),
+  "value": zod.int().nullish().describe('`difference × unit_cost`, piastres; `None` when the cost is unknown.')
+}).describe('A line of a closed transfer whose received quantity differs from what was\nsent, waiting for (or past) a review.')).optional().describe('The differences it closed with.'),
   "dispatched": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
 }).describe('Who did a step and when.'),zod.null()]).optional(),
+  "expected_at": zod.iso.datetime({"offset":true}).nullish().describe('When the stock is expected to arrive.'),
   "id": zod.uuid(),
+  "initiated_by": zod.enum(['source', 'destination']).optional().describe('Which SIDE started it (not a user): `destination` = a request,\n`source` = a draft or a proposal.'),
   "lines": zod.array(zod.object({
   "id": zod.uuid(),
   "ingredient_name": zod.string(),
   "note": zod.string().nullish(),
   "org_ingredient_id": zod.uuid(),
   "qty_received": zod.number().nullish().describe('`None` until received.'),
+  "qty_requested": zod.number().nullish().describe('What was first asked for, once the source has changed `qty_sent`.'),
   "qty_sent": zod.number().describe('Asked for while `requested`, planned while `draft`, sent from dispatch on.'),
+  "source_on_hand": zod.number().nullish().describe('The source\'s stock, filled only while `requested` / `draft`.'),
+  "transfer_price": zod.number().nullish().describe('Piastres per unit between locations (`cost_plus`), frozen at dispatch.'),
   "unit": zod.string(),
   "unit_cost": zod.number().nullish().describe('Frozen at dispatch from the source\'s cost; `None` before dispatch or unknown.')
 })),
+  "markup_bp": zod.int().nullish().describe('The markup (basis points) frozen at dispatch for `cost_plus`.'),
   "note": zod.string().nullish(),
   "org_id": zod.uuid(),
+  "pricing": zod.union([zod.enum(['cost', 'cost_plus']).describe('How it was priced, frozen at dispatch.'),zod.null()]).optional(),
+  "receipts": zod.array(zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string(),
+  "id": zod.uuid(),
+  "lines": zod.array(zod.object({
+  "line_id": zod.uuid(),
+  "qty": zod.number()
+}).describe('What one receipt took of one line.')),
+  "note": zod.string().nullish()
+}).describe('One receipt of (part of) a transfer.')).optional().describe('Every receipt so far, oldest first.'),
   "received": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
@@ -8031,8 +8114,9 @@ export const ListTransfersResponseItem = zod.object({
 }).describe('Who did a step and when.'),zod.null()]).optional(),
   "source_branch_id": zod.uuid(),
   "source_branch_name": zod.string(),
-  "source_kind": zod.enum(['branch', 'warehouse']).describe('What a `branches` row is. A warehouse holds stock and never sells.'),
-  "status": zod.enum(['requested', 'draft', 'dispatched', 'received', 'cancelled'])
+  "source_kind": zod.enum(['branch', 'warehouse', 'factory']).describe('What a `branches` row is. Only a branch sells. A warehouse holds stock; a\nfactory (Release D, owner 2026-12-19: its own kind, not a warehouse with a\nswitch) holds stock and makes goods with production orders. Neither sells.'),
+  "status": zod.enum(['requested', 'draft', 'dispatched', 'received', 'cancelled']),
+  "value": zod.int().nullish().describe('Piastres: Σ qty_sent × (frozen unit cost, else the source\'s current\ncost); `None` when no line has a cost.')
 })
 export const ListTransfersResponse = zod.array(ListTransfersResponseItem)
 
@@ -8441,12 +8525,89 @@ export const UpdateIngredientCategoryResponse = zod.object({
 })
 
 
+/**
+ * @summary Stock that has left a location and not yet arrived, line by line, oldest
+dispatch first.
+ */
+export const InTransitParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const InTransitResponse = zod.object({
+  "lines": zod.int(),
+  "missing_cost_lines": zod.int(),
+  "overdue_hours": zod.int(),
+  "rows": zod.array(zod.object({
+  "age_minutes": zod.int(),
+  "destination_branch_id": zod.uuid(),
+  "destination_branch_name": zod.string(),
+  "dispatched_at": zod.iso.datetime({"offset":true}),
+  "expected_at": zod.iso.datetime({"offset":true}).nullish(),
+  "ingredient_name": zod.string(),
+  "line_id": zod.uuid(),
+  "org_ingredient_id": zod.uuid(),
+  "overdue": zod.boolean().describe('Older than the org\'s overdue hours, or past `expected_at`.'),
+  "qty_open": zod.number().describe('Sent − received so far, 0 or more.'),
+  "qty_received": zod.number(),
+  "qty_sent": zod.number(),
+  "reference": zod.string(),
+  "source_branch_id": zod.uuid(),
+  "source_branch_name": zod.string(),
+  "transfer_id": zod.uuid(),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish(),
+  "value": zod.int().nullish().describe('`qty_open × unit_cost`, piastres; `None` when the cost is unknown.')
+}).describe('One line still on the way, in `GET /inventory/orgs/{org_id}/in-transit`.')),
+  "total_value": zod.int().describe('Piastres, over the rows that have a cost.'),
+  "transfers": zod.int()
+}).describe('`GET /inventory/orgs/{org_id}/in-transit`.')
+
+
+/**
+ * @summary What each location charged each other under cost-plus pricing, for what was
+received in the range.
+ */
+export const InternalChargesParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const InternalChargesQueryParams = zod.object({
+  "from": zod.iso.datetime({"offset":true}).optional().describe('Received on or after (inclusive).'),
+  "to": zod.iso.datetime({"offset":true}).optional().describe('Received before (exclusive).')
+})
+
+export const InternalChargesResponseItem = zod.object({
+  "charge": zod.int().describe('Piastres at the transfer price.'),
+  "destination_branch_id": zod.uuid(),
+  "destination_branch_name": zod.string(),
+  "lines": zod.int(),
+  "margin": zod.int().describe('`charge − value_at_cost`.'),
+  "source_branch_id": zod.uuid(),
+  "source_branch_name": zod.string(),
+  "value_at_cost": zod.int().describe('Piastres at cost.')
+}).describe('One source → destination pair of `cost_plus` transfers.')
+export const InternalChargesResponse = zod.array(InternalChargesResponseItem)
+
+
 export const GetInventorySettingsParams = zod.object({
   "org_id": zod.uuid().describe('Organization ID')
 })
 
 export const GetInventorySettingsResponse = zod.object({
-  "stocktake_variance_threshold_pct": zod.number().describe('Stock-count variance tolerance (percent). A row counted short of book\nstock by at least this percent is flagged and needs a reason. A row\ncounted above book stock is flagged only at double the book or more.')
+  "stocktake_variance_threshold_pct": zod.number().describe('Stock-count variance tolerance (percent). A row counted short of book\nstock by at least this percent is flagged and needs a reason. A row\ncounted above book stock is flagged only at double the book or more.'),
+  "transfer_approve_over": zod.int().nullish().describe('A transfer worth at least this (piastres) needs the approve capability\nto be accepted. `null` = no limit.'),
+  "transfer_difference_review": zod.boolean().optional().describe('Short or over lines wait for a settle.'),
+  "transfer_location_markups": zod.array(zod.object({
+  "branch_id": zod.uuid(),
+  "branch_name": zod.string(),
+  "kind": zod.enum(['branch', 'warehouse', 'factory']).describe('What a `branches` row is. Only a branch sells. A warehouse holds stock; a\nfactory (Release D, owner 2026-12-19: its own kind, not a warehouse with a\nswitch) holds stock and makes goods with production orders. Neither sells.'),
+  "markup_bp": zod.int().nullish()
+}).describe('A location\'s own markup (basis points); `None` = the org\'s.')).optional().describe('Every live location with its own markup (`null` follows the organisation),\nordered kind then name.'),
+  "transfer_markup_bp": zod.int().optional().describe('The organisation\'s markup, basis points (0..=50000).'),
+  "transfer_overdue_hours": zod.int().optional().describe('Hours in transit before a transfer counts as late (1..=720).'),
+  "transfer_partial_receive": zod.boolean().optional().describe('A transfer may be received in several parts.'),
+  "transfer_pricing": zod.enum(['cost', 'cost_plus']).optional().describe('`cost` or `cost_plus`.'),
+  "transfer_rule": zod.enum(['open', 'request_accept']).optional().describe('Who may start a transfer: `open` (today) or `request_accept`.')
 })
 
 
@@ -8455,12 +8616,79 @@ export const UpdateInventorySettingsParams = zod.object({
 })
 
 export const UpdateInventorySettingsBody = zod.object({
-  "stocktake_variance_threshold_pct": zod.number()
+  "stocktake_variance_threshold_pct": zod.number(),
+  "transfer_approve_over": zod.int().nullish().describe('Absent keeps it, `null` clears it, a number (> 0, piastres) sets it.'),
+  "transfer_difference_review": zod.boolean().nullish(),
+  "transfer_location_markups": zod.array(zod.object({
+  "branch_id": zod.uuid(),
+  "markup_bp": zod.int().nullish()
+}).describe('One entry of the settings update; `None` clears the location\'s markup.')).nullish().describe('Sets each listed location\'s markup override (`markup_bp: null` clears\nit). Locations not listed keep theirs.'),
+  "transfer_markup_bp": zod.int().nullish().describe('Basis points, 0..=50000.'),
+  "transfer_overdue_hours": zod.int().nullish().describe('Hours, 1..=720.'),
+  "transfer_partial_receive": zod.boolean().nullish(),
+  "transfer_pricing": zod.union([zod.enum(['cost', 'cost_plus']).describe('What a transfer is priced at between two locations.'),zod.null()]).optional(),
+  "transfer_rule": zod.union([zod.enum(['open', 'request_accept']).describe('Absent = unchanged (every field below).'),zod.null()]).optional()
 })
 
 export const UpdateInventorySettingsResponse = zod.object({
-  "stocktake_variance_threshold_pct": zod.number().describe('Stock-count variance tolerance (percent). A row counted short of book\nstock by at least this percent is flagged and needs a reason. A row\ncounted above book stock is flagged only at double the book or more.')
+  "stocktake_variance_threshold_pct": zod.number().describe('Stock-count variance tolerance (percent). A row counted short of book\nstock by at least this percent is flagged and needs a reason. A row\ncounted above book stock is flagged only at double the book or more.'),
+  "transfer_approve_over": zod.int().nullish().describe('A transfer worth at least this (piastres) needs the approve capability\nto be accepted. `null` = no limit.'),
+  "transfer_difference_review": zod.boolean().optional().describe('Short or over lines wait for a settle.'),
+  "transfer_location_markups": zod.array(zod.object({
+  "branch_id": zod.uuid(),
+  "branch_name": zod.string(),
+  "kind": zod.enum(['branch', 'warehouse', 'factory']).describe('What a `branches` row is. Only a branch sells. A warehouse holds stock; a\nfactory (Release D, owner 2026-12-19: its own kind, not a warehouse with a\nswitch) holds stock and makes goods with production orders. Neither sells.'),
+  "markup_bp": zod.int().nullish()
+}).describe('A location\'s own markup (basis points); `None` = the org\'s.')).optional().describe('Every live location with its own markup (`null` follows the organisation),\nordered kind then name.'),
+  "transfer_markup_bp": zod.int().optional().describe('The organisation\'s markup, basis points (0..=50000).'),
+  "transfer_overdue_hours": zod.int().optional().describe('Hours in transit before a transfer counts as late (1..=720).'),
+  "transfer_partial_receive": zod.boolean().optional().describe('A transfer may be received in several parts.'),
+  "transfer_pricing": zod.enum(['cost', 'cost_plus']).optional().describe('`cost` or `cost_plus`.'),
+  "transfer_rule": zod.enum(['open', 'request_accept']).optional().describe('Who may start a transfer: `open` (today) or `request_accept`.')
 })
+
+
+export const ListTransferDifferenceReviewsParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const ListTransferDifferenceReviewsQueryParams = zod.object({
+  "state": zod.string().optional().describe('`open` | `resolved` | `all` (default).'),
+  "from": zod.iso.datetime({"offset":true}).optional().describe('Closed on or after (inclusive).'),
+  "to": zod.iso.datetime({"offset":true}).optional().describe('Closed before (exclusive).')
+})
+
+export const ListTransferDifferenceReviewsResponseItem = zod.object({
+  "charged_to": zod.union([zod.enum(['source', 'destination', 'carrier']).describe('Who bears a transit loss.'),zod.null()]).optional(),
+  "closed_at": zod.iso.datetime({"offset":true}).describe('When the transfer was closed.'),
+  "destination_branch_id": zod.uuid(),
+  "destination_branch_name": zod.string(),
+  "difference": zod.number().describe('received − sent; negative = short.'),
+  "follow_up_reference": zod.string().nullish(),
+  "follow_up_transfer_id": zod.uuid().nullish().describe('The draft a `resend` made.'),
+  "id": zod.uuid(),
+  "ingredient_name": zod.string(),
+  "line_id": zod.uuid(),
+  "note": zod.string().nullish(),
+  "org_ingredient_id": zod.uuid(),
+  "qty_received": zod.number(),
+  "qty_sent": zod.number(),
+  "reference": zod.string(),
+  "resolution": zod.union([zod.enum(['loss', 'resend', 'not_sent', 'sender_correction', 'keep']).describe('How a difference (received − sent) on a closed transfer is settled.'),zod.null()]).optional(),
+  "resolved": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "source_branch_id": zod.uuid(),
+  "source_branch_name": zod.string(),
+  "state": zod.enum(['open', 'resolved']),
+  "transfer_id": zod.uuid(),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish(),
+  "value": zod.int().nullish().describe('`difference × unit_cost`, piastres; `None` when the cost is unknown.')
+}).describe('A line of a closed transfer whose received quantity differs from what was\nsent, waiting for (or past) a review.')
+export const ListTransferDifferenceReviewsResponse = zod.array(ListTransferDifferenceReviewsResponseItem)
 
 
 export const TransferDifferencesParams = zod.object({
@@ -8500,33 +8728,95 @@ export const TransferLocationsParams = zod.object({
   "org_id": zod.uuid().describe('Organization ID')
 })
 
+export const TransferLocationsQueryParams = zod.object({
+  "include_factories": zod.boolean().optional().describe('List factories too (Release D). Absent = false: an older dashboard\nreads every kind but `warehouse` as a selling branch, so it never\nsees a factory.')
+})
+
 export const TransferLocationsResponseItem = zod.object({
   "id": zod.uuid(),
-  "kind": zod.string().describe('`branch` | `warehouse`'),
+  "kind": zod.string().describe('`branch` | `warehouse` | `factory` (a factory only with `include_factories`)'),
   "name": zod.string()
 }).describe('A location a transfer can go to or come from.')
 export const TransferLocationsResponse = zod.array(TransferLocationsResponseItem)
 
 
+export const ResolveTransferDifferenceParams = zod.object({
+  "line_id": zod.uuid().describe('Transfer line ID')
+})
+
+export const ResolveTransferDifferenceBody = zod.object({
+  "charged_to": zod.union([zod.enum(['source', 'destination', 'carrier']).describe('Who bears the loss; for `loss` only, and then required.'),zod.null()]).optional(),
+  "note": zod.string().nullish(),
+  "resolution": zod.enum(['loss', 'resend', 'not_sent', 'sender_correction', 'keep']).describe('How a difference (received − sent) on a closed transfer is settled.')
+}).describe('`POST /inventory/transfer-lines/{line_id}/resolve`.')
+
+export const ResolveTransferDifferenceResponse = zod.object({
+  "charged_to": zod.union([zod.enum(['source', 'destination', 'carrier']).describe('Who bears a transit loss.'),zod.null()]).optional(),
+  "closed_at": zod.iso.datetime({"offset":true}).describe('When the transfer was closed.'),
+  "destination_branch_id": zod.uuid(),
+  "destination_branch_name": zod.string(),
+  "difference": zod.number().describe('received − sent; negative = short.'),
+  "follow_up_reference": zod.string().nullish(),
+  "follow_up_transfer_id": zod.uuid().nullish().describe('The draft a `resend` made.'),
+  "id": zod.uuid(),
+  "ingredient_name": zod.string(),
+  "line_id": zod.uuid(),
+  "note": zod.string().nullish(),
+  "org_ingredient_id": zod.uuid(),
+  "qty_received": zod.number(),
+  "qty_sent": zod.number(),
+  "reference": zod.string(),
+  "resolution": zod.union([zod.enum(['loss', 'resend', 'not_sent', 'sender_correction', 'keep']).describe('How a difference (received − sent) on a closed transfer is settled.'),zod.null()]).optional(),
+  "resolved": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "source_branch_id": zod.uuid(),
+  "source_branch_name": zod.string(),
+  "state": zod.enum(['open', 'resolved']),
+  "transfer_id": zod.uuid(),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish(),
+  "value": zod.int().nullish().describe('`difference × unit_cost`, piastres; `None` when the cost is unknown.')
+}).describe('A line of a closed transfer whose received quantity differs from what was\nsent, waiting for (or past) a review.')
+
+
 export const CreateTransferBody = zod.object({
   "client_ref": zod.uuid().nullish().describe('Client-minted idempotency key (sweep T4): the same save sent again\nwith it is answered with the first answer, never recorded twice.'),
   "destination_branch_id": zod.uuid(),
+  "expected_at": zod.iso.datetime({"offset":true}).nullish().describe('When the goods are expected to arrive (optional).'),
   "lines": zod.array(zod.object({
   "note": zod.string().nullish(),
   "org_ingredient_id": zod.uuid(),
   "quantity": zod.number().describe('Greater than 0.')
 }).describe('One ingredient and how much of it.')).describe('At least one; each ingredient once.'),
   "note": zod.string().nullish(),
+  "propose": zod.boolean().optional().describe('The SOURCE offers stock the destination has not asked for (status\n`requested`, accepted by the destination). Not together with `request`.'),
   "request": zod.boolean().optional(),
   "source_branch_id": zod.uuid()
 }).describe('`POST /inventory/transfers`. With `request: true` the DESTINATION asks\n(status `requested`); otherwise the SOURCE starts a `draft`.\n\nmadar-inventory\'s `CreateTransferRequest` (same name, same fields on the\nwire) plus the server-only client key (sweep T4), kept here so the shared\ncrate does not change.')
 
 export const CreateTransferResponse = zod.object({
+  "accepted": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who accepted the request or proposal.'),zod.null()]).optional(),
+  "approval_needed": zod.boolean().optional().describe('Accepting it needs `inventory.transfers.approve` (value over the limit).'),
+  "backorder_of": zod.uuid().nullish().describe('The transfer this one re-sends a shortfall of.'),
+  "backorder_of_reference": zod.string().nullish(),
   "cancelled": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
 }).describe('Who did a step and when.'),zod.null()]).optional(),
+  "close_note": zod.string().nullish(),
+  "closed": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who closed it (a part-received transfer ended).'),zod.null()]).optional(),
   "created": zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
@@ -8534,25 +8824,73 @@ export const CreateTransferResponse = zod.object({
 }).describe('Who did a step and when.'),
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
-  "destination_kind": zod.enum(['branch', 'warehouse']).describe('What a `branches` row is. A warehouse holds stock and never sells.'),
+  "destination_kind": zod.enum(['branch', 'warehouse', 'factory']).describe('What a `branches` row is. Only a branch sells. A warehouse holds stock; a\nfactory (Release D, owner 2026-12-19: its own kind, not a warehouse with a\nswitch) holds stock and makes goods with production orders. Neither sells.'),
+  "differences": zod.array(zod.object({
+  "charged_to": zod.union([zod.enum(['source', 'destination', 'carrier']).describe('Who bears a transit loss.'),zod.null()]).optional(),
+  "closed_at": zod.iso.datetime({"offset":true}).describe('When the transfer was closed.'),
+  "destination_branch_id": zod.uuid(),
+  "destination_branch_name": zod.string(),
+  "difference": zod.number().describe('received − sent; negative = short.'),
+  "follow_up_reference": zod.string().nullish(),
+  "follow_up_transfer_id": zod.uuid().nullish().describe('The draft a `resend` made.'),
+  "id": zod.uuid(),
+  "ingredient_name": zod.string(),
+  "line_id": zod.uuid(),
+  "note": zod.string().nullish(),
+  "org_ingredient_id": zod.uuid(),
+  "qty_received": zod.number(),
+  "qty_sent": zod.number(),
+  "reference": zod.string(),
+  "resolution": zod.union([zod.enum(['loss', 'resend', 'not_sent', 'sender_correction', 'keep']).describe('How a difference (received − sent) on a closed transfer is settled.'),zod.null()]).optional(),
+  "resolved": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "source_branch_id": zod.uuid(),
+  "source_branch_name": zod.string(),
+  "state": zod.enum(['open', 'resolved']),
+  "transfer_id": zod.uuid(),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish(),
+  "value": zod.int().nullish().describe('`difference × unit_cost`, piastres; `None` when the cost is unknown.')
+}).describe('A line of a closed transfer whose received quantity differs from what was\nsent, waiting for (or past) a review.')).optional().describe('The differences it closed with.'),
   "dispatched": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
 }).describe('Who did a step and when.'),zod.null()]).optional(),
+  "expected_at": zod.iso.datetime({"offset":true}).nullish().describe('When the stock is expected to arrive.'),
   "id": zod.uuid(),
+  "initiated_by": zod.enum(['source', 'destination']).optional().describe('Which SIDE started it (not a user): `destination` = a request,\n`source` = a draft or a proposal.'),
   "lines": zod.array(zod.object({
   "id": zod.uuid(),
   "ingredient_name": zod.string(),
   "note": zod.string().nullish(),
   "org_ingredient_id": zod.uuid(),
   "qty_received": zod.number().nullish().describe('`None` until received.'),
+  "qty_requested": zod.number().nullish().describe('What was first asked for, once the source has changed `qty_sent`.'),
   "qty_sent": zod.number().describe('Asked for while `requested`, planned while `draft`, sent from dispatch on.'),
+  "source_on_hand": zod.number().nullish().describe('The source\'s stock, filled only while `requested` / `draft`.'),
+  "transfer_price": zod.number().nullish().describe('Piastres per unit between locations (`cost_plus`), frozen at dispatch.'),
   "unit": zod.string(),
   "unit_cost": zod.number().nullish().describe('Frozen at dispatch from the source\'s cost; `None` before dispatch or unknown.')
 })),
+  "markup_bp": zod.int().nullish().describe('The markup (basis points) frozen at dispatch for `cost_plus`.'),
   "note": zod.string().nullish(),
   "org_id": zod.uuid(),
+  "pricing": zod.union([zod.enum(['cost', 'cost_plus']).describe('How it was priced, frozen at dispatch.'),zod.null()]).optional(),
+  "receipts": zod.array(zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string(),
+  "id": zod.uuid(),
+  "lines": zod.array(zod.object({
+  "line_id": zod.uuid(),
+  "qty": zod.number()
+}).describe('What one receipt took of one line.')),
+  "note": zod.string().nullish()
+}).describe('One receipt of (part of) a transfer.')).optional().describe('Every receipt so far, oldest first.'),
   "received": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
@@ -8566,8 +8904,9 @@ export const CreateTransferResponse = zod.object({
 }).describe('Who did a step and when.'),zod.null()]).optional(),
   "source_branch_id": zod.uuid(),
   "source_branch_name": zod.string(),
-  "source_kind": zod.enum(['branch', 'warehouse']).describe('What a `branches` row is. A warehouse holds stock and never sells.'),
-  "status": zod.enum(['requested', 'draft', 'dispatched', 'received', 'cancelled'])
+  "source_kind": zod.enum(['branch', 'warehouse', 'factory']).describe('What a `branches` row is. Only a branch sells. A warehouse holds stock; a\nfactory (Release D, owner 2026-12-19: its own kind, not a warehouse with a\nswitch) holds stock and makes goods with production orders. Neither sells.'),
+  "status": zod.enum(['requested', 'draft', 'dispatched', 'received', 'cancelled']),
+  "value": zod.int().nullish().describe('Piastres: Σ qty_sent × (frozen unit cost, else the source\'s current\ncost); `None` when no line has a cost.')
 })
 
 
@@ -8576,11 +8915,25 @@ export const GetTransferParams = zod.object({
 })
 
 export const GetTransferResponse = zod.object({
+  "accepted": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who accepted the request or proposal.'),zod.null()]).optional(),
+  "approval_needed": zod.boolean().optional().describe('Accepting it needs `inventory.transfers.approve` (value over the limit).'),
+  "backorder_of": zod.uuid().nullish().describe('The transfer this one re-sends a shortfall of.'),
+  "backorder_of_reference": zod.string().nullish(),
   "cancelled": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
 }).describe('Who did a step and when.'),zod.null()]).optional(),
+  "close_note": zod.string().nullish(),
+  "closed": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who closed it (a part-received transfer ended).'),zod.null()]).optional(),
   "created": zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
@@ -8588,25 +8941,73 @@ export const GetTransferResponse = zod.object({
 }).describe('Who did a step and when.'),
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
-  "destination_kind": zod.enum(['branch', 'warehouse']).describe('What a `branches` row is. A warehouse holds stock and never sells.'),
+  "destination_kind": zod.enum(['branch', 'warehouse', 'factory']).describe('What a `branches` row is. Only a branch sells. A warehouse holds stock; a\nfactory (Release D, owner 2026-12-19: its own kind, not a warehouse with a\nswitch) holds stock and makes goods with production orders. Neither sells.'),
+  "differences": zod.array(zod.object({
+  "charged_to": zod.union([zod.enum(['source', 'destination', 'carrier']).describe('Who bears a transit loss.'),zod.null()]).optional(),
+  "closed_at": zod.iso.datetime({"offset":true}).describe('When the transfer was closed.'),
+  "destination_branch_id": zod.uuid(),
+  "destination_branch_name": zod.string(),
+  "difference": zod.number().describe('received − sent; negative = short.'),
+  "follow_up_reference": zod.string().nullish(),
+  "follow_up_transfer_id": zod.uuid().nullish().describe('The draft a `resend` made.'),
+  "id": zod.uuid(),
+  "ingredient_name": zod.string(),
+  "line_id": zod.uuid(),
+  "note": zod.string().nullish(),
+  "org_ingredient_id": zod.uuid(),
+  "qty_received": zod.number(),
+  "qty_sent": zod.number(),
+  "reference": zod.string(),
+  "resolution": zod.union([zod.enum(['loss', 'resend', 'not_sent', 'sender_correction', 'keep']).describe('How a difference (received − sent) on a closed transfer is settled.'),zod.null()]).optional(),
+  "resolved": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "source_branch_id": zod.uuid(),
+  "source_branch_name": zod.string(),
+  "state": zod.enum(['open', 'resolved']),
+  "transfer_id": zod.uuid(),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish(),
+  "value": zod.int().nullish().describe('`difference × unit_cost`, piastres; `None` when the cost is unknown.')
+}).describe('A line of a closed transfer whose received quantity differs from what was\nsent, waiting for (or past) a review.')).optional().describe('The differences it closed with.'),
   "dispatched": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
 }).describe('Who did a step and when.'),zod.null()]).optional(),
+  "expected_at": zod.iso.datetime({"offset":true}).nullish().describe('When the stock is expected to arrive.'),
   "id": zod.uuid(),
+  "initiated_by": zod.enum(['source', 'destination']).optional().describe('Which SIDE started it (not a user): `destination` = a request,\n`source` = a draft or a proposal.'),
   "lines": zod.array(zod.object({
   "id": zod.uuid(),
   "ingredient_name": zod.string(),
   "note": zod.string().nullish(),
   "org_ingredient_id": zod.uuid(),
   "qty_received": zod.number().nullish().describe('`None` until received.'),
+  "qty_requested": zod.number().nullish().describe('What was first asked for, once the source has changed `qty_sent`.'),
   "qty_sent": zod.number().describe('Asked for while `requested`, planned while `draft`, sent from dispatch on.'),
+  "source_on_hand": zod.number().nullish().describe('The source\'s stock, filled only while `requested` / `draft`.'),
+  "transfer_price": zod.number().nullish().describe('Piastres per unit between locations (`cost_plus`), frozen at dispatch.'),
   "unit": zod.string(),
   "unit_cost": zod.number().nullish().describe('Frozen at dispatch from the source\'s cost; `None` before dispatch or unknown.')
 })),
+  "markup_bp": zod.int().nullish().describe('The markup (basis points) frozen at dispatch for `cost_plus`.'),
   "note": zod.string().nullish(),
   "org_id": zod.uuid(),
+  "pricing": zod.union([zod.enum(['cost', 'cost_plus']).describe('How it was priced, frozen at dispatch.'),zod.null()]).optional(),
+  "receipts": zod.array(zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string(),
+  "id": zod.uuid(),
+  "lines": zod.array(zod.object({
+  "line_id": zod.uuid(),
+  "qty": zod.number()
+}).describe('What one receipt took of one line.')),
+  "note": zod.string().nullish()
+}).describe('One receipt of (part of) a transfer.')).optional().describe('Every receipt so far, oldest first.'),
   "received": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
@@ -8620,8 +9021,9 @@ export const GetTransferResponse = zod.object({
 }).describe('Who did a step and when.'),zod.null()]).optional(),
   "source_branch_id": zod.uuid(),
   "source_branch_name": zod.string(),
-  "source_kind": zod.enum(['branch', 'warehouse']).describe('What a `branches` row is. A warehouse holds stock and never sells.'),
-  "status": zod.enum(['requested', 'draft', 'dispatched', 'received', 'cancelled'])
+  "source_kind": zod.enum(['branch', 'warehouse', 'factory']).describe('What a `branches` row is. Only a branch sells. A warehouse holds stock; a\nfactory (Release D, owner 2026-12-19: its own kind, not a warehouse with a\nswitch) holds stock and makes goods with production orders. Neither sells.'),
+  "status": zod.enum(['requested', 'draft', 'dispatched', 'received', 'cancelled']),
+  "value": zod.int().nullish().describe('Piastres: Σ qty_sent × (frozen unit cost, else the source\'s current\ncost); `None` when no line has a cost.')
 })
 
 
@@ -8639,11 +9041,25 @@ export const UpdateTransferBody = zod.object({
 }).describe('`PATCH /inventory/transfers/{id}`. `lines`, when given, replaces every\nline (only while `requested` or `draft`).')
 
 export const UpdateTransferResponse = zod.object({
+  "accepted": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who accepted the request or proposal.'),zod.null()]).optional(),
+  "approval_needed": zod.boolean().optional().describe('Accepting it needs `inventory.transfers.approve` (value over the limit).'),
+  "backorder_of": zod.uuid().nullish().describe('The transfer this one re-sends a shortfall of.'),
+  "backorder_of_reference": zod.string().nullish(),
   "cancelled": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
 }).describe('Who did a step and when.'),zod.null()]).optional(),
+  "close_note": zod.string().nullish(),
+  "closed": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who closed it (a part-received transfer ended).'),zod.null()]).optional(),
   "created": zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
@@ -8651,25 +9067,73 @@ export const UpdateTransferResponse = zod.object({
 }).describe('Who did a step and when.'),
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
-  "destination_kind": zod.enum(['branch', 'warehouse']).describe('What a `branches` row is. A warehouse holds stock and never sells.'),
+  "destination_kind": zod.enum(['branch', 'warehouse', 'factory']).describe('What a `branches` row is. Only a branch sells. A warehouse holds stock; a\nfactory (Release D, owner 2026-12-19: its own kind, not a warehouse with a\nswitch) holds stock and makes goods with production orders. Neither sells.'),
+  "differences": zod.array(zod.object({
+  "charged_to": zod.union([zod.enum(['source', 'destination', 'carrier']).describe('Who bears a transit loss.'),zod.null()]).optional(),
+  "closed_at": zod.iso.datetime({"offset":true}).describe('When the transfer was closed.'),
+  "destination_branch_id": zod.uuid(),
+  "destination_branch_name": zod.string(),
+  "difference": zod.number().describe('received − sent; negative = short.'),
+  "follow_up_reference": zod.string().nullish(),
+  "follow_up_transfer_id": zod.uuid().nullish().describe('The draft a `resend` made.'),
+  "id": zod.uuid(),
+  "ingredient_name": zod.string(),
+  "line_id": zod.uuid(),
+  "note": zod.string().nullish(),
+  "org_ingredient_id": zod.uuid(),
+  "qty_received": zod.number(),
+  "qty_sent": zod.number(),
+  "reference": zod.string(),
+  "resolution": zod.union([zod.enum(['loss', 'resend', 'not_sent', 'sender_correction', 'keep']).describe('How a difference (received − sent) on a closed transfer is settled.'),zod.null()]).optional(),
+  "resolved": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "source_branch_id": zod.uuid(),
+  "source_branch_name": zod.string(),
+  "state": zod.enum(['open', 'resolved']),
+  "transfer_id": zod.uuid(),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish(),
+  "value": zod.int().nullish().describe('`difference × unit_cost`, piastres; `None` when the cost is unknown.')
+}).describe('A line of a closed transfer whose received quantity differs from what was\nsent, waiting for (or past) a review.')).optional().describe('The differences it closed with.'),
   "dispatched": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
 }).describe('Who did a step and when.'),zod.null()]).optional(),
+  "expected_at": zod.iso.datetime({"offset":true}).nullish().describe('When the stock is expected to arrive.'),
   "id": zod.uuid(),
+  "initiated_by": zod.enum(['source', 'destination']).optional().describe('Which SIDE started it (not a user): `destination` = a request,\n`source` = a draft or a proposal.'),
   "lines": zod.array(zod.object({
   "id": zod.uuid(),
   "ingredient_name": zod.string(),
   "note": zod.string().nullish(),
   "org_ingredient_id": zod.uuid(),
   "qty_received": zod.number().nullish().describe('`None` until received.'),
+  "qty_requested": zod.number().nullish().describe('What was first asked for, once the source has changed `qty_sent`.'),
   "qty_sent": zod.number().describe('Asked for while `requested`, planned while `draft`, sent from dispatch on.'),
+  "source_on_hand": zod.number().nullish().describe('The source\'s stock, filled only while `requested` / `draft`.'),
+  "transfer_price": zod.number().nullish().describe('Piastres per unit between locations (`cost_plus`), frozen at dispatch.'),
   "unit": zod.string(),
   "unit_cost": zod.number().nullish().describe('Frozen at dispatch from the source\'s cost; `None` before dispatch or unknown.')
 })),
+  "markup_bp": zod.int().nullish().describe('The markup (basis points) frozen at dispatch for `cost_plus`.'),
   "note": zod.string().nullish(),
   "org_id": zod.uuid(),
+  "pricing": zod.union([zod.enum(['cost', 'cost_plus']).describe('How it was priced, frozen at dispatch.'),zod.null()]).optional(),
+  "receipts": zod.array(zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string(),
+  "id": zod.uuid(),
+  "lines": zod.array(zod.object({
+  "line_id": zod.uuid(),
+  "qty": zod.number()
+}).describe('What one receipt took of one line.')),
+  "note": zod.string().nullish()
+}).describe('One receipt of (part of) a transfer.')).optional().describe('Every receipt so far, oldest first.'),
   "received": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
@@ -8683,8 +9147,9 @@ export const UpdateTransferResponse = zod.object({
 }).describe('Who did a step and when.'),zod.null()]).optional(),
   "source_branch_id": zod.uuid(),
   "source_branch_name": zod.string(),
-  "source_kind": zod.enum(['branch', 'warehouse']).describe('What a `branches` row is. A warehouse holds stock and never sells.'),
-  "status": zod.enum(['requested', 'draft', 'dispatched', 'received', 'cancelled'])
+  "source_kind": zod.enum(['branch', 'warehouse', 'factory']).describe('What a `branches` row is. Only a branch sells. A warehouse holds stock; a\nfactory (Release D, owner 2026-12-19: its own kind, not a warehouse with a\nswitch) holds stock and makes goods with production orders. Neither sells.'),
+  "status": zod.enum(['requested', 'draft', 'dispatched', 'received', 'cancelled']),
+  "value": zod.int().nullish().describe('Piastres: Σ qty_sent × (frozen unit cost, else the source\'s current\ncost); `None` when no line has a cost.')
 })
 
 
@@ -8701,11 +9166,25 @@ export const AcceptTransferBody = zod.object({
 }).describe('`POST /inventory/transfers/{id}/accept`: a request becomes the source\'s\ndraft, optionally with its lines changed.')
 
 export const AcceptTransferResponse = zod.object({
+  "accepted": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who accepted the request or proposal.'),zod.null()]).optional(),
+  "approval_needed": zod.boolean().optional().describe('Accepting it needs `inventory.transfers.approve` (value over the limit).'),
+  "backorder_of": zod.uuid().nullish().describe('The transfer this one re-sends a shortfall of.'),
+  "backorder_of_reference": zod.string().nullish(),
   "cancelled": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
 }).describe('Who did a step and when.'),zod.null()]).optional(),
+  "close_note": zod.string().nullish(),
+  "closed": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who closed it (a part-received transfer ended).'),zod.null()]).optional(),
   "created": zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
@@ -8713,25 +9192,73 @@ export const AcceptTransferResponse = zod.object({
 }).describe('Who did a step and when.'),
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
-  "destination_kind": zod.enum(['branch', 'warehouse']).describe('What a `branches` row is. A warehouse holds stock and never sells.'),
+  "destination_kind": zod.enum(['branch', 'warehouse', 'factory']).describe('What a `branches` row is. Only a branch sells. A warehouse holds stock; a\nfactory (Release D, owner 2026-12-19: its own kind, not a warehouse with a\nswitch) holds stock and makes goods with production orders. Neither sells.'),
+  "differences": zod.array(zod.object({
+  "charged_to": zod.union([zod.enum(['source', 'destination', 'carrier']).describe('Who bears a transit loss.'),zod.null()]).optional(),
+  "closed_at": zod.iso.datetime({"offset":true}).describe('When the transfer was closed.'),
+  "destination_branch_id": zod.uuid(),
+  "destination_branch_name": zod.string(),
+  "difference": zod.number().describe('received − sent; negative = short.'),
+  "follow_up_reference": zod.string().nullish(),
+  "follow_up_transfer_id": zod.uuid().nullish().describe('The draft a `resend` made.'),
+  "id": zod.uuid(),
+  "ingredient_name": zod.string(),
+  "line_id": zod.uuid(),
+  "note": zod.string().nullish(),
+  "org_ingredient_id": zod.uuid(),
+  "qty_received": zod.number(),
+  "qty_sent": zod.number(),
+  "reference": zod.string(),
+  "resolution": zod.union([zod.enum(['loss', 'resend', 'not_sent', 'sender_correction', 'keep']).describe('How a difference (received − sent) on a closed transfer is settled.'),zod.null()]).optional(),
+  "resolved": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "source_branch_id": zod.uuid(),
+  "source_branch_name": zod.string(),
+  "state": zod.enum(['open', 'resolved']),
+  "transfer_id": zod.uuid(),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish(),
+  "value": zod.int().nullish().describe('`difference × unit_cost`, piastres; `None` when the cost is unknown.')
+}).describe('A line of a closed transfer whose received quantity differs from what was\nsent, waiting for (or past) a review.')).optional().describe('The differences it closed with.'),
   "dispatched": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
 }).describe('Who did a step and when.'),zod.null()]).optional(),
+  "expected_at": zod.iso.datetime({"offset":true}).nullish().describe('When the stock is expected to arrive.'),
   "id": zod.uuid(),
+  "initiated_by": zod.enum(['source', 'destination']).optional().describe('Which SIDE started it (not a user): `destination` = a request,\n`source` = a draft or a proposal.'),
   "lines": zod.array(zod.object({
   "id": zod.uuid(),
   "ingredient_name": zod.string(),
   "note": zod.string().nullish(),
   "org_ingredient_id": zod.uuid(),
   "qty_received": zod.number().nullish().describe('`None` until received.'),
+  "qty_requested": zod.number().nullish().describe('What was first asked for, once the source has changed `qty_sent`.'),
   "qty_sent": zod.number().describe('Asked for while `requested`, planned while `draft`, sent from dispatch on.'),
+  "source_on_hand": zod.number().nullish().describe('The source\'s stock, filled only while `requested` / `draft`.'),
+  "transfer_price": zod.number().nullish().describe('Piastres per unit between locations (`cost_plus`), frozen at dispatch.'),
   "unit": zod.string(),
   "unit_cost": zod.number().nullish().describe('Frozen at dispatch from the source\'s cost; `None` before dispatch or unknown.')
 })),
+  "markup_bp": zod.int().nullish().describe('The markup (basis points) frozen at dispatch for `cost_plus`.'),
   "note": zod.string().nullish(),
   "org_id": zod.uuid(),
+  "pricing": zod.union([zod.enum(['cost', 'cost_plus']).describe('How it was priced, frozen at dispatch.'),zod.null()]).optional(),
+  "receipts": zod.array(zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string(),
+  "id": zod.uuid(),
+  "lines": zod.array(zod.object({
+  "line_id": zod.uuid(),
+  "qty": zod.number()
+}).describe('What one receipt took of one line.')),
+  "note": zod.string().nullish()
+}).describe('One receipt of (part of) a transfer.')).optional().describe('Every receipt so far, oldest first.'),
   "received": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
@@ -8745,8 +9272,9 @@ export const AcceptTransferResponse = zod.object({
 }).describe('Who did a step and when.'),zod.null()]).optional(),
   "source_branch_id": zod.uuid(),
   "source_branch_name": zod.string(),
-  "source_kind": zod.enum(['branch', 'warehouse']).describe('What a `branches` row is. A warehouse holds stock and never sells.'),
-  "status": zod.enum(['requested', 'draft', 'dispatched', 'received', 'cancelled'])
+  "source_kind": zod.enum(['branch', 'warehouse', 'factory']).describe('What a `branches` row is. Only a branch sells. A warehouse holds stock; a\nfactory (Release D, owner 2026-12-19: its own kind, not a warehouse with a\nswitch) holds stock and makes goods with production orders. Neither sells.'),
+  "status": zod.enum(['requested', 'draft', 'dispatched', 'received', 'cancelled']),
+  "value": zod.int().nullish().describe('Piastres: Σ qty_sent × (frozen unit cost, else the source\'s current\ncost); `None` when no line has a cost.')
 })
 
 
@@ -8759,11 +9287,25 @@ export const CancelStockTransferBody = zod.object({
 }).describe('`POST /inventory/transfers/{id}/decline` (note required) and\n`POST /inventory/transfers/{id}/cancel` (note optional).')
 
 export const CancelStockTransferResponse = zod.object({
+  "accepted": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who accepted the request or proposal.'),zod.null()]).optional(),
+  "approval_needed": zod.boolean().optional().describe('Accepting it needs `inventory.transfers.approve` (value over the limit).'),
+  "backorder_of": zod.uuid().nullish().describe('The transfer this one re-sends a shortfall of.'),
+  "backorder_of_reference": zod.string().nullish(),
   "cancelled": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
 }).describe('Who did a step and when.'),zod.null()]).optional(),
+  "close_note": zod.string().nullish(),
+  "closed": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who closed it (a part-received transfer ended).'),zod.null()]).optional(),
   "created": zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
@@ -8771,25 +9313,73 @@ export const CancelStockTransferResponse = zod.object({
 }).describe('Who did a step and when.'),
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
-  "destination_kind": zod.enum(['branch', 'warehouse']).describe('What a `branches` row is. A warehouse holds stock and never sells.'),
+  "destination_kind": zod.enum(['branch', 'warehouse', 'factory']).describe('What a `branches` row is. Only a branch sells. A warehouse holds stock; a\nfactory (Release D, owner 2026-12-19: its own kind, not a warehouse with a\nswitch) holds stock and makes goods with production orders. Neither sells.'),
+  "differences": zod.array(zod.object({
+  "charged_to": zod.union([zod.enum(['source', 'destination', 'carrier']).describe('Who bears a transit loss.'),zod.null()]).optional(),
+  "closed_at": zod.iso.datetime({"offset":true}).describe('When the transfer was closed.'),
+  "destination_branch_id": zod.uuid(),
+  "destination_branch_name": zod.string(),
+  "difference": zod.number().describe('received − sent; negative = short.'),
+  "follow_up_reference": zod.string().nullish(),
+  "follow_up_transfer_id": zod.uuid().nullish().describe('The draft a `resend` made.'),
+  "id": zod.uuid(),
+  "ingredient_name": zod.string(),
+  "line_id": zod.uuid(),
+  "note": zod.string().nullish(),
+  "org_ingredient_id": zod.uuid(),
+  "qty_received": zod.number(),
+  "qty_sent": zod.number(),
+  "reference": zod.string(),
+  "resolution": zod.union([zod.enum(['loss', 'resend', 'not_sent', 'sender_correction', 'keep']).describe('How a difference (received − sent) on a closed transfer is settled.'),zod.null()]).optional(),
+  "resolved": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "source_branch_id": zod.uuid(),
+  "source_branch_name": zod.string(),
+  "state": zod.enum(['open', 'resolved']),
+  "transfer_id": zod.uuid(),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish(),
+  "value": zod.int().nullish().describe('`difference × unit_cost`, piastres; `None` when the cost is unknown.')
+}).describe('A line of a closed transfer whose received quantity differs from what was\nsent, waiting for (or past) a review.')).optional().describe('The differences it closed with.'),
   "dispatched": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
 }).describe('Who did a step and when.'),zod.null()]).optional(),
+  "expected_at": zod.iso.datetime({"offset":true}).nullish().describe('When the stock is expected to arrive.'),
   "id": zod.uuid(),
+  "initiated_by": zod.enum(['source', 'destination']).optional().describe('Which SIDE started it (not a user): `destination` = a request,\n`source` = a draft or a proposal.'),
   "lines": zod.array(zod.object({
   "id": zod.uuid(),
   "ingredient_name": zod.string(),
   "note": zod.string().nullish(),
   "org_ingredient_id": zod.uuid(),
   "qty_received": zod.number().nullish().describe('`None` until received.'),
+  "qty_requested": zod.number().nullish().describe('What was first asked for, once the source has changed `qty_sent`.'),
   "qty_sent": zod.number().describe('Asked for while `requested`, planned while `draft`, sent from dispatch on.'),
+  "source_on_hand": zod.number().nullish().describe('The source\'s stock, filled only while `requested` / `draft`.'),
+  "transfer_price": zod.number().nullish().describe('Piastres per unit between locations (`cost_plus`), frozen at dispatch.'),
   "unit": zod.string(),
   "unit_cost": zod.number().nullish().describe('Frozen at dispatch from the source\'s cost; `None` before dispatch or unknown.')
 })),
+  "markup_bp": zod.int().nullish().describe('The markup (basis points) frozen at dispatch for `cost_plus`.'),
   "note": zod.string().nullish(),
   "org_id": zod.uuid(),
+  "pricing": zod.union([zod.enum(['cost', 'cost_plus']).describe('How it was priced, frozen at dispatch.'),zod.null()]).optional(),
+  "receipts": zod.array(zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string(),
+  "id": zod.uuid(),
+  "lines": zod.array(zod.object({
+  "line_id": zod.uuid(),
+  "qty": zod.number()
+}).describe('What one receipt took of one line.')),
+  "note": zod.string().nullish()
+}).describe('One receipt of (part of) a transfer.')).optional().describe('Every receipt so far, oldest first.'),
   "received": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
@@ -8803,8 +9393,130 @@ export const CancelStockTransferResponse = zod.object({
 }).describe('Who did a step and when.'),zod.null()]).optional(),
   "source_branch_id": zod.uuid(),
   "source_branch_name": zod.string(),
-  "source_kind": zod.enum(['branch', 'warehouse']).describe('What a `branches` row is. A warehouse holds stock and never sells.'),
-  "status": zod.enum(['requested', 'draft', 'dispatched', 'received', 'cancelled'])
+  "source_kind": zod.enum(['branch', 'warehouse', 'factory']).describe('What a `branches` row is. Only a branch sells. A warehouse holds stock; a\nfactory (Release D, owner 2026-12-19: its own kind, not a warehouse with a\nswitch) holds stock and makes goods with production orders. Neither sells.'),
+  "status": zod.enum(['requested', 'draft', 'dispatched', 'received', 'cancelled']),
+  "value": zod.int().nullish().describe('Piastres: Σ qty_sent × (frozen unit cost, else the source\'s current\ncost); `None` when no line has a cost.')
+})
+
+
+export const CloseTransferParams = zod.object({
+  "id": zod.uuid().describe('Transfer ID')
+})
+
+export const CloseTransferBody = zod.object({
+  "note": zod.string().nullish()
+}).describe('`POST /inventory/transfers/{id}/decline` (note required) and\n`POST /inventory/transfers/{id}/cancel` (note optional).')
+
+export const CloseTransferResponse = zod.object({
+  "accepted": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who accepted the request or proposal.'),zod.null()]).optional(),
+  "approval_needed": zod.boolean().optional().describe('Accepting it needs `inventory.transfers.approve` (value over the limit).'),
+  "backorder_of": zod.uuid().nullish().describe('The transfer this one re-sends a shortfall of.'),
+  "backorder_of_reference": zod.string().nullish(),
+  "cancelled": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "close_note": zod.string().nullish(),
+  "closed": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who closed it (a part-received transfer ended).'),zod.null()]).optional(),
+  "created": zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),
+  "destination_branch_id": zod.uuid(),
+  "destination_branch_name": zod.string(),
+  "destination_kind": zod.enum(['branch', 'warehouse', 'factory']).describe('What a `branches` row is. Only a branch sells. A warehouse holds stock; a\nfactory (Release D, owner 2026-12-19: its own kind, not a warehouse with a\nswitch) holds stock and makes goods with production orders. Neither sells.'),
+  "differences": zod.array(zod.object({
+  "charged_to": zod.union([zod.enum(['source', 'destination', 'carrier']).describe('Who bears a transit loss.'),zod.null()]).optional(),
+  "closed_at": zod.iso.datetime({"offset":true}).describe('When the transfer was closed.'),
+  "destination_branch_id": zod.uuid(),
+  "destination_branch_name": zod.string(),
+  "difference": zod.number().describe('received − sent; negative = short.'),
+  "follow_up_reference": zod.string().nullish(),
+  "follow_up_transfer_id": zod.uuid().nullish().describe('The draft a `resend` made.'),
+  "id": zod.uuid(),
+  "ingredient_name": zod.string(),
+  "line_id": zod.uuid(),
+  "note": zod.string().nullish(),
+  "org_ingredient_id": zod.uuid(),
+  "qty_received": zod.number(),
+  "qty_sent": zod.number(),
+  "reference": zod.string(),
+  "resolution": zod.union([zod.enum(['loss', 'resend', 'not_sent', 'sender_correction', 'keep']).describe('How a difference (received − sent) on a closed transfer is settled.'),zod.null()]).optional(),
+  "resolved": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "source_branch_id": zod.uuid(),
+  "source_branch_name": zod.string(),
+  "state": zod.enum(['open', 'resolved']),
+  "transfer_id": zod.uuid(),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish(),
+  "value": zod.int().nullish().describe('`difference × unit_cost`, piastres; `None` when the cost is unknown.')
+}).describe('A line of a closed transfer whose received quantity differs from what was\nsent, waiting for (or past) a review.')).optional().describe('The differences it closed with.'),
+  "dispatched": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "expected_at": zod.iso.datetime({"offset":true}).nullish().describe('When the stock is expected to arrive.'),
+  "id": zod.uuid(),
+  "initiated_by": zod.enum(['source', 'destination']).optional().describe('Which SIDE started it (not a user): `destination` = a request,\n`source` = a draft or a proposal.'),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "ingredient_name": zod.string(),
+  "note": zod.string().nullish(),
+  "org_ingredient_id": zod.uuid(),
+  "qty_received": zod.number().nullish().describe('`None` until received.'),
+  "qty_requested": zod.number().nullish().describe('What was first asked for, once the source has changed `qty_sent`.'),
+  "qty_sent": zod.number().describe('Asked for while `requested`, planned while `draft`, sent from dispatch on.'),
+  "source_on_hand": zod.number().nullish().describe('The source\'s stock, filled only while `requested` / `draft`.'),
+  "transfer_price": zod.number().nullish().describe('Piastres per unit between locations (`cost_plus`), frozen at dispatch.'),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish().describe('Frozen at dispatch from the source\'s cost; `None` before dispatch or unknown.')
+})),
+  "markup_bp": zod.int().nullish().describe('The markup (basis points) frozen at dispatch for `cost_plus`.'),
+  "note": zod.string().nullish(),
+  "org_id": zod.uuid(),
+  "pricing": zod.union([zod.enum(['cost', 'cost_plus']).describe('How it was priced, frozen at dispatch.'),zod.null()]).optional(),
+  "receipts": zod.array(zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string(),
+  "id": zod.uuid(),
+  "lines": zod.array(zod.object({
+  "line_id": zod.uuid(),
+  "qty": zod.number()
+}).describe('What one receipt took of one line.')),
+  "note": zod.string().nullish()
+}).describe('One receipt of (part of) a transfer.')).optional().describe('Every receipt so far, oldest first.'),
+  "received": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "reference": zod.string().describe('`TR-1043`, per org.'),
+  "requested": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "source_branch_id": zod.uuid(),
+  "source_branch_name": zod.string(),
+  "source_kind": zod.enum(['branch', 'warehouse', 'factory']).describe('What a `branches` row is. Only a branch sells. A warehouse holds stock; a\nfactory (Release D, owner 2026-12-19: its own kind, not a warehouse with a\nswitch) holds stock and makes goods with production orders. Neither sells.'),
+  "status": zod.enum(['requested', 'draft', 'dispatched', 'received', 'cancelled']),
+  "value": zod.int().nullish().describe('Piastres: Σ qty_sent × (frozen unit cost, else the source\'s current\ncost); `None` when no line has a cost.')
 })
 
 
@@ -8817,11 +9529,25 @@ export const DeclineTransferBody = zod.object({
 }).describe('`POST /inventory/transfers/{id}/decline` (note required) and\n`POST /inventory/transfers/{id}/cancel` (note optional).')
 
 export const DeclineTransferResponse = zod.object({
+  "accepted": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who accepted the request or proposal.'),zod.null()]).optional(),
+  "approval_needed": zod.boolean().optional().describe('Accepting it needs `inventory.transfers.approve` (value over the limit).'),
+  "backorder_of": zod.uuid().nullish().describe('The transfer this one re-sends a shortfall of.'),
+  "backorder_of_reference": zod.string().nullish(),
   "cancelled": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
 }).describe('Who did a step and when.'),zod.null()]).optional(),
+  "close_note": zod.string().nullish(),
+  "closed": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who closed it (a part-received transfer ended).'),zod.null()]).optional(),
   "created": zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
@@ -8829,25 +9555,73 @@ export const DeclineTransferResponse = zod.object({
 }).describe('Who did a step and when.'),
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
-  "destination_kind": zod.enum(['branch', 'warehouse']).describe('What a `branches` row is. A warehouse holds stock and never sells.'),
+  "destination_kind": zod.enum(['branch', 'warehouse', 'factory']).describe('What a `branches` row is. Only a branch sells. A warehouse holds stock; a\nfactory (Release D, owner 2026-12-19: its own kind, not a warehouse with a\nswitch) holds stock and makes goods with production orders. Neither sells.'),
+  "differences": zod.array(zod.object({
+  "charged_to": zod.union([zod.enum(['source', 'destination', 'carrier']).describe('Who bears a transit loss.'),zod.null()]).optional(),
+  "closed_at": zod.iso.datetime({"offset":true}).describe('When the transfer was closed.'),
+  "destination_branch_id": zod.uuid(),
+  "destination_branch_name": zod.string(),
+  "difference": zod.number().describe('received − sent; negative = short.'),
+  "follow_up_reference": zod.string().nullish(),
+  "follow_up_transfer_id": zod.uuid().nullish().describe('The draft a `resend` made.'),
+  "id": zod.uuid(),
+  "ingredient_name": zod.string(),
+  "line_id": zod.uuid(),
+  "note": zod.string().nullish(),
+  "org_ingredient_id": zod.uuid(),
+  "qty_received": zod.number(),
+  "qty_sent": zod.number(),
+  "reference": zod.string(),
+  "resolution": zod.union([zod.enum(['loss', 'resend', 'not_sent', 'sender_correction', 'keep']).describe('How a difference (received − sent) on a closed transfer is settled.'),zod.null()]).optional(),
+  "resolved": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "source_branch_id": zod.uuid(),
+  "source_branch_name": zod.string(),
+  "state": zod.enum(['open', 'resolved']),
+  "transfer_id": zod.uuid(),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish(),
+  "value": zod.int().nullish().describe('`difference × unit_cost`, piastres; `None` when the cost is unknown.')
+}).describe('A line of a closed transfer whose received quantity differs from what was\nsent, waiting for (or past) a review.')).optional().describe('The differences it closed with.'),
   "dispatched": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
 }).describe('Who did a step and when.'),zod.null()]).optional(),
+  "expected_at": zod.iso.datetime({"offset":true}).nullish().describe('When the stock is expected to arrive.'),
   "id": zod.uuid(),
+  "initiated_by": zod.enum(['source', 'destination']).optional().describe('Which SIDE started it (not a user): `destination` = a request,\n`source` = a draft or a proposal.'),
   "lines": zod.array(zod.object({
   "id": zod.uuid(),
   "ingredient_name": zod.string(),
   "note": zod.string().nullish(),
   "org_ingredient_id": zod.uuid(),
   "qty_received": zod.number().nullish().describe('`None` until received.'),
+  "qty_requested": zod.number().nullish().describe('What was first asked for, once the source has changed `qty_sent`.'),
   "qty_sent": zod.number().describe('Asked for while `requested`, planned while `draft`, sent from dispatch on.'),
+  "source_on_hand": zod.number().nullish().describe('The source\'s stock, filled only while `requested` / `draft`.'),
+  "transfer_price": zod.number().nullish().describe('Piastres per unit between locations (`cost_plus`), frozen at dispatch.'),
   "unit": zod.string(),
   "unit_cost": zod.number().nullish().describe('Frozen at dispatch from the source\'s cost; `None` before dispatch or unknown.')
 })),
+  "markup_bp": zod.int().nullish().describe('The markup (basis points) frozen at dispatch for `cost_plus`.'),
   "note": zod.string().nullish(),
   "org_id": zod.uuid(),
+  "pricing": zod.union([zod.enum(['cost', 'cost_plus']).describe('How it was priced, frozen at dispatch.'),zod.null()]).optional(),
+  "receipts": zod.array(zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string(),
+  "id": zod.uuid(),
+  "lines": zod.array(zod.object({
+  "line_id": zod.uuid(),
+  "qty": zod.number()
+}).describe('What one receipt took of one line.')),
+  "note": zod.string().nullish()
+}).describe('One receipt of (part of) a transfer.')).optional().describe('Every receipt so far, oldest first.'),
   "received": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
@@ -8861,8 +9635,9 @@ export const DeclineTransferResponse = zod.object({
 }).describe('Who did a step and when.'),zod.null()]).optional(),
   "source_branch_id": zod.uuid(),
   "source_branch_name": zod.string(),
-  "source_kind": zod.enum(['branch', 'warehouse']).describe('What a `branches` row is. A warehouse holds stock and never sells.'),
-  "status": zod.enum(['requested', 'draft', 'dispatched', 'received', 'cancelled'])
+  "source_kind": zod.enum(['branch', 'warehouse', 'factory']).describe('What a `branches` row is. Only a branch sells. A warehouse holds stock; a\nfactory (Release D, owner 2026-12-19: its own kind, not a warehouse with a\nswitch) holds stock and makes goods with production orders. Neither sells.'),
+  "status": zod.enum(['requested', 'draft', 'dispatched', 'received', 'cancelled']),
+  "value": zod.int().nullish().describe('Piastres: Σ qty_sent × (frozen unit cost, else the source\'s current\ncost); `None` when no line has a cost.')
 })
 
 
@@ -8870,12 +9645,36 @@ export const DispatchTransferParams = zod.object({
   "id": zod.uuid().describe('Transfer ID')
 })
 
+export const DispatchTransferBody = zod.union([zod.object({
+  "expected_at": zod.iso.datetime({"offset":true}).nullish(),
+  "lines": zod.array(zod.object({
+  "line_id": zod.uuid(),
+  "note": zod.string().nullish().describe('Why less than planned (required when `qty` is below the plan).'),
+  "qty": zod.number().describe('What actually leaves; at most the planned quantity.')
+}).describe('One line of a dispatch.')).nullish().describe('What really leaves, per line. `None` = all as planned.'),
+  "note": zod.string().nullish()
+}).describe('`POST /inventory/transfers/{id}/dispatch`. The body is optional; without\nit every line leaves as planned.'),zod.null()])
+
 export const DispatchTransferResponse = zod.object({
+  "accepted": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who accepted the request or proposal.'),zod.null()]).optional(),
+  "approval_needed": zod.boolean().optional().describe('Accepting it needs `inventory.transfers.approve` (value over the limit).'),
+  "backorder_of": zod.uuid().nullish().describe('The transfer this one re-sends a shortfall of.'),
+  "backorder_of_reference": zod.string().nullish(),
   "cancelled": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
 }).describe('Who did a step and when.'),zod.null()]).optional(),
+  "close_note": zod.string().nullish(),
+  "closed": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who closed it (a part-received transfer ended).'),zod.null()]).optional(),
   "created": zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
@@ -8883,25 +9682,73 @@ export const DispatchTransferResponse = zod.object({
 }).describe('Who did a step and when.'),
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
-  "destination_kind": zod.enum(['branch', 'warehouse']).describe('What a `branches` row is. A warehouse holds stock and never sells.'),
+  "destination_kind": zod.enum(['branch', 'warehouse', 'factory']).describe('What a `branches` row is. Only a branch sells. A warehouse holds stock; a\nfactory (Release D, owner 2026-12-19: its own kind, not a warehouse with a\nswitch) holds stock and makes goods with production orders. Neither sells.'),
+  "differences": zod.array(zod.object({
+  "charged_to": zod.union([zod.enum(['source', 'destination', 'carrier']).describe('Who bears a transit loss.'),zod.null()]).optional(),
+  "closed_at": zod.iso.datetime({"offset":true}).describe('When the transfer was closed.'),
+  "destination_branch_id": zod.uuid(),
+  "destination_branch_name": zod.string(),
+  "difference": zod.number().describe('received − sent; negative = short.'),
+  "follow_up_reference": zod.string().nullish(),
+  "follow_up_transfer_id": zod.uuid().nullish().describe('The draft a `resend` made.'),
+  "id": zod.uuid(),
+  "ingredient_name": zod.string(),
+  "line_id": zod.uuid(),
+  "note": zod.string().nullish(),
+  "org_ingredient_id": zod.uuid(),
+  "qty_received": zod.number(),
+  "qty_sent": zod.number(),
+  "reference": zod.string(),
+  "resolution": zod.union([zod.enum(['loss', 'resend', 'not_sent', 'sender_correction', 'keep']).describe('How a difference (received − sent) on a closed transfer is settled.'),zod.null()]).optional(),
+  "resolved": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "source_branch_id": zod.uuid(),
+  "source_branch_name": zod.string(),
+  "state": zod.enum(['open', 'resolved']),
+  "transfer_id": zod.uuid(),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish(),
+  "value": zod.int().nullish().describe('`difference × unit_cost`, piastres; `None` when the cost is unknown.')
+}).describe('A line of a closed transfer whose received quantity differs from what was\nsent, waiting for (or past) a review.')).optional().describe('The differences it closed with.'),
   "dispatched": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
 }).describe('Who did a step and when.'),zod.null()]).optional(),
+  "expected_at": zod.iso.datetime({"offset":true}).nullish().describe('When the stock is expected to arrive.'),
   "id": zod.uuid(),
+  "initiated_by": zod.enum(['source', 'destination']).optional().describe('Which SIDE started it (not a user): `destination` = a request,\n`source` = a draft or a proposal.'),
   "lines": zod.array(zod.object({
   "id": zod.uuid(),
   "ingredient_name": zod.string(),
   "note": zod.string().nullish(),
   "org_ingredient_id": zod.uuid(),
   "qty_received": zod.number().nullish().describe('`None` until received.'),
+  "qty_requested": zod.number().nullish().describe('What was first asked for, once the source has changed `qty_sent`.'),
   "qty_sent": zod.number().describe('Asked for while `requested`, planned while `draft`, sent from dispatch on.'),
+  "source_on_hand": zod.number().nullish().describe('The source\'s stock, filled only while `requested` / `draft`.'),
+  "transfer_price": zod.number().nullish().describe('Piastres per unit between locations (`cost_plus`), frozen at dispatch.'),
   "unit": zod.string(),
   "unit_cost": zod.number().nullish().describe('Frozen at dispatch from the source\'s cost; `None` before dispatch or unknown.')
 })),
+  "markup_bp": zod.int().nullish().describe('The markup (basis points) frozen at dispatch for `cost_plus`.'),
   "note": zod.string().nullish(),
   "org_id": zod.uuid(),
+  "pricing": zod.union([zod.enum(['cost', 'cost_plus']).describe('How it was priced, frozen at dispatch.'),zod.null()]).optional(),
+  "receipts": zod.array(zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string(),
+  "id": zod.uuid(),
+  "lines": zod.array(zod.object({
+  "line_id": zod.uuid(),
+  "qty": zod.number()
+}).describe('What one receipt took of one line.')),
+  "note": zod.string().nullish()
+}).describe('One receipt of (part of) a transfer.')).optional().describe('Every receipt so far, oldest first.'),
   "received": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
@@ -8915,8 +9762,9 @@ export const DispatchTransferResponse = zod.object({
 }).describe('Who did a step and when.'),zod.null()]).optional(),
   "source_branch_id": zod.uuid(),
   "source_branch_name": zod.string(),
-  "source_kind": zod.enum(['branch', 'warehouse']).describe('What a `branches` row is. A warehouse holds stock and never sells.'),
-  "status": zod.enum(['requested', 'draft', 'dispatched', 'received', 'cancelled'])
+  "source_kind": zod.enum(['branch', 'warehouse', 'factory']).describe('What a `branches` row is. Only a branch sells. A warehouse holds stock; a\nfactory (Release D, owner 2026-12-19: its own kind, not a warehouse with a\nswitch) holds stock and makes goods with production orders. Neither sells.'),
+  "status": zod.enum(['requested', 'draft', 'dispatched', 'received', 'cancelled']),
+  "value": zod.int().nullish().describe('Piastres: Σ qty_sent × (frozen unit cost, else the source\'s current\ncost); `None` when no line has a cost.')
 })
 
 
@@ -8925,20 +9773,36 @@ export const ReceiveTransferParams = zod.object({
 })
 
 export const ReceiveTransferBody = zod.object({
+  "client_ref": zod.uuid().nullish().describe('The client\'s id for this receipt, so a retry is not counted twice.'),
+  "close": zod.boolean().nullish().describe('`None` = `true` = today: this receipt closes the transfer. `false`\nleaves it open for another receipt (needs partial receipts on).'),
   "lines": zod.array(zod.object({
   "line_id": zod.uuid(),
   "note": zod.string().nullish(),
   "qty_received": zod.number().describe('0 or more. More than sent needs `note`.')
 }).describe('One line as it arrived.')),
   "note": zod.string().nullish()
-}).describe('`POST /inventory/transfers/{id}/receive`: every line, once. Closes it.')
+}).describe('`POST /inventory/transfers/{id}/receive`: every line, once; closes it.\nThat holds while partial receipts are off. With them on, `lines` may be a\nsubset (a missing line is 0 now) and `qty_received` is what arrived NOW;\nthe line\'s running sum is checked.')
 
 export const ReceiveTransferResponse = zod.object({
+  "accepted": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who accepted the request or proposal.'),zod.null()]).optional(),
+  "approval_needed": zod.boolean().optional().describe('Accepting it needs `inventory.transfers.approve` (value over the limit).'),
+  "backorder_of": zod.uuid().nullish().describe('The transfer this one re-sends a shortfall of.'),
+  "backorder_of_reference": zod.string().nullish(),
   "cancelled": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
 }).describe('Who did a step and when.'),zod.null()]).optional(),
+  "close_note": zod.string().nullish(),
+  "closed": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who closed it (a part-received transfer ended).'),zod.null()]).optional(),
   "created": zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
@@ -8946,25 +9810,73 @@ export const ReceiveTransferResponse = zod.object({
 }).describe('Who did a step and when.'),
   "destination_branch_id": zod.uuid(),
   "destination_branch_name": zod.string(),
-  "destination_kind": zod.enum(['branch', 'warehouse']).describe('What a `branches` row is. A warehouse holds stock and never sells.'),
+  "destination_kind": zod.enum(['branch', 'warehouse', 'factory']).describe('What a `branches` row is. Only a branch sells. A warehouse holds stock; a\nfactory (Release D, owner 2026-12-19: its own kind, not a warehouse with a\nswitch) holds stock and makes goods with production orders. Neither sells.'),
+  "differences": zod.array(zod.object({
+  "charged_to": zod.union([zod.enum(['source', 'destination', 'carrier']).describe('Who bears a transit loss.'),zod.null()]).optional(),
+  "closed_at": zod.iso.datetime({"offset":true}).describe('When the transfer was closed.'),
+  "destination_branch_id": zod.uuid(),
+  "destination_branch_name": zod.string(),
+  "difference": zod.number().describe('received − sent; negative = short.'),
+  "follow_up_reference": zod.string().nullish(),
+  "follow_up_transfer_id": zod.uuid().nullish().describe('The draft a `resend` made.'),
+  "id": zod.uuid(),
+  "ingredient_name": zod.string(),
+  "line_id": zod.uuid(),
+  "note": zod.string().nullish(),
+  "org_ingredient_id": zod.uuid(),
+  "qty_received": zod.number(),
+  "qty_sent": zod.number(),
+  "reference": zod.string(),
+  "resolution": zod.union([zod.enum(['loss', 'resend', 'not_sent', 'sender_correction', 'keep']).describe('How a difference (received − sent) on a closed transfer is settled.'),zod.null()]).optional(),
+  "resolved": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "source_branch_id": zod.uuid(),
+  "source_branch_name": zod.string(),
+  "state": zod.enum(['open', 'resolved']),
+  "transfer_id": zod.uuid(),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish(),
+  "value": zod.int().nullish().describe('`difference × unit_cost`, piastres; `None` when the cost is unknown.')
+}).describe('A line of a closed transfer whose received quantity differs from what was\nsent, waiting for (or past) a review.')).optional().describe('The differences it closed with.'),
   "dispatched": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
   "by_name": zod.string()
 }).describe('Who did a step and when.'),zod.null()]).optional(),
+  "expected_at": zod.iso.datetime({"offset":true}).nullish().describe('When the stock is expected to arrive.'),
   "id": zod.uuid(),
+  "initiated_by": zod.enum(['source', 'destination']).optional().describe('Which SIDE started it (not a user): `destination` = a request,\n`source` = a draft or a proposal.'),
   "lines": zod.array(zod.object({
   "id": zod.uuid(),
   "ingredient_name": zod.string(),
   "note": zod.string().nullish(),
   "org_ingredient_id": zod.uuid(),
   "qty_received": zod.number().nullish().describe('`None` until received.'),
+  "qty_requested": zod.number().nullish().describe('What was first asked for, once the source has changed `qty_sent`.'),
   "qty_sent": zod.number().describe('Asked for while `requested`, planned while `draft`, sent from dispatch on.'),
+  "source_on_hand": zod.number().nullish().describe('The source\'s stock, filled only while `requested` / `draft`.'),
+  "transfer_price": zod.number().nullish().describe('Piastres per unit between locations (`cost_plus`), frozen at dispatch.'),
   "unit": zod.string(),
   "unit_cost": zod.number().nullish().describe('Frozen at dispatch from the source\'s cost; `None` before dispatch or unknown.')
 })),
+  "markup_bp": zod.int().nullish().describe('The markup (basis points) frozen at dispatch for `cost_plus`.'),
   "note": zod.string().nullish(),
   "org_id": zod.uuid(),
+  "pricing": zod.union([zod.enum(['cost', 'cost_plus']).describe('How it was priced, frozen at dispatch.'),zod.null()]).optional(),
+  "receipts": zod.array(zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string(),
+  "id": zod.uuid(),
+  "lines": zod.array(zod.object({
+  "line_id": zod.uuid(),
+  "qty": zod.number()
+}).describe('What one receipt took of one line.')),
+  "note": zod.string().nullish()
+}).describe('One receipt of (part of) a transfer.')).optional().describe('Every receipt so far, oldest first.'),
   "received": zod.union([zod.object({
   "at": zod.iso.datetime({"offset":true}),
   "by": zod.uuid(),
@@ -8978,8 +9890,9 @@ export const ReceiveTransferResponse = zod.object({
 }).describe('Who did a step and when.'),zod.null()]).optional(),
   "source_branch_id": zod.uuid(),
   "source_branch_name": zod.string(),
-  "source_kind": zod.enum(['branch', 'warehouse']).describe('What a `branches` row is. A warehouse holds stock and never sells.'),
-  "status": zod.enum(['requested', 'draft', 'dispatched', 'received', 'cancelled'])
+  "source_kind": zod.enum(['branch', 'warehouse', 'factory']).describe('What a `branches` row is. Only a branch sells. A warehouse holds stock; a\nfactory (Release D, owner 2026-12-19: its own kind, not a warehouse with a\nswitch) holds stock and makes goods with production orders. Neither sells.'),
+  "status": zod.enum(['requested', 'draft', 'dispatched', 'received', 'cancelled']),
+  "value": zod.int().nullish().describe('Piastres: Σ qty_sent × (frozen unit cost, else the source\'s current\ncost); `None` when no line has a cost.')
 })
 
 
@@ -19026,8 +19939,9 @@ export const ListOrgsResponseItem = zod.object({
   "is_active": zod.boolean(),
   "kitchen_chit_print": zod.enum(['auto_after_receipt', 'on_tap']).optional().describe('When the till prints kitchen chits: the business rule, which every\nbranch without its own follows. The owner sets it. Additive.'),
   "logo_url": zod.string().nullish(),
+  "max_factories": zod.int().nullish().describe('How many factories this org may have (Release D, a location of kind\n`factory`); `null` = unlimited. Default 1. Set by a super admin, like\n`max_warehouses`. Additive.'),
   "max_warehouses": zod.int().nullish().describe('How many warehouses this org may have; `null` = unlimited. Set by a\nsuper admin (WAREHOUSE_DESIGN.md).'),
-  "modules": zod.array(zod.string()).describe('Switched-on modules: `pos`, `dawam` (PS-2). Switching one off hides it\nand keeps every record.'),
+  "modules": zod.array(zod.string()).describe('Switched-on modules: `pos`, `dawam`, `factory` (PS-2). Switching one off hides it\nand keeps every record.'),
   "name": zod.string(),
   "plan": zod.string().describe('`free` | `paid`. What the organization may use (madar-plan): Free is\nPOS only, one branch, one till; Paid is the whole product. Super admin\nchanges it (`PATCH /orgs/{id}`).'),
   "receipt_footer": zod.string().nullish(),
@@ -19042,6 +19956,7 @@ export const ListOrgsResponseItem = zod.object({
 }).describe('Where else to find the shop, keyed by platform. See `orgs::social`.'),
   "tax_inclusive": zod.boolean().describe('`true` = menu prices already contain the tax, and the receipt breaks it\nout backwards rather than adding it on at the till.'),
   "tax_rate": zod.number().describe('Tax rate as a decimal (e.g. `0.14` for 14% VAT).\nStored as `BigDecimal` internally; transmitted as a JSON number.'),
+  "till_close_report": zod.enum(['show', 'hide']).optional().describe('What a till shows when a teller closes it: the business rule, which\nevery branch without its own follows (and every person without theirs\nfollows the branch). The owner sets it. Additive.'),
   "timezone": zod.string().describe('IANA timezone name. The org-level default that branches inherit when\ntheir own timezone is unset. Defaults to `Africa/Cairo`.')
 })
 export const ListOrgsResponse = zod.array(ListOrgsResponseItem)
@@ -19075,8 +19990,9 @@ export const CreateOrgResponse = zod.object({
   "is_active": zod.boolean(),
   "kitchen_chit_print": zod.enum(['auto_after_receipt', 'on_tap']).optional().describe('When the till prints kitchen chits: the business rule, which every\nbranch without its own follows. The owner sets it. Additive.'),
   "logo_url": zod.string().nullish(),
+  "max_factories": zod.int().nullish().describe('How many factories this org may have (Release D, a location of kind\n`factory`); `null` = unlimited. Default 1. Set by a super admin, like\n`max_warehouses`. Additive.'),
   "max_warehouses": zod.int().nullish().describe('How many warehouses this org may have; `null` = unlimited. Set by a\nsuper admin (WAREHOUSE_DESIGN.md).'),
-  "modules": zod.array(zod.string()).describe('Switched-on modules: `pos`, `dawam` (PS-2). Switching one off hides it\nand keeps every record.'),
+  "modules": zod.array(zod.string()).describe('Switched-on modules: `pos`, `dawam`, `factory` (PS-2). Switching one off hides it\nand keeps every record.'),
   "name": zod.string(),
   "plan": zod.string().describe('`free` | `paid`. What the organization may use (madar-plan): Free is\nPOS only, one branch, one till; Paid is the whole product. Super admin\nchanges it (`PATCH /orgs/{id}`).'),
   "receipt_footer": zod.string().nullish(),
@@ -19091,6 +20007,7 @@ export const CreateOrgResponse = zod.object({
 }).describe('Where else to find the shop, keyed by platform. See `orgs::social`.'),
   "tax_inclusive": zod.boolean().describe('`true` = menu prices already contain the tax, and the receipt breaks it\nout backwards rather than adding it on at the till.'),
   "tax_rate": zod.number().describe('Tax rate as a decimal (e.g. `0.14` for 14% VAT).\nStored as `BigDecimal` internally; transmitted as a JSON number.'),
+  "till_close_report": zod.enum(['show', 'hide']).optional().describe('What a till shows when a teller closes it: the business rule, which\nevery branch without its own follows (and every person without theirs\nfollows the branch). The owner sets it. Additive.'),
   "timezone": zod.string().describe('IANA timezone name. The org-level default that branches inherit when\ntheir own timezone is unset. Defaults to `Africa/Cairo`.')
 })
 
@@ -19131,8 +20048,9 @@ export const ProvisionOrgResponse = zod.object({
   "is_active": zod.boolean(),
   "kitchen_chit_print": zod.enum(['auto_after_receipt', 'on_tap']).optional().describe('When the till prints kitchen chits: the business rule, which every\nbranch without its own follows. The owner sets it. Additive.'),
   "logo_url": zod.string().nullish(),
+  "max_factories": zod.int().nullish().describe('How many factories this org may have (Release D, a location of kind\n`factory`); `null` = unlimited. Default 1. Set by a super admin, like\n`max_warehouses`. Additive.'),
   "max_warehouses": zod.int().nullish().describe('How many warehouses this org may have; `null` = unlimited. Set by a\nsuper admin (WAREHOUSE_DESIGN.md).'),
-  "modules": zod.array(zod.string()).describe('Switched-on modules: `pos`, `dawam` (PS-2). Switching one off hides it\nand keeps every record.'),
+  "modules": zod.array(zod.string()).describe('Switched-on modules: `pos`, `dawam`, `factory` (PS-2). Switching one off hides it\nand keeps every record.'),
   "name": zod.string(),
   "plan": zod.string().describe('`free` | `paid`. What the organization may use (madar-plan): Free is\nPOS only, one branch, one till; Paid is the whole product. Super admin\nchanges it (`PATCH /orgs/{id}`).'),
   "receipt_footer": zod.string().nullish(),
@@ -19147,6 +20065,7 @@ export const ProvisionOrgResponse = zod.object({
 }).describe('Where else to find the shop, keyed by platform. See `orgs::social`.'),
   "tax_inclusive": zod.boolean().describe('`true` = menu prices already contain the tax, and the receipt breaks it\nout backwards rather than adding it on at the till.'),
   "tax_rate": zod.number().describe('Tax rate as a decimal (e.g. `0.14` for 14% VAT).\nStored as `BigDecimal` internally; transmitted as a JSON number.'),
+  "till_close_report": zod.enum(['show', 'hide']).optional().describe('What a till shows when a teller closes it: the business rule, which\nevery branch without its own follows (and every person without theirs\nfollows the branch). The owner sets it. Additive.'),
   "timezone": zod.string().describe('IANA timezone name. The org-level default that branches inherit when\ntheir own timezone is unset. Defaults to `Africa/Cairo`.')
 }),
   "owner_id": zod.uuid(),
@@ -19185,8 +20104,9 @@ export const GetOrgResponse = zod.object({
   "is_active": zod.boolean(),
   "kitchen_chit_print": zod.enum(['auto_after_receipt', 'on_tap']).optional().describe('When the till prints kitchen chits: the business rule, which every\nbranch without its own follows. The owner sets it. Additive.'),
   "logo_url": zod.string().nullish(),
+  "max_factories": zod.int().nullish().describe('How many factories this org may have (Release D, a location of kind\n`factory`); `null` = unlimited. Default 1. Set by a super admin, like\n`max_warehouses`. Additive.'),
   "max_warehouses": zod.int().nullish().describe('How many warehouses this org may have; `null` = unlimited. Set by a\nsuper admin (WAREHOUSE_DESIGN.md).'),
-  "modules": zod.array(zod.string()).describe('Switched-on modules: `pos`, `dawam` (PS-2). Switching one off hides it\nand keeps every record.'),
+  "modules": zod.array(zod.string()).describe('Switched-on modules: `pos`, `dawam`, `factory` (PS-2). Switching one off hides it\nand keeps every record.'),
   "name": zod.string(),
   "plan": zod.string().describe('`free` | `paid`. What the organization may use (madar-plan): Free is\nPOS only, one branch, one till; Paid is the whole product. Super admin\nchanges it (`PATCH /orgs/{id}`).'),
   "receipt_footer": zod.string().nullish(),
@@ -19201,6 +20121,7 @@ export const GetOrgResponse = zod.object({
 }).describe('Where else to find the shop, keyed by platform. See `orgs::social`.'),
   "tax_inclusive": zod.boolean().describe('`true` = menu prices already contain the tax, and the receipt breaks it\nout backwards rather than adding it on at the till.'),
   "tax_rate": zod.number().describe('Tax rate as a decimal (e.g. `0.14` for 14% VAT).\nStored as `BigDecimal` internally; transmitted as a JSON number.'),
+  "till_close_report": zod.enum(['show', 'hide']).optional().describe('What a till shows when a teller closes it: the business rule, which\nevery branch without its own follows (and every person without theirs\nfollows the branch). The owner sets it. Additive.'),
   "timezone": zod.string().describe('IANA timezone name. The org-level default that branches inherit when\ntheir own timezone is unset. Defaults to `Africa/Cairo`.')
 })
 
@@ -19228,6 +20149,7 @@ export const UpdateOrgBody = zod.object({
   "is_active": zod.boolean().nullish(),
   "kitchen_chit_print": zod.union([zod.enum(['auto_after_receipt', 'on_tap']).describe('When kitchen chits print (see [`Org`]); absent keeps it. Same path and\npermission as `serve_pick`.'),zod.null()]).optional(),
   "logo_url": zod.string().nullish().describe('`null` clears the logo; absent leaves it unchanged. To set a new\nlogo, use `PUT /orgs/{id}/logo` (multipart) instead — JSON updates\nonly accept the clear-to-null case here.'),
+  "max_factories": zod.int().nullish().describe('Factories this org may have. `null` = unlimited; absent = unchanged.\nSuper admin only, like `max_warehouses`.'),
   "max_warehouses": zod.int().nullish().describe('Warehouses this org may have. `null` = unlimited; absent = unchanged.'),
   "modules": zod.array(zod.string()).nullish().describe('`pos`, `dawam`: at least one (PS-2, SA-5). Super admin only, like the\nrest of this endpoint.'),
   "name": zod.string().nullish(),
@@ -19243,6 +20165,7 @@ export const UpdateOrgBody = zod.object({
 }).nullish().describe('Where else to find the shop. Validated against a closed list of\nplatforms and `https` only — these are printed onto a customer\'s wallet\npass, and a card that renders whatever was typed can be made to say\nanything. See `orgs::social`.'),
   "tax_inclusive": zod.boolean().nullish(),
   "tax_rate": zod.number().nullish(),
+  "till_close_report": zod.union([zod.enum(['show', 'hide']).describe('What a till shows after a close (see [`Org`]); absent keeps it. Same\npath and permission as `serve_pick`.'),zod.null()]).optional(),
   "timezone": zod.string().nullish().describe('IANA timezone name (e.g. `Africa/Cairo`). Validated against the\nPostgreSQL timezone database. Branches inherit this when their own\ntimezone is unset.')
 })
 
@@ -19259,8 +20182,9 @@ export const UpdateOrgResponse = zod.object({
   "is_active": zod.boolean(),
   "kitchen_chit_print": zod.enum(['auto_after_receipt', 'on_tap']).optional().describe('When the till prints kitchen chits: the business rule, which every\nbranch without its own follows. The owner sets it. Additive.'),
   "logo_url": zod.string().nullish(),
+  "max_factories": zod.int().nullish().describe('How many factories this org may have (Release D, a location of kind\n`factory`); `null` = unlimited. Default 1. Set by a super admin, like\n`max_warehouses`. Additive.'),
   "max_warehouses": zod.int().nullish().describe('How many warehouses this org may have; `null` = unlimited. Set by a\nsuper admin (WAREHOUSE_DESIGN.md).'),
-  "modules": zod.array(zod.string()).describe('Switched-on modules: `pos`, `dawam` (PS-2). Switching one off hides it\nand keeps every record.'),
+  "modules": zod.array(zod.string()).describe('Switched-on modules: `pos`, `dawam`, `factory` (PS-2). Switching one off hides it\nand keeps every record.'),
   "name": zod.string(),
   "plan": zod.string().describe('`free` | `paid`. What the organization may use (madar-plan): Free is\nPOS only, one branch, one till; Paid is the whole product. Super admin\nchanges it (`PATCH /orgs/{id}`).'),
   "receipt_footer": zod.string().nullish(),
@@ -19275,6 +20199,7 @@ export const UpdateOrgResponse = zod.object({
 }).describe('Where else to find the shop, keyed by platform. See `orgs::social`.'),
   "tax_inclusive": zod.boolean().describe('`true` = menu prices already contain the tax, and the receipt breaks it\nout backwards rather than adding it on at the till.'),
   "tax_rate": zod.number().describe('Tax rate as a decimal (e.g. `0.14` for 14% VAT).\nStored as `BigDecimal` internally; transmitted as a JSON number.'),
+  "till_close_report": zod.enum(['show', 'hide']).optional().describe('What a till shows when a teller closes it: the business rule, which\nevery branch without its own follows (and every person without theirs\nfollows the branch). The owner sets it. Additive.'),
   "timezone": zod.string().describe('IANA timezone name. The org-level default that branches inherit when\ntheir own timezone is unset. Defaults to `Africa/Cairo`.')
 })
 
@@ -19431,8 +20356,9 @@ export const UploadOrgCardImageResponse = zod.object({
   "is_active": zod.boolean(),
   "kitchen_chit_print": zod.enum(['auto_after_receipt', 'on_tap']).optional().describe('When the till prints kitchen chits: the business rule, which every\nbranch without its own follows. The owner sets it. Additive.'),
   "logo_url": zod.string().nullish(),
+  "max_factories": zod.int().nullish().describe('How many factories this org may have (Release D, a location of kind\n`factory`); `null` = unlimited. Default 1. Set by a super admin, like\n`max_warehouses`. Additive.'),
   "max_warehouses": zod.int().nullish().describe('How many warehouses this org may have; `null` = unlimited. Set by a\nsuper admin (WAREHOUSE_DESIGN.md).'),
-  "modules": zod.array(zod.string()).describe('Switched-on modules: `pos`, `dawam` (PS-2). Switching one off hides it\nand keeps every record.'),
+  "modules": zod.array(zod.string()).describe('Switched-on modules: `pos`, `dawam`, `factory` (PS-2). Switching one off hides it\nand keeps every record.'),
   "name": zod.string(),
   "plan": zod.string().describe('`free` | `paid`. What the organization may use (madar-plan): Free is\nPOS only, one branch, one till; Paid is the whole product. Super admin\nchanges it (`PATCH /orgs/{id}`).'),
   "receipt_footer": zod.string().nullish(),
@@ -19447,6 +20373,7 @@ export const UploadOrgCardImageResponse = zod.object({
 }).describe('Where else to find the shop, keyed by platform. See `orgs::social`.'),
   "tax_inclusive": zod.boolean().describe('`true` = menu prices already contain the tax, and the receipt breaks it\nout backwards rather than adding it on at the till.'),
   "tax_rate": zod.number().describe('Tax rate as a decimal (e.g. `0.14` for 14% VAT).\nStored as `BigDecimal` internally; transmitted as a JSON number.'),
+  "till_close_report": zod.enum(['show', 'hide']).optional().describe('What a till shows when a teller closes it: the business rule, which\nevery branch without its own follows (and every person without theirs\nfollows the branch). The owner sets it. Additive.'),
   "timezone": zod.string().describe('IANA timezone name. The org-level default that branches inherit when\ntheir own timezone is unset. Defaults to `Africa/Cairo`.')
 })
 
@@ -19677,8 +20604,9 @@ export const UploadOrgLogoResponse = zod.object({
   "is_active": zod.boolean(),
   "kitchen_chit_print": zod.enum(['auto_after_receipt', 'on_tap']).optional().describe('When the till prints kitchen chits: the business rule, which every\nbranch without its own follows. The owner sets it. Additive.'),
   "logo_url": zod.string().nullish(),
+  "max_factories": zod.int().nullish().describe('How many factories this org may have (Release D, a location of kind\n`factory`); `null` = unlimited. Default 1. Set by a super admin, like\n`max_warehouses`. Additive.'),
   "max_warehouses": zod.int().nullish().describe('How many warehouses this org may have; `null` = unlimited. Set by a\nsuper admin (WAREHOUSE_DESIGN.md).'),
-  "modules": zod.array(zod.string()).describe('Switched-on modules: `pos`, `dawam` (PS-2). Switching one off hides it\nand keeps every record.'),
+  "modules": zod.array(zod.string()).describe('Switched-on modules: `pos`, `dawam`, `factory` (PS-2). Switching one off hides it\nand keeps every record.'),
   "name": zod.string(),
   "plan": zod.string().describe('`free` | `paid`. What the organization may use (madar-plan): Free is\nPOS only, one branch, one till; Paid is the whole product. Super admin\nchanges it (`PATCH /orgs/{id}`).'),
   "receipt_footer": zod.string().nullish(),
@@ -19693,6 +20621,7 @@ export const UploadOrgLogoResponse = zod.object({
 }).describe('Where else to find the shop, keyed by platform. See `orgs::social`.'),
   "tax_inclusive": zod.boolean().describe('`true` = menu prices already contain the tax, and the receipt breaks it\nout backwards rather than adding it on at the till.'),
   "tax_rate": zod.number().describe('Tax rate as a decimal (e.g. `0.14` for 14% VAT).\nStored as `BigDecimal` internally; transmitted as a JSON number.'),
+  "till_close_report": zod.enum(['show', 'hide']).optional().describe('What a till shows when a teller closes it: the business rule, which\nevery branch without its own follows (and every person without theirs\nfollows the branch). The owner sets it. Additive.'),
   "timezone": zod.string().describe('IANA timezone name. The org-level default that branches inherit when\ntheir own timezone is unset. Defaults to `Africa/Cairo`.')
 })
 
@@ -20353,6 +21282,1462 @@ export const DeleteUserPermissionParams = zod.object({
 })
 
 export const DeleteUserPermissionResponse = zod.void()
+
+
+export const GetProductionBomParams = zod.object({
+  "id": zod.uuid().describe('BOM ID')
+})
+
+export const GetProductionBomQueryParams = zod.object({
+  "branch_id": zod.uuid().optional().describe('Show costs at this location (else the org\'s cost).')
+})
+
+export const GetProductionBomResponse = zod.object({
+  "batch_cost": zod.int().nullish(),
+  "cost_missing": zod.boolean(),
+  "created": zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),
+  "extra_cost_per_batch": zod.int(),
+  "id": zod.uuid(),
+  "ingredients_cost": zod.int().nullish(),
+  "is_active": zod.boolean(),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "is_producible": zod.boolean().describe('The input is itself a made item (a prep item).'),
+  "line_cost": zod.int().nullish(),
+  "name": zod.string(),
+  "org_ingredient_id": zod.uuid(),
+  "position": zod.int(),
+  "quantity": zod.number(),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish()
+})),
+  "note": zod.string().nullish(),
+  "org_id": zod.uuid(),
+  "output_item_id": zod.uuid(),
+  "output_name": zod.string(),
+  "output_qty": zod.number(),
+  "shelf_life_days": zod.int().nullish(),
+  "unit": zod.string(),
+  "version": zod.int()
+})
+
+
+export const UpdateProductionBomParams = zod.object({
+  "id": zod.uuid().describe('BOM ID')
+})
+
+export const UpdateProductionBomBody = zod.object({
+  "is_active": zod.boolean().nullish(),
+  "note": zod.string().nullish().describe('`null` clears the note; absent leaves it.')
+}).describe('`PATCH /production/boms/{id}`. `is_active: true` activates this version\nand deactivates the others.')
+
+export const UpdateProductionBomResponse = zod.object({
+  "batch_cost": zod.int().nullish(),
+  "cost_missing": zod.boolean(),
+  "created": zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),
+  "extra_cost_per_batch": zod.int(),
+  "id": zod.uuid(),
+  "ingredients_cost": zod.int().nullish(),
+  "is_active": zod.boolean(),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "is_producible": zod.boolean().describe('The input is itself a made item (a prep item).'),
+  "line_cost": zod.int().nullish(),
+  "name": zod.string(),
+  "org_ingredient_id": zod.uuid(),
+  "position": zod.int(),
+  "quantity": zod.number(),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish()
+})),
+  "note": zod.string().nullish(),
+  "org_id": zod.uuid(),
+  "output_item_id": zod.uuid(),
+  "output_name": zod.string(),
+  "output_qty": zod.number(),
+  "shelf_life_days": zod.int().nullish(),
+  "unit": zod.string(),
+  "version": zod.int()
+})
+
+
+export const CreateProductionBomVersionParams = zod.object({
+  "id": zod.uuid().describe('BOM ID (any version of the product)')
+})
+
+export const CreateProductionBomVersionBody = zod.object({
+  "client_ref": zod.uuid().nullish(),
+  "extra_cost_per_batch": zod.int().nullish(),
+  "lines": zod.array(zod.object({
+  "org_ingredient_id": zod.uuid(),
+  "quantity": zod.number(),
+  "unit": zod.string().describe('Any unit of the item\'s family; normalised and yield-grossed server-side.')
+}).describe('One BOM line as sent.')),
+  "note": zod.string().nullish(),
+  "output_qty": zod.number()
+}).describe('`POST /production/boms/{id}/versions`.')
+
+export const CreateProductionBomVersionResponse = zod.object({
+  "batch_cost": zod.int().nullish(),
+  "cost_missing": zod.boolean(),
+  "created": zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),
+  "extra_cost_per_batch": zod.int(),
+  "id": zod.uuid(),
+  "ingredients_cost": zod.int().nullish(),
+  "is_active": zod.boolean(),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "is_producible": zod.boolean().describe('The input is itself a made item (a prep item).'),
+  "line_cost": zod.int().nullish(),
+  "name": zod.string(),
+  "org_ingredient_id": zod.uuid(),
+  "position": zod.int(),
+  "quantity": zod.number(),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish()
+})),
+  "note": zod.string().nullish(),
+  "org_id": zod.uuid(),
+  "output_item_id": zod.uuid(),
+  "output_name": zod.string(),
+  "output_qty": zod.number(),
+  "shelf_life_days": zod.int().nullish(),
+  "unit": zod.string(),
+  "version": zod.int()
+})
+
+
+export const ListProductionOrdersParams = zod.object({
+  "branch_id": zod.uuid().describe('Branch ID; the nil UUID = every producing location of the caller\'s org')
+})
+
+export const ListProductionOrdersQueryParams = zod.object({
+  "status": zod.string().optional().describe('draft | in_progress | done | cancelled | voided; absent = all.'),
+  "from": zod.iso.datetime({"offset":true}).optional().describe('Created at or after this instant (RFC 3339).'),
+  "to": zod.iso.datetime({"offset":true}).optional().describe('Created before this instant (RFC 3339).'),
+  "limit": zod.int().optional().describe('Default 100, at most 500.'),
+  "offset": zod.int().optional()
+})
+
+export const ListProductionOrdersResponseItem = zod.object({
+  "bom_id": zod.uuid(),
+  "bom_output_qty": zod.number(),
+  "bom_version": zod.int(),
+  "branch_id": zod.uuid(),
+  "branch_name": zod.string(),
+  "cancelled": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "completed": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "consumed_cost": zod.int().nullish(),
+  "cost_missing": zod.boolean(),
+  "created": zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),
+  "due_date": zod.iso.date().nullish(),
+  "expires_on": zod.iso.date().nullish().describe('`made_on + shelf_life_days`.'),
+  "extra_cost": zod.int().nullish(),
+  "extra_cost_per_batch": zod.int(),
+  "good_qty": zod.number().nullish(),
+  "id": zod.uuid(),
+  "inputs": zod.array(zod.object({
+  "actual_qty": zod.number(),
+  "bom_qty": zod.number().nullish().describe('The BOM line per batch, frozen on the order; `None` on an added input.'),
+  "expected_qty": zod.number(),
+  "from_bom": zod.boolean(),
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "on_hand": zod.number().nullish().describe('At the location, while the order is open.'),
+  "org_ingredient_id": zod.uuid(),
+  "short": zod.number().nullish().describe('`max(0, actual − on_hand)`, while open.'),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish().describe('Current while open; frozen once done.'),
+  "value": zod.int().nullish().describe('`actual × unit_cost`, piastres.')
+})).describe('Empty in lists.'),
+  "made_on": zod.iso.date().nullish(),
+  "note": zod.string().nullish(),
+  "number": zod.int(),
+  "org_id": zod.uuid(),
+  "output_item_id": zod.uuid(),
+  "output_name": zod.string(),
+  "planned_batch_cost": zod.int().nullish().describe('Open orders: Σ expected × current cost + extra × planned ÷ output;\nfrozen once done.'),
+  "planned_qty": zod.number(),
+  "reference": zod.string().describe('`PR-14`.'),
+  "scrap_qty": zod.number().nullish(),
+  "scrap_rate": zod.number().nullish().describe('scrap ÷ (good + scrap).'),
+  "shortfall_of": zod.uuid().nullish().describe('The order this one was opened for after a short completion.'),
+  "started": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "status": zod.enum(['draft', 'in_progress', 'done', 'cancelled', 'voided']).describe('Where a production order stands. Cancelled and voided are final, as is done.'),
+  "total_cost": zod.int().nullish(),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish(),
+  "void_note": zod.string().nullish(),
+  "void_until": zod.iso.datetime({"offset":true}).nullish().describe('Completed + 24 h (done orders only).'),
+  "voided": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "yield_ratio": zod.number().nullish().describe('good ÷ planned.')
+})
+export const ListProductionOrdersResponse = zod.array(ListProductionOrdersResponseItem)
+
+
+export const CreateProductionOrderParams = zod.object({
+  "branch_id": zod.uuid().describe('The producing location')
+})
+
+export const CreateProductionOrderBody = zod.object({
+  "client_ref": zod.uuid().nullish(),
+  "due_date": zod.iso.date().nullish(),
+  "note": zod.string().nullish(),
+  "output_item_id": zod.uuid(),
+  "planned_qty": zod.number()
+}).describe('`POST /production/branches/{branch_id}/orders` (draft).')
+
+export const CreateProductionOrderResponse = zod.object({
+  "bom_id": zod.uuid(),
+  "bom_output_qty": zod.number(),
+  "bom_version": zod.int(),
+  "branch_id": zod.uuid(),
+  "branch_name": zod.string(),
+  "cancelled": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "completed": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "consumed_cost": zod.int().nullish(),
+  "cost_missing": zod.boolean(),
+  "created": zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),
+  "due_date": zod.iso.date().nullish(),
+  "expires_on": zod.iso.date().nullish().describe('`made_on + shelf_life_days`.'),
+  "extra_cost": zod.int().nullish(),
+  "extra_cost_per_batch": zod.int(),
+  "good_qty": zod.number().nullish(),
+  "id": zod.uuid(),
+  "inputs": zod.array(zod.object({
+  "actual_qty": zod.number(),
+  "bom_qty": zod.number().nullish().describe('The BOM line per batch, frozen on the order; `None` on an added input.'),
+  "expected_qty": zod.number(),
+  "from_bom": zod.boolean(),
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "on_hand": zod.number().nullish().describe('At the location, while the order is open.'),
+  "org_ingredient_id": zod.uuid(),
+  "short": zod.number().nullish().describe('`max(0, actual − on_hand)`, while open.'),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish().describe('Current while open; frozen once done.'),
+  "value": zod.int().nullish().describe('`actual × unit_cost`, piastres.')
+})).describe('Empty in lists.'),
+  "made_on": zod.iso.date().nullish(),
+  "note": zod.string().nullish(),
+  "number": zod.int(),
+  "org_id": zod.uuid(),
+  "output_item_id": zod.uuid(),
+  "output_name": zod.string(),
+  "planned_batch_cost": zod.int().nullish().describe('Open orders: Σ expected × current cost + extra × planned ÷ output;\nfrozen once done.'),
+  "planned_qty": zod.number(),
+  "reference": zod.string().describe('`PR-14`.'),
+  "scrap_qty": zod.number().nullish(),
+  "scrap_rate": zod.number().nullish().describe('scrap ÷ (good + scrap).'),
+  "shortfall_of": zod.uuid().nullish().describe('The order this one was opened for after a short completion.'),
+  "started": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "status": zod.enum(['draft', 'in_progress', 'done', 'cancelled', 'voided']).describe('Where a production order stands. Cancelled and voided are final, as is done.'),
+  "total_cost": zod.int().nullish(),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish(),
+  "void_note": zod.string().nullish(),
+  "void_until": zod.iso.datetime({"offset":true}).nullish().describe('Completed + 24 h (done orders only).'),
+  "voided": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "yield_ratio": zod.number().nullish().describe('good ÷ planned.')
+})
+
+
+/**
+ * @summary `GET /production/branches/{branch_id}/plan`: what to make, a list only.
+ */
+export const GetProductionPlanParams = zod.object({
+  "branch_id": zod.uuid().describe('The producing location')
+})
+
+export const GetProductionPlanResponseItem = zod.object({
+  "batch_qty": zod.number(),
+  "batches": zod.int(),
+  "bom_id": zod.uuid(),
+  "bom_version": zod.int(),
+  "name": zod.string(),
+  "need": zod.number(),
+  "on_hand": zod.number(),
+  "open_requests": zod.number(),
+  "output_item_id": zod.uuid(),
+  "par_max": zod.number().nullish(),
+  "par_min": zod.number(),
+  "planned": zod.number(),
+  "shortages": zod.array(zod.object({
+  "available": zod.number(),
+  "name": zod.string(),
+  "need": zod.number(),
+  "org_ingredient_id": zod.uuid(),
+  "short": zod.number(),
+  "unit": zod.string()
+})),
+  "suggested": zod.number(),
+  "unit": zod.string()
+}).describe('One row of `GET /production/branches/{branch_id}/plan`.')
+export const GetProductionPlanResponse = zod.array(GetProductionPlanResponseItem)
+
+
+/**
+ * @summary `GET /production/branches/{branch_id}/stock-age`: how old each shelf-life
+item's stock is at any location.
+ */
+export const GetStockAgeParams = zod.object({
+  "branch_id": zod.uuid().describe('Any location')
+})
+
+export const GetStockAgeResponseItem = zod.object({
+  "age_days": zod.int(),
+  "age_state": zod.enum(['fresh', 'expiring_today', 'expired']).describe('Where a finished good stands against its shelf life.'),
+  "expires_on": zod.iso.date(),
+  "name": zod.string(),
+  "oldest_in_on": zod.iso.date(),
+  "on_hand": zod.number(),
+  "org_ingredient_id": zod.uuid(),
+  "shelf_life_days": zod.int(),
+  "unit": zod.string()
+}).describe('One row of `GET /production/branches/{branch_id}/stock-age`.')
+export const GetStockAgeResponse = zod.array(GetStockAgeResponseItem)
+
+
+/**
+ * @summary `GET /production/branches/{branch_id}/today`: the factory's day.
+ */
+export const GetFactoryTodayParams = zod.object({
+  "branch_id": zod.uuid().describe('The producing location')
+})
+
+export const GetFactoryTodayResponse = zod.object({
+  "branch_id": zod.uuid(),
+  "date": zod.iso.date(),
+  "dispatch_queue": zod.int().describe('Transfers `draft` with this location as source.'),
+  "due": zod.array(zod.object({
+  "bom_id": zod.uuid(),
+  "bom_output_qty": zod.number(),
+  "bom_version": zod.int(),
+  "branch_id": zod.uuid(),
+  "branch_name": zod.string(),
+  "cancelled": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "completed": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "consumed_cost": zod.int().nullish(),
+  "cost_missing": zod.boolean(),
+  "created": zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),
+  "due_date": zod.iso.date().nullish(),
+  "expires_on": zod.iso.date().nullish().describe('`made_on + shelf_life_days`.'),
+  "extra_cost": zod.int().nullish(),
+  "extra_cost_per_batch": zod.int(),
+  "good_qty": zod.number().nullish(),
+  "id": zod.uuid(),
+  "inputs": zod.array(zod.object({
+  "actual_qty": zod.number(),
+  "bom_qty": zod.number().nullish().describe('The BOM line per batch, frozen on the order; `None` on an added input.'),
+  "expected_qty": zod.number(),
+  "from_bom": zod.boolean(),
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "on_hand": zod.number().nullish().describe('At the location, while the order is open.'),
+  "org_ingredient_id": zod.uuid(),
+  "short": zod.number().nullish().describe('`max(0, actual − on_hand)`, while open.'),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish().describe('Current while open; frozen once done.'),
+  "value": zod.int().nullish().describe('`actual × unit_cost`, piastres.')
+})).describe('Empty in lists.'),
+  "made_on": zod.iso.date().nullish(),
+  "note": zod.string().nullish(),
+  "number": zod.int(),
+  "org_id": zod.uuid(),
+  "output_item_id": zod.uuid(),
+  "output_name": zod.string(),
+  "planned_batch_cost": zod.int().nullish().describe('Open orders: Σ expected × current cost + extra × planned ÷ output;\nfrozen once done.'),
+  "planned_qty": zod.number(),
+  "reference": zod.string().describe('`PR-14`.'),
+  "scrap_qty": zod.number().nullish(),
+  "scrap_rate": zod.number().nullish().describe('scrap ÷ (good + scrap).'),
+  "shortfall_of": zod.uuid().nullish().describe('The order this one was opened for after a short completion.'),
+  "started": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "status": zod.enum(['draft', 'in_progress', 'done', 'cancelled', 'voided']).describe('Where a production order stands. Cancelled and voided are final, as is done.'),
+  "total_cost": zod.int().nullish(),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish(),
+  "void_note": zod.string().nullish(),
+  "void_until": zod.iso.datetime({"offset":true}).nullish().describe('Completed + 24 h (done orders only).'),
+  "voided": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "yield_ratio": zod.number().nullish().describe('good ÷ planned.')
+})).describe('Draft + in-progress due today, overdue or undated; no inputs.'),
+  "expiring": zod.array(zod.object({
+  "age_state": zod.union([zod.enum(['fresh', 'expiring_today', 'expired']).describe('Where a finished good stands against its shelf life.'),zod.null()]).optional(),
+  "expires_on": zod.iso.date().nullish(),
+  "low": zod.boolean(),
+  "name": zod.string(),
+  "oldest_in_on": zod.iso.date().nullish(),
+  "on_hand": zod.number(),
+  "org_ingredient_id": zod.uuid(),
+  "par_max": zod.number().nullish(),
+  "par_min": zod.number(),
+  "shelf_life_days": zod.int().nullish(),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish()
+})).describe('`expiring_today` or `expired`.'),
+  "finished_goods": zod.array(zod.object({
+  "age_state": zod.union([zod.enum(['fresh', 'expiring_today', 'expired']).describe('Where a finished good stands against its shelf life.'),zod.null()]).optional(),
+  "expires_on": zod.iso.date().nullish(),
+  "low": zod.boolean(),
+  "name": zod.string(),
+  "oldest_in_on": zod.iso.date().nullish(),
+  "on_hand": zod.number(),
+  "org_ingredient_id": zod.uuid(),
+  "par_max": zod.number().nullish(),
+  "par_min": zod.number(),
+  "shelf_life_days": zod.int().nullish(),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish()
+})),
+  "in_progress": zod.int(),
+  "made_today": zod.array(zod.object({
+  "good_qty": zod.number(),
+  "name": zod.string(),
+  "output_item_id": zod.uuid(),
+  "unit": zod.string()
+})),
+  "made_today_total": zod.number(),
+  "requests_waiting": zod.int().describe('Transfers `requested` with this location as source.'),
+  "shortages": zod.array(zod.object({
+  "name": zod.string(),
+  "need": zod.number(),
+  "on_hand": zod.number(),
+  "order_id": zod.uuid().nullish(),
+  "org_ingredient_id": zod.uuid(),
+  "output_item_id": zod.uuid(),
+  "output_name": zod.string(),
+  "reference": zod.string().nullish(),
+  "short": zod.number(),
+  "unit": zod.string()
+})).describe('Inputs short for open orders, else for one batch of each low good.')
+}).describe('`GET /production/branches/{branch_id}/today`.')
+
+
+export const UpdateProductionItemParams = zod.object({
+  "org_ingredient_id": zod.uuid().describe('Ingredient ID')
+})
+
+export const UpdateProductionItemBody = zod.object({
+  "is_producible": zod.boolean().nullish(),
+  "shelf_life_days": zod.int().nullish().describe('`null` clears the shelf life; absent leaves it.')
+}).describe('`PATCH /production/items/{org_ingredient_id}`.')
+
+export const UpdateProductionItemResponse = zod.object({
+  "active_bom": zod.union([zod.object({
+  "batch_cost": zod.int().nullish(),
+  "cost_missing": zod.boolean(),
+  "extra_cost_per_batch": zod.int(),
+  "id": zod.uuid(),
+  "ingredients_cost": zod.int().nullish(),
+  "output_qty": zod.number(),
+  "version": zod.int()
+}).describe('The active BOM at a glance.'),zod.null()]).optional(),
+  "category_name": zod.string().nullish(),
+  "is_producible": zod.boolean(),
+  "name": zod.string(),
+  "org_ingredient_id": zod.uuid(),
+  "shelf_life_days": zod.int().nullish(),
+  "unit": zod.string(),
+  "versions": zod.int()
+}).describe('A producible item (or a candidate for one).')
+
+
+export const GetProductionOrderParams = zod.object({
+  "id": zod.uuid().describe('Production order ID')
+})
+
+export const GetProductionOrderResponse = zod.object({
+  "bom_id": zod.uuid(),
+  "bom_output_qty": zod.number(),
+  "bom_version": zod.int(),
+  "branch_id": zod.uuid(),
+  "branch_name": zod.string(),
+  "cancelled": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "completed": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "consumed_cost": zod.int().nullish(),
+  "cost_missing": zod.boolean(),
+  "created": zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),
+  "due_date": zod.iso.date().nullish(),
+  "expires_on": zod.iso.date().nullish().describe('`made_on + shelf_life_days`.'),
+  "extra_cost": zod.int().nullish(),
+  "extra_cost_per_batch": zod.int(),
+  "good_qty": zod.number().nullish(),
+  "id": zod.uuid(),
+  "inputs": zod.array(zod.object({
+  "actual_qty": zod.number(),
+  "bom_qty": zod.number().nullish().describe('The BOM line per batch, frozen on the order; `None` on an added input.'),
+  "expected_qty": zod.number(),
+  "from_bom": zod.boolean(),
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "on_hand": zod.number().nullish().describe('At the location, while the order is open.'),
+  "org_ingredient_id": zod.uuid(),
+  "short": zod.number().nullish().describe('`max(0, actual − on_hand)`, while open.'),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish().describe('Current while open; frozen once done.'),
+  "value": zod.int().nullish().describe('`actual × unit_cost`, piastres.')
+})).describe('Empty in lists.'),
+  "made_on": zod.iso.date().nullish(),
+  "note": zod.string().nullish(),
+  "number": zod.int(),
+  "org_id": zod.uuid(),
+  "output_item_id": zod.uuid(),
+  "output_name": zod.string(),
+  "planned_batch_cost": zod.int().nullish().describe('Open orders: Σ expected × current cost + extra × planned ÷ output;\nfrozen once done.'),
+  "planned_qty": zod.number(),
+  "reference": zod.string().describe('`PR-14`.'),
+  "scrap_qty": zod.number().nullish(),
+  "scrap_rate": zod.number().nullish().describe('scrap ÷ (good + scrap).'),
+  "shortfall_of": zod.uuid().nullish().describe('The order this one was opened for after a short completion.'),
+  "started": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "status": zod.enum(['draft', 'in_progress', 'done', 'cancelled', 'voided']).describe('Where a production order stands. Cancelled and voided are final, as is done.'),
+  "total_cost": zod.int().nullish(),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish(),
+  "void_note": zod.string().nullish(),
+  "void_until": zod.iso.datetime({"offset":true}).nullish().describe('Completed + 24 h (done orders only).'),
+  "voided": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "yield_ratio": zod.number().nullish().describe('good ÷ planned.')
+})
+
+
+export const UpdateProductionOrderParams = zod.object({
+  "id": zod.uuid().describe('Production order ID')
+})
+
+export const UpdateProductionOrderBody = zod.object({
+  "due_date": zod.iso.date().nullish().describe('`null` clears the due date; absent leaves it.'),
+  "good_qty": zod.number().nullish().describe('In progress only; saved, not posted.'),
+  "inputs": zod.array(zod.object({
+  "actual_qty": zod.number(),
+  "org_ingredient_id": zod.uuid()
+}).describe('An input quantity set by hand. An id not on the order adds it\n(`from_bom = false`); 0 on an added one removes it.')).nullish().describe('In progress only.'),
+  "note": zod.string().nullish().describe('`null` clears the note; absent leaves it.'),
+  "planned_qty": zod.number().nullish().describe('Draft only; re-scales the inputs.'),
+  "scrap_qty": zod.number().nullish().describe('In progress only; saved, not posted.')
+}).describe('`PATCH /production/orders/{id}`.')
+
+export const UpdateProductionOrderResponse = zod.object({
+  "bom_id": zod.uuid(),
+  "bom_output_qty": zod.number(),
+  "bom_version": zod.int(),
+  "branch_id": zod.uuid(),
+  "branch_name": zod.string(),
+  "cancelled": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "completed": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "consumed_cost": zod.int().nullish(),
+  "cost_missing": zod.boolean(),
+  "created": zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),
+  "due_date": zod.iso.date().nullish(),
+  "expires_on": zod.iso.date().nullish().describe('`made_on + shelf_life_days`.'),
+  "extra_cost": zod.int().nullish(),
+  "extra_cost_per_batch": zod.int(),
+  "good_qty": zod.number().nullish(),
+  "id": zod.uuid(),
+  "inputs": zod.array(zod.object({
+  "actual_qty": zod.number(),
+  "bom_qty": zod.number().nullish().describe('The BOM line per batch, frozen on the order; `None` on an added input.'),
+  "expected_qty": zod.number(),
+  "from_bom": zod.boolean(),
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "on_hand": zod.number().nullish().describe('At the location, while the order is open.'),
+  "org_ingredient_id": zod.uuid(),
+  "short": zod.number().nullish().describe('`max(0, actual − on_hand)`, while open.'),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish().describe('Current while open; frozen once done.'),
+  "value": zod.int().nullish().describe('`actual × unit_cost`, piastres.')
+})).describe('Empty in lists.'),
+  "made_on": zod.iso.date().nullish(),
+  "note": zod.string().nullish(),
+  "number": zod.int(),
+  "org_id": zod.uuid(),
+  "output_item_id": zod.uuid(),
+  "output_name": zod.string(),
+  "planned_batch_cost": zod.int().nullish().describe('Open orders: Σ expected × current cost + extra × planned ÷ output;\nfrozen once done.'),
+  "planned_qty": zod.number(),
+  "reference": zod.string().describe('`PR-14`.'),
+  "scrap_qty": zod.number().nullish(),
+  "scrap_rate": zod.number().nullish().describe('scrap ÷ (good + scrap).'),
+  "shortfall_of": zod.uuid().nullish().describe('The order this one was opened for after a short completion.'),
+  "started": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "status": zod.enum(['draft', 'in_progress', 'done', 'cancelled', 'voided']).describe('Where a production order stands. Cancelled and voided are final, as is done.'),
+  "total_cost": zod.int().nullish(),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish(),
+  "void_note": zod.string().nullish(),
+  "void_until": zod.iso.datetime({"offset":true}).nullish().describe('Completed + 24 h (done orders only).'),
+  "voided": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "yield_ratio": zod.number().nullish().describe('good ÷ planned.')
+})
+
+
+export const CancelProductionOrderParams = zod.object({
+  "id": zod.uuid().describe('Production order ID')
+})
+
+export const CancelProductionOrderBody = zod.object({
+  "note": zod.string().nullish()
+}).describe('`POST /production/orders/{id}/cancel`.')
+
+export const CancelProductionOrderResponse = zod.object({
+  "bom_id": zod.uuid(),
+  "bom_output_qty": zod.number(),
+  "bom_version": zod.int(),
+  "branch_id": zod.uuid(),
+  "branch_name": zod.string(),
+  "cancelled": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "completed": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "consumed_cost": zod.int().nullish(),
+  "cost_missing": zod.boolean(),
+  "created": zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),
+  "due_date": zod.iso.date().nullish(),
+  "expires_on": zod.iso.date().nullish().describe('`made_on + shelf_life_days`.'),
+  "extra_cost": zod.int().nullish(),
+  "extra_cost_per_batch": zod.int(),
+  "good_qty": zod.number().nullish(),
+  "id": zod.uuid(),
+  "inputs": zod.array(zod.object({
+  "actual_qty": zod.number(),
+  "bom_qty": zod.number().nullish().describe('The BOM line per batch, frozen on the order; `None` on an added input.'),
+  "expected_qty": zod.number(),
+  "from_bom": zod.boolean(),
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "on_hand": zod.number().nullish().describe('At the location, while the order is open.'),
+  "org_ingredient_id": zod.uuid(),
+  "short": zod.number().nullish().describe('`max(0, actual − on_hand)`, while open.'),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish().describe('Current while open; frozen once done.'),
+  "value": zod.int().nullish().describe('`actual × unit_cost`, piastres.')
+})).describe('Empty in lists.'),
+  "made_on": zod.iso.date().nullish(),
+  "note": zod.string().nullish(),
+  "number": zod.int(),
+  "org_id": zod.uuid(),
+  "output_item_id": zod.uuid(),
+  "output_name": zod.string(),
+  "planned_batch_cost": zod.int().nullish().describe('Open orders: Σ expected × current cost + extra × planned ÷ output;\nfrozen once done.'),
+  "planned_qty": zod.number(),
+  "reference": zod.string().describe('`PR-14`.'),
+  "scrap_qty": zod.number().nullish(),
+  "scrap_rate": zod.number().nullish().describe('scrap ÷ (good + scrap).'),
+  "shortfall_of": zod.uuid().nullish().describe('The order this one was opened for after a short completion.'),
+  "started": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "status": zod.enum(['draft', 'in_progress', 'done', 'cancelled', 'voided']).describe('Where a production order stands. Cancelled and voided are final, as is done.'),
+  "total_cost": zod.int().nullish(),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish(),
+  "void_note": zod.string().nullish(),
+  "void_until": zod.iso.datetime({"offset":true}).nullish().describe('Completed + 24 h (done orders only).'),
+  "voided": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "yield_ratio": zod.number().nullish().describe('good ÷ planned.')
+})
+
+
+export const CompleteProductionOrderParams = zod.object({
+  "id": zod.uuid().describe('Production order ID')
+})
+
+export const CompleteProductionOrderBody = zod.object({
+  "client_ref": zod.uuid().nullish(),
+  "good_qty": zod.number(),
+  "inputs": zod.array(zod.object({
+  "actual_qty": zod.number(),
+  "org_ingredient_id": zod.uuid()
+}).describe('An input quantity set by hand. An id not on the order adds it\n(`from_bom = false`); 0 on an added one removes it.')).nullish(),
+  "plan_shortfall": zod.boolean().optional().describe('Also open a draft order for what is still missing.'),
+  "scrap_qty": zod.number().optional()
+}).describe('`POST /production/orders/{id}/preview` and `/complete`.')
+
+export const CompleteProductionOrderResponse = zod.object({
+  "order": zod.object({
+  "bom_id": zod.uuid(),
+  "bom_output_qty": zod.number(),
+  "bom_version": zod.int(),
+  "branch_id": zod.uuid(),
+  "branch_name": zod.string(),
+  "cancelled": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "completed": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "consumed_cost": zod.int().nullish(),
+  "cost_missing": zod.boolean(),
+  "created": zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),
+  "due_date": zod.iso.date().nullish(),
+  "expires_on": zod.iso.date().nullish().describe('`made_on + shelf_life_days`.'),
+  "extra_cost": zod.int().nullish(),
+  "extra_cost_per_batch": zod.int(),
+  "good_qty": zod.number().nullish(),
+  "id": zod.uuid(),
+  "inputs": zod.array(zod.object({
+  "actual_qty": zod.number(),
+  "bom_qty": zod.number().nullish().describe('The BOM line per batch, frozen on the order; `None` on an added input.'),
+  "expected_qty": zod.number(),
+  "from_bom": zod.boolean(),
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "on_hand": zod.number().nullish().describe('At the location, while the order is open.'),
+  "org_ingredient_id": zod.uuid(),
+  "short": zod.number().nullish().describe('`max(0, actual − on_hand)`, while open.'),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish().describe('Current while open; frozen once done.'),
+  "value": zod.int().nullish().describe('`actual × unit_cost`, piastres.')
+})).describe('Empty in lists.'),
+  "made_on": zod.iso.date().nullish(),
+  "note": zod.string().nullish(),
+  "number": zod.int(),
+  "org_id": zod.uuid(),
+  "output_item_id": zod.uuid(),
+  "output_name": zod.string(),
+  "planned_batch_cost": zod.int().nullish().describe('Open orders: Σ expected × current cost + extra × planned ÷ output;\nfrozen once done.'),
+  "planned_qty": zod.number(),
+  "reference": zod.string().describe('`PR-14`.'),
+  "scrap_qty": zod.number().nullish(),
+  "scrap_rate": zod.number().nullish().describe('scrap ÷ (good + scrap).'),
+  "shortfall_of": zod.uuid().nullish().describe('The order this one was opened for after a short completion.'),
+  "started": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "status": zod.enum(['draft', 'in_progress', 'done', 'cancelled', 'voided']).describe('Where a production order stands. Cancelled and voided are final, as is done.'),
+  "total_cost": zod.int().nullish(),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish(),
+  "void_note": zod.string().nullish(),
+  "void_until": zod.iso.datetime({"offset":true}).nullish().describe('Completed + 24 h (done orders only).'),
+  "voided": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "yield_ratio": zod.number().nullish().describe('good ÷ planned.')
+}),
+  "shortfall_order": zod.union([zod.object({
+  "bom_id": zod.uuid(),
+  "bom_output_qty": zod.number(),
+  "bom_version": zod.int(),
+  "branch_id": zod.uuid(),
+  "branch_name": zod.string(),
+  "cancelled": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "completed": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "consumed_cost": zod.int().nullish(),
+  "cost_missing": zod.boolean(),
+  "created": zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),
+  "due_date": zod.iso.date().nullish(),
+  "expires_on": zod.iso.date().nullish().describe('`made_on + shelf_life_days`.'),
+  "extra_cost": zod.int().nullish(),
+  "extra_cost_per_batch": zod.int(),
+  "good_qty": zod.number().nullish(),
+  "id": zod.uuid(),
+  "inputs": zod.array(zod.object({
+  "actual_qty": zod.number(),
+  "bom_qty": zod.number().nullish().describe('The BOM line per batch, frozen on the order; `None` on an added input.'),
+  "expected_qty": zod.number(),
+  "from_bom": zod.boolean(),
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "on_hand": zod.number().nullish().describe('At the location, while the order is open.'),
+  "org_ingredient_id": zod.uuid(),
+  "short": zod.number().nullish().describe('`max(0, actual − on_hand)`, while open.'),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish().describe('Current while open; frozen once done.'),
+  "value": zod.int().nullish().describe('`actual × unit_cost`, piastres.')
+})).describe('Empty in lists.'),
+  "made_on": zod.iso.date().nullish(),
+  "note": zod.string().nullish(),
+  "number": zod.int(),
+  "org_id": zod.uuid(),
+  "output_item_id": zod.uuid(),
+  "output_name": zod.string(),
+  "planned_batch_cost": zod.int().nullish().describe('Open orders: Σ expected × current cost + extra × planned ÷ output;\nfrozen once done.'),
+  "planned_qty": zod.number(),
+  "reference": zod.string().describe('`PR-14`.'),
+  "scrap_qty": zod.number().nullish(),
+  "scrap_rate": zod.number().nullish().describe('scrap ÷ (good + scrap).'),
+  "shortfall_of": zod.uuid().nullish().describe('The order this one was opened for after a short completion.'),
+  "started": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "status": zod.enum(['draft', 'in_progress', 'done', 'cancelled', 'voided']).describe('Where a production order stands. Cancelled and voided are final, as is done.'),
+  "total_cost": zod.int().nullish(),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish(),
+  "void_note": zod.string().nullish(),
+  "void_until": zod.iso.datetime({"offset":true}).nullish().describe('Completed + 24 h (done orders only).'),
+  "voided": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "yield_ratio": zod.number().nullish().describe('good ÷ planned.')
+}),zod.null()]).optional(),
+  "warnings": zod.array(zod.object({
+  "code": zod.enum(['INPUT_SHORT', 'BELOW_ZERO', 'COST_MISSING', 'OVERUSE', 'UNDERUSE']),
+  "name": zod.string().nullish(),
+  "org_ingredient_id": zod.uuid().nullish(),
+  "qty": zod.number().nullish()
+}))
+})
+
+
+/**
+ * @summary `GET /production/orders/{id}/labels?lang=en|ar&copies=`: the batch's labels.
+ */
+export const GetProductionLabelsParams = zod.object({
+  "id": zod.uuid().describe('The production order')
+})
+
+export const GetProductionLabelsQueryParams = zod.object({
+  "lang": zod.string().optional().describe('`en` (default) or `ar`.'),
+  "copies": zod.int().optional().describe('How many labels; default = the good quantity rounded up, at most 500.')
+})
+
+export const GetProductionLabelsResponse = zod.unknown()
+
+
+export const PreviewProductionOrderParams = zod.object({
+  "id": zod.uuid().describe('Production order ID')
+})
+
+export const PreviewProductionOrderBody = zod.object({
+  "client_ref": zod.uuid().nullish(),
+  "good_qty": zod.number(),
+  "inputs": zod.array(zod.object({
+  "actual_qty": zod.number(),
+  "org_ingredient_id": zod.uuid()
+}).describe('An input quantity set by hand. An id not on the order adds it\n(`from_bom = false`); 0 on an added one removes it.')).nullish(),
+  "plan_shortfall": zod.boolean().optional().describe('Also open a draft order for what is still missing.'),
+  "scrap_qty": zod.number().optional()
+}).describe('`POST /production/orders/{id}/preview` and `/complete`.')
+
+export const PreviewProductionOrderResponse = zod.object({
+  "consumed_cost": zod.int().nullish(),
+  "cost_missing": zod.boolean(),
+  "extra_cost": zod.int(),
+  "good_qty": zod.number(),
+  "inputs": zod.array(zod.object({
+  "actual_qty": zod.number(),
+  "expected_qty": zod.number().describe('BOM × (good + scrap) ÷ output.'),
+  "name": zod.string(),
+  "on_hand": zod.number(),
+  "org_ingredient_id": zod.uuid(),
+  "short": zod.number(),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish(),
+  "variance": zod.number().describe('actual − expected.'),
+  "variance_value": zod.int().nullish()
+}).describe('One input in a preview: what the BOM expects against what is used.')),
+  "planned_qty": zod.number(),
+  "planned_unit_cost": zod.number().nullish().describe('Planned batch cost ÷ planned.'),
+  "scrap_qty": zod.number(),
+  "scrap_rate": zod.number(),
+  "shortfall_qty": zod.number().describe('`max(0, planned − good − scrap)`.'),
+  "total_cost": zod.int().nullish(),
+  "unit_cost": zod.number().nullish(),
+  "warnings": zod.array(zod.object({
+  "code": zod.enum(['INPUT_SHORT', 'BELOW_ZERO', 'COST_MISSING', 'OVERUSE', 'UNDERUSE']),
+  "name": zod.string().nullish(),
+  "org_ingredient_id": zod.uuid().nullish(),
+  "qty": zod.number().nullish()
+})),
+  "yield_ratio": zod.number()
+}).describe('What completing would do; writes nothing.')
+
+
+export const StartProductionOrderParams = zod.object({
+  "id": zod.uuid().describe('Production order ID')
+})
+
+export const StartProductionOrderResponse = zod.object({
+  "bom_id": zod.uuid(),
+  "bom_output_qty": zod.number(),
+  "bom_version": zod.int(),
+  "branch_id": zod.uuid(),
+  "branch_name": zod.string(),
+  "cancelled": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "completed": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "consumed_cost": zod.int().nullish(),
+  "cost_missing": zod.boolean(),
+  "created": zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),
+  "due_date": zod.iso.date().nullish(),
+  "expires_on": zod.iso.date().nullish().describe('`made_on + shelf_life_days`.'),
+  "extra_cost": zod.int().nullish(),
+  "extra_cost_per_batch": zod.int(),
+  "good_qty": zod.number().nullish(),
+  "id": zod.uuid(),
+  "inputs": zod.array(zod.object({
+  "actual_qty": zod.number(),
+  "bom_qty": zod.number().nullish().describe('The BOM line per batch, frozen on the order; `None` on an added input.'),
+  "expected_qty": zod.number(),
+  "from_bom": zod.boolean(),
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "on_hand": zod.number().nullish().describe('At the location, while the order is open.'),
+  "org_ingredient_id": zod.uuid(),
+  "short": zod.number().nullish().describe('`max(0, actual − on_hand)`, while open.'),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish().describe('Current while open; frozen once done.'),
+  "value": zod.int().nullish().describe('`actual × unit_cost`, piastres.')
+})).describe('Empty in lists.'),
+  "made_on": zod.iso.date().nullish(),
+  "note": zod.string().nullish(),
+  "number": zod.int(),
+  "org_id": zod.uuid(),
+  "output_item_id": zod.uuid(),
+  "output_name": zod.string(),
+  "planned_batch_cost": zod.int().nullish().describe('Open orders: Σ expected × current cost + extra × planned ÷ output;\nfrozen once done.'),
+  "planned_qty": zod.number(),
+  "reference": zod.string().describe('`PR-14`.'),
+  "scrap_qty": zod.number().nullish(),
+  "scrap_rate": zod.number().nullish().describe('scrap ÷ (good + scrap).'),
+  "shortfall_of": zod.uuid().nullish().describe('The order this one was opened for after a short completion.'),
+  "started": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "status": zod.enum(['draft', 'in_progress', 'done', 'cancelled', 'voided']).describe('Where a production order stands. Cancelled and voided are final, as is done.'),
+  "total_cost": zod.int().nullish(),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish(),
+  "void_note": zod.string().nullish(),
+  "void_until": zod.iso.datetime({"offset":true}).nullish().describe('Completed + 24 h (done orders only).'),
+  "voided": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "yield_ratio": zod.number().nullish().describe('good ÷ planned.')
+})
+
+
+export const VoidProductionOrderParams = zod.object({
+  "id": zod.uuid().describe('Production order ID')
+})
+
+export const VoidProductionOrderBody = zod.object({
+  "note": zod.string()
+}).describe('`POST /production/orders/{id}/void`. The note is required and non-blank.')
+
+export const VoidProductionOrderResponse = zod.object({
+  "bom_id": zod.uuid(),
+  "bom_output_qty": zod.number(),
+  "bom_version": zod.int(),
+  "branch_id": zod.uuid(),
+  "branch_name": zod.string(),
+  "cancelled": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "completed": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "consumed_cost": zod.int().nullish(),
+  "cost_missing": zod.boolean(),
+  "created": zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),
+  "due_date": zod.iso.date().nullish(),
+  "expires_on": zod.iso.date().nullish().describe('`made_on + shelf_life_days`.'),
+  "extra_cost": zod.int().nullish(),
+  "extra_cost_per_batch": zod.int(),
+  "good_qty": zod.number().nullish(),
+  "id": zod.uuid(),
+  "inputs": zod.array(zod.object({
+  "actual_qty": zod.number(),
+  "bom_qty": zod.number().nullish().describe('The BOM line per batch, frozen on the order; `None` on an added input.'),
+  "expected_qty": zod.number(),
+  "from_bom": zod.boolean(),
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "on_hand": zod.number().nullish().describe('At the location, while the order is open.'),
+  "org_ingredient_id": zod.uuid(),
+  "short": zod.number().nullish().describe('`max(0, actual − on_hand)`, while open.'),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish().describe('Current while open; frozen once done.'),
+  "value": zod.int().nullish().describe('`actual × unit_cost`, piastres.')
+})).describe('Empty in lists.'),
+  "made_on": zod.iso.date().nullish(),
+  "note": zod.string().nullish(),
+  "number": zod.int(),
+  "org_id": zod.uuid(),
+  "output_item_id": zod.uuid(),
+  "output_name": zod.string(),
+  "planned_batch_cost": zod.int().nullish().describe('Open orders: Σ expected × current cost + extra × planned ÷ output;\nfrozen once done.'),
+  "planned_qty": zod.number(),
+  "reference": zod.string().describe('`PR-14`.'),
+  "scrap_qty": zod.number().nullish(),
+  "scrap_rate": zod.number().nullish().describe('scrap ÷ (good + scrap).'),
+  "shortfall_of": zod.uuid().nullish().describe('The order this one was opened for after a short completion.'),
+  "started": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "status": zod.enum(['draft', 'in_progress', 'done', 'cancelled', 'voided']).describe('Where a production order stands. Cancelled and voided are final, as is done.'),
+  "total_cost": zod.int().nullish(),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish(),
+  "void_note": zod.string().nullish(),
+  "void_until": zod.iso.datetime({"offset":true}).nullish().describe('Completed + 24 h (done orders only).'),
+  "voided": zod.union([zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),zod.null()]).optional(),
+  "yield_ratio": zod.number().nullish().describe('good ÷ planned.')
+})
+
+
+export const ListProductionBomsParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const ListProductionBomsQueryParams = zod.object({
+  "output_item_id": zod.uuid().optional().describe('Only this product\'s versions.'),
+  "include_inactive": zod.boolean().optional().describe('Include versions that are not active (default: active only).'),
+  "branch_id": zod.uuid().optional().describe('Show costs at this location (else the org\'s cost).')
+})
+
+export const ListProductionBomsResponseItem = zod.object({
+  "batch_cost": zod.int().nullish(),
+  "cost_missing": zod.boolean(),
+  "created": zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),
+  "extra_cost_per_batch": zod.int(),
+  "id": zod.uuid(),
+  "ingredients_cost": zod.int().nullish(),
+  "is_active": zod.boolean(),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "is_producible": zod.boolean().describe('The input is itself a made item (a prep item).'),
+  "line_cost": zod.int().nullish(),
+  "name": zod.string(),
+  "org_ingredient_id": zod.uuid(),
+  "position": zod.int(),
+  "quantity": zod.number(),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish()
+})),
+  "note": zod.string().nullish(),
+  "org_id": zod.uuid(),
+  "output_item_id": zod.uuid(),
+  "output_name": zod.string(),
+  "output_qty": zod.number(),
+  "shelf_life_days": zod.int().nullish(),
+  "unit": zod.string(),
+  "version": zod.int()
+})
+export const ListProductionBomsResponse = zod.array(ListProductionBomsResponseItem)
+
+
+export const CreateProductionBomParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const CreateProductionBomBody = zod.object({
+  "client_ref": zod.uuid().nullish(),
+  "extra_cost_per_batch": zod.int().nullish().describe('Piastres per batch; absent = 0.'),
+  "lines": zod.array(zod.object({
+  "org_ingredient_id": zod.uuid(),
+  "quantity": zod.number(),
+  "unit": zod.string().describe('Any unit of the item\'s family; normalised and yield-grossed server-side.')
+}).describe('One BOM line as sent.')),
+  "note": zod.string().nullish(),
+  "output_item_id": zod.uuid(),
+  "output_qty": zod.number(),
+  "shelf_life_days": zod.int().nullish().describe('`null` clears the item\'s shelf life; absent leaves it.')
+}).describe('`POST /production/orgs/{org_id}/boms` (version 1, active).')
+
+export const CreateProductionBomResponse = zod.object({
+  "batch_cost": zod.int().nullish(),
+  "cost_missing": zod.boolean(),
+  "created": zod.object({
+  "at": zod.iso.datetime({"offset":true}),
+  "by": zod.uuid(),
+  "by_name": zod.string()
+}).describe('Who did a step and when.'),
+  "extra_cost_per_batch": zod.int(),
+  "id": zod.uuid(),
+  "ingredients_cost": zod.int().nullish(),
+  "is_active": zod.boolean(),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "is_producible": zod.boolean().describe('The input is itself a made item (a prep item).'),
+  "line_cost": zod.int().nullish(),
+  "name": zod.string(),
+  "org_ingredient_id": zod.uuid(),
+  "position": zod.int(),
+  "quantity": zod.number(),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish()
+})),
+  "note": zod.string().nullish(),
+  "org_id": zod.uuid(),
+  "output_item_id": zod.uuid(),
+  "output_name": zod.string(),
+  "output_qty": zod.number(),
+  "shelf_life_days": zod.int().nullish(),
+  "unit": zod.string(),
+  "version": zod.int()
+})
+
+
+export const ListProductionLocationsParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const ListProductionLocationsResponseItem = zod.object({
+  "branch_id": zod.uuid(),
+  "kind": zod.enum(['branch', 'warehouse', 'factory']).describe('Always `factory` today; kept so a client can group locations by kind.'),
+  "name": zod.string(),
+  "open_orders": zod.int().describe('Draft + in-progress orders.')
+}).describe('A factory (`branches.kind = \'factory\'`) and its open orders.')
+export const ListProductionLocationsResponse = zod.array(ListProductionLocationsResponseItem)
+
+
+export const ListProductionProductsParams = zod.object({
+  "org_id": zod.uuid().describe('Organization ID')
+})
+
+export const ListProductionProductsQueryParams = zod.object({
+  "branch_id": zod.uuid().optional().describe('Show costs at this location (else the org\'s cost).')
+})
+
+export const ListProductionProductsResponseItem = zod.object({
+  "active_bom": zod.union([zod.object({
+  "batch_cost": zod.int().nullish(),
+  "cost_missing": zod.boolean(),
+  "extra_cost_per_batch": zod.int(),
+  "id": zod.uuid(),
+  "ingredients_cost": zod.int().nullish(),
+  "output_qty": zod.number(),
+  "version": zod.int()
+}).describe('The active BOM at a glance.'),zod.null()]).optional(),
+  "category_name": zod.string().nullish(),
+  "is_producible": zod.boolean(),
+  "name": zod.string(),
+  "org_ingredient_id": zod.uuid(),
+  "shelf_life_days": zod.int().nullish(),
+  "unit": zod.string(),
+  "versions": zod.int()
+}).describe('A producible item (or a candidate for one).')
+export const ListProductionProductsResponse = zod.array(ListProductionProductsResponseItem)
+
+
+/**
+ * @summary `GET /production/orgs/{org_id}/reports/consumption`: what production used, by ingredient.
+ */
+export const ProductionReportConsumptionParams = zod.object({
+  "org_id": zod.uuid().describe('The organization')
+})
+
+export const ProductionReportConsumptionQueryParams = zod.object({
+  "from": zod.iso.datetime({"offset":true}).optional(),
+  "to": zod.iso.datetime({"offset":true}).optional(),
+  "branch_id": zod.uuid().optional().describe('One producing location; default every one the caller may read.'),
+  "output_item_id": zod.uuid().optional().describe('One product.')
+})
+
+export const ProductionReportConsumptionResponseItem = zod.object({
+  "name": zod.string(),
+  "org_ingredient_id": zod.uuid(),
+  "qty": zod.number(),
+  "unit": zod.string(),
+  "value": zod.int().nullish()
+})
+export const ProductionReportConsumptionResponse = zod.array(ProductionReportConsumptionResponseItem)
+
+
+/**
+ * @summary `GET /production/orgs/{org_id}/reports/cost-trend`: each done order's unit cost over time.
+ */
+export const ProductionReportCostTrendParams = zod.object({
+  "org_id": zod.uuid().describe('The organization')
+})
+
+export const ProductionReportCostTrendQueryParams = zod.object({
+  "from": zod.iso.datetime({"offset":true}).optional(),
+  "to": zod.iso.datetime({"offset":true}).optional(),
+  "branch_id": zod.uuid().optional().describe('One producing location; default every one the caller may read.'),
+  "output_item_id": zod.uuid().optional().describe('One product.')
+})
+
+export const ProductionReportCostTrendResponseItem = zod.object({
+  "completed_on": zod.iso.date(),
+  "cost_missing": zod.boolean(),
+  "good_qty": zod.number(),
+  "name": zod.string(),
+  "order_id": zod.uuid(),
+  "output_item_id": zod.uuid(),
+  "reference": zod.string(),
+  "unit": zod.string(),
+  "unit_cost": zod.number().nullish()
+})
+export const ProductionReportCostTrendResponse = zod.array(ProductionReportCostTrendResponseItem)
+
+
+/**
+ * @summary `GET /production/orgs/{org_id}/reports/output`: what was made, by product and day.
+ */
+export const ProductionReportOutputParams = zod.object({
+  "org_id": zod.uuid().describe('The organization')
+})
+
+export const ProductionReportOutputQueryParams = zod.object({
+  "from": zod.iso.datetime({"offset":true}).optional(),
+  "to": zod.iso.datetime({"offset":true}).optional(),
+  "branch_id": zod.uuid().optional().describe('One producing location; default every one the caller may read.'),
+  "output_item_id": zod.uuid().optional().describe('One product.')
+})
+
+export const ProductionReportOutputResponseItem = zod.object({
+  "day": zod.iso.date(),
+  "good_qty": zod.number(),
+  "name": zod.string(),
+  "output_item_id": zod.uuid(),
+  "unit": zod.string(),
+  "value": zod.int().nullish()
+}).describe('Output by product and day.')
+export const ProductionReportOutputResponse = zod.array(ProductionReportOutputResponseItem)
+
+
+/**
+ * @summary `GET /production/orgs/{org_id}/reports/variance`: expected against actual use, by product and ingredient.
+ */
+export const ProductionReportVarianceParams = zod.object({
+  "org_id": zod.uuid().describe('The organization')
+})
+
+export const ProductionReportVarianceQueryParams = zod.object({
+  "from": zod.iso.datetime({"offset":true}).optional(),
+  "to": zod.iso.datetime({"offset":true}).optional(),
+  "branch_id": zod.uuid().optional().describe('One producing location; default every one the caller may read.'),
+  "output_item_id": zod.uuid().optional().describe('One product.')
+})
+
+export const ProductionReportVarianceResponseItem = zod.object({
+  "actual": zod.number(),
+  "expected": zod.number(),
+  "name": zod.string(),
+  "orders": zod.int(),
+  "org_ingredient_id": zod.uuid(),
+  "output_item_id": zod.uuid(),
+  "output_name": zod.string(),
+  "unit": zod.string(),
+  "variance": zod.number(),
+  "variance_value": zod.int().nullish()
+})
+export const ProductionReportVarianceResponse = zod.array(ProductionReportVarianceResponseItem)
+
+
+/**
+ * @summary `GET /production/orgs/{org_id}/reports/yield`: planned against good and scrap, by product.
+ */
+export const ProductionReportYieldParams = zod.object({
+  "org_id": zod.uuid().describe('The organization')
+})
+
+export const ProductionReportYieldQueryParams = zod.object({
+  "from": zod.iso.datetime({"offset":true}).optional(),
+  "to": zod.iso.datetime({"offset":true}).optional(),
+  "branch_id": zod.uuid().optional().describe('One producing location; default every one the caller may read.'),
+  "output_item_id": zod.uuid().optional().describe('One product.')
+})
+
+export const ProductionReportYieldResponseItem = zod.object({
+  "avg_unit_cost": zod.number().nullish(),
+  "good": zod.number(),
+  "name": zod.string(),
+  "orders": zod.int(),
+  "output_item_id": zod.uuid(),
+  "planned": zod.number(),
+  "scrap": zod.number(),
+  "scrap_rate": zod.number(),
+  "total_cost": zod.int().nullish(),
+  "unit": zod.string(),
+  "yield_ratio": zod.number()
+})
+export const ProductionReportYieldResponse = zod.array(ProductionReportYieldResponseItem)
 
 
 /**
@@ -22348,7 +24733,8 @@ export const SignupResponse = zod.object({
   "name": zod.string(),
   "org_id": zod.uuid().nullish(),
   "phone": zod.string().nullish(),
-  "role": zod.enum(['super_admin', 'org_admin', 'branch_manager', 'teller', 'waiter', 'kitchen'])
+  "role": zod.enum(['super_admin', 'org_admin', 'branch_manager', 'teller', 'waiter', 'kitchen']),
+  "till_close_report": zod.union([zod.enum(['show', 'hide']).describe('This person\'s own rule for what a till shows after they close it\n(`show` | `hide`); `null` follows the branch. Filled by the users\nendpoints the dashboards read (`GET /users`, `GET /users/{id}`,\n`PATCH /users/{id}`); every other response that carries a\n`UserPublic` (sign-in, sign-up, create) leaves it `null`. Additive.'),zod.null()]).optional()
 })
 }).and(zod.object({
   "branch_id": zod.uuid().describe('The first (and, on Free, only) branch.'),
@@ -22894,25 +25280,52 @@ export const CreatePurchaseOrderResponse = zod.object({
 
 
 /**
- * @summary Ingredients at/below their reorder point (par_min, else reorder_threshold),
-with the quantity to reach the order-up-to level (par_max), grouped by the
-ingredient's default supplier — the basis for one-click "create PO".
+ * @summary Ingredients at/below their reorder point (`par_min`), with the quantity to
+reach the order-up-to level (`par_max`) after what is already on order or on
+the way, rounded up to whole packs, grouped by location and the
+ingredient's default supplier: the basis for one-click "create PO". The nil
+UUID means every location the caller may read.
  */
 export const ReorderSuggestionsParams = zod.object({
-  "branch_id": zod.uuid().describe('Branch ID')
+  "branch_id": zod.uuid().describe('Location ID, or the all-zeros UUID for every location the caller may read')
+})
+
+export const ReorderSuggestionsQueryParams = zod.object({
+  "include_covered": zod.boolean().optional().describe('Also return the items that are low on the shelf but already covered by\nwhat is on order or on the way, as `suggested_qty: 0, covered: true`.\nDefault false: only items that still need ordering.')
 })
 
 export const ReorderSuggestionsResponseItem = zod.object({
+  "branch_id": zod.uuid().describe('The location (branch, warehouse or factory) the lines are for.'),
+  "branch_kind": zod.string().describe('`branch`, `warehouse` or `factory` (a factory is its own kind and buys\nlike a warehouse, RELEASE-D §5.1b).'),
+  "branch_name": zod.string(),
   "lines": zod.array(zod.object({
+  "branch_id": zod.uuid().describe('The location this line is for (the same as its group\'s `branch_id`),\nso a flat list or an export needs no group lookup.'),
+  "branch_name": zod.string(),
+  "covered": zod.boolean().describe('Low on the shelf, but what is on order or on the way already covers it\n(`suggested_qty` is 0). Only returned with `include_covered=true`.'),
+  "in_transit": zod.number().describe('Base units on the way here in dispatched transfers.'),
   "ingredient_name": zod.string(),
   "on_hand": zod.number(),
+  "on_order": zod.number().describe('Base units on open purchase orders at this location (drafts and\nto-approve orders included).'),
+  "on_order_draft": zod.number().describe('The part of `on_order` that sits in DRAFT orders, shown apart.'),
+  "open_orders": zod.array(zod.object({
+  "id": zod.uuid(),
+  "quantity": zod.number().describe('Base units this order still owes for the ingredient.'),
+  "reference": zod.string().nullish().describe('The order\'s reference, when it has one.'),
+  "status": zod.string().describe('`draft`, `to_approve`, `ordered` or `partially_received`.'),
+  "supplier_name": zod.string().nullish()
+}).describe('One open purchase order that still owes an ingredient to a location.')).describe('The open purchase orders behind `on_order`.'),
   "org_ingredient_id": zod.uuid(),
-  "suggested_qty": zod.number().describe('Quantity (in base units) to bring stock up to the order-up-to level.'),
+  "pack_size": zod.number().nullish().describe('Base units per pack; set together with `pack_unit`.'),
+  "pack_unit": zod.string().nullish().describe('The named pack the item is bought in (for example "case"), if any.'),
+  "par_max": zod.number().nullish().describe('The order-up-to level; `null` when only a reorder point is set.'),
+  "par_min": zod.number().describe('The reorder point (`par_min`) the item is at or below.'),
+  "suggested_packs": zod.number().nullish().describe('`suggested_qty / pack_size` when the item has a pack.'),
+  "suggested_qty": zod.number().describe('Quantity (in base units) still to order: the shortfall to the\norder-up-to level after on-order and on-the-way, rounded up to whole\npacks. 0 when the line is `covered`.'),
   "unit": zod.string()
-}).describe('One ingredient to reorder, with the quantity needed to reach its order-up-to\nlevel (par_max, else the reorder point).')),
+}).describe('One ingredient to reorder at one location, netted against what is already\non order or on the way and rounded up to whole packs.')),
   "supplier_id": zod.uuid().nullish(),
   "supplier_name": zod.string().nullish()
-}).describe('Reorder suggestions grouped by the ingredient\'s default supplier so the\ndashboard can raise one draft PO per supplier.')
+}).describe('Reorder suggestions grouped by location and the ingredient\'s default\nsupplier so the dashboard can raise one draft PO per place and supplier.')
 export const ReorderSuggestionsResponse = zod.array(ReorderSuggestionsResponseItem)
 
 
@@ -24021,12 +26434,15 @@ export const BranchLowStockParams = zod.object({
 export const BranchLowStockResponseItem = zod.object({
   "branch_id": zod.uuid(),
   "branch_name": zod.string(),
+  "in_transit": zod.number().optional().describe('Base units on the way here in dispatched transfers.'),
   "ingredient_name": zod.string(),
   "on_hand": zod.number(),
+  "on_order": zod.number().optional().describe('Base units on open purchase orders at this branch (drafts included).'),
+  "on_order_draft": zod.number().optional().describe('The part of `on_order` that sits in DRAFT orders.'),
   "org_ingredient_id": zod.uuid(),
   "par_max": zod.number().nullish().describe('Order-up-to level; `null` when only a reorder point is set.'),
   "par_min": zod.number().describe('Reorder point the item is at or below.'),
-  "suggested_qty": zod.number().describe('Quantity to bring stock back to par_max (or par_min when no max is set).'),
+  "suggested_qty": zod.number().describe('Quantity still to order to bring stock back to par_max (or par_min when\nno max is set): netted against `on_order` and `in_transit`, rounded up\nto whole packs. 0 when what is coming already covers it.'),
   "supplier_id": zod.uuid().nullish().describe('Default supplier for this ingredient (for one-click "create PO"); may be null.'),
   "supplier_name": zod.string().nullish(),
   "unit": zod.string()
@@ -25012,12 +27428,15 @@ export const OrgLowStockParams = zod.object({
 export const OrgLowStockResponseItem = zod.object({
   "branch_id": zod.uuid(),
   "branch_name": zod.string(),
+  "in_transit": zod.number().optional().describe('Base units on the way here in dispatched transfers.'),
   "ingredient_name": zod.string(),
   "on_hand": zod.number(),
+  "on_order": zod.number().optional().describe('Base units on open purchase orders at this branch (drafts included).'),
+  "on_order_draft": zod.number().optional().describe('The part of `on_order` that sits in DRAFT orders.'),
   "org_ingredient_id": zod.uuid(),
   "par_max": zod.number().nullish().describe('Order-up-to level; `null` when only a reorder point is set.'),
   "par_min": zod.number().describe('Reorder point the item is at or below.'),
-  "suggested_qty": zod.number().describe('Quantity to bring stock back to par_max (or par_min when no max is set).'),
+  "suggested_qty": zod.number().describe('Quantity still to order to bring stock back to par_max (or par_min when\nno max is set): netted against `on_order` and `in_transit`, rounded up\nto whole packs. 0 when what is coming already covers it.'),
   "supplier_id": zod.uuid().nullish().describe('Default supplier for this ingredient (for one-click "create PO"); may be null.'),
   "supplier_name": zod.string().nullish(),
   "unit": zod.string()
@@ -31987,7 +34406,8 @@ export const ListUsersResponseItem = zod.object({
   "name": zod.string(),
   "org_id": zod.uuid().nullish(),
   "phone": zod.string().nullish(),
-  "role": zod.enum(['super_admin', 'org_admin', 'branch_manager', 'teller', 'waiter', 'kitchen'])
+  "role": zod.enum(['super_admin', 'org_admin', 'branch_manager', 'teller', 'waiter', 'kitchen']),
+  "till_close_report": zod.union([zod.enum(['show', 'hide']).describe('This person\'s own rule for what a till shows after they close it\n(`show` | `hide`); `null` follows the branch. Filled by the users\nendpoints the dashboards read (`GET /users`, `GET /users/{id}`,\n`PATCH /users/{id}`); every other response that carries a\n`UserPublic` (sign-in, sign-up, create) leaves it `null`. Additive.'),zod.null()]).optional()
 })
 export const ListUsersResponse = zod.array(ListUsersResponseItem)
 
@@ -32022,7 +34442,8 @@ export const CreateUserResponse = zod.object({
   "name": zod.string(),
   "org_id": zod.uuid().nullish(),
   "phone": zod.string().nullish(),
-  "role": zod.enum(['super_admin', 'org_admin', 'branch_manager', 'teller', 'waiter', 'kitchen'])
+  "role": zod.enum(['super_admin', 'org_admin', 'branch_manager', 'teller', 'waiter', 'kitchen']),
+  "till_close_report": zod.union([zod.enum(['show', 'hide']).describe('This person\'s own rule for what a till shows after they close it\n(`show` | `hide`); `null` follows the branch. Filled by the users\nendpoints the dashboards read (`GET /users`, `GET /users/{id}`,\n`PATCH /users/{id}`); every other response that carries a\n`UserPublic` (sign-in, sign-up, create) leaves it `null`. Additive.'),zod.null()]).optional()
 })
 })
 
@@ -32052,7 +34473,8 @@ export const GetUserResponse = zod.object({
   "name": zod.string(),
   "org_id": zod.uuid().nullish(),
   "phone": zod.string().nullish(),
-  "role": zod.enum(['super_admin', 'org_admin', 'branch_manager', 'teller', 'waiter', 'kitchen'])
+  "role": zod.enum(['super_admin', 'org_admin', 'branch_manager', 'teller', 'waiter', 'kitchen']),
+  "till_close_report": zod.union([zod.enum(['show', 'hide']).describe('This person\'s own rule for what a till shows after they close it\n(`show` | `hide`); `null` follows the branch. Filled by the users\nendpoints the dashboards read (`GET /users`, `GET /users/{id}`,\n`PATCH /users/{id}`); every other response that carries a\n`UserPublic` (sign-in, sign-up, create) leaves it `null`. Additive.'),zod.null()]).optional()
 })
 
 
@@ -32084,7 +34506,8 @@ export const UpdateUserBody = zod.object({
   "password": zod.string().min(updateUserBodyPasswordMin).nullish().describe('Plain-text new password, at least 8 characters (`PASSWORD_TOO_SHORT`).\nServer-side bcrypt-hashed. A new password ends the person\'s dashboard\nsessions; when they changed their own, the session they did it from is\nkept. Their till (PIN) sessions are kept unless `end_till_sessions`.'),
   "phone": zod.string().nullish(),
   "pin": zod.string().min(updateUserBodyPinMin).max(updateUserBodyPinMax).regex(updateUserBodyPinRegExp).nullish().describe('A NEW PIN is exactly 6 digits; an existing shorter one keeps working\nuntil it is changed.'),
-  "role": zod.union([zod.enum(['super_admin', 'org_admin', 'branch_manager', 'teller', 'waiter', 'kitchen']).describe('Only org-admins and above can change roles. Promoting to\n`super_admin` requires the caller to be a super-admin.'),zod.null()]).optional()
+  "role": zod.union([zod.enum(['super_admin', 'org_admin', 'branch_manager', 'teller', 'waiter', 'kitchen']).describe('Only org-admins and above can change roles. Promoting to\n`super_admin` requires the caller to be a super-admin.'),zod.null()]).optional(),
+  "till_close_report": zod.union([zod.enum(['show', 'hide']).describe('What a till shows after this person closes it. Absent keeps their\nrule; an explicit `null` returns them to the branch\'s rule; a value\noverrides it. Same permission as the rest of this request.'),zod.null()]).optional()
 })
 
 export const UpdateUserResponse = zod.object({
@@ -32095,7 +34518,8 @@ export const UpdateUserResponse = zod.object({
   "name": zod.string(),
   "org_id": zod.uuid().nullish(),
   "phone": zod.string().nullish(),
-  "role": zod.enum(['super_admin', 'org_admin', 'branch_manager', 'teller', 'waiter', 'kitchen'])
+  "role": zod.enum(['super_admin', 'org_admin', 'branch_manager', 'teller', 'waiter', 'kitchen']),
+  "till_close_report": zod.union([zod.enum(['show', 'hide']).describe('This person\'s own rule for what a till shows after they close it\n(`show` | `hide`); `null` follows the branch. Filled by the users\nendpoints the dashboards read (`GET /users`, `GET /users/{id}`,\n`PATCH /users/{id}`); every other response that carries a\n`UserPublic` (sign-in, sign-up, create) leaves it `null`. Additive.'),zod.null()]).optional()
 })
 
 
