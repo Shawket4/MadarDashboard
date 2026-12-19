@@ -8,8 +8,10 @@ import { EmptyState } from "@/components/app/empty-state";
 import { ExportButton } from "@/components/app/export-button";
 import { SegmentedControl } from "@/components/app/segmented-control";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
+import { getErrorMessage } from "@/data/api/errors";
 import type { StockTransfer, TransferDifference, TransferLineInput } from "@/data/api/generated/models";
-import { getListTransfersQueryKey, listTransfers, useListBranches, useListTransfers, useListTransferDifferenceReviews, useTransferLocations } from "@/data/api/generated/api";
+import { getListTransfersQueryKey, getTransfer, listTransfers, useListBranches, useListTransfers, useListTransferDifferenceReviews, useTransferLocations } from "@/data/api/generated/api";
 import { keepWhilePaging } from "@/data/api/keep-while-paging";
 import { useRowWindow } from "@/hooks/use-paging";
 import { useAuthz, useAuthzAt } from "@/data/authz/use-authz";
@@ -97,6 +99,15 @@ export function TransfersPage() {
 
   const columns = useMemo(() => listColumns(t), [t]);
 
+  // A row of the in-transit report may sit outside the loaded window: fetch it by id.
+  const openById = async (id: string) => {
+    const known = (transfers.data ?? []).find((x) => x.id === id);
+    try {
+      openTransfer(known ?? (await getTransfer(id)));
+    } catch (e) {
+      toast.error(getErrorMessage(e));
+    }
+  };
   const openTransfer = (tr: StockTransfer) => { setOpenedSnapshot(tr); setOpenId(tr.id); };
 
   const handleExport = async () => {
@@ -194,7 +205,7 @@ export function TransfersPage() {
       ) : tab === "charges" ? (
         <TransfersChargesTab />
       ) : tab === "dispatched" ? (
-        <TransfersInTransitTab onOpenTransfer={(id) => { const tr = (transfers.data ?? []).find((x) => x.id === id); if (tr) openTransfer(tr); }} />
+        <TransfersInTransitTab onOpenTransfer={(id) => void openById(id)} />
       ) : tab === "requested" ? (
         <TransfersRequestsTab rows={transfers.data ?? []} loading={transfers.isLoading} error={transfers.error} onRetry={() => void transfers.refetch()} onOpen={openTransfer} myBranchIds={myBranchIds} />
       ) : tab === "draft" ? (

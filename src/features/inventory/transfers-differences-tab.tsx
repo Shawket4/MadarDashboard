@@ -37,7 +37,15 @@ export function TransfersDifferencesTab({ review, canResolve }: { review: boolea
   const orgId = useOrgId();
   const { from, to } = useScope();
   const [settling, setSettling] = useState<TransferDifference | null>(null);
-  const reviews = useListTransferDifferenceReviews(orgId ?? "", { state: "all", ...periodParams({ from, to }) }, { query: { enabled: !!orgId && review } });
+  // Open differences always show, whatever the period; settled ones follow the period.
+  const openRows = useListTransferDifferenceReviews(orgId ?? "", { state: "open" }, { query: { enabled: !!orgId && review } });
+  const doneRows = useListTransferDifferenceReviews(orgId ?? "", { state: "resolved", ...periodParams({ from, to }) }, { query: { enabled: !!orgId && review } });
+  const reviews = {
+    data: [...(openRows.data ?? []), ...(doneRows.data ?? [])],
+    isLoading: openRows.isLoading || doneRows.isLoading,
+    error: openRows.error ?? doneRows.error,
+    refetch: () => Promise.all([openRows.refetch(), doneRows.refetch()]),
+  };
   const old = useTransferDifferences(orgId ?? "", periodParams({ from, to }), { query: { enabled: !!orgId && !review } });
 
   const reviewColumns = useMemo<ColumnDef<TransferDifference>[]>(
