@@ -36,7 +36,7 @@ const { PoDetailSheet } = await import("./po-detail-sheet");
 
 const base = {
   id: "po-1", reference: "PO-221", status: "to_approve", supplier_name: "Delta Mills", branch_id: "f1", branch_name: "Main Factory",
-  created_at: "2026-12-01T08:00:00Z", updated_at: "2026-12-01T08:00:00Z", submitted_at: "2026-12-02T08:00:00Z",
+  created_at: "2026-12-01T08:00:00Z", updated_at: "2026-12-01T08:00:00Z", submitted_at: "2026-12-02T08:00:00Z", created_by_name: "Omar", submitted_by_name: "Sara",
   total: 250000, approval_line: 100000, is_late: false, expected_at: null,
   lines: [{ id: "l1", ingredient_name: "Flour", org_ingredient_id: "flour", purchase_unit: "sack", quantity_ordered: 10, quantity_received: 4, quantity_returned: 1, quantity_to_replace: 0, line_cost: 250000 }],
 };
@@ -86,8 +86,8 @@ describe("PoDetailSheet", () => {
     mount();
     const timeline = screen.getByTestId("po-timeline");
     const items = within(timeline).getAllByRole("listitem").map((li) => li.textContent ?? "");
-    expect(items[0]).toContain("Created");
-    expect(items[1]).toContain("Submitted for approval");
+    expect(items[0]).toContain("Created · Omar");
+    expect(items[1]).toContain("Submitted for approval · Sara");
     expect(items[2]).toContain("Sent back");
     expect(items[2]).toContain("Price too high");
     expect(items[3]).toContain("Received · Sara");

@@ -40,16 +40,16 @@ interface Props {
 interface Stamp { at: string; text: string; note?: string | null }
 
 /** "Created · " with no name known reads "Created". */
-const stamped = (t: TFunction, key: string, def: string, name?: string | null) =>
-  t(key, def, { name: name ?? "" }).replace(/\s*[··]\s*$/, "");
+const stamped = (t: TFunction, key: string, def: string, name?: string | null, when?: string) =>
+  t(key, def, { name: name ?? "", when: when ?? "" }).replace(/^\s*\u00b7\s*/, "").replace(/\s*\u00b7\s*$/, "");
 
 /** The order's history, oldest first, from the stamps the server keeps (receipts are the deliveries). */
 export function poTimeline(t: TFunction, po: PurchaseOrderFull, receipts: GoodsReceipt[]): Stamp[] {
-  const out: Stamp[] = [{ at: po.created_at, text: stamped(t, "inventory.purchasing.timeline.created", "Created · {{name}}") }];
-  if (po.submitted_at) out.push({ at: po.submitted_at, text: stamped(t, "inventory.purchasing.timeline.submitted", "Submitted for approval · {{name}}") });
-  if (po.rejected_at) out.push({ at: po.rejected_at, text: stamped(t, "inventory.purchasing.timeline.rejected", "Sent back · {{name}}"), note: po.reject_note });
-  if (po.approved_at) out.push({ at: po.approved_at, text: stamped(t, "inventory.purchasing.timeline.approved", "Approved and ordered · {{name}}") });
-  if (po.sent_at) out.push({ at: po.sent_at, text: stamped(t, "inventory.purchasing.timeline.sent", "Sent to the supplier · {{name}}") });
+  const out: Stamp[] = [{ at: po.created_at, text: stamped(t, "inventory.purchasing.timeline.created", "Created · {{name}}", po.created_by_name) }];
+  if (po.submitted_at) out.push({ at: po.submitted_at, text: stamped(t, "inventory.purchasing.timeline.submitted", "Submitted for approval · {{name}}", po.submitted_by_name) });
+  if (po.rejected_at) out.push({ at: po.rejected_at, text: stamped(t, "inventory.purchasing.timeline.rejected", "Sent back · {{name}}", po.rejected_by_name), note: po.reject_note });
+  if (po.approved_at) out.push({ at: po.approved_at, text: stamped(t, "inventory.purchasing.timeline.approved", "Approved and ordered · {{name}}", po.approved_by_name) });
+  if (po.sent_at) out.push({ at: po.sent_at, text: stamped(t, "inventory.purchasing.timeline.sent", "Sent to the supplier · {{name}}", po.sent_by_name) });
   for (const r of receipts.filter((x) => !x.is_return)) {
     out.push({
       at: r.received_at,
@@ -60,7 +60,7 @@ export function poTimeline(t: TFunction, po: PurchaseOrderFull, receipts: GoodsR
   if (po.closed_short && po.closed_short_at) {
     out.push({
       at: po.closed_short_at,
-      text: stamped(t, "inventory.purchasing.timeline.closedShort", "Closed short · {{name}}"),
+      text: stamped(t, "inventory.purchasing.timeline.closedShort", "Closed short · {{name}}", po.closed_short_by_name),
       note: po.closed_short_reason ? t("inventory.purchasing.closedShort", "Closed short: {{reason}}", { reason: po.closed_short_reason }) : null,
     });
   }
@@ -145,6 +145,11 @@ export function PoDetailSheet({ poId, onOpenChange, onAction, busy }: Props) {
                         <span>{t("inventory.purchasing.approvalLine", "Your approval line")}</span>
                         <span className="font-mono"><bdi>{fmtMoney(line)}</bdi></span>
                       </div>
+                    ) : null}
+                    {po.submitted_at ? (
+                      <p className="text-xs text-muted-foreground">
+                        {stamped(t, "inventory.purchasing.submittedBy", "Submitted by {{name}} · {{when}}", po.submitted_by_name, fmtDateTime(po.submitted_at))}
+                      </p>
                     ) : null}
                     {over > 0 ? (
                       <p className="text-sm">

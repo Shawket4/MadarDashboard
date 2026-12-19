@@ -37,7 +37,7 @@ import { useScope } from "@/data/scope/use-scope";
 import { useListFilters, tableStateFrom } from "@/data/scope/use-list-filters";
 import { purchasingSearch } from "./search";
 import { purchaseOrdersParams, purchasingTab, reorderParams } from "./queries";
-import { fmtDate, fmtMoney, fmtNumber, fmtUnit } from "@/lib/format";
+import { fmtDate, fmtDateTime, fmtMoney, fmtNumber, fmtUnit } from "@/lib/format";
 import { exportFile, type ExcelColumn, toastExportError } from "@/lib/excel";
 import { PO_STATUS_TONES, PO_STATUSES, invalidateInventory, poActions, reorderPrefillLines, type PoAction } from "./lib";
 import { PurchaseOrderDialog, type POPrefillLine } from "./purchase-order-dialog";
@@ -613,6 +613,11 @@ export function PurchasingPage() {
                     <button type="button" className="min-w-0 text-start" onClick={() => setDetailId(po.id)}>
                       <bdi className="font-medium">{poRef(po)}</bdi>
                       <span className="text-muted-foreground"> · {po.supplier_name ?? "—"} · <bdi>{fmtMoney(po.total ?? 0)}</bdi></span>
+                      {po.submitted_by_name ? (
+                        <span className="block text-xs text-muted-foreground">
+                          {t("inventory.purchasing.submittedBy", "Submitted by {{name}} · {{when}}", { name: po.submitted_by_name, when: fmtDateTime(po.submitted_at) })}
+                        </span>
+                      ) : null}
                     </button>
                     <span className="flex items-center gap-1">
                       <Button size="sm" variant="outline" onClick={() => void runAction("reject", po)}>{t("inventory.purchasing.reject", "Send back with a note")}</Button>
