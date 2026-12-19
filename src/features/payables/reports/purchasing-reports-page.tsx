@@ -23,8 +23,9 @@ import { useScope } from "@/data/scope/use-scope";
 import { useExportLogo } from "@/hooks/use-export-logo";
 import { useOrgId } from "@/hooks/use-org-id";
 import { exportFile, toastExportError, type ExcelColumn, type ExcelSheet } from "@/lib/excel";
-import { businessDate, fmtDate, fmtMoney, fmtNumber } from "@/lib/format";
+import { fmtDate, fmtMoney, fmtNumber } from "@/lib/format";
 import { fmtBp, warningSentence } from "../lib";
+import { reportParams } from "../queries";
 import { purchasingReportsSearch } from "../search";
 
 type Tab = "bySupplier" | "openPos" | "performance" | "ppv" | "matchExceptions" | "inputVat";
@@ -73,9 +74,9 @@ export function PurchasingReportsPage() {
   const filters = useListFilters(purchasingReportsSearch);
   const logoUrl = useExportLogo();
   const f = filters.values;
-  const from = f.from || `${businessDate().slice(0, 4)}-01-01`;
-  const to = f.to || businessDate();
-  const params = { from, to, ...(branchId ? { branch_id: branchId } : {}), ...(f.supplier ? { supplier_id: f.supplier } : {}) } as never;
+  const rp = reportParams(f, branchId);
+  const { from, to } = rp;
+  const params = rp as never;
   const on = (k: Tab) => ({ query: { enabled: !!orgId && f.tab === k } });
 
   const purchases = useReportPurchases(orgId, params, on("bySupplier"));
