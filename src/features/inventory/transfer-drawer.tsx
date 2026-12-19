@@ -20,6 +20,7 @@ import type { Branch, StockTransfer, TransferDifference } from "@/data/api/gener
 import { cancelStockTransfer, declineTransfer } from "@/data/api/generated/api";
 import { isStaleRefusal } from "@/data/api/errors";
 import { fmtMoney, fmtNumber, fmtUnit } from "@/lib/format";
+import { rules } from "@/lib/rules";
 import { invalidateInventory } from "./lib";
 import { approvalCaptionKey, hasReceipt, lineOpenQty, lineValue, transferActionsV2, transferPill, transferPillLabel } from "./transfers-lib";
 import { useTransferSettings } from "./transfers-settings";
@@ -81,6 +82,9 @@ export function TransferDrawer({ transfer: tr, onOpenChange, onChanged, branches
   const openDiffs = (tr.differences ?? []).filter((d) => d.state === "open");
   const limitKey = planning ? approvalCaptionKey(tr.value, settings.transfer_approve_over) : null;
 
+  const loss = tr.status === "received"
+    ? tr.lines.reduce((sum, l) => (l.unit_cost != null && l.qty_received != null ? sum + rules.line_cost(l.qty_received - l.qty_sent, l.unit_cost) : sum), 0)
+    : 0;
   const pillLabel = transferPillLabel(t, tr);
   const colHead = "py-2 font-medium";
 
@@ -184,6 +188,14 @@ export function TransferDrawer({ transfer: tr, onOpenChange, onChanged, branches
                     <div className="flex justify-between"><dt>{t("inventory.transfers.backAtLoc", { location: tr.source_branch_name, defaultValue: `Back on hand at ${tr.source_branch_name}` })}</dt><dd className="tabular">{fmtMoney(backValue)}</dd></div>
                   ) : null}
                 </dl>
+              ) : null}
+
+              {tr.status === "received" && Math.abs(loss) > 0.5 ? (
+                <p className="rounded-lg bg-muted p-3 text-sm">
+                  {loss < 0
+                    ? t("inventory.transfers.transitLoss", { value: fmtMoney(-loss), defaultValue: `Lost in transit: ${fmtMoney(-loss)}` })
+                    : t("inventory.transfers.transitGain", { value: fmtMoney(loss), defaultValue: `More arrived than was sent: ${fmtMoney(loss)}` })}
+                </p>
               ) : null}
 
               {tr.backorder_of_reference ? (
